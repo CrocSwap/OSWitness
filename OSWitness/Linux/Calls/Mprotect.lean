@@ -30,6 +30,12 @@ def reprotect (prot : BitVec 64) (r : Region) : Region :=
     | .fileReadOnly f o => if prot.getLsbD 1 then .fileCopyOnWrite f o else .fileReadOnly f o
     | b => b⟩
 
+/-- The VMA may gain write and execute permission (`VM_MAYWRITE`, `VM_MAYEXEC`). The `[vvar]`
+mapping has neither (lib/vdso/datastore.c:101-103 `VM_READ | VM_MAYREAD | VM_IO | ...`), so adding
+PROT_WRITE or PROT_EXEC there is EACCES (mm/mprotect.c:899-902). Kernel-written pages are treated the
+same way (sve-c, from the B3 vvar work). -/
+def mprotectMayWX (b : Backing) : Prop := b ≠ .vvar ∧ ∀ n, b ≠ .kernelWritten n
+
 def mprotectRow : CallRow LinuxK Nat := fun i r =>
   let addr := i.args 0
   let len := (i.args 1).toNat
@@ -43,7 +49,8 @@ def mprotectRow : CallRow LinuxK Nat := fun i r =>
         (m.perms.exec → r.perms.exec)) ∧
       match e.ret with
       | .ok v => v = 0#64 ∧ addr.toNat % pageSize = 0 ∧
-          ∀ va, rng.Contains va → ∃ r, i.k.regions va = some r ∧ rg va = some (reprotect prot r)
+          ∀ va, rng.Contains va → ∃ r, i.k.regions va = some r ∧ rg va = some (reprotect prot r) ∧
+            (prot.getLsbD 1 = true ∨ prot.getLsbD 2 = true → mprotectMayWX r.backing)
       | .err errno => errno ∈ mprotectErrnos ∧
           ∀ va, rng.Contains va → rg va = i.k.regions va ∨
             ∃ r, i.k.regions va = some r ∧ rg va = some (reprotect prot r)
