@@ -105,7 +105,6 @@ def EDQUOT : Nat := 122
 /-! Lane B2 (D1589): further asm-generic errno values used by the I/O rows. -/
 def ENOENT : Nat := 2
 def ENXIO : Nat := 6
-def EBUSY : Nat := 16
 def ENOTDIR : Nat := 20
 def EISDIR : Nat := 21
 def ENFILE : Nat := 23
