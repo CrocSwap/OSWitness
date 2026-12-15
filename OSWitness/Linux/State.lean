@@ -64,8 +64,10 @@ def ETXTBSY : Nat := 26
 def EFBIG : Nat := 27
 def ENOSPC : Nat := 28
 def EPIPE : Nat := 32
+def ENOSYS : Nat := 38
 def EOVERFLOW : Nat := 75
 def EOPNOTSUPP : Nat := 95
+def ETIMEDOUT : Nat := 110
 def EDQUOT : Nat := 122
 
 end OSWitness.Linux
