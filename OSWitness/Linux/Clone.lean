@@ -36,7 +36,7 @@ def cloneErrnos : List Nat := [E2BIG, EAGAIN, EBUSY, EEXIST, EFAULT, EINVAL, ENO
 /-- The parent side of a clone with flags `flags`, whose kernel writes may go only to `pw`. -/
 def cloneEffect (i : CallInput LinuxK Nat) (flags : BitVec 64) (pw : List Buffer)
     (r : CallResult LinuxK) : Prop :=
-  r = .restart .restartNoIntr ∨
+  r = .restart .restartNoIntr [] i.user ∨
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.mapEdits = [] ∧
     match e.ret with
     | .ok v => 0 < v.toNat ∧ v.toNat ∉ i.k.threads ∧ (∀ b ∈ e.writes, b ∈ pw) ∧

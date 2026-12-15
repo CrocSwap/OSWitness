@@ -39,6 +39,12 @@ structure SignalSpec (K Tid : Type) where
   deliver : UserSide → K → Tid → Signal → UserSide → K → Prop
   /-- `rt_sigreturn`: restore from the frame, with the kernel's checks. -/
   sigreturn : UserSide → K → Tid → UserSide → K → Prop
+  /-- Doug D1596: the handler frame for `sig` cannot be written at `u` (Linux: `setup_rt_frame`
+  fails, so `signal_setup_done` calls `force_sigsegv`, kernel/signal.c). The event then ends in a
+  kill by `frameFailSig`. -/
+  frameFails : UserSide → K → Tid → Signal → Prop
+  /-- The signal of a failed frame setup (Linux: SIGSEGV). -/
+  frameFailSig : Signal
 
 end OSWitness.Contract
 end

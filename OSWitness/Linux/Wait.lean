@@ -37,7 +37,7 @@ def siginfoSize : Nat := 128
 
 /-- The common shape; `outs` are the buffers the call may write. -/
 def WaitShape (i : CallInput LinuxK Nat) (outs : List Buffer) (r : CallResult LinuxK) : Prop :=
-  (i.k.children ≠ [] ∧ (r = .block waitChildKey ∨ r = .restart .restartSys)) ∨
+  (i.k.children ≠ [] ∧ (r = .block waitChildKey ∨ r = .restart .restartSys [] i.user)) ∨
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.mapEdits = [] ∧ (∀ b ∈ e.writes, b ∈ outs) ∧
     ∃ ch, e.k' = { i.k with children := ch } ∧ (∀ c ∈ ch, c ∈ i.k.children) ∧
     match e.ret with

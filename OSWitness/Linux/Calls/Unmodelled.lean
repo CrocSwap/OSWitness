@@ -116,7 +116,7 @@ def unmodelledRow (output : Bool) : CallRow LinuxK Nat := fun i r =>
           lazyFree := lazyFree
           discards := discards } ∧
       (output = false → written = i.k.written)) ∨
-  (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind)
+  (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind [] i.user)
 
 end OSWitness.Linux
 end

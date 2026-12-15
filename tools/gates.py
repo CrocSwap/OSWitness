@@ -173,7 +173,9 @@ SPINE_DIRS = ("Machine", "Chip", "Contract", "Deploy", "Standard")
 
 def is_spine(rel):
     parts = rel.split(os.sep)
-    return len(parts) > 2 and parts[1] in SPINE_DIRS and not (parts[1] == "Contract" and parts[2] == "Family")
+    # Contract/Family, and (Doug D1596) Deploy/V1* and Standard/V1*: the v1 instance files (lane B6).
+    return len(parts) > 2 and parts[1] in SPINE_DIRS and not (parts[1] == "Contract" and parts[2] == "Family") \
+        and not (parts[1] in ("Deploy", "Standard") and parts[2].startswith("V1"))
 
 def g_spine(root, files):
     """Body lock (burn-3 S1, D1570): every def/abbrev a spine file names is defined in a spine file, so

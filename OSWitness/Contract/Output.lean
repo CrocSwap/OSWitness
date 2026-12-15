@@ -21,9 +21,11 @@ def OSContract.KeepsOutput (O : OSContract) (k : O.K) (o : EventOutcome O.K O.Ti
   ∀ k', o.kOf = some k' → O.Output k' = O.Output k
 
 theorem deliver_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal}
-    {o : EventOutcome O.K O.Tid} (d : O.Deliver u k tid sig o) : O.KeepsOutput k o := by
+    {forced : Bool} {o : EventOutcome O.K O.Tid} (d : O.Deliver u k tid sig forced o) :
+    O.KeepsOutput k o := by
   intro k' hk
-  rcases d with ⟨-, rfl⟩ | ⟨-, t, k'', hd, rfl⟩
+  rcases d with ⟨-, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, t, k'', hd, rfl⟩
+  · cases hk
   · cases hk
   · cases hk; exact h.2.2.1 _ _ _ _ _ _ hd
 
@@ -56,7 +58,8 @@ theorem callOutcome_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid 
     intro k' hk; rw [returnToUser_keeps h r k' hk]; exact hres e u' rfl
   | block key =>
     intro k' hk; rw [switchFrom_keeps h c k' hk]; exact h.2.1 _ _ _
-  | restart kind =>
+  | restart kind ws u' =>
+    obtain ⟨-, -, -, -, c⟩ := c
     rcases c with r | r <;> exact returnToUser_keeps h r
   | terminal t =>
     intro k' hk; cases c; cases hk
@@ -103,6 +106,18 @@ theorem faultEvent_keeps (h : O.StepsKeepOutput) {ent : Entry} {u : UserSide} {k
     obtain ⟨u', k', hs, r⟩ := ev
     intro k'' hk; rw [returnToUser_keeps h r k'' hk]; exact h.2.2.2.1 _ _ _ _ _ hs
 
+theorem asyncEvent_keeps (h : O.StepsKeepOutput) {ent : Entry} {u : UserSide} {k : O.K}
+    {tid : O.Tid} {o : EventOutcome O.K O.Tid} (ev : O.AsyncEvent ent u k tid o) :
+    O.KeepsOutput k o := by
+  obtain ⟨cls, -, ev⟩ := ev
+  cases cls with
+  | resolved => exact ev.elim
+  | emulated => exact ev.elim
+  | unresolved sig => exact deliver_keeps h ev
+  | silent =>
+    obtain ⟨u', k', hs, r⟩ := ev
+    intro k'' hk; rw [returnToUser_keeps h r k'' hk]; exact h.2.2.2.1 _ _ _ _ _ hs
+
 /-- R3: an event that is not an output call keeps stdout and stderr. -/
 theorem event_output_kept (L : O.Laws) {s t : State} {k : O.K} {tid : O.Tid}
     {o : EventOutcome O.K O.Tid}
@@ -111,9 +126,11 @@ theorem event_output_kept (L : O.Laws) {s t : State} {k : O.K} {tid : O.Tid}
   rcases ev with ⟨sig, -, rfl⟩ | ev
   · intro k' hk; cases hk
   · split at ev
-    · rename_i hsvc
-      exact svcEvent_keeps L.stepsKeepOutput L.rowsKeepOutput (hn hsvc) ev
-    · exact faultEvent_keeps L.stepsKeepOutput ev
+    · split at ev
+      · rename_i hsvc
+        exact svcEvent_keeps L.stepsKeepOutput L.rowsKeepOutput (hn hsvc) ev
+      · exact faultEvent_keeps L.stepsKeepOutput ev
+    · exact asyncEvent_keeps L.stepsKeepOutput ev
 
 end OSWitness.Contract
 end

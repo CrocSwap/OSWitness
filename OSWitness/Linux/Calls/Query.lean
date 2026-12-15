@@ -103,14 +103,14 @@ def clockNanosleepRow : CallRow LinuxK Nat := fun i r =>
     | .ok v => v = 0 ∧ e.writes = []
     | .err n => n ∈ [EINTR, EINVAL, EFAULT, EOPNOTSUPP] ∧
         (e.writes = [] ∨ (n = EINTR ∧ e.writes = clockNanosleepWrites i.args))) ∨
-  (∃ kind, r = .restart kind)
+  (∃ kind, r = .restart kind [] i.user)
 
 /-- `getrandom(buf, count, flags)`: opaque bytes, no descriptor (A-F6). Without
 `GRND_NONBLOCK` it may block until the pool is ready. -/
 def getrandomWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 0, (args 1).toNat⟩]
 def getrandomRow : CallRow LinuxK Nat := fun i r =>
   outRead 0 1 [EAGAIN, EINTR, EINVAL, EFAULT] i r ∨
-  (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind)
+  (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind [] i.user)
 
 /-- `getpid` returns the thread group id. -/
 def getpidRow : CallRow LinuxK Nat := identity fun k _ => BitVec.ofNat 64 k.tgid

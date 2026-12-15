@@ -118,7 +118,8 @@ def OSContract.RowReadsDeclared : Prop :=
     (∀ e u', row i (.done e u') → ∃ u'', row i' (.done e u'') ∧
       ∀ va, InBuffers e.writes va → u''.mem va = u'.mem va) ∧
     (∀ key, row i (.block key) → row i' (.block key)) ∧
-    (∀ kind, row i (.restart kind) → row i' (.restart kind)) ∧
+    (∀ kind ws u', row i (.restart kind ws u') → ∃ u'', row i' (.restart kind ws u'') ∧
+      ∀ va, InBuffers ws va → u''.mem va = u'.mem va) ∧
     (∀ t, row i (.terminal t) → row i' (.terminal t))
 
 /-- A-F7b/V4: declared synchronization buffers are single aligned 32-bit words (futex words), and only
