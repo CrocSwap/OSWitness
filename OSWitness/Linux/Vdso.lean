@@ -21,7 +21,8 @@ The time page is `struct vdso_time_data` (`datapage.h:136`) for this build's con
 `tz_minuteswest`, `tz_dsttime`, `hrtimer_res` at 2240..2255. The writer (`vdso_write_begin` /
 `vdso_write_end`, `include/vdso/helpers.h:51-83`) makes a record's `seq` odd, writes its data, makes
 it even again. As environment steps (A-F7d) that is one aligned 8-byte word per step, with:
-- the leading word of a record: `seq` + 1, or `clock_mode` written while `seq` is odd;
+- the leading word of a record: `seq` + 1 with `clock_mode` unchanged, or `clock_mode` written while
+  `seq` is odd;
 - any other word of a record: written only while that record's `seq` is odd;
 - the time-namespace page (`SIGBUS` on access outside a time namespace, `datastore.c:72`) and the
   arch page (unused on arm64) never change; the `tz`/`hrtimer_res` words and the getrandom page
@@ -65,7 +66,8 @@ def wordRule (vvar : VA) (w : Nat) (u u' : UserSide) : Prop :=
   if w < timeRecsEnd then
     let seqva := vvar + BitVec.ofNat 64 (w / clockRecBytes * clockRecBytes)
     if w % clockRecBytes = 0 then
-      readLE u'.mem seqva 4 = (readLE u.mem seqva 4).map (fun s => (s + 1) % 2 ^ 32) ∨
+      (readLE u'.mem seqva 4 = (readLE u.mem seqva 4).map (fun s => (s + 1) % 2 ^ 32) ∧
+          readLE u'.mem (seqva + 4#64) 4 = readLE u.mem (seqva + 4#64) 4) ∨
         (readLE u'.mem seqva 4 = readLE u.mem seqva 4 ∧ SeqOdd u.mem seqva)
     else SeqOdd u.mem seqva
   else if w < pageBytes then True
