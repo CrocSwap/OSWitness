@@ -1,0 +1,103 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Linux.State
+public import OSWitness.Contract.Rseq
+/-!
+# C3 for Linux: classification of EL0 exception entries (TODO C3-1)
+
+arm64 Linux handles synchronous exceptions from EL0 in `el0t_64_sync_handler`
+(`arch/arm64/kernel/entry-common.c:752`), by `ESR_EL1.EC`:
+- data / instruction abort (EC 0x24 / 0x20): `do_mem_abort` → `do_page_fault`
+  (`arch/arm64/mm/fault.c:556`, table at :866). An access the VMA set allows is resolved (the page
+  is faulted in), or ends in `SIGBUS` (`VM_FAULT_SIGBUS` :745, external abort :878). An access the
+  VMA set does not allow is `SIGSEGV` (:776).
+- trapped system instruction (EC 0x18, `do_el0_sys`, `traps.c:814`): `MRS` of the ID space and of
+  `CTR_EL0` is emulated (`Linux.Emulated`); any other trapped instruction is `SIGILL`. The
+  cache-maintenance, `CNTVCT`/`CNTFRQ` and `WFI` hooks need traps the deployment leaves off
+  (`SCTLR_EL1.UCI`, no timer erratum, `nTWI`); the deployment instance states that (B6).
+- unknown instruction (EC 0x00, `do_el0_undef`, `traps.c:455`): `SIGILL`. Its `try_emulate_mrs`
+  path never applies on a chip with `FEAT_IDST` (GB10: `Chip/GB10/Data.lean`), where ID-space
+  `MRS` traps as EC 0x18.
+- BTI (0x0D) and FPAC (0x1C): `SIGILL` (`traps.c:490`, `:514`). GCS (0x2D): `SIGSEGV` (`:504`).
+- PC or SP alignment (EC 0x22, 0x26): `SIGBUS`. Trapped floating point (EC 0x2C): `SIGFPE`.
+- `BRK`, breakpoint, step, watchpoint (EC 0x3C, 0x30, 0x32, 0x34): `SIGTRAP`.
+- FP/SIMD, SVE or SME access (EC 0x07, 0x19, 0x1D): the unit is enabled and the thread resumes
+  with its user side unchanged (resolved).
+- MOPS (EC 0x27, `do_el0_mops`) rewrites the copy registers; no C3 class states that, so it has no
+  class here. GB10 has no `FEAT_MOPS`. TODO(C3, flag to boss).
+- any other EC: `el0_inv` → `bad_el0_sync` (`traps.c:889`) gives `SIGILL`. An asynchronous entry
+  (`el0t_64_irq_handler`, `_fiq_`, `_error`) is silent. `Entry` has no synchronous/asynchronous
+  marker (spine), so for these ECs both classes are allowed.
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Linux
+open OSWitness.Machine OSWitness.Contract
+set_option autoImplicit false
+
+def SIGILL : Signal := ⟨4⟩
+def SIGTRAP : Signal := ⟨5⟩
+def SIGBUS : Signal := ⟨7⟩
+def SIGFPE : Signal := ⟨8⟩
+def SIGSEGV : Signal := ⟨11⟩
+
+/-- Synchronous exception classes from EL0 that arm64 Linux handles (ESR_ELx.EC). -/
+def syncECs : List (BitVec 6) :=
+  [0x00, 0x07, 0x0D, 0x15, 0x18, 0x19, 0x1C, 0x1D, 0x20, 0x22, 0x24, 0x26, 0x27, 0x2C, 0x2D,
+   0x30, 0x32, 0x34, 0x3C]
+
+/-- The signal of an EC whose entry is never resolved or emulated. -/
+def ecSignal (ec : BitVec 6) : Option Signal :=
+  if ec = 0x00#6 ∨ ec = 0x0D#6 ∨ ec = 0x1C#6 then some SIGILL
+  else if ec = 0x2D#6 then some SIGSEGV
+  else if ec = 0x22#6 ∨ ec = 0x26#6 then some SIGBUS
+  else if ec = 0x2C#6 then some SIGFPE
+  else if ec = 0x3C#6 ∨ ec = 0x30#6 ∨ ec = 0x32#6 ∨ ec = 0x34#6 then some SIGTRAP
+  else none
+
+/-- Unit-access traps (FP/SIMD, SVE, SME): enable and resume. -/
+def accessTrapEC (ec : BitVec 6) : Bool := ec == 0x07#6 || ec == 0x19#6 || ec == 0x1D#6
+
+/-- A synchronous tag-check fault (`ESR.DFSC` = 0x11, `arch/arm64/mm/fault.c:879`
+`do_tag_check_fault`): `SIGSEGV` (`SEGV_MTESERR`) on an access the region allows. Reachable only on
+`PROT_MTE` memory with tag checking on; GB10 has it off (ledger m6). -/
+def tagCheckFault (ent : Entry) : Bool := ent.ec == 0x24#6 && ent.esr.extractLsb' 0 6 == 0x11#6
+
+/-- Linux C3 classification, given which trapped `MRS` words the kernel emulates (`emulates`,
+`Linux.Emulated`). -/
+def classifyWith (emulates : Entry → Prop) (ent : Entry) (k : LinuxK) (_ : Nat) :
+    FaultClass → Prop := fun c =>
+  match faultAccess ent with
+  | some (va, acc) =>
+      (space.Allows k va acc ∧ (c = .resolved ∨ c = .unresolved SIGBUS ∨
+        (tagCheckFault ent = true ∧ c = .unresolved SIGSEGV))) ∨
+      (¬ space.Allows k va acc ∧ c = .unresolved SIGSEGV)
+  | none =>
+      if ent.ec = 0x18#6 then (emulates ent ∧ c = .emulated) ∨ (¬ emulates ent ∧ c = .unresolved SIGILL)
+      else if accessTrapEC ent.ec then c = .resolved
+      else match ecSignal ent.ec with
+        | some sig => c = .unresolved sig
+        | none => ent.ec ∉ syncECs ∧ (c = .unresolved SIGILL ∨ c = .silent)
+
+/-- A resolved fault changes only residency (`stored`, `lazyFree`) and may use up stack-growth
+pages (`expand_stack`, `mm/mmap.c`: the `stackReserve` pages it grows over stop being reserve; B1). -/
+def resolve (_ : Entry) (k : LinuxK) (_ : Nat) (k' : LinuxK) : Prop :=
+  ∃ st lz sr, (∀ va, sr va → k.stackReserve va) ∧
+    k' = { space.setResidency k st lz with stackReserve := sr }
+
+/-- A silent event (interrupt, preemption, migration): the thread's rseq update (A-F4) and a
+residency change; `rseqOf` is the thread's rseq registration. -/
+def silentWith (rseqOf : LinuxK → Nat → Option RseqReg) (u : UserSide) (k : LinuxK) (tid : Nat)
+    (u' : UserSide) (k' : LinuxK) : Prop :=
+  RseqUpdate (rseqOf k tid) u u' ∧ ∃ st lz, k' = space.setResidency k st lz
+
+/-- The Linux C3 spec, given the emulated set and value relation (`Linux.Emulated`) and the
+threads' rseq registrations. -/
+def faultsWith (emulates : Entry → Prop) (value : Entry → LinuxK → BitVec 64 → Prop)
+    (rseqOf : LinuxK → Nat → Option RseqReg) : FaultSpec LinuxK Nat where
+  classify := classifyWith emulates
+  emulatedValue := value
+  resolve := resolve
+  silent := silentWith rseqOf
+
+end OSWitness.Linux
+end

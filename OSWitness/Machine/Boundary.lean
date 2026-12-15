@@ -26,8 +26,29 @@ def resetSeeV42 (s : State) : State :=
 def SailCycleV42 (real : Type) [SailReal real] (s t : State) : Prop :=
   (__TopLevel (real := real) () : SailM Unit) (resetSeeV42 s) = .ok () t
 
+/-- The kind of an exception taken from EL0 (Doug D1596). An asynchronous entry (IRQ, FIQ, SError)
+does not update `ESR_ELx`, so its `ec` is stale and must not be read as a synchronous class. -/
+inductive EntryKind where
+  | sync
+  | irq
+  | fiq
+  | serror
+  deriving DecidableEq
+
+/-- The kind, from the vector the entry took. Vector tables are 2 KiB aligned. The lower-EL groups
+(0x400 for AArch64, 0x600 for AArch32) each hold four 0x80 entries: synchronous, IRQ, FIQ and
+SError. So bits 8:7 of the PC at the vector give the kind, at any target EL. -/
+def entryKindOf (pc : BitVec 64) : EntryKind :=
+  match (pc.extractLsb' 7 2).toNat with
+  | 0 => .sync
+  | 1 => .irq
+  | 2 => .fiq
+  | _ => .serror
+
 /-- An exception taken from EL0, read from the entry state. -/
 structure Entry where
+  /-- Synchronous or asynchronous (D1596); `ec`, `esr` and `svc` mean something only for `sync`. -/
+  kind : EntryKind
   /-- `ESR_ELx.EC` (bits 31:26). -/
   ec : BitVec 6
   esr : BitVec 64
@@ -37,7 +58,7 @@ structure Entry where
 
 def entryOf (s t : State) : Entry :=
   let r := IsaWitness.Std.Release.Boundary.entryReceipt s t
-  { ec := r.1.extractLsb' 26 6, esr := r.1, far := r.2.1, svc := r.2.2,
+  { kind := entryKindOf t.regs._PC, ec := r.1.extractLsb' 26 6, esr := r.1, far := r.2.1, svc := r.2.2,
     returnPC := elrAt t.regs }
 
 /-- A cycle from EL0 that takes an exception to a higher level. -/

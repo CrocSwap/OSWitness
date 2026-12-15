@@ -34,10 +34,11 @@ def OSContract.ResumesNamed : Prop :=
   ∀ s t k tid r tid' k', O.Event s t k tid (.resume r tid' k') → O.resumeInv r k' tid'
 
 /-- A-F7 (D1548): footprints of distinct threads are disjoint, and synchronization locations lie
-outside every footprint. -/
+outside every footprint, in every state satisfying the invariant (D1602). -/
 def OSContract.FootprintsDisjoint : Prop :=
-  (∀ k tid tid' va, tid ≠ tid' → O.threads.footprint k tid va → ¬ O.threads.footprint k tid' va) ∧
-  (∀ k tid va, O.threads.syncLocs k va → ¬ O.threads.footprint k tid va)
+  (∀ k, O.inv k → ∀ tid tid' va, tid ≠ tid' → O.threads.footprint k tid va →
+    ¬ O.threads.footprint k tid' va) ∧
+  (∀ k, O.inv k → ∀ tid va, O.threads.syncLocs k va → ¬ O.threads.footprint k tid va)
 
 /-- R2: parking changes only the thread's wait state: regions and stored bytes are kept. -/
 def OSContract.ParkFrame : Prop :=
@@ -64,10 +65,10 @@ def OSContract.ResidencyFrame : Prop :=
       (O.signals.blocked k' tid sig ↔ O.signals.blocked k tid sig)) ∧
     O.provided.kernelRegions k' = O.provided.kernelRegions k
 
-/-- E-2: the kernel-updated regions are exactly the vvar- and kernel-written-backed regions, and
-none is user-writable. -/
+/-- E-2: in every state satisfying the invariant (D1602; burn-3 F-B3-1), the kernel-updated regions
+are exactly the vvar- and kernel-written-backed regions, and none is user-writable. -/
 def OSContract.KernelRegionsVvar : Prop :=
-  ∀ k va, InBuffers (O.provided.kernelRegions k) va ↔
+  ∀ k, O.inv k → ∀ va, InBuffers (O.provided.kernelRegions k) va ↔
     ∃ r, O.space.region k va = some r ∧ (r.backing = .vvar ∨ ∃ n, r.backing = .kernelWritten n) ∧
       r.perms.write = false
 
@@ -118,7 +119,8 @@ def OSContract.RowReadsDeclared : Prop :=
     (∀ e u', row i (.done e u') → ∃ u'', row i' (.done e u'') ∧
       ∀ va, InBuffers e.writes va → u''.mem va = u'.mem va) ∧
     (∀ key, row i (.block key) → row i' (.block key)) ∧
-    (∀ kind, row i (.restart kind) → row i' (.restart kind)) ∧
+    (∀ kind ws u', row i (.restart kind ws u') → ∃ u'', row i' (.restart kind ws u'') ∧
+      ∀ va, InBuffers ws va → u''.mem va = u'.mem va) ∧
     (∀ t, row i (.terminal t) → row i' (.terminal t))
 
 /-- A-F7b/V4: declared synchronization buffers are single aligned 32-bit words (futex words), and only
@@ -185,6 +187,24 @@ inductive OSContract.GhostStar (tid : O.Tid) : O.K → O.K → Prop
   | step {k k' k'' : O.K} : O.GhostSync tid k k' → OSContract.GhostStar tid k' k'' →
       OSContract.GhostStar tid k k''
 
+/-! ## The instance invariant (Doug D1602) -/
+
+/-- The invariant holds at launch. -/
+def OSContract.InvLaunch : Prop :=
+  ∀ s k tid, O.launch.init s k tid → O.inv k
+
+/-- Every kernel event keeps the invariant (resume and block outcomes alike). -/
+def OSContract.InvEvent : Prop :=
+  ∀ s t k tid o k', O.inv k → O.Event s t k tid o → o.kOf = some k' → O.inv k'
+
+/-- Every A-F7c ghost step keeps the invariant. -/
+def OSContract.InvGhost : Prop :=
+  ∀ tid k k', O.inv k → O.GhostSync tid k k' → O.inv k'
+
+/-- Every residency change (the content-preserving environment effects) keeps the invariant. -/
+def OSContract.InvResidency : Prop :=
+  ∀ k st lz, O.inv k → O.inv (O.space.setResidency k st lz)
+
 /-- The kernel steps that are not calls keep footprints and synchronization locations. -/
 def OSContract.StepsKeepFootprints : Prop :=
   let same := fun (k k' : O.K) => (∀ tid va, O.threads.footprint k' tid va ↔ O.threads.footprint k tid va) ∧
@@ -192,7 +212,8 @@ def OSContract.StepsKeepFootprints : Prop :=
   (∀ k tid r, same k (O.threads.save k tid r)) ∧ (∀ k tid w, same k (O.threads.park k tid w)) ∧
   (∀ u k tid sig u' k', O.signals.deliver u k tid sig u' k' → same k k') ∧
   (∀ u k tid u' k', O.faults.silent u k tid u' k' → same k k') ∧
-  (∀ ent k tid k', O.faults.resolve ent k tid k' → same k k')
+  (∀ ent k tid k', O.faults.resolve ent k tid k' → same k k') ∧
+  (∀ u k tid u' k', O.signals.sigreturn u k tid u' k' → same k k')
 
 /-! ## Observable output (R3) -/
 
@@ -214,7 +235,8 @@ def OSContract.StepsKeepOutput : Prop :=
   (∀ k tid w, O.Output (O.threads.park k tid w) = O.Output k) ∧
   (∀ u k tid sig u' k', O.signals.deliver u k tid sig u' k' → O.Output k' = O.Output k) ∧
   (∀ u k tid u' k', O.faults.silent u k tid u' k' → O.Output k' = O.Output k) ∧
-  (∀ ent k tid k', O.faults.resolve ent k tid k' → O.Output k' = O.Output k)
+  (∀ ent k tid k', O.faults.resolve ent k tid k' → O.Output k' = O.Output k) ∧
+  (∀ u k tid u' k', O.signals.sigreturn u k tid u' k' → O.Output k' = O.Output k)
 
 structure OSContract.Laws : Prop where
   callsFramed : O.CallsFramed
@@ -239,6 +261,10 @@ structure OSContract.Laws : Prop where
   syncGhostFrame : O.SyncGhostFrame
   stepsKeepFootprints : O.StepsKeepFootprints
   footprintCallsDetermined : O.FootprintCallsDetermined
+  invLaunch : O.InvLaunch
+  invEvent : O.InvEvent
+  invGhost : O.InvGhost
+  invResidency : O.InvResidency
 
 /-- An OS instance: a contract and its laws. -/
 structure OSInstance where

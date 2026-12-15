@@ -1,0 +1,52 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Linux.Calls.Mmap
+/-!
+# `mprotect(addr, len, prot)` (arm64 nr 226)
+
+mm/mprotect.c:801 `do_mprotect_pkey`. `addr` must be page-aligned (EINVAL); `len = 0` returns 0
+and changes nothing. Every page of `[addr, addr + pageRound len)` must be recorded, else ENOMEM.
+On success each page keeps its backing and takes the permissions `prot` gives; a private file
+page made writable becomes copy-on-write. The kernel walks the VMAs in order and is not atomic:
+on an error the pages before the failing VMA may already carry the new permissions
+(mm/mprotect.c:872-941), so an error leaves each page of the range either as it was or
+re-protected. Memory and stored bytes never change; outside the range nothing changes.
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Linux
+open OSWitness.Machine OSWitness.Contract
+set_option autoImplicit false
+
+def nrMprotect : Nat := 226
+
+/-- EINVAL (alignment, bad prot bits, GROWSDOWN/UP misuse), ENOMEM (unmapped page in range,
+end overflow), EACCES (no VM_MAY* for the new bits, MDWE), EINTR (killable mmap lock). -/
+def mprotectErrnos : List Nat := [EACCES, EINTR, EINVAL, ENOMEM]
+
+/-- A recorded page after `mprotect(prot)`: the permissions `prot` gives, the same backing,
+except that a read-only private file page made writable is copy-on-write. -/
+def reprotect (prot : BitVec 64) (r : Region) : Region :=
+  ⟨protPerms prot, match r.backing with
+    | .fileReadOnly f o => if prot.getLsbD 1 then .fileCopyOnWrite f o else .fileReadOnly f o
+    | b => b⟩
+
+def mprotectRow : CallRow LinuxK Nat := fun i r =>
+  let addr := i.args 0
+  let len := (i.args 1).toNat
+  let prot := i.args 2
+  let rng : Buffer := ⟨addr, pageRound len⟩
+  ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = [] ∧ e.mapEdits = [rng] ∧
+    ∃ rg, e.k' = { i.k with regions := rg } ∧
+      (∀ va, ¬ rng.Contains va → rg va = i.k.regions va) ∧
+      (∀ va, rng.Contains va → ∀ m, u'.map va = some m → ∃ r, rg va = some r ∧
+        (m.perms.read → r.perms.read) ∧ (m.perms.write → r.perms.write) ∧
+        (m.perms.exec → r.perms.exec)) ∧
+      match e.ret with
+      | .ok v => v = 0#64 ∧ addr.toNat % pageSize = 0 ∧
+          ∀ va, rng.Contains va → ∃ r, i.k.regions va = some r ∧ rg va = some (reprotect prot r)
+      | .err errno => errno ∈ mprotectErrnos ∧
+          ∀ va, rng.Contains va → rg va = i.k.regions va ∨
+            ∃ r, i.k.regions va = some r ∧ rg va = some (reprotect prot r)
+
+end OSWitness.Linux
+end

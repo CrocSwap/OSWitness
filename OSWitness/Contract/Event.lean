@@ -44,19 +44,30 @@ variable (O : OSContract)
 def OSContract.Deliverable (k : O.K) (tid : O.Tid) (sig : Signal) : Prop :=
   O.signals.pending k tid sig ∧ ¬ O.signals.blocked k tid sig
 
-/-- No handler is installed and the default action ends the process. -/
-def OSContract.DefaultKills (k : O.K) (sig : Signal) : Prop :=
-  (O.signals.action k sig).handler = 0 ∧
+/-- The default action applies: no handler is installed, or (Doug D1596, Linux
+`force_sig_info_to_task`) the signal is forced and is blocked or ignored (`SIG_IGN` = 1), so the
+action is reset to the default. -/
+def OSContract.DefaultApplies (k : O.K) (tid : O.Tid) (sig : Signal) (forced : Bool) : Prop :=
+  (O.signals.action k sig).handler = 0 ∨
+    (forced = true ∧ (O.signals.blocked k tid sig ∨ (O.signals.action k sig).handler = 1))
+
+/-- The default action applies and ends the process. -/
+def OSContract.DefaultKills (k : O.K) (tid : O.Tid) (sig : Signal) (forced : Bool) : Prop :=
+  O.DefaultApplies k tid sig forced ∧
     (O.signals.defaultAction sig = .terminate ∨ O.signals.defaultAction sig = .core)
 
 def OSContract.killedBy (sig : Signal) : Termination :=
   .killed sig (match O.signals.defaultAction sig with | .core => true | _ => false)
 
-/-- Delivering `sig` to `tid` at user side `u`: the default kill, or the handler entry. -/
-def OSContract.Deliver (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal)
+/-- Delivering `sig` to `tid` at user side `u`, `forced` (a fault or seccomp trap) or not: the
+default kill; or the handler frame cannot be written, and the process is killed by
+`frameFailSig` (D1596); or the delivery step (handler entry, or no handler). -/
+def OSContract.Deliver (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal) (forced : Bool)
     (o : EventOutcome O.K O.Tid) : Prop :=
-  (O.DefaultKills k sig ∧ o = .terminal (O.killedBy sig)) ∨
-  (¬ O.DefaultKills k sig ∧
+  (O.DefaultKills k tid sig forced ∧ o = .terminal (O.killedBy sig)) ∨
+  (¬ O.DefaultKills k tid sig forced ∧ O.signals.frameFails u k tid sig ∧
+    o = .terminal (O.killedBy O.signals.frameFailSig)) ∨
+  (¬ O.DefaultKills k tid sig forced ∧
     ∃ t k', O.signals.deliver u k tid sig (userSide t) k' ∧ o = .resume t tid k')
 
 /-- Return to `tid` at `u`: a deliverable signal is delivered, otherwise `tid` resumes at exactly
@@ -64,7 +75,7 @@ def OSContract.Deliver (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal)
 def OSContract.ReturnAs (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) :
     Prop :=
   ((∀ sig, ¬ O.Deliverable k tid sig) ∧ ∃ t, userSide t = u ∧ o = .resume t tid k) ∨
-  (∃ sig, O.Deliverable k tid sig ∧ O.Deliver u k tid sig o)
+  (∃ sig, O.Deliverable k tid sig ∧ O.Deliver u k tid sig false o)
 
 /-- `tid` stops running (its registers saved): the kernel idles, or returns to a peer at its saved
 registers (memory and mappings are shared). -/
@@ -82,8 +93,9 @@ def OSContract.ReturnToUser (u : UserSide) (k : O.K) (tid : O.Tid)
 /-- How a call result ends the event. A completed call is framed and edits regions only in its
 `mapEdits`, and keeps the content the process owns (resident or stored) outside its writes and
 map edits, so residency changes during the call are allowed (D1568); a blocked call parks the thread; an interrupted call is re-issued (PC on the `SVC`)
-or returns the interrupted-call errno. TODO(C4): which of the two, by `RestartKind` and
-`SA_RESTART`; `restartBlock`'s `restart_syscall`. -/
+or returns the interrupted-call errno, after its writes (framed: registers and mappings kept, memory
+changed only in the writes, content kept outside them; D1596). TODO(C4): which of the two, by
+`RestartKind` and `SA_RESTART`; `restartBlock`'s `restart_syscall`. -/
 def OSContract.CallOutcome (u : UserSide) (k : O.K) (tid : O.Tid) :
     CallResult O.K → EventOutcome O.K O.Tid → Prop
   | .done e u', o => e.Framed u u' ∧ O.space.RegionsConfined k e ∧
@@ -91,21 +103,35 @@ def OSContract.CallOutcome (u : UserSide) (k : O.K) (tid : O.Tid) :
         O.space.content e.k' u' va = O.space.content k u va) ∧
       O.ReturnToUser u' e.k' tid o
   | .block key, o => O.SwitchFrom u (O.threads.park k tid key) tid o
-  | .restart _, o => O.ReturnToUser (rewound u) k tid o ∨
-      O.ReturnToUser { u with regs := (Ret.err O.calls.eintr).regs u.regs } k tid o
+  | .restart _ ws u', o => u'.regs = u.regs ∧ MemConfinedRes ws u.mem u'.mem ∧
+      MapConfinedRes [] u.map u'.map ∧
+      (∀ va, ¬ InBuffers ws va → O.space.content k u' va = O.space.content k u va) ∧
+      (O.ReturnToUser (rewound u') k tid o ∨
+        O.ReturnToUser { u' with regs := (Ret.err O.calls.eintr).regs u'.regs } k tid o)
   | .terminal t, o => o = .terminal t
 
-/-- An SVC: the seccomp decision, then the row for the number (unknown numbers return `enosys`). -/
+/-- The signal return (D1598): the user side and `K` are restored from the frame
+(`signals.sigreturn`, with the kernel's checks) and the thread returns to user. If no restore is
+admitted (a bad frame), a forced `frameFailSig` (Linux: `arm64_notify_segfault`, SIGSEGV) is
+delivered at `u`. -/
+def OSContract.SigreturnEvent (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) :
+    Prop :=
+  (∃ u' k', O.signals.sigreturn u k tid u' k' ∧ O.ReturnToUser u' k' tid o) ∨
+  ((¬ ∃ u' k', O.signals.sigreturn u k tid u' k') ∧ O.Deliver u k tid O.signals.frameFailSig true o)
+
+/-- An SVC: the seccomp decision, then the signal return (D1598) or the row for the number (unknown
+numbers return `enosys`). -/
 def OSContract.SvcEvent (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) :
     Prop :=
   match O.calls.seccomp k (callNr u) (callArgs u) with
   | .allow | .log =>
+    if callNr u = O.calls.nrSigreturn then O.SigreturnEvent u k tid o else
     match O.calls.row (callNr u) with
     | some row => ∃ res, row ⟨callArgs u, u, k, tid⟩ res ∧ O.CallOutcome u k tid res o
     | none => ∃ u', O.CallOutcome u k tid (.done ⟨.err O.calls.enosys, [], [], k⟩ u') o
   | .errno e => ∃ u', O.CallOutcome u k tid (.done ⟨.err e, [], [], k⟩ u') o
   | .killThread | .killProcess => o = .terminal (.killed O.calls.sigsys true)
-  | .trap => O.Deliver u k tid O.calls.sigsys o
+  | .trap => O.Deliver u k tid O.calls.sigsys true o
 
 /-- Any other entry, by its fault class (C3). -/
 def OSContract.FaultEvent (ent : Entry) (u : UserSide) (k : O.K) (tid : O.Tid)
@@ -117,14 +143,28 @@ def OSContract.FaultEvent (ent : Entry) (u : UserSide) (k : O.K) (tid : O.Tid)
         (∀ va, O.space.content k' u' va = O.space.content k u va) ∧ O.ReturnToUser u' k' tid o
     | .emulated => ∃ v, O.faults.emulatedValue ent k v ∧
         O.ReturnToUser { u with regs := emulatedRegs ent v u.regs } k tid o
-    | .unresolved sig => O.Deliver u k tid sig o
+    | .unresolved sig => O.Deliver u k tid sig true o
     | .silent => ∃ u' k', O.faults.silent u k tid u' k' ∧ O.ReturnToUser u' k' tid o
 
-/-- The kernel event from the exception entry `s → t` of thread `tid`. -/
+/-- An asynchronous entry (IRQ, FIQ, SError; D1596), by its fault class: it is handled silently
+and returns to user (where a pending signal may be delivered), or it raises a forced signal (an
+SError). Never a call, and never resolved or emulated. -/
+def OSContract.AsyncEvent (ent : Entry) (u : UserSide) (k : O.K) (tid : O.Tid)
+    (o : EventOutcome O.K O.Tid) : Prop :=
+  ∃ cls, O.faults.classify ent k tid cls ∧
+    match cls with
+    | .silent => ∃ u' k', O.faults.silent u k tid u' k' ∧ O.ReturnToUser u' k' tid o
+    | .unresolved sig => O.Deliver u k tid sig true o
+    | .resolved | .emulated => False
+
+/-- The kernel event from the exception entry `s → t` of thread `tid`. The entry kind is read
+before the class (D1596): only a synchronous entry is an SVC or a fault. -/
 def OSContract.Event (s t : State) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) : Prop :=
   (∃ sig, O.exits.externalKill k sig ∧ o = .terminal (O.killedBy sig)) ∨
-  (if (entryOf s t).ec = 0x15#6 then O.SvcEvent (userSide t) k tid o
-   else O.FaultEvent (entryOf s t) (userSide t) k tid o)
+  (if (entryOf s t).kind = .sync then
+     (if (entryOf s t).ec = 0x15#6 then O.SvcEvent (userSide t) k tid o
+      else O.FaultEvent (entryOf s t) (userSide t) k tid o)
+   else O.AsyncEvent (entryOf s t) (userSide t) k tid o)
 
 /-- A-F7 (D1548): what peers of `tid` do to its user side while it runs at EL0. They write only
 their own footprints and the synchronization locations; `tid`'s registers and mappings are kept.

@@ -20,14 +20,16 @@ structure CallInput (K Tid : Type) where
 
 /-- A call's result. `block` and `restart` carry no kernel state: the generic event applies the
 thread's park step (`ThreadSpec.park`) or leaves `K` unchanged, so a blocking or interrupted call
-cannot change output, descriptors, regions or stored bytes (burn-3 R2). -/
+cannot change output, descriptors, regions or stored bytes (burn-3 R2). An interrupted call may
+write user memory first (Doug D1596; e.g. `clock_nanosleep` writes `rem`): `restart` carries its
+writes and the user side after them, framed like `done` with no register or mapping change. -/
 inductive CallResult (K : Type) where
   /-- The call completes: named effects, and the user side after it. -/
   | done (e : CallEffect K) (user' : UserSide)
   /-- The thread waits on `key` (a futex word, a descriptor, ...). -/
   | block (key : BitVec 64)
-  /-- Interrupted; continues per `RestartKind`. -/
-  | restart (kind : RestartKind)
+  /-- Interrupted after writing `writes` (giving `user'`); continues per `RestartKind`. -/
+  | restart (kind : RestartKind) (writes : List Buffer) (user' : UserSide)
   | terminal (o : Termination)
 
 abbrev CallRow (K Tid : Type) := CallInput K Tid → CallResult K → Prop
@@ -58,6 +60,9 @@ structure CallTable (K Tid : Type) where
   syncOf : Nat → (Fin 6 → BitVec 64) → List Buffer
   /-- The calls that may declare synchronization words (Linux: futex). -/
   syncCalls : List Nat
+  /-- The signal-return call (Linux arm64: 139, `rt_sigreturn`). It restores the user side from the
+  signal frame (`SignalSpec.sigreturn`), not through a row (Doug D1598). -/
+  nrSigreturn : Nat
   /-- The errno of an unknown call number, of an interrupted call, and the seccomp signal. -/
   enosys : Nat
   eintr : Nat
@@ -72,13 +77,14 @@ def plainDone (ret : Ret) (k' : K) (u' : UserSide) : CallResult K :=
   .done ⟨ret, [], [], k'⟩ u'
 
 /-- `opaqueRead buf len fdStep`: any result or error; writes only into the buffer at `X[buf]`, up
-to the returned length; `K` changes only by `fdStep`: a fresh descriptor or the file offset
-advance (A-F6), or not at all. -/
+to the returned length (an error may have written a prefix of the buffer first: F10, Doug D1596);
+`K` changes only by `fdStep`: a fresh descriptor or the file offset advance (A-F6), or not at
+all. -/
 def opaqueRead (buf len : Fin 6) (fdStep : K → K → Prop) : CallRow K Tid := fun i r =>
   ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ (e.k' = i.k ∨ fdStep i.k e.k') ∧ e.Framed i.user u' ∧
     match e.ret with
     | .ok n => n.toNat ≤ (i.args len).toNat ∧ e.writes = [⟨i.args buf, n.toNat⟩]
-    | .err _ => e.writes = []
+    | .err _ => e.writes = [] ∨ ∃ m, m ≤ (i.args len).toNat ∧ e.writes = [⟨i.args buf, m⟩]
 
 /-- `opaqueReadNoFd buf len`: `opaqueRead` with no descriptor at all, so `K` is unchanged
 (`getrandom`, A-F6). -/
@@ -99,14 +105,17 @@ def identity (value : K → Tid → BitVec 64) : CallRow K Tid := fun i r =>
     u'.mem = i.user.mem ∧ MapConfined [] i.user.map u'.map
 
 /-- `queryOnly answer`: `K` unchanged; on success writes exactly the bytes `answer` gives into the
-buffer it names. -/
+buffer it names. An error may have written a prefix of those bytes first (a fault part way through
+the copy-out: F10, Doug D1596). -/
 def queryOnly (answer : CallInput K Tid → Option (Buffer × (Nat → BitVec 8))) : CallRow K Tid :=
   fun i r => ∃ e u', r = .done e u' ∧ e.k' = i.k ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
     match e.ret, answer i with
     | .ok _, some (b, bytes) => e.writes = [b] ∧
         ∀ j, j < b.len → u'.mem (b.base + BitVec.ofNat 64 j) = some (bytes j)
     | .ok _, none => e.writes = []
-    | .err _, _ => e.writes = []
+    | .err _, some (b, bytes) => e.writes = [] ∨ ∃ m, m ≤ b.len ∧ e.writes = [⟨b.base, m⟩] ∧
+        ∀ j, j < m → u'.mem (b.base + BitVec.ofNat 64 j) = some (bytes j)
+    | .err _, none => e.writes = []
 
 /-- `mapEdit edit`: edits mappings only in the ranges it names, writes no memory outside them,
 and relates `K` by `edit`. -/

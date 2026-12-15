@@ -88,10 +88,60 @@ theorem peerWrite_of_guarantee {k : O.K} {tid tid' : O.Tid}
   · exact Or.inl h
 
 /-- A-F7c: a thread never declares a location in another thread's footprint. -/
-theorem declare_not_peer (h : O.FootprintsDisjoint) {k : O.K} {tid tid' : O.Tid}
+theorem declare_not_peer (h : O.FootprintsDisjoint) {k : O.K} (hi : O.inv k) {tid tid' : O.Tid}
     {bs : List Buffer} (own : ∀ va, InBuffers bs va → O.threads.footprint k tid va)
     (hne : tid' ≠ tid) {va : VA} (hin : InBuffers bs va) : ¬ O.threads.footprint k tid' va :=
-  h.1 k tid tid' va (Ne.symm hne) (own va hin)
+  h.1 k hi tid tid' va (Ne.symm hne) (own va hin)
+
+
+/-! ## D1596 re-freeze -/
+
+/-- C4 (D1596): a forced signal that is blocked, with a terminating default, always ends the
+process by that signal: no handler entry, no frame-failure SIGSEGV. (The signer's fault path,
+which blocks all signals and has a handler installed.) -/
+theorem deliver_forced_blocked_kills {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal}
+    {o : EventOutcome O.K O.Tid} (hb : O.signals.blocked k tid sig)
+    (ht : O.signals.defaultAction sig = .terminate) (d : O.Deliver u k tid sig true o) :
+    o = .terminal (O.killedBy sig) := by
+  have hk : O.DefaultKills k tid sig true := ⟨Or.inr ⟨rfl, Or.inl hb⟩, Or.inl ht⟩
+  rcases d with ⟨-, rfl⟩ | ⟨hn, -⟩ | ⟨hn, -⟩
+  · rfl
+  · exact (hn hk).elim
+  · exact (hn hk).elim
+
+/-- C3 (D1596): an asynchronous entry is never resolved or emulated: its class is silent or a
+forced signal. -/
+theorem asyncEvent_class {ent : Entry} {u : UserSide} {k : O.K} {tid : O.Tid}
+    {o : EventOutcome O.K O.Tid} (ev : O.AsyncEvent ent u k tid o) :
+    ∃ cls, O.faults.classify ent k tid cls ∧ (cls = .silent ∨ ∃ sig, cls = .unresolved sig) := by
+  obtain ⟨cls, hc, ev⟩ := ev
+  cases cls with
+  | resolved => exact ev.elim
+  | emulated => exact ev.elim
+  | unresolved sig => exact ⟨_, hc, Or.inr ⟨sig, rfl⟩⟩
+  | silent => exact ⟨_, hc, Or.inl rfl⟩
+
+/-- C0 (D1596): the four lower-EL vector entries give the four kinds; a stale ESR is never read for
+an IRQ. -/
+theorem entryKindOf_vectors :
+    entryKindOf 0x400#64 = .sync ∧ entryKindOf 0x480#64 = .irq ∧ entryKindOf 0x500#64 = .fiq ∧
+      entryKindOf 0x580#64 = .serror ∧ entryKindOf 0xffff800010000480#64 = .irq := by
+  decide
+
+/-- C2 (D1596): an interrupted call changes no register before it is restarted or returns EINTR:
+the restarted SVC sees the same arguments. -/
+theorem restart_regs_kept {u : UserSide} {k : O.K} {tid : O.Tid} {kind : RestartKind}
+    {ws : List Buffer} {u' : UserSide} {o : EventOutcome O.K O.Tid}
+    (c : O.CallOutcome u k tid (.restart kind ws u') o) : u'.regs = u.regs := c.1
+
+/-- C4 (D1598): a signal return whose frame admits no restore ends in the forced `frameFailSig`
+delivery, never in a resume at a made-up user side. -/
+theorem sigreturn_bad_frame {u : UserSide} {k : O.K} {tid : O.Tid} {o : EventOutcome O.K O.Tid}
+    (hno : ¬ ∃ u' k', O.signals.sigreturn u k tid u' k') (ev : O.SigreturnEvent u k tid o) :
+    O.Deliver u k tid O.signals.frameFailSig true o := by
+  rcases ev with ⟨u', k', hs, -⟩ | ⟨-, d⟩
+  · exact (hno ⟨u', k', hs⟩).elim
+  · exact d
 
 end OSWitness.Contract
 end

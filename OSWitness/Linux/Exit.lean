@@ -1,0 +1,53 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Linux.State
+/-!
+# C8 for Linux: exits and observable output (D1540 item 6, D1542, A-F9)
+
+Observable output is the ordered bytes written to the objects fd 1 and fd 2 named at launch
+(`stdoutObj`, `stderrObj`); when both name one object (a terminal), both streams are that object's
+bytes. Only the calls of `linuxOutputCalls` append to an object (B2's write family). External
+kills: the OOM killer's SIGKILL (mm/oom_kill.c `__oom_kill_process`), SIGXCPU and SIGXFSZ from
+RLIMIT_CPU (kernel/time/posix-cpu-timers.c `check_process_timers`) and RLIMIT_FSIZE
+(mm/filemap.c `generic_write_check_limits`).
+
+`exit_group(n)` (94, kernel/exit.c:1129) ends the process with status `n & 0xff`
+(`do_group_exit((error_code & 0xff) << 8)`). `exit(n)` (93, :1085) ends the calling thread with the
+same status; in v1 the caller is the last thread (ExecSingleThread, A-F12b), so the process exits.
+At exit the kernel also processes the robust list and, when other users of the mm remain, writes
+0 to `clear_child_tid` (kernel/fork.c `mm_release`, ledger F8): for the last thread no other thread
+or mapping can observe those writes (v1 has no `MAP_SHARED`). A non-last thread's exit needs an
+outcome the spine lacks (flagged to boss, D1592).
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Linux
+open OSWitness.Machine OSWitness.Contract
+set_option autoImplicit false
+
+/-- The calls that may change an object's output: append to it or, for ftruncate, change its content (arm64 numbers, arch/arm64/tools/syscall_64.tbl):
+ftruncate 46 (truncates a file object: its observable content changes), write 64, writev 66, pwrite64 68, pwritev 70, sendfile 71, vmsplice 75, splice 76, tee 77,
+sendto 206, sendmsg 211, sendmmsg 269, copy_file_range 285, pwritev2 287, io_uring_enter 426. -/
+def linuxOutputCalls : List Nat := [46, 64, 66, 68, 70, 71, 75, 76, 77, 206, 211, 269, 285, 287, 426]
+
+/-- SIGKILL 9, SIGXCPU 24, SIGXFSZ 25 (include/uapi/asm-generic/signal.h). -/
+def externalKillSigs : List Nat := [9, 24, 25]
+
+def linuxExits : ExitSpec LinuxK where
+  externalKill := fun _ sig => sig.num ∈ externalKillSigs
+  stdout := fun k => k.written k.stdoutObj
+  stderr := fun k => k.written k.stderrObj
+  outputCalls := linuxOutputCalls
+
+def nrExit : Nat := 93
+def nrExitGroup : Nat := 94
+
+/-- The exit status `n & 0xff`. -/
+def exitStatus (args : Fin 6 → BitVec 64) : UInt8 := UInt8.ofNat (args 0).toNat
+
+def exitGroupRow : CallRow LinuxK Nat := fun i r => r = .terminal (.exited (exitStatus i.args))
+
+/-- v1: the caller is the last thread (A-F12b). -/
+def exitRow : CallRow LinuxK Nat := fun i r => r = .terminal (.exited (exitStatus i.args))
+
+end OSWitness.Linux
+end

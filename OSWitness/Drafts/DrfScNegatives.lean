@@ -71,8 +71,8 @@ theorem runGuarantees_of_stacks {real : Type} [SailReal real] {D : DeploymentCon
       EntryStep real st.pre t → ∀ va, InBuffers (O.calls.writesOf (callNr (userSide t))
         (callArgs (userSide t))) va → InBuffers [stack (tidOf st.n)] va) :
     O.FootprintsDisjoint ∧ RunGuarantees O real D tidOf g main x := by
-  refine ⟨⟨fun k tid tid' va hne h1 h2 => hd tid tid' va hne ((hf k tid va).1 h1) ((hf k tid' va).1 h2),
-    fun k _ va h => absurd h (hs k va)⟩, ?_⟩
+  refine ⟨⟨fun k _ tid tid' va hne h1 h2 => hd tid tid' va hne ((hf k tid va).1 h1) ((hf k tid' va).1 h2),
+    fun k _ _ va h => absurd h (hs k va)⟩, ?_⟩
   intro k0 seq ks _ hr i st k k' hi _ _
   refine ⟨fun hcy => ⟨fun va hva => Or.inl ((hf k _ va).2 (hc k0 seq ks i st hr hi hcy va hva)), ?_⟩,
     fun _ t ht _ va hva => Or.inl ((hf k' _ va).2 (hw k0 seq ks i st t hr hi ht va hva))⟩

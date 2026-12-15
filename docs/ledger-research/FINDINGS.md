@@ -23,6 +23,9 @@ MIDR per core (0x410fd871 = A725 on CPUs 0-4 and 10-14; 0x410fd851 = X925 on CPU
 `ID_AA64ISAR1_EL1` identical on all 20 CPUs (sanitized, 0x11101100211002), the forced-fault rule (a fault on a blocked
 or on an ignored SIGSEGV kills by SIGSEGV), MADV_DONTNEED zero-fill, and MADV_FREE keeping data until reclaim.
 
+
+| F10 | spine `Contract/Row.lean` `queryOnly` / `opaqueRead` (used by B2 Fstat, Read, Query, Fd, Sched) | `fstat`/`newfstatat` into a 128-byte buffer that straddles a PROT_NONE page return **-EFAULT with the 64 mapped bytes written**. `read` of a pipe into the same buffer gives -EFAULT with 64 bytes written; a regular file gives the short count 64 (`measure/m8-io.c`, `.out`). Source: fs/stat.c:502 `copy_to_user`; fs/pipe.c:343-346. arm64 `copy_to_user` writes byte by byte up to the fault. | The error branch of both templates requires `e.writes = []`. | measure/m8-io + source (flagged to boss 19:46Z: spine change or Linux-layer rows) |
+
 ## Findings on main c965d28 futex rows (source-checked, src 7.0.0-1019.19~24.04.2)
 
 | # | Clause | Source | Issue |
