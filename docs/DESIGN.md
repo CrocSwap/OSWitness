@@ -226,6 +226,34 @@ structure DeploymentConstraints (O : OSContract) where
   - stock memory policy;
   - `envEffects` = none;
   - launch from a clean exec, with `env -i`-style inputs as the program declares.
+- **v1 program-side conditions of `standard`** (B2 ledger notes, burn-3 dc3da89; evidence in
+  `docs/syscall-census.tsv` and `docs/signal-census.md`). These are documentation the ledger cites.
+  They are not Lean fields: no `DeploymentConstraints` field encodes them.
+  - *prctl options.* Before the seal, the program calls prctl only with:
+    - PR_SET_THP_DISABLE (41) or PR_SET_DUMPABLE (4): signer `prepare_process`;
+    - PR_SET_NO_NEW_PRIVS (38): signer `v1_seal`;
+    - PR_GET_TAGGED_ADDR_CTRL (56): target 4.
+
+    These are the options with exact B2 rows. Any other option falls to `PrctlOther`.
+    - After the seal, prctl is outside the seccomp allowlist (signal-census §6), so any prctl kills the
+      process through the seccomp row.
+    - Open, so `PrctlOther` stays the row for it: the direct `svc` path the census lists (row "prctl … svc
+      with immediate x8": `__set_vma_name`, `prctl`) has no established option register. glibc's
+      `__set_vma_name` would issue PR_SET_VMA, which no B2 row covers. Its use being off (glibc tunable
+      `glibc.mem.decorate_maps`, default off) is not yet evidenced.
+  - *Descriptor classes.* Every descriptor the program holds refers to one of:
+    - launch fds 0-2 (`LaunchConfig.openFds`): a tty, a pipe, a regular file or /dev/null;
+    - a regular file on the v1 file systems: the glibc-startup files of target 5 (`/etc/ld.so.cache`, the libc,
+      `locale-archive`);
+    - a pipe (`pipe2`);
+    - /dev/urandom;
+    - a read-only procfs or sysfs file: `/proc/sys/vm/overcommit_memory`, `/proc/version_signature`,
+      `/sys/kernel/mm/transparent_hugepage/enabled` (`/sys/devices/system/node/nodeN` is only probed by
+      `faccessat`, ENOENT, and never opened);
+    - an anon-inode eventfd or epoll object (`eventfd2`, `epoll_create1`).
+
+    openat paths are those in the census openat rows. The census `svc` rows for openat, pipe2, eventfd2 and
+    epoll_create1 (steady, not observed) have no established arguments.
 - **Future instances need no change to the contract:**
   - tracing-on (`envEffects` admits tracer writes);
   - isolated-core;

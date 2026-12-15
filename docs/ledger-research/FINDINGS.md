@@ -85,3 +85,7 @@ Ledger: `linuxSignals` stays pending, with proposed verdict accept-with-note und
 ## F1 closed
 
 F1 (call rows forbade the fault-in of a buffer they read) is closed by D1568 (61eed9f): `CallEffect.Framed` uses `MapConfinedRes` and `MemConfinedRes` (`Contract/Effects.lean:78-85`). Outside `writes`/`mapEdits`, a VA may change from `none` to present or back. The measured fault-in in `measure/m2.out` is therefore admitted. `writeRow` proposes accept.
+
+## F11 closed
+
+Closed by D1620 (main 80cf36d, option (b)): the spine Deliver now handles a failed frame for sig != frameFailSig by dequeuing sig (`SignalSpec.dequeue`) and delivering a forced frameFailSig from the user side the failed setup left (`SignalSpec.frameFailWrites`). Only a failed frame for frameFailSig itself kills. Linux rows: dequeueWith (SA_RESETHAND reset included), frameFailWritesWith, frameFailsWith, linuxSignals; all propose accept.
