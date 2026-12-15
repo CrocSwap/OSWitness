@@ -78,12 +78,15 @@ def OSContract.FrameFailForces (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Sig
 
 /-- Delivering `sig` (F11): when the handler frame for a signal other than `frameFailSig` cannot be
 written, `sig` is consumed and the OS forces `frameFailSig` (Linux: `signal_setup_done` ->
-`force_sigsegv` -> `force_sig(SIGSEGV)`, which the installed handler can catch); only a failed frame
-for `frameFailSig` itself kills (`force_fatal_sig`). Otherwise one attempt, `DeliverCore`. -/
+`force_sigsegv` -> `force_sig(SIGSEGV)`, which the installed handler can catch), from the user side
+the failed setup left (`frameFailWrites`); only a failed frame for `frameFailSig` itself kills
+(`force_fatal_sig`). Otherwise one attempt, `DeliverCore`. The forced `frameFailSig` is the next
+signal delivered (Linux `dequeue_synchronous_signal` picks it first unless an earlier synchronous
+signal is still queued; burn-3 l1). -/
 def OSContract.Deliver (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal) (forced : Bool)
     (o : EventOutcome O.K O.Tid) : Prop :=
-  (O.FrameFailForces u k tid sig forced ∧ ∃ k₁, O.signals.dequeue k tid sig k₁ ∧
-    O.DeliverCore u k₁ tid O.signals.frameFailSig true o) ∨
+  (O.FrameFailForces u k tid sig forced ∧ ∃ k₁ u₁, O.signals.dequeue k tid sig k₁ ∧
+    O.signals.frameFailWrites u k tid sig u₁ ∧ O.DeliverCore u₁ k₁ tid O.signals.frameFailSig true o) ∨
   (¬ O.FrameFailForces u k tid sig forced ∧ O.DeliverCore u k tid sig forced o)
 
 /-- Return to `tid` at `u`: a deliverable signal is delivered, otherwise `tid` resumes at exactly

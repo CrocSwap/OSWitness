@@ -181,6 +181,18 @@ def frameFailsWith (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) : Prop :
   d.handler ≠ sigDfl ∧ d.handler ≠ sigIgn ∧
   (∃ j, j < (top - frame).toNat ∧ ¬ space.Allows k (frame + BitVec.ofNat 64 j) .write)
 
+/-- F11-1 (burn-3): the user side after a failed `setup_rt_frame` for `s`: registers and mappings
+as before (up to residency: a written page may be faulted in), and memory changed only at bytes of
+the frame range `[frameAt top, top)` that are writable (`setup_sigframe`/`__save_altstack` use
+`__put_user_error`, which records a fault and goes on), or in residency. -/
+def frameFailWritesWith (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) (u₁ : UserSide) : Prop :=
+  let d := k.sig.action s.num
+  let top := sigStackTop (k.sig.altStack tid) d u.regs.sp
+  let frame := frameAt top
+  u₁.regs = u.regs ∧ MapConfinedRes [] u.map u₁.map ∧
+  ∀ va, u₁.mem va = u.mem va ∨ u.mem va = none ∨ u₁.mem va = none ∨
+    (InBuffers [⟨frame, (top - frame).toNat⟩] va ∧ space.Allows k va .write)
+
 /-- F11: what `get_signal` did to `s` before the failed frame. It is taken off `tid`'s pending sets,
 and an `SA_RESETHAND` handler is reset to `SIG_DFL` (`kernel/signal.c:2938-2939`, before
 `handle_signal`; runtime-arch). A failed `setup_rt_frame` skips `signal_delivered` (`:3058`), so the

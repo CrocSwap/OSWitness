@@ -49,6 +49,10 @@ structure SignalSpec (K Tid : Type) where
   fails before `frameFailSig` is forced (Linux: `get_signal` dequeued it; `signal_setup_done` with
   `failed` neither runs `signal_delivered` nor re-queues it). -/
   dequeue : K → Tid → Signal → K → Prop
+  /-- F11-1 (burn-3): the user side `u₁` left by a failed frame setup for `sig` at `u`. The bytes
+  that landed stay written (Linux: `__put_user_error` records the fault and continues, then
+  `signal_setup_done(failed)`). The forced `frameFailSig` is delivered from `u₁`. -/
+  frameFailWrites : UserSide → K → Tid → Signal → UserSide → Prop
 
 end OSWitness.Contract
 end
