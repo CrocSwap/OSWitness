@@ -51,6 +51,21 @@ def v1LaunchCfg (path : List UInt8) (footprint0 : State → List Buffer) : Launc
   { argv := [path], env := [], openFds := [0, 1, 2], rlimits := [(3, 8192 * 1024, 2 ^ 64 - 1)], inheritedMask := 0,
     inheritedIgnored := 0, files := [], footprint0 := footprint0, syncLocs0 := fun _ => [] }
 
+/-- The program `standard` v1 launches, pinned by its SHA-256: `signer-872a.elf`
+(`/usr/local/libexec/armcert/signer-872a.elf`; docs/signal-census.md target 1,
+docs/ledger-research/z1/SHA256SUMS). The census, the seccomp allowlist, and the `__set_vma_name`
+measurement (m10-setvma) all describe this binary. -/
+def signerSha256 : String := "872a9eb97405f71839b60d9a3b239fc0da5781fde2816ed390f3442c463b3d3e"
+
+/-- `GLIBC_TUNABLES=`, as the bytes an environment entry starts with. -/
+def glibcTunablesPrefix : List UInt8 := "GLIBC_TUNABLES=".toUTF8.toList
+
+/-- The v1 launch sets no glibc tunable, so `glibc.mem.decorate_maps` keeps its default 0, and glibc
+`__set_vma_name` never issues PR_SET_VMA (m10-setvma; DESIGN 7 prctl options; burn-3 PrctlOther). -/
+theorem v1_no_glibc_tunables (path : List UInt8) (fp : State → List Buffer) :
+    ∀ e ∈ (v1LaunchCfg path fp).env, ¬ glibcTunablesPrefix.IsPrefix e := by
+  simp [v1LaunchCfg]
+
 variable (O : OSContract)
 
 /-- The v1 standard deployment. Its external effects are exactly `EnvStep` (A-F2), and it excludes no
