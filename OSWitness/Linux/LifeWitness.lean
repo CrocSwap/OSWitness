@@ -52,8 +52,8 @@ theorem futex_wakePrivate_dispatched (U V : BitVec 64) : futexDispatched (args4 
 
 /-- `futex(U, FUTEX_WAKE_PRIVATE, V)` with nobody woken returns 0. -/
 theorem futexRow_wakePrivate_admits (u : UserSide) (k : LinuxK) (tid : Nat) (U V : BitVec 64) :
-    ∃ e u', futexRow ⟨args4 U 129#64 V 0#64, u, k, tid⟩ (.done e u') := by
-  refine ⟨⟨.ok 0#64, [], [], { k with waiting := k.waiting }⟩, keepU u (.ok 0#64), ?_⟩
+    ∃ e u', futexRow ⟨args4 U 129#64 V 0#64, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
+  refine ⟨⟨.ok 0#64, [], [], { k with waiting := k.waiting }⟩, keepU u (.ok 0#64), ?_, rfl⟩
   unfold futexRow
   dsimp only
   rw [if_neg (fun h => h (futex_wakePrivate_dispatched U V)), futexCmd_wakePrivate,
@@ -68,10 +68,10 @@ private def regK (k : LinuxK) (tid : Nat) (R : VA) (SIG : BitVec 64) : LinuxK :=
 /-- `rseq(R, 32, 0, SIG)` on a thread without a registration returns 0 and registers `R`. -/
 theorem rseqRow_register_admits (u : UserSide) (k : LinuxK) (tid : Nat) (R SIG : BitVec 64)
     (hnone : k.rseqReg tid = none) :
-    ∃ e u', rseqRow ⟨args4 R 32#64 0#64 SIG, u, k, tid⟩ (.done e u') := by
+    ∃ e u', rseqRow ⟨args4 R 32#64 0#64 SIG, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
   have h32 : (32#64).toNat % 2 ^ 32 = 32 := by decide
   have hu : (0#64).getLsbD 0 = false := by decide
-  refine ⟨⟨.ok 0#64, [⟨R, 32⟩], [], regK k tid R SIG⟩, keepU u (.ok 0#64), ?_⟩
+  refine ⟨⟨.ok 0#64, [⟨R, 32⟩], [], regK k tid R SIG⟩, keepU u (.ok 0#64), ?_, rfl⟩
   unfold rseqRow
   dsimp only
   simp only [args4_0, args4_1, args4_2, args4_3, h32, hu]
@@ -95,10 +95,11 @@ theorem exitGroupRow_admits (i : CallInput LinuxK Nat) :
 /-- `wait4(-1, S, 0, 0)` with no child fails with ECHILD. -/
 theorem wait4Row_noChild_admits (u : UserSide) (k : LinuxK) (tid : Nat) (S : BitVec 64)
     (_hnone : k.children = []) :
-    ∃ e u', wait4Row ⟨args4 (~~~0#64) S 0#64 0#64, u, k, tid⟩ (.done e u') :=
+    ∃ e u', wait4Row ⟨args4 (~~~0#64) S 0#64 0#64, u, k, tid⟩ (.done e u') ∧
+      e.ret = .err ECHILD :=
   ⟨⟨.err ECHILD, [], [], { k with children := k.children }⟩, keepU u (.err ECHILD), Or.inr ⟨_, _, rfl,
     keepU_framed u _ _ _ _, rfl, fun _ h => absurd h (List.not_mem_nil), _, rfl, fun _ h => h,
-    by decide, fun _ => ⟨rfl, rfl⟩⟩⟩
+    by decide, fun _ => ⟨rfl, rfl⟩⟩, rfl⟩
 
 end B5Witness
 end OSWitness.Linux
