@@ -30,6 +30,9 @@ theorem args4_1 (a b c d : BitVec 64) : args4 a b c d 1 = b := rfl
 theorem args4_2 (a b c d : BitVec 64) : args4 a b c d 2 = c := rfl
 theorem args4_3 (a b c d : BitVec 64) : args4 a b c d 3 = d := rfl
 
+/-! B5 witness helpers and theorems live in `B5Witness` (boss: no shared public helper names). -/
+namespace B5Witness
+
 private def keepU (u : UserSide) (ret : Ret) : UserSide := ⟨ret.regs u.regs, u.map, u.mem⟩
 
 private theorem keepU_framed {K : Type} (u : UserSide) (ret : Ret) (ws ms : List Buffer) (k' : K) :
@@ -97,5 +100,6 @@ theorem wait4Row_noChild_admits (u : UserSide) (k : LinuxK) (tid : Nat) (S : Bit
     keepU_framed u _ _ _ _, rfl, fun _ h => absurd h (List.not_mem_nil), _, rfl, fun _ h => h,
     by decide, fun _ => ⟨rfl, rfl⟩⟩⟩
 
+end B5Witness
 end OSWitness.Linux
 end

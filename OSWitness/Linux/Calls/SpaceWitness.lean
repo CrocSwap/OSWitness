@@ -18,7 +18,7 @@ Each row admits the kernel's real outcome on the signer's paths (mimalloc):
 - `brk(0)` returns the current break; `brk(req)` growing into free pages returns `req`.
 -/
 @[expose] public noncomputable section
-namespace OSWitness.Linux
+namespace OSWitness.Linux.B1Witness
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
@@ -220,5 +220,5 @@ theorem brkRow_grow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (R : BitVec 6
   · simp [hc]
   · simp [AddrSpaceSpec.content, space, growK, dropIn, hc]
 
-end OSWitness.Linux
+end OSWitness.Linux.B1Witness
 end
