@@ -140,8 +140,17 @@ private theorem pstateSaved_of {m : VA → Option (BitVec 8)} {at_ : VA} (r : Us
   have hn := r.n.isLt; have hz := r.z.isLt; have hc := r.c.isLt; have hv := r.v.isLt
   have hd := r.dit.isLt; have hs := r.ssbs.isLt
   have lt : pstateWord r < 2 ^ 64 := by unfold pstateWord; omega
-  refine ⟨_, readLE_of_writesLE 8 _ _ (by simpa using lt) w, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    apply bit_of _ _ _ _ lt <;> unfold pstateWord <;> omega
+  refine ⟨_, readLE_of_writesLE 8 _ _ (by simpa using lt) w, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  rotate_left 6
+  · apply BitVec.eq_of_toNat_eq
+    have h0 : pstateWord r % 1024 = 0 := by unfold pstateWord; omega
+    have h1 : pstateWord r &&& 991 < 1024 := Nat.lt_of_le_of_lt Nat.and_le_right (by decide)
+    simp only [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.mod_eq_of_lt lt, BitVec.toNat_zero]
+    show pstateWord r &&& 991 = 0
+    rw [← Nat.mod_eq_of_lt h1, show (1024 : Nat) = 2 ^ 10 by rfl, Nat.and_mod_two_pow,
+      ← show (1024 : Nat) = 2 ^ 10 by rfl, h0]
+    simp
+  all_goals (apply bit_of _ _ _ _ lt; unfold pstateWord; omega)
 
 /-- The signal state after handler entry for `n` on `tid` (dequeued from the private set first). -/
 private def handlerSig (k : LinuxK) (tid n : Nat) : SigState :=
@@ -210,6 +219,104 @@ theorem handlerEntry_admits (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat
   · intro m hm; simp [withSig, handlerSig, hm]
   · simp [withSig, handlerSig]
   · intro t ht; simp [withSig, handlerSig, ht]
+
+/-- The frame is 16-byte aligned. -/
+theorem frameAt_aligned (top : BitVec 64) : (frameAt top).toNat % 16 = 0 := by
+  have h : ((top - 16#64) &&& ~~~0xf#64).toNat % 16 = 0 := by
+    rw [BitVec.toNat_and, show (16 : Nat) = 2 ^ 4 by rfl, Nat.and_mod_two_pow]
+    have : (~~~0xf#64 : BitVec 64).toNat % 2 ^ 4 = 0 := by decide
+    rw [this]; simp
+  simp only [frameAt, nextFrameAt, frameBytes]
+  bv_omega
+
+theorem gpr_field_mem (n : Nat) (d : Disposition) (r : UserRegs) (a : AltStack) (old : BitVec 64)
+    (e : Bool) (j : Fin 31) :
+    (⟨312 + 8 * j.val, 8, some (r.gpr j).toNat⟩ : FrameField) ∈ frameFields n d r a old e := by
+  unfold frameFields
+  apply List.mem_append_left; apply List.mem_append_left; apply List.mem_append_left
+  apply List.mem_append_left; apply List.mem_append_left; apply List.mem_append_right
+  exact List.mem_map.2 ⟨j, List.mem_finRange j, rfl⟩
+
+theorem vlow_field_mem (n : Nat) (d : Disposition) (r : UserRegs) (a : AltStack) (old : BitVec 64)
+    (e : Bool) (j : Fin 32) :
+    (⟨608 + 16 * j.val, 16, some (r.vlow j).toNat⟩ : FrameField) ∈ frameFields n d r a old e := by
+  unfold frameFields
+  apply List.mem_append_left; apply List.mem_append_left; apply List.mem_append_left
+  apply List.mem_append_right
+  exact List.mem_map.2 ⟨j, List.mem_finRange j, rfl⟩
+
+set_option maxRecDepth 8000 in
+/-- Positive witness (E2 handler return): after handler delivery, a handler that leaves its frame
+alone and calls `rt_sigreturn` with SP at the frame gets an outcome (any kernel state `kr`; the
+alternate stack size is a 64-bit `ss_size`). -/
+theorem sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n : Nat}
+    {u' : UserSide} {k' : LinuxK} (he : HandlerEntry vdso u k tid n u' k') {ur : UserSide}
+    (kr : LinuxK) (hsp : ur.regs.sp = u'.regs.sp) (hmem : ur.mem = u'.mem)
+    (hsz : (k.sig.altStack tid).size < 2 ^ 64) : ∃ u'' k'', sigreturnWith ur kr tid u'' k'' := by
+  obtain ⟨e, fw, _, _, ps, _, hregs, _⟩ := he
+  obtain ⟨p, hp, _, _, _, _, _, _, hvalid⟩ := ps
+  have spEq : ur.regs.sp = frameAt (sigStackTop (k.sig.altStack tid) (k.sig.action n) u.regs.sp) := by
+    rw [hsp, hregs]
+  generalize hF : frameAt (sigStackTop (k.sig.altStack tid) (k.sig.action n) u.regs.sp) = F at spEq fw hp
+  have al : F.toNat % 16 = 0 := hF ▸ frameAt_aligned _
+  rw [← hmem] at fw hp
+  subst spEq
+  have rd : ∀ {off w v : Nat}, (⟨off, w, some v⟩ : FrameField) ∈
+      frameFields n (k.sig.action n) u.regs (k.sig.altStack tid) (k.sig.blocked tid) e → v < 256 ^ w →
+      readLE ur.mem (ur.regs.sp + BitVec.ofNat 64 off) w = some v := fun m lt => field_reads fw m lt
+  let k'' := withSig kr { kr.sig with
+    blocked := fun t => if t = tid then BitVec.ofNat 64 (k.sig.blocked tid).toNat &&& ~~~unblockable else kr.sig.blocked t
+    altStack := fun t => if t = tid then
+        (match altStackUpdate (kr.sig.altStack tid) (BitVec.ofNat 64 u.regs.sp.toNat)
+            (BitVec.ofNat 64 (k.sig.altStack tid).sp.toNat) (BitVec.ofNat 32 (sasFlags (k.sig.altStack tid) u.regs.sp).toNat) (k.sig.altStack tid).size with
+          | .inr a' => a'
+          | .inl _ => kr.sig.altStack tid)
+      else kr.sig.altStack t }
+  let pv := BitVec.ofNat 64 p
+  let regs'' : UserRegs := { ur.regs with
+      gpr := fun j => BitVec.ofNat 64 (u.regs.gpr j).toNat
+      sp := BitVec.ofNat 64 u.regs.sp.toNat
+      pc := BitVec.ofNat 64 u.regs.pc.toNat
+      n := pv.extractLsb' 31 1
+      z := pv.extractLsb' 30 1
+      c := pv.extractLsb' 29 1
+      v := pv.extractLsb' 28 1
+      dit := pv.extractLsb' 24 1
+      ssbs := pv.extractLsb' 12 1
+      vlow := fun j => BitVec.ofNat 128 (u.regs.vlow j).toNat
+      fpStatus := BitVec.ofNat 64 (u.regs.fpStatus.toNat % 2 ^ 32)
+      fpControl := BitVec.ofNat 64 (u.regs.fpControl.toNat % 2 ^ 32) }
+  refine ⟨⟨regs'', ur.map, ur.mem⟩, k'', ?_⟩
+  unfold sigreturnWith
+  refine ⟨al, ?_, (k.sig.blocked tid).toNat, u.regs.sp.toNat, u.regs.pc.toNat, p, u.regs.fpStatus.toNat % 2 ^ 32,
+    u.regs.fpControl.toNat % 2 ^ 32, fun j => (u.regs.gpr j).toNat, fun j => (u.regs.vlow j).toNat,
+    rd (by simp [frameFields]) (by simpa using (k.sig.blocked tid).isLt),
+    fun j => rd (gpr_field_mem _ _ _ _ _ _ j) (by simpa using (u.regs.gpr j).isLt),
+    rd (by simp [frameFields]) (by simpa using u.regs.sp.isLt),
+    rd (by simp [frameFields]) (by simpa using u.regs.pc.isLt),
+    hp, by simp [validPstate, hvalid],
+    rd (by simp [frameFields]) (by simp; omega),
+    rd (by simp [frameFields]) (by simp; omega),
+    fun j => rd (vlow_field_mem _ _ _ _ _ _ j) (by simpa using (u.regs.vlow j).isLt),
+    rfl, rfl, rfl, ⟨_, rfl⟩, rfl, rfl, rfl, by simp [k'', withSig], fun t ht => by simp [k'', withSig, ht],
+    fun t ht => by simp [k'', withSig, ht], (k.sig.altStack tid).sp.toNat, (sasFlags (k.sig.altStack tid) u.regs.sp).toNat, (k.sig.altStack tid).size,
+    rd (by simp [frameFields]) (by simpa using (k.sig.altStack tid).sp.isLt),
+    rd (by simp [frameFields]) (by simpa using (sasFlags (k.sig.altStack tid) u.regs.sp).isLt),
+    rd (by simp [frameFields]) (by simpa using hsz), by simp only [k'', withSig, ↓reduceIte]; split <;> split <;> simp_all⟩
+  -- the records
+  have m592 := rd (off := 592) (w := 4) (v := fpsimdMagic) (by simp [frameFields]) (by decide)
+  have m596 := rd (off := 596) (w := 4) (v := 528) (by simp [frameFields]) (by decide)
+  refine ⟨m592, m596, ?_⟩
+  cases e
+  · right
+    refine ⟨rd (by simp [frameFields]) (by decide), ?_, ?_⟩
+    · simpa using rd (off := 1124) (w := 4) (v := 16) (by simp [frameFields]) (by decide)
+    · simpa using rd (off := 1136) (w := 8) (v := 0) (by simp [frameFields]) (by decide)
+  · left
+    refine ⟨rd (by simp [frameFields]) (by decide), rd (by simp [frameFields]) (by decide),
+      rd (by simp [frameFields]) (by decide), ?_, ?_⟩
+    · simpa using rd (off := 1140) (w := 4) (v := 16) (by simp [frameFields]) (by decide)
+    · simpa using rd (off := 1152) (w := 8) (v := 0) (by simp [frameFields]) (by decide)
 
 end OSWitness.Linux
 end

@@ -108,12 +108,14 @@ def FrameWritten (fs : List FrameField) (base : VA) (m m' : VA → Option (BitVe
   (∀ f ∈ fs, ∀ j, j < f.width → m' (base + BitVec.ofNat 64 (f.off + j)) ≠ none) ∧
   (∀ va, (∀ f ∈ fs, ¬ f.Covers base va) → m' va = m va)
 
-/-- The saved `pstate` word carries the thread's NZCV, DIT and SSBS. -/
+/-- The saved `pstate` word carries the thread's NZCV, DIT and SSBS, and is an EL0 `pstate`. -/
 def PstateSaved (m' : VA → Option (BitVec 8)) (at_ : VA) (r : UserRegs) : Prop :=
   ∃ p, readLE m' at_ 8 = some p ∧
     (BitVec.ofNat 64 p).extractLsb' 31 1 = r.n ∧ (BitVec.ofNat 64 p).extractLsb' 30 1 = r.z ∧
     (BitVec.ofNat 64 p).extractLsb' 29 1 = r.c ∧ (BitVec.ofNat 64 p).extractLsb' 28 1 = r.v ∧
-    (BitVec.ofNat 64 p).extractLsb' 24 1 = r.dit ∧ (BitVec.ofNat 64 p).extractLsb' 12 1 = r.ssbs
+    (BitVec.ofNat 64 p).extractLsb' 24 1 = r.dit ∧ (BitVec.ofNat 64 p).extractLsb' 12 1 = r.ssbs ∧
+    -- an EL0 `pstate`: mode EL0t, DAIF clear (what `rt_sigreturn`'s `valid_user_regs` accepts)
+    BitVec.ofNat 64 p &&& 0x3df#64 = 0#64
 
 /-- The pending sets after the instance of signal `n` is taken from thread `tid`: from the private
 set first, else the shared set; a real-time signal may stay pending. -/
