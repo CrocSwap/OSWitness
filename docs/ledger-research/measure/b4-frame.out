@@ -1,0 +1,12 @@
+sizeof siginfo 128 ucontext(kernel) uc_mcontext off 176 sigcontext __reserved off 288
+uc_sigmask off 40 uc_stack off 16 fpsimd_context 528 esr_context 16 sve_context 16
+sp_before 0xffffe0cca0e0 frame(si) 0xffffe0cc8e80 uc-si 128
+mc.sp 0xffffe0cca0e0 (== sp_before? 1) fault_address 0xf98b12757000 pstate 0x1000
+sp_before - frame = 4704
+record @frame+592 magic 0x46508001 size 528
+record @frame+1120 magic 0x45535201 size 16 esr 0x92000007
+record @frame+1136 magic 0x53564501 size 16 vl 16 flags 0
+record @frame+1152 magic 0 size 0
+uc_flags 0 uc_link (nil) ss_flags 2
+vdso 0xf98b1275e000
+lr-vdso 0xa60 x29-frame 4688

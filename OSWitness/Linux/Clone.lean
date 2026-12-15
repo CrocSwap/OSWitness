@@ -11,7 +11,8 @@ parent_tid @24, ...). Both go to `kernel_clone`.
 
 In the caller (the parent) a successful call returns the new task's id, which is no current
 thread of the process. With `CLONE_THREAD` (0x10000) the new task is a thread of this process;
-otherwise it is a new process and the thread list is kept. The parent-side kernel writes are
+otherwise it is a new process: the thread list is kept and the child is recorded (unless
+`CLONE_PARENT` makes it a sibling). The parent-side kernel writes are
 `CLONE_PARENT_SETTID` (`put_user(nr, parent_tid)`, :2678) and `CLONE_PIDFD` (the pidfd number
 to `pidfd`, which for `clone` is `parent_tid`, :2631), 4 bytes each; `CLONE_PIDFD` installs one
 new descriptor. Mappings, regions, stored bytes and output are kept. An interrupted call restarts
@@ -39,9 +40,10 @@ def cloneEffect (i : CallInput LinuxK Nat) (flags : BitVec 64) (pw : List Buffer
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.mapEdits = [] ∧
     match e.ret with
     | .ok v => 0 < v.toNat ∧ v.toNat ∉ i.k.threads ∧ (∀ b ∈ e.writes, b ∈ pw) ∧
-        ∃ th fds, e.k' = { i.k with threads := th, fds := fds } ∧
-          (flags.getLsbD 16 = true → th = v.toNat :: i.k.threads) ∧
-          (flags.getLsbD 16 = false → th = i.k.threads) ∧
+        ∃ th ch fds, e.k' = { i.k with threads := th, children := ch, fds := fds } ∧
+          (flags.getLsbD 16 = true → th = v.toNat :: i.k.threads ∧ ch = i.k.children) ∧
+          (flags.getLsbD 16 = false → th = i.k.threads ∧
+            (ch = v.toNat :: i.k.children ∨ ch = i.k.children)) ∧
           (∀ fd, fds fd ≠ i.k.fds fd → flags.getLsbD 12 = true ∧ i.k.fds fd = none)
     | .err n => n ∈ cloneErrnos ∧ e.writes = [] ∧ e.k' = i.k
 

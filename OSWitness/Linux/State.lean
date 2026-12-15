@@ -70,6 +70,9 @@ structure LinuxK where
   robustList : Nat → Option VA
   /-- The process id (thread-group id, `task_tgid_vnr`; B5 for kill/tgkill). -/
   pid : Nat
+  /-- The ids of child processes not yet reaped (clone without `CLONE_THREAD` adds one, wait4 and
+  waitid remove one; B5). -/
+  children : List Nat
   /-- C6 (B5): each thread's saved user registers, pointer-authentication keys and tagged-address
   control. -/
   saved : Nat → Option UserRegs
@@ -100,6 +103,7 @@ def EINTR : Nat := 4
 def EIO : Nat := 5
 def E2BIG : Nat := 7
 def EBADF : Nat := 9
+def ECHILD : Nat := 10
 def EAGAIN : Nat := 11
 def ENOMEM : Nat := 12
 def EACCES : Nat := 13

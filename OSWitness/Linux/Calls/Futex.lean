@@ -15,8 +15,9 @@ take one (`REQUEUE` 3, `CMP_REQUEUE` 4, `WAKE_OP` 5, `WAIT_REQUEUE_PI` 11, `CMP_
 The row: `WAIT`/`WAIT_BITSET` (0, 9) block on `uaddr` only when the 32-bit word there equals `val`
 (kernel/futex/waitwake.c `futex_wait_setup`), otherwise fail with EAGAIN; they may also time out,
 fault, or be interrupted, and complete with 0 when woken. `WAKE`/`WAKE_BITSET` (1, 10) return at
-most `val` woken waiters. Neither changes `K`, memory or mappings. The other commands (requeue,
-`WAKE_OP`, PI) write at most their declared words.
+most `val` woken waiters, and only dequeue threads waiting on `uaddr` (`LinuxK.waiting`).
+Neither changes memory or mappings. The other commands (requeue,
+`WAKE_OP`, PI) write at most their declared words and change only the wait state.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -73,14 +74,15 @@ def futexRow : CallRow LinuxK Nat := fun i r =>
       (e.ret = .ok 0#64 ∨ ∃ n, e.ret = .err n ∧ n ∈ futexWaitErrnos ∧
         (n = EAGAIN → word ≠ some val))
   else if cmd = 1 ∨ cmd = 10 then
-    ∃ e u', r = .done e u' ∧ FutexQuiet i e u' ∧
+    ∃ e u', r = .done e u' ∧ e.writes = [] ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
+      (∃ W, e.k' = { i.k with waiting := W } ∧
+        ∀ t, W t ≠ i.k.waiting t → i.k.waiting t = some (i.args 0) ∧ W t = none) ∧
       ((∃ v, e.ret = .ok v ∧ v.toNat ≤ val) ∨ e.ret = .err EINVAL ∨ e.ret = .err EFAULT)
   else
     (∃ w, r = .block w) ∨ (∃ kind, r = .restart kind) ∨
     ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
       (∀ b ∈ e.writes, b ∈ linuxSyncOf nrFutex i.args) ∧
-      e.k'.regions = i.k.regions ∧ e.k'.stored = i.k.stored ∧ e.k'.fds = i.k.fds ∧
-      e.k'.written = i.k.written
+      ∃ W, e.k' = { i.k with waiting := W }
 
 end OSWitness.Linux
 end

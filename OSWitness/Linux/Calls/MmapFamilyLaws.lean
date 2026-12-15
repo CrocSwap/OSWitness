@@ -30,7 +30,7 @@ theorem not_contains_of_pair {b c : Buffer} {va : VA} (h : ¬ InBuffers [b, c] v
 variable {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
 
 theorem mmapRow_regionsConfined (h : mmapRow i (.done e u')) : space.RegionsConfined i.k e := by
-  obtain ⟨e', u'', hr, -, -, -, -, hc⟩ := h
+  obtain ⟨e', u'', hr, -, -, hc⟩ := h
   cases hr
   intro va hva
   show e.k'.regions va = i.k.regions va
