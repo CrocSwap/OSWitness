@@ -39,8 +39,12 @@ inductive StepKind where
   thread. -/
   | atomic (reads writes sync : Nat → Prop) (spawns : Option Nat)
 
+/-- A step of the run. `n` is the hardware thread whose state `pre`/`post` are. `env` marks a step of
+the kernel ENVIRONMENT AGENT (A-F7d): a background kernel effect on thread `n`'s view, not a step
+of the program thread `n`. -/
 structure RunStep where
   n : Nat
+  env : Bool
   kind : StepKind
   pre : State
   post : State
@@ -100,13 +104,21 @@ def RunStep.spawns (st : RunStep) (m : Nat) : Prop :=
   | .atomic _ _ _ (some m') => m' = m
   | _ => False
 
-/-- A race (boss D1555 directive: adjacency): two ADJACENT steps of different threads make
+/-- The agent of a step: program thread `n`, or the environment agent (`none`). -/
+def RunStep.agent (st : RunStep) : Option Nat := if st.env then none else some st.n
+
+/-- A race (boss D1555 directive: adjacency): two ADJACENT steps of different agents make
 conflicting accesses (same PA byte, at least one write) that are not both synchronizing. Kernel
-events and environment effects are atomic steps, so accesses they separate are never adjacent. -/
-def Race (seq : List RunStep) : Prop :=
-  ∃ (i : Nat) (a b : RunStep) (p : Nat), seq[i]? = some a ∧ seq[i + 1]? = some b ∧ a.n ≠ b.n ∧
+events and environment effects are atomic steps, so accesses they separate are never adjacent.
+A-F7d: a conflict between the environment agent and a program thread on a byte `exempt` names at
+the environment step (kernel-written, user-read-only regions: vvar/time page, rseq kernel fields)
+is not a race. -/
+def Race (exempt : Nat → Nat → Prop) (seq : List RunStep) : Prop :=
+  ∃ (i : Nat) (a b : RunStep) (p : Nat), seq[i]? = some a ∧ seq[i + 1]? = some b ∧
+    a.agent ≠ b.agent ∧
     (a.writes p ∧ (b.reads p ∨ b.writes p) ∨ b.writes p ∧ a.reads p) ∧
-    ¬ (a.syncAt p ∧ b.syncAt p)
+    ¬ (a.syncAt p ∧ b.syncAt p) ∧
+    ¬ ((a.env = true ∧ exempt i p) ∨ (b.env = true ∧ exempt (i + 1) p))
 
 def SCRun (real : Type) [SailReal real] (atomicOK : Nat → RunStep → Prop) (init : PhysMem)
     (seq : List RunStep) : Prop :=
@@ -128,9 +140,9 @@ def StartsAt (start : Nat → Option State) (seq : List RunStep) : Prop :=
   (∀ (j : Nat) (b : RunStep), seq[j]? = some b → start b.n = none →
     ∃ (i : Nat) (a : RunStep), i < j ∧ seq[i]? = some a ∧ a.spawns b.n)
 
-/-- Thread `n`'s states after each of its steps in `seq`. -/
+/-- Thread `n`'s states after each of its own (non-environment) steps in `seq`. -/
 def threadStates (seq : List RunStep) (n : Nat) : List State :=
-  (seq.filter (fun st => st.n == n)).map (·.post)
+  (seq.filter (fun st => st.n == n && !st.env)).map (·.post)
 
 /-- What a real run of the deployment shows. -/
 structure RealRun where

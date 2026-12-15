@@ -38,7 +38,7 @@ variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstrain
 
 /-- A kernel event as one atomic step of thread `st.n`, from kernel state `k` to `k'`. -/
 def KernelStep (k k' : O.K) (st : RunStep) : Prop :=
-  ∃ reads writes sync spawns, st.kind = .atomic reads writes sync spawns ∧
+  st.env = false ∧ ∃ reads writes sync spawns, st.kind = .atomic reads writes sync spawns ∧
   ∃ t, EntryStep real st.pre t ∧
     (O.Event st.pre t k (tidOf st.n) (.resume st.post (tidOf st.n) k') ∨
       (O.Event st.pre t k (tidOf st.n) (.block k') ∧ st.post = t)) ∧
@@ -50,15 +50,23 @@ def KernelStep (k k' : O.K) (st : RunStep) : Prop :=
     (∀ p, sync p ↔ svc ∧ BufPA st.pre (O.calls.syncOf nr args) p) ∧
     (∀ m, spawns = some m → tidOf m ∈ O.threads.threads k' ∧ tidOf m ∉ O.threads.threads k)
 
-/-- An environment effect as one atomic step of thread `st.n`: a deployment effect that is one of
-the environment's own named effects (no peer writes, V2). TODO(V3, Doug): which thread an effect is
-attributed to, and whether its conflicts with kernel-written read-only regions (vvar, rseq fields)
-count as races. -/
+/-- An environment effect as one atomic step of the kernel ENVIRONMENT AGENT (A-F7d, D1565) on
+thread `st.n`'s view: a deployment effect that is one of the environment's own named effects (no
+peer writes, V2). -/
 def EnvAtomicStep (k k' : O.K) (st : RunStep) : Prop :=
-  ∃ reads writes sync, st.kind = .atomic reads writes sync none ∧
+  st.env = true ∧ ∃ reads writes sync, st.kind = .atomic reads writes sync none ∧
     D.envEffects k (tidOf st.n) (userSide st.pre) k' (userSide st.post) ∧
     EnvStepSC O k (tidOf st.n) (userSide st.pre) k' (userSide st.post) ∧
     (∀ p, reads p ↔ Changed st p) ∧ (∀ p, writes p ↔ Changed st p) ∧ (∀ p, ¬ sync p)
+
+/-- A-F7d: the bytes where conflicts between the environment agent and the program are not races,
+at position `i`. These are the PA images (through the mappings at the step) of the kernel-written,
+user-read-only regions: `provided.kernelRegions` (vvar/time page) and every thread's rseq kernel
+fields. Their correctness rests on C5 and the rseq clauses, not on DRF-SC. -/
+def EnvExempt (seq : List RunStep) (ks : List O.K) (i p : Nat) : Prop :=
+  ∃ st k, seq[i]? = some st ∧ ks[i]? = some k ∧
+    (BufPA st.pre (O.provided.kernelRegions k) p ∨
+      ∃ tid r, O.threads.rseq k tid = some r ∧ BufPA st.pre r.kernelFields p)
 
 /-- An SC run with the kernel state threaded through its atomic steps (`ks[i]` before step `i`). -/
 def SCRunK (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : List O.K) : Prop :=
@@ -75,7 +83,8 @@ def LaunchK (main : Nat) (x : RealRun) (k0 : O.K) : Prop :=
 
 /-- THE trusted premise (D1555): DRF-SC for AArch64 on one real run `x` of the deployment. -/
 def DrfScAArch64 (main : Nat) (x : RealRun) : Prop :=
-  (∀ k0 seq ks, LaunchK O tidOf main x k0 → SCRunK O real D tidOf x k0 seq ks → ¬ Race seq) →
+  (∀ k0 seq ks, LaunchK O tidOf main x k0 → SCRunK O real D tidOf x k0 seq ks →
+    ¬ Race (EnvExempt O seq ks) seq) →
   ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ SCRunK O real D tidOf x k0 seq ks ∧
     (∀ n, threadStates seq n = x.states n) ∧ ks.getLast? = some kf ∧ O.Output kf = x.output
 

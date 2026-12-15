@@ -54,5 +54,16 @@ theorem walk_not_data {pa size : Nat} {va : Option Nat} {tag : Bool} {p : Nat} :
     ¬ readsPA (.memRead pa size va (.AK_ttw ()) tag) p := by
   simp [readsPA, DataKind]
 
+/-- A-F7d: the environment exemption never excuses a conflict between two program threads. Any
+adjacent conflicting, not-both-sync accesses of different threads are a race, whatever is exempt. -/
+theorem thread_conflict_races (exempt : Nat → Nat → Prop) {seq : List RunStep} {i p : Nat}
+    {a b : RunStep} (ha : seq[i]? = some a) (hb : seq[i + 1]? = some b)
+    (ea : a.env = false) (eb : b.env = false) (hn : a.n ≠ b.n)
+    (hc : a.writes p ∧ (b.reads p ∨ b.writes p) ∨ b.writes p ∧ a.reads p)
+    (hs : ¬ (a.syncAt p ∧ b.syncAt p)) : Race exempt seq := by
+  refine ⟨i, a, b, p, ha, hb, ?_, hc, hs, ?_⟩
+  · simp [RunStep.agent, ea, eb, hn]
+  · simp [ea, eb]
+
 end OSWitness.Deploy
 end
