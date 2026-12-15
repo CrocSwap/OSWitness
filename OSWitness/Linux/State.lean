@@ -27,6 +27,9 @@ structure LinuxK where
   lazyFree : VA → Prop
   /-- The key each waiting thread waits on. -/
   waiting : Nat → Option (BitVec 64)
+  /-- Objects whose write handler discards the data without reading the buffer (`/dev/null`,
+  `/dev/zero`: drivers/char/mem.c `write_null`; ledger F2). -/
+  discards : Nat → Bool
 
 /-- Thread `tid` waits on `key`: only `waiting` changes (R2). -/
 def park (k : LinuxK) (tid : Nat) (key : BitVec 64) : LinuxK :=
@@ -56,6 +59,21 @@ def ENOSPC : Nat := 28
 def EPIPE : Nat := 32
 def EOVERFLOW : Nat := 75
 def EDQUOT : Nat := 122
+/-! Lane B2 (D1589): further asm-generic errno values used by the I/O rows. -/
+def ENOENT : Nat := 2
+def ENXIO : Nat := 6
+def EBUSY : Nat := 16
+def EEXIST : Nat := 17
+def ENOTDIR : Nat := 20
+def EISDIR : Nat := 21
+def ENFILE : Nat := 23
+def EMFILE : Nat := 24
+def ETXTBSY : Nat := 26
+def EROFS : Nat := 30
+def ENAMETOOLONG : Nat := 36
+def ELOOP : Nat := 40
+def EDESTADDRREQ : Nat := 89
+def EOPNOTSUPP : Nat := 95
 
 end OSWitness.Linux
 end
