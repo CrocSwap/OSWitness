@@ -35,5 +35,11 @@ def ThreadView (x : RealRun) (n : Nat) : Prop :=
       (∃ s'', SailCycleV42 real s s'' ∧ RelyStar O D (tidOf n) k (userSide s'') k' (userSide s')) ∨
       (∃ t, EntryStep real s t ∧ O.Event s t k (tidOf n) (.resume s' (tidOf n) k'))
 
+/-- Phase B obligation (v1; boss re b542286): under the single-threaded trusted premise, the one
+thread's view of the real run is sound. The v1 analogue of the v2 draft `Drafts.PerThreadViewSound`.
+Statement only. -/
+def SeqViewSound (main : Nat) : Prop :=
+  ∀ x : RealRun, SeqAArch64 O real D tidOf main x → ThreadView O real D tidOf x main
+
 end OSWitness.Standard
 end
