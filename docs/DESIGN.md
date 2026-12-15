@@ -247,8 +247,13 @@ structure DeploymentConstraints (O : OSContract) where
       - The `standard` launch has `env = []` (`v1LaunchCfg`, Deploy/V1.lean), so the tunable keeps its
         default and this path never runs prctl.
       - The other functions on that path (`prepare_process`, `v1_seal`) use the constant options above.
-      - Remaining assumption, for the ledger: tunable 28 is `decorate_maps` with default 0 in this build. It is
-        read from glibc source and not yet measured on the binary's `tunable_list`.
+      - Measured on the census binary `signer-872a` (runtime-arch,
+        `docs/ledger-research/measure/m10-setvma.md`): glibc 2.39 `__set_vma_name` at `0x40cd20`, and
+        `tunable_list` entry 28 of 32 is `glibc.mem.decorate_maps` (INT_32, min 0, max 1, default 0, image
+        value 0).
+      - The kernel has `CONFIG_ANON_VMA_NAME=y` (`kernel/sys.c:2430`), so the empty environment, not the
+        kernel, is what keeps PR_SET_VMA from running. The checkable condition is that the signer starts with
+        no `GLIBC_TUNABLES` setting `glibc.mem.decorate_maps`.
   - *Descriptor classes.* Every descriptor the program holds refers to one of:
     - launch fds 0-2 (`LaunchConfig.openFds`): a tty, a pipe, a regular file or /dev/null;
     - a regular file on the v1 file systems: the glibc-startup files of target 5 (`/etc/ld.so.cache`, the libc,
