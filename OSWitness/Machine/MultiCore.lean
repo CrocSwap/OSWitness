@@ -2,22 +2,13 @@
 module
 public import OSWitness.Machine.Boundary
 /-!
-# Interleaved runs and data races (DESIGN §13 A-F7, D1548; burn-3 P1-P4). Definitions only.
+# Multi-core executions and sequentially consistent runs (DESIGN §13 A-F7, D1548). Definitions only.
 
-The terms of the DRF-SC premise (`OSWitness.Chip.DrfScAArch64`).
-
-* `SCRun real init seq`: `seq` is a sequentially consistent run. Every step is one Sail cycle
-  (`SailCycleV42 real`) of one hardware thread on the single current memory. The first step starts
-  from memory `init`, each step starts from the memory the previous one left, and a thread's next
-  step starts from the registers its previous step produced.
-* Accesses and races come from the Sail event log (`State.events`), at physical-address
-  granularity. A *race* is two steps of different threads where one writes a PA byte the other
-  reads or writes, and the two accesses are not both synchronizing. Synchronizing means explicit
-  acquire/release (`AS_rel_or_acq`: LDAR*, STLR*, LDAXR*, STLXR*, LSE atomics with A/L). This is a
-  conservative choice, open with Doug: LDAPR (RCpc), plain exclusives and DMB-fenced plain
-  accesses are not synchronizing.
-* Runs here are EL0 cycles only. Kernel events and environment effects as atomic steps are
-  TODO(P4), open with Doug.
+`MultiCore` is an abstract execution of several hardware threads on the chip. The Chip layer fixes
+it, and the Standard layer relates its thread numbers to the contract's `Tid`. `SCRun real states seq`
+says `seq` interleaves the threads' states into one run of Sail cycles over a single memory, with
+each thread's registers as in `states`. These are the terms of the DRF-SC premise
+(`OSWitness.Chip.DrfScAArch64`).
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Machine
@@ -25,66 +16,28 @@ open Sail ArmFull ArmFull.Functions IsaWitness.ModelIface.Model
 open IsaWitness.Std (State)
 set_option autoImplicit false
 
-/-- Physical memory, as `State.mem`. -/
-abbrev PhysMem := Std.ExtHashMap Nat (BitVec 8)
-
-/-- One step of an interleaved run: hardware thread `n` moves from `pre` to `post`. -/
-structure RunStep where
-  n : Nat
-  pre : State
-  post : State
-
-/-- The events a step logged (the log only grows). -/
-def RunStep.events (st : RunStep) : List Event := st.post.events.toList.drop st.pre.events.size
-
-def readsPA (e : Event) (p : Nat) : Prop :=
-  match e with
-  | .memRead pa size _ _ _ => pa ≤ p ∧ p < pa + size
-  | _ => False
-
-def writesPA (e : Event) (p : Nat) : Prop :=
-  match e with
-  | .memWrite pa size _ _ _ _ => pa ≤ p ∧ p < pa + size
-  | _ => False
-
-/-- An explicit acquire/release access. -/
-def isSyncAccess (e : Event) : Prop :=
-  match e with
-  | .memRead _ _ _ (.AK_explicit k) _ => k.strength = .AS_rel_or_acq
-  | .memWrite _ _ _ (.AK_explicit k) _ _ => k.strength = .AS_rel_or_acq
-  | _ => False
+structure MultiCore where
+  Exec : Type
+  /-- The EL0 states hardware thread `n` passes through in `x`, in its program order. -/
+  states : Exec → Nat → List State
+  /-- Two different threads make conflicting accesses (at least one a write) to `va` in `x`. -/
+  conflict : Exec → VA → Prop
+  /-- Every access to `va` in `x` is an acquire, release or exclusive access. -/
+  syncOnly : Exec → VA → Prop
 
 /-- `j` is the next position after `i` of the same thread. -/
-def NextOwn (seq : List RunStep) (i j : Nat) : Prop :=
-  ∃ (hi : i < seq.length) (hj : j < seq.length), i < j ∧ seq[j].n = seq[i].n ∧
-    ∀ m (hm : m < seq.length), i < m → m < j → seq[m].n ≠ seq[i].n
+def NextOwn (seq : List (Nat × State)) (i j : Nat) : Prop :=
+  ∃ (hi : i < seq.length) (hj : j < seq.length), i < j ∧ seq[j].1 = seq[i].1 ∧
+    ∀ m (hm : m < seq.length), i < m → m < j → seq[m].1 ≠ seq[i].1
 
-def SCRun (real : Type) [SailReal real] (init : PhysMem) (seq : List RunStep) : Prop :=
-  (∀ i (h : i < seq.length), SailCycleV42 real seq[i].pre seq[i].post) ∧
-  (∀ (h : 0 < seq.length), seq[0].pre.mem = init) ∧
-  (∀ i (h : i + 1 < seq.length), seq[i + 1].pre.mem = seq[i].post.mem) ∧
-  (∀ i j, NextOwn seq i j →
-    ∀ (hi : i < seq.length) (hj : j < seq.length), seq[j].pre.regs = seq[i].post.regs)
-
-/-- Thread `n` starts at `start n` (when it is given). -/
-def StartsAt (start : Nat → Option State) (seq : List RunStep) : Prop :=
-  ∀ i (h : i < seq.length) s, start seq[i].n = some s →
-    (∀ m (hm : m < seq.length), m < i → seq[m].n ≠ seq[i].n) → seq[i].pre.regs = s.regs
-
-/-- Two steps of different threads make conflicting accesses that are not both synchronizing. -/
-def Race (seq : List RunStep) : Prop :=
-  ∃ i j, ∃ (hi : i < seq.length) (hj : j < seq.length), seq[i].n ≠ seq[j].n ∧
-    ∃ e ∈ seq[i].events, ∃ e' ∈ seq[j].events, ∃ p,
-      writesPA e p ∧ (readsPA e' p ∨ writesPA e' p) ∧ ¬ (isSyncAccess e ∧ isSyncAccess e')
-
-/-- Thread `n`'s register sequence (after each of its steps) in `seq`. -/
-def threadRegs (seq : List RunStep) (n : Nat) :=
-  (seq.filter (fun st => st.n == n)).map (fun st => st.post.regs)
-
-/-- The executions the chip allows from `init` and `start`: each hardware thread's state after
-each of its steps, in program order. This is the chip's (architecturally allowed) behaviour. -/
-structure MultiCore where
-  allowed : PhysMem → (Nat → Option State) → (Nat → List State) → Prop
+/-- `seq` is a sequentially consistent run: each position steps its thread by one Sail cycle on the
+current memory; the next position sees the memory that step left, and the thread's next position
+has the registers it produced. Each thread's register sequence is the one in `states`. -/
+def SCRun (real : Type) [SailReal real] (states : Nat → List State) (seq : List (Nat × State)) :
+    Prop :=
+  (∀ n, (seq.filter (fun p => p.1 == n)).map (fun p => p.2.regs) = (states n).map (·.regs)) ∧
+  ∀ i (hi : i + 1 < seq.length), ∃ t, SailCycleV42 real seq[i].2 t ∧ seq[i + 1].2.mem = t.mem ∧
+    ∀ j (hj : j < seq.length), NextOwn seq i j → seq[j].2.regs = t.regs
 
 end OSWitness.Machine
 end

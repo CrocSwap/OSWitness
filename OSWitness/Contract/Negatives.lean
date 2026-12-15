@@ -84,7 +84,7 @@ theorem peerWrite_of_guarantee {real : Type} [SailReal real] {k : O.K} {tid tid'
 theorem vvar_not_writable (h : O.KernelRegionsVvar) {k : O.K} {va : VA}
     (hin : InBuffers (O.provided.kernelRegions k) va) :
     ∃ r, O.space.region k va = some r ∧ r.perms.write = false := by
-  obtain ⟨r, hr, -, hw⟩ := h k va hin
+  obtain ⟨r, hr, -, hw⟩ := (h k va).1 hin
   exact ⟨r, hr, hw⟩
 
 /-- C7: no launch state has BTYPE set. -/

@@ -83,10 +83,29 @@ def OSContract.ResidencyFrame : Prop :=
       (O.signals.blocked k' tid sig ↔ O.signals.blocked k tid sig)) ∧
     O.provided.kernelRegions k' = O.provided.kernelRegions k
 
-/-- E-2: the vvar update region is vvar-backed and not user-writable. -/
+/-- E-2: the kernel-updated regions are exactly the vvar- and kernel-written-backed regions, and
+none is user-writable. -/
 def OSContract.KernelRegionsVvar : Prop :=
-  ∀ k va, InBuffers (O.provided.kernelRegions k) va →
-    ∃ r, O.space.region k va = some r ∧ r.backing = .vvar ∧ r.perms.write = false
+  ∀ k va, InBuffers (O.provided.kernelRegions k) va ↔
+    ∃ r, O.space.region k va = some r ∧ (r.backing = .vvar ∨ ∃ n, r.backing = .kernelWritten n) ∧
+      r.perms.write = false
+
+/-- A-F7 grounding: rows of calls outside `footprintCalls` keep every footprint and the
+synchronization locations. -/
+def OSContract.FootprintsByCalls : Prop :=
+  ∀ n row, O.calls.row n = some row → n ∉ O.threads.footprintCalls →
+    ∀ i e u', row i (.done e u') →
+      (∀ tid va, O.threads.footprint e.k' tid va ↔ O.threads.footprint i.k tid va) ∧
+      (∀ va, O.threads.syncLocs e.k' va ↔ O.threads.syncLocs i.k va)
+
+/-- The kernel steps that are not calls keep footprints and synchronization locations. -/
+def OSContract.StepsKeepFootprints : Prop :=
+  let same := fun (k k' : O.K) => (∀ tid va, O.threads.footprint k' tid va ↔ O.threads.footprint k tid va) ∧
+    (∀ va, O.threads.syncLocs k' va ↔ O.threads.syncLocs k va)
+  (∀ k tid r, same k (O.threads.save k tid r)) ∧ (∀ k tid w, same k (O.threads.park k tid w)) ∧
+  (∀ u k tid sig u' k', O.signals.deliver u k tid sig u' k' → same k k') ∧
+  (∀ u k tid u' k', O.faults.silent u k tid u' k' → same k k') ∧
+  (∀ ent k tid k', O.faults.resolve ent k tid k' → same k k')
 
 /-! ## Observable output (R3) -/
 
@@ -126,6 +145,8 @@ structure OSContract.Laws : Prop where
   stepsKeepOutput : O.StepsKeepOutput
   residencyFrame : O.ResidencyFrame
   kernelRegionsVvar : O.KernelRegionsVvar
+  footprintsByCalls : O.FootprintsByCalls
+  stepsKeepFootprints : O.StepsKeepFootprints
 
 /-- An OS instance: a contract and its laws. -/
 structure OSInstance where

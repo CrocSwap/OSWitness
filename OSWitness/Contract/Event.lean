@@ -138,5 +138,12 @@ def OSContract.Guarantee (real : Type) [SailReal real] (k : O.K) (tid : O.Tid) :
   ∀ s s', SailCycleV42 real s s' → ∀ va, userMem s' va ≠ userMem s va →
     O.threads.footprint k tid va ∨ O.threads.syncLocs k va
 
+/-- A-F7 guarantee for calls: the buffers a call of `tid` has the kernel write lie in `tid`'s
+footprint or the synchronization locations (after the call, so a call that grows the footprint,
+such as `mmap`, may write its new range). An obligation on the code, like `Guarantee`. -/
+def OSContract.CallGuarantee (k : O.K) (tid : O.Tid) : Prop :=
+  ∀ n row, O.calls.row n = some row → ∀ i e u', i.k = k → i.tid = tid → row i (.done e u') →
+    ∀ va, InBuffers e.writes va → O.threads.footprint e.k' tid va ∨ O.threads.syncLocs e.k' va
+
 end OSWitness.Contract
 end

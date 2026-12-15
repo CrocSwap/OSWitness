@@ -8,7 +8,7 @@ public import OSWitness.Chip.Interface
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Deploy
-open Sail OSWitness.Machine OSWitness.Contract
+open OSWitness.Machine OSWitness.Contract
 open IsaWitness.Std (State)
 set_option autoImplicit false
 
@@ -21,6 +21,10 @@ structure LaunchConfig where
   inheritedIgnored : BitVec 64
   /-- Files `ld.so` may read and map (paths). -/
   files : List (List UInt8)
+  /-- A-F7 declared data, read off the launch state: the main thread's footprint (its stack below
+  the launch SP, its TLS) and the synchronization locations. -/
+  footprint0 : State → List Buffer
+  syncLocs0 : State → List Buffer
 
 structure ObserverPolicy where
   tracer : Bool
@@ -48,8 +52,7 @@ structure MemoryPolicy where
   swap : Bool
   hugepages : Nat
 
-/-- For the one Sail `real` of the contract's runs (P1). -/
-structure DeploymentConstraints (O : OSContract) (real : Type) [SailReal real] where
+structure DeploymentConstraints (O : OSContract) where
   launchCfg : LaunchConfig
   observers : ObserverPolicy
   placement : PlacementPolicy
@@ -58,10 +61,16 @@ structure DeploymentConstraints (O : OSContract) (real : Type) [SailReal real] w
   (A-F2). The standard deployment admits exactly `EnvStep`. -/
   envEffects : O.K → O.Tid → UserSide → O.K → UserSide → Prop
   envNamed : ∀ k tid u k' u', envEffects k tid u k' u' → EnvStep O k tid u k' u'
+  /-- A-F7 grounding: at launch the main thread's footprint and the synchronization locations are
+the declared ones, and no other thread has a footprint. Later only `footprintCalls` change them. -/
+  launchFootprints : ∀ s k tid, O.launch.init s k tid →
+    (∀ va, O.threads.footprint k tid va ↔ InBuffers (launchCfg.footprint0 s) va) ∧
+    (∀ tid' va, tid' ≠ tid → ¬ O.threads.footprint k tid' va) ∧
+    (∀ va, O.threads.syncLocs k va ↔ InBuffers (launchCfg.syncLocs0 s) va)
   /-- External kills the deployment excludes; each exclusion needs a ledger row (A-F9). -/
   excludedKills : List Signal
   /-- The chip, and A-F5: every core of the CPU set agrees on the EL0 view. -/
-  chip : OSWitness.Chip.ChipAssumptions real
+  chip : OSWitness.Chip.ChipAssumptions
   agree : chip.AgreeOn placement.cpus
   /-- R4: the cycle-start premises hold at every resume, from C0 and the observer policy (the
   admitted states are `observers.Quiet`, not a free predicate). -/
