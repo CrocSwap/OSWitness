@@ -14,7 +14,7 @@ peer (C6). The user side is `userSide t`, read at the entry state (PC = ELR, fla
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Contract
-open OSWitness.Machine
+open Sail ArmFull OSWitness.Machine
 open IsaWitness.Std (State)
 set_option autoImplicit false
 
@@ -129,6 +129,14 @@ def OSContract.PeerWrite (k : O.K) (tid : O.Tid) (u u' : UserSide) : Prop :=
   u'.regs = u.regs ∧ u'.map = u.map ∧
     ∀ va, u'.mem va ≠ u.mem va →
       O.threads.syncLocs k va ∨ ∃ tid', tid' ≠ tid ∧ O.threads.footprint k tid' va
+
+/-- A-F7 guarantee (burn-3 F7-a): every EL0 cycle of thread `tid` writes only its own footprint
+and the synchronization locations. Rely (`PeerWrite`) follows from the peers' guarantees
+(`Contract.peerWrite_of_guarantee`). It is an obligation on the code a thread runs, not on the
+OS. -/
+def OSContract.Guarantee (real : Type) [SailReal real] (k : O.K) (tid : O.Tid) : Prop :=
+  ∀ s s', SailCycleV42 real s s' → ∀ va, userMem s' va ≠ userMem s va →
+    O.threads.footprint k tid va ∨ O.threads.syncLocs k va
 
 end OSWitness.Contract
 end

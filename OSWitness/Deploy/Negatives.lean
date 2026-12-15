@@ -22,8 +22,8 @@ theorem env_keeps_x0 {k k' : O.K} {tid : O.Tid} {u u' : UserSide} (h : EnvStep O
   rcases h with ⟨-, h⟩ | ⟨-, h⟩ | h | h | ⟨-, h⟩ | ⟨-, h⟩
   · rw [h.1]
   · rw [h.1]
-  · rw [h.1]
-  · rw [h.1]
+  · rw [h.2.1]
+  · rw [h.2.1]
   · exact rseq_keeps_x0 h
   · rw [h.1]
 

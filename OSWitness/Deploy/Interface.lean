@@ -8,7 +8,7 @@ public import OSWitness.Chip.Interface
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Deploy
-open OSWitness.Machine OSWitness.Contract
+open Sail OSWitness.Machine OSWitness.Contract
 open IsaWitness.Std (State)
 set_option autoImplicit false
 
@@ -48,7 +48,8 @@ structure MemoryPolicy where
   swap : Bool
   hugepages : Nat
 
-structure DeploymentConstraints (O : OSContract) where
+/-- For the one Sail `real` of the contract's runs (P1). -/
+structure DeploymentConstraints (O : OSContract) (real : Type) [SailReal real] where
   launchCfg : LaunchConfig
   observers : ObserverPolicy
   placement : PlacementPolicy
@@ -60,7 +61,7 @@ structure DeploymentConstraints (O : OSContract) where
   /-- External kills the deployment excludes; each exclusion needs a ledger row (A-F9). -/
   excludedKills : List Signal
   /-- The chip, and A-F5: every core of the CPU set agrees on the EL0 view. -/
-  chip : OSWitness.Chip.ChipAssumptions
+  chip : OSWitness.Chip.ChipAssumptions real
   agree : chip.AgreeOn placement.cpus
   /-- R4: the cycle-start premises hold at every resume, from C0 and the observer policy (the
   admitted states are `observers.Quiet`, not a free predicate). -/

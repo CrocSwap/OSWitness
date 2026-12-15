@@ -39,6 +39,7 @@ def CallRow.Framed {K Tid : Type} (row : CallRow K Tid) : Prop :=
 /-- What a seccomp filter does with a call. -/
 inductive SeccompAction where
   | allow
+  /-- v1: ends the process (single-threaded deployments); thread-only kill is TODO(C6). -/
   | killThread
   | killProcess
   | errno (e : Nat)

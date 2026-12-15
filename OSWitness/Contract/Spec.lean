@@ -55,6 +55,9 @@ structure AddrSpaceSpec (K : Type) where
   stored : K → VA → Option (BitVec 8)
   /-- Pages the process released with `MADV_FREE`: the kernel may zero them lazily (A-F2 d). -/
   lazyFree : K → VA → Prop
+  /-- The kernel state after a residency change (reclaim, migration, THP, NUMA, lazy free): only
+  `stored` and `lazyFree` change (`ResidencyFrame`; burn-3 E-1). -/
+  setResidency : K → (VA → Option (BitVec 8)) → (VA → Prop) → K
 
 /-- A completed call edits the region set only inside its `mapEdits` ranges (A-F1). -/
 def AddrSpaceSpec.RegionsConfined {K : Type} (sp : AddrSpaceSpec K) (k : K) (e : CallEffect K) :

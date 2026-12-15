@@ -38,6 +38,7 @@ def space : AddrSpaceSpec LinuxK where
   execAllowed := fun k va => ∃ r, k.regions va = some r ∧ r.perms.exec = true
   stored := LinuxK.stored
   lazyFree := LinuxK.lazyFree
+  setResidency := fun k st lz => { k with stored := st, lazyFree := lz }
 
 /-- arm64 Linux errno values used by the Phase A rows. -/
 def EPERM : Nat := 1

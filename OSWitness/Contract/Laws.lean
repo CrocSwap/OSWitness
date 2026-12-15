@@ -63,6 +63,31 @@ def OSContract.ParkFrame : Prop :=
   ∀ k tid w va, O.space.region (O.threads.park k tid w) va = O.space.region k va ∧
     O.space.stored (O.threads.park k tid w) va = O.space.stored k va
 
+/-- E-1: a residency change sets `stored` and `lazyFree` and keeps everything else the contract
+reads of `K`. -/
+def OSContract.ResidencyFrame : Prop :=
+  ∀ k st lz, let k' := O.space.setResidency k st lz
+    (∀ va, O.space.stored k' va = st va) ∧ (∀ va, O.space.lazyFree k' va ↔ lz va) ∧
+    (∀ va, O.space.region k' va = O.space.region k va) ∧
+    (∀ va, O.space.execAllowed k' va ↔ O.space.execAllowed k va) ∧
+    O.exits.stdout k' = O.exits.stdout k ∧ O.exits.stderr k' = O.exits.stderr k ∧
+    O.threads.threads k' = O.threads.threads k ∧
+    (∀ tid, O.threads.saved k' tid = O.threads.saved k tid ∧
+      O.threads.pacKeys k' tid = O.threads.pacKeys k tid ∧
+      O.threads.taggedAddrCtrl k' tid = O.threads.taggedAddrCtrl k tid ∧
+      O.threads.rseq k' tid = O.threads.rseq k tid ∧
+      (∀ va, O.threads.footprint k' tid va ↔ O.threads.footprint k tid va)) ∧
+    (∀ va, O.threads.syncLocs k' va ↔ O.threads.syncLocs k va) ∧
+    (∀ sig, O.signals.action k' sig = O.signals.action k sig) ∧
+    (∀ tid sig, (O.signals.pending k' tid sig ↔ O.signals.pending k tid sig) ∧
+      (O.signals.blocked k' tid sig ↔ O.signals.blocked k tid sig)) ∧
+    O.provided.kernelRegions k' = O.provided.kernelRegions k
+
+/-- E-2: the vvar update region is vvar-backed and not user-writable. -/
+def OSContract.KernelRegionsVvar : Prop :=
+  ∀ k va, InBuffers (O.provided.kernelRegions k) va →
+    ∃ r, O.space.region k va = some r ∧ r.backing = .vvar ∧ r.perms.write = false
+
 /-! ## Observable output (R3) -/
 
 def OSContract.Output (k : O.K) : List (BitVec 8) × List (BitVec 8) :=
@@ -99,6 +124,8 @@ structure OSContract.Laws : Prop where
   launchOutputEmpty : O.LaunchOutputEmpty
   rowsKeepOutput : O.RowsKeepOutput
   stepsKeepOutput : O.StepsKeepOutput
+  residencyFrame : O.ResidencyFrame
+  kernelRegionsVvar : O.KernelRegionsVvar
 
 /-- An OS instance: a contract and its laws. -/
 structure OSInstance where

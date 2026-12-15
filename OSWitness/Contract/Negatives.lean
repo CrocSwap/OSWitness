@@ -10,7 +10,7 @@ with those rows: `Linux/Calls/*Facts`.
 -/
 @[expose] public section
 namespace OSWitness.Contract
-open OSWitness.Machine
+open Sail ArmFull OSWitness.Machine
 open IsaWitness.Std (State)
 set_option autoImplicit false
 
@@ -67,6 +67,25 @@ theorem seccompKill_no_resume {u : UserSide} {k : O.K} {tid : O.Tid} {t : State}
     {k' : O.K} (hk : O.calls.seccomp k (callNr u) (callArgs u) = .killProcess) :
     ¬ O.SvcEvent u k tid (.resume t tid' k') := by
   unfold OSContract.SvcEvent; rw [hk]; intro h; cases h
+
+/-- A-F7 rely from guarantee: one EL0 cycle of a peer `tid' ≠ tid` that meets its guarantee is a
+`PeerWrite` for `tid` (same registers and mappings for `tid`, memory as the peer left it). -/
+theorem peerWrite_of_guarantee {real : Type} [SailReal real] {k : O.K} {tid tid' : O.Tid}
+    (hne : tid' ≠ tid) (g : O.Guarantee real k tid') {s s' : State} (c : SailCycleV42 real s s')
+    {u : UserSide} (hu : u.mem = userMem s) :
+    O.PeerWrite k tid u { u with mem := userMem s' } := by
+  refine ⟨rfl, rfl, fun va ne => ?_⟩
+  rw [hu] at ne
+  rcases g s s' c va ne with h | h
+  · exact Or.inr ⟨tid', hne, h⟩
+  · exact Or.inl h
+
+/-- C5/E-2: a vvar update never writes a user-writable byte. -/
+theorem vvar_not_writable (h : O.KernelRegionsVvar) {k : O.K} {va : VA}
+    (hin : InBuffers (O.provided.kernelRegions k) va) :
+    ∃ r, O.space.region k va = some r ∧ r.perms.write = false := by
+  obtain ⟨r, hr, -, hw⟩ := h k va hin
+  exact ⟨r, hr, hw⟩
 
 /-- C7: no launch state has BTYPE set. -/
 theorem launch_btype (h : O.LaunchShape) {s : State} {k : O.K} {tid : O.Tid}
