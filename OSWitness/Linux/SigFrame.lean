@@ -85,7 +85,8 @@ structure FrameField where
 def sveLiveSize : Nat := 576
 
 /-- The frame's fields. `esrRec`: a fault code is set, so an ESR record is written. `sveLive`: the
-thread's FP state is SVE (`fp_type = FP_STATE_SVE`: an SVE instruction ran since the last syscall),
+thread's FP state is SVE (`fp_type = FP_STATE_SVE`: an SVE instruction ran; on 7.0 a syscall keeps
+the SVE format and only zeroes P/FFR (`sve_flush_live`, runtime-arch m11 case C)),
 so the SVE record carries the payload: Z0..Z31 (at vq = 1, the V registers), P0..P15 and FFR
 (not stated); otherwise it is the 16-byte header. Both with `vl` 16 (B4-1, burn-3). -/
 def frameFields (sig : Nat) (d : Disposition) (r : UserRegs) (a : AltStack) (oldMask : BitVec 64)
