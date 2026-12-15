@@ -25,13 +25,14 @@ hdr = "clause\tkernel\tmechanism\tevidence\tverdict\tjustification\tproposed"
 rows = {}
 if os.path.exists(out):
     for l in open(out).read().splitlines()[1:]: rows[l.split("\t")[0]] = l
+ARM64 = {'signal number': 'arm64: arch/arm64/include/uapi/asm/signal.h:26 includes asm-generic/signal.h and defines no signal number', 'errno value': 'arm64: errno.h is mandatory-y in include/uapi/asm-generic/Kbuild:10, so asm/errno.h wraps asm-generic/errno.h'}
 for n in names:
     lv, ll = lean.get(n, (None, "?"))
     kv, kl = defs.get(n, (None, None))
     kind = "signal number" if n.startswith("SIG") else "errno value"
     if kv is None: mech, just, prop = f"NOT FOUND: no #define {n} in the arm64 uapi headers ({', '.join(HDRS)}).", "Cannot cite.", "reject (no source)"
     elif kv != lv: mech, just, prop = f"MISMATCH: Lean {n} = {lv} ({ll}); {V} {kl} #define {n} {kv}.", "Lean value differs from the kernel's.", "reject (value)"
-    else: mech, just, prop = f"{V} {kl}: #define {n} {kv} (arm64: arch/arm64/include/uapi/asm/signal.h:26 includes asm-generic/signal.h and defines no signal number; errno.h is mandatory-y in include/uapi/asm-generic/Kbuild:10, so asm/errno.h wraps asm-generic/errno.h). Lean {ll} = {lv}.", f"Lean value equals the kernel's uapi {kind}.", "accept"
+    else: mech, just, prop = f"{V} {kl}: #define {n} {kv} ({ARM64[kind]}). Lean {ll} = {lv}.", f"Lean value equals the kernel's uapi {kind}.", "accept"
     rows[f"OSWitness.Linux.{n}"] = "\t".join([f"OSWitness.Linux.{n}", "7.0.0-1019-nvidia (arm64 uapi)", mech, "source", "pending", just, prop])
 open(out, "w").write("\n".join([hdr] + [rows[k] for k in sorted(rows)]) + "\n")
 print(out, len(rows), "rows;", sum("MISMATCH" in r or "NOT FOUND" in r for r in rows.values()), "problems")
