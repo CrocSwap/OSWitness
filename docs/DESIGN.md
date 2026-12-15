@@ -319,3 +319,14 @@ These amend the sections named. Where an amendment conflicts with earlier text, 
 - **A-F9 (C8).** `Termination` admits external kills: the OOM killer's SIGKILL, and SIGXCPU/SIGXFSZ from rlimits. The standard deployment may exclude them only with ledger evidence. Program-level output statements after a seccomp seal use the seccomp row.
 - **A-F10 (C2).** The v1 startup list is the 31 distinct calls, named explicitly in the ledger.
 - **A-F11 (§5 design rule).** Every clause family ships with at least one non-vacuity negative: a user-visible outcome that no `K` admits. This is enforced in review.
+
+- **A-F7b: DRF-SC premise shape (DECIDED D1555, Doug: "go with the premise as you described").** `DrfScAArch64` is the one trusted premise. It is stated as follows:
+  1. It holds for the contract's single `SailReal` oracle, not every oracle.
+  2. Races are derived from the Sail memory-access events (PA, size, access kind) of the run's steps, never chosen.
+  3. It ranges over the deployment's real runs; there is no free "allowed executions" field. The trust is that the real GB10 hardware does this.
+  4. The SC explanation starts from the actual initial memory and thread states, and reproduces each thread's state sequence and the observable output.
+  5. Kernel events and environment effects are atomic SC steps with declared PA read/write footprints. Call rows therefore declare the user buffers they READ as well as write, and kernel accesses count toward races.
+  6. The sync set is conservative: acquire/release only (LDAR/STLR, acquire-release exclusives, LSE atomics with A/L). It is widened only on evidence from the signer's measured synchronization instructions.
+  7. The consuming theorem (per-thread view plus PeerWrite are sound under DRF-SC) lives in Standard, in Phase B. Its STATEMENT must exist before the interface freeze.
+
+  The ledger cites the published Arm DRF-SC result and the exact sync instruction set.
