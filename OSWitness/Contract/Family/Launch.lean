@@ -12,8 +12,8 @@ set_option autoImplicit false
 
 /-! ## C7. Launch -/
 
-/-- Phase A placeholder: `init` is free beyond `LaunchShape` and `LaunchOutputEmpty`. TODO(C7,
-A-F3/A-F8): the auxv content (`Linux.AuxvComplete`), the initial mappings and register content. -/
+/-- C7 launch spec. Linux instance: `Linux/AuxvLaunch.lean` `linuxLaunch` (registers, `K`, auxv); its
+`init` gives `LaunchShape` (`AuxvLaunchFacts.linuxLaunch_shape`). -/
 structure LaunchSpec (K Tid : Type) where
   /-- The state after `execve`, with the initial kernel state and thread. -/
   init : State → K → Tid → Prop

@@ -1,0 +1,58 @@
+gdb: warning: Couldn't determine a path for the index cache directory.
+Breakpoint 1 at 0x1305d8
+Catchpoint 2 (syscall 277)
+
+Thread 1 "signer-872a.elf" hit Breakpoint 1, 0x0000fffff7b305d8 in __wrap_secp256k1_ecdsa_sign ()
+=== STOP 1 ===
+  Id   Target Id                     Frame 
+* 1    LWP 1787545 "signer-872a.elf" 0x0000fffff7b305d8 in __wrap_secp256k1_ecdsa_sign ()
+  2    LWP 1787547 "signer-872a.elf" 0x0000fffff7e0ca48 in epoll_pwait ()
+
+Thread 2 (LWP 1787547 "signer-872a.elf"):
+#0  0x0000fffff7e0ca48 in epoll_pwait ()
+#1  0x0000fffff7d5e66c in uv.io_poll ()
+#2  0x0000fffff7d4cc18 in uv_run ()
+#3  0x0000fffff7cf383c in lean::event_loop_run_loop(lean::event_loop_t*) ()
+#4  0x0000fffff7cc0f18 in lean::lthread::imp::_main(void*) ()
+#5  0x0000fffff7b30518 in v1_worker ()
+
+Thread 1 (LWP 1787545 "signer-872a.elf"):
+#0  0x0000fffff7b305d8 in __wrap_secp256k1_ecdsa_sign ()
+#1  0x0000fffff7b300f4 in main ()
+
+Thread 1 "signer-872a.elf" hit Catchpoint 2 (call to syscall 277), 0x0000fffff7b30414 in v1_seal ()
+=== STOP 2 ===
+  Id   Target Id                     Frame 
+* 1    LWP 1787545 "signer-872a.elf" 0x0000fffff7b30414 in v1_seal ()
+  2    LWP 1787547 "signer-872a.elf" 0x0000fffff7e0ca48 in epoll_pwait ()
+
+Thread 2 (LWP 1787547 "signer-872a.elf"):
+#0  0x0000fffff7e0ca48 in epoll_pwait ()
+#1  0x0000fffff7d5e66c in uv.io_poll ()
+#2  0x0000fffff7d4cc18 in uv_run ()
+#3  0x0000fffff7cf383c in lean::event_loop_run_loop(lean::event_loop_t*) ()
+#4  0x0000fffff7cc0f18 in lean::lthread::imp::_main(void*) ()
+#5  0x0000fffff7b30518 in v1_worker ()
+
+Thread 1 (LWP 1787545 "signer-872a.elf"):
+#0  0x0000fffff7b30414 in v1_seal ()
+#1  0x0000fffff7b30740 in __wrap_secp256k1_ecdsa_sign ()
+#2  0x0000fffff7b300f4 in main ()
+
+Thread 1 "signer-872a.elf" hit Catchpoint 2 (returned from syscall 277), 0x0000fffff7b30414 in v1_seal ()
+=== STOP 3 ===
+  Id   Target Id                     Frame 
+* 1    LWP 1787545 "signer-872a.elf" 0x0000fffff7b30414 in v1_seal ()
+  2    LWP 1787547 "signer-872a.elf" 0x0000fffff7e0ca48 in epoll_pwait ()
+
+Thread 2 (LWP 1787547 "signer-872a.elf"):
+#0  0x0000fffff7e0ca48 in epoll_pwait ()
+#1  0x0000fffff7d5e66c in uv.io_poll ()
+#2  0x0000fffff7d4cc18 in uv_run ()
+#3  0x0000fffff7cf383c in lean::event_loop_run_loop(lean::event_loop_t*) ()
+
+Thread 1 (LWP 1787545 "signer-872a.elf"):
+#0  0x0000fffff7b30414 in v1_seal ()
+#1  0x0000fffff7b30740 in __wrap_secp256k1_ecdsa_sign ()
+#2  0x0000fffff7b300f4 in main ()
+[Inferior 1 (process 1787545) killed]

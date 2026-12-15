@@ -1,0 +1,26 @@
+
+/home/doug/fleet/sprint/burn-4-scratch/modelat-capture-782b/signer-872a.elf:     file format elf64-littleaarch64
+
+
+Disassembly of section .text:
+
+0000000000132658 <bootstrap_standalone>:
+  132658:	stp	x29, x30, [sp, #-16]!
+  13265c:	mov	x29, sp
+  132660:	adrp	x0, 47d000 <_dl_main_map+0xc0>
+  132664:	add	x0, x0, #0x50c
+  132668:	adrp	x1, 132000 <ecdsa_sign_inner+0xbc0>
+  13266c:	add	x1, x1, #0x6a4
+  132670:	bl	3f4930 <___pthread_key_create>
+  132674:	cbnz	w0, 1326a0 <bootstrap_standalone+0x48>
+  132678:	bl	2ec47c <lean_initialize_runtime_module>
+  13267c:	adrp	x8, 47d000 <_dl_main_map+0xc0>
+  132680:	mov	w1, #0x1                   	// #1
+  132684:	ldr	w0, [x8, #1292]
+  132688:	bl	3f80b0 <___pthread_setspecific>
+  13268c:	cbnz	w0, 1326a0 <bootstrap_standalone+0x48>
+  132690:	bl	13085c <secp256k1_lean_initialize_after_runtime>
+  132694:	cbz	w0, 1326a0 <bootstrap_standalone+0x48>
+  132698:	ldp	x29, x30, [sp], #16
+  13269c:	b	2ed8d0 <lean_io_mark_end_initialization>
+  1326a0:	bl	3bfeb4 <abort>

@@ -1,0 +1,30 @@
+gdb: warning: Couldn't determine a path for the index cache directory.
+Catchpoint 1 (syscall 'faccessat' [48])
+[Switching to LWP 1761051]
+
+Thread 2 "signer-872a.elf" hit Catchpoint 1 (call to syscall faccessat), 0x0000fffff7e06b5c in access ()
+0xfffff75be940:	"/sys/devices/system/node/node1"
+#0  0x0000fffff7e06b5c in access ()
+#1  0x0000fffff7d0f964 in _mi_prim_numa_node_count() ()
+#2  0x0000fffff7d0fa28 in mi_os_numa_node_get() ()
+#3  0x0000fffff7d1cde8 in _mi_thread_init_theap_default(mi_heap_s*) ()
+#4  0x0000fffff7d09e9c in mi_thread_init_ex(mi_heap_s*) ()
+#5  0x0000fffff7d10f2c in _mi_malloc_generic(mi_theap_s*, unsigned long, unsigned long, mi_page_s**) ()
+#6  0x0000fffff7cf1bbc in lean::stack_guard::stack_guard() ()
+#7  0x0000fffff7cc0efc in lean::lthread::imp::_main(void*) ()
+#8  0x0000fffff7b30518 in v1_worker ()
+#9  0x0000fffff7df23bc in start_thread ()
+#10 0x0000fffff7e0c78c in thread_start ()
+
+Thread 2 "signer-872a.elf" hit Catchpoint 1 (returned from syscall faccessat), 0x0000fffff7e06b5c in access ()
+0xfffff75be940:	"/sys/devices/system/node/node1"
+
+Thread 2 "signer-872a.elf" hit Catchpoint 1 (call to syscall faccessat), 0x0000fffff7e06b5c in access ()
+0xfffff75be940:	"/sys/devices/system/node/node2"
+
+Thread 2 "signer-872a.elf" hit Catchpoint 1 (returned from syscall faccessat), 0x0000fffff7e06b5c in access ()
+0xfffff75be940:	"/sys/devices/system/node/node2"
+
+Thread 2 "signer-872a.elf" hit Catchpoint 1 (call to syscall faccessat), 0x0000fffff7e06b5c in access ()
+0xfffff75be940:	"/sys/devices/system/node/node3"
+[Inferior 1 (process 1761049) killed]

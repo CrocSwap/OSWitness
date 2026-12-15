@@ -23,5 +23,20 @@ theorem mprotectRow_recorded (i : CallInput LinuxK Nat) (e : CallEffect LinuxK)
   rw [hole] at hr
   cases hr
 
+/-- sve-c (B3 vvar): no successful mprotect adds PROT_WRITE over a `[vvar]` page (EACCES). -/
+theorem mprotectRow_vvar_write (i : CallInput LinuxK Nat) (e : CallEffect LinuxK)
+    (u' : UserSide) (v : BitVec 64) (h : e.ret = .ok v) (hw : (i.args 2).getLsbD 1 = true) (va : VA)
+    (hit : (⟨i.args 0, pageRound (i.args 1).toNat⟩ : Buffer).Contains va) (r : Region)
+    (hr : i.k.regions va = some r) (hv : r.backing = .vvar) :
+    ¬ mprotectRow i (.done e u') := by
+  intro hm
+  obtain ⟨e', u'', hd, -, -, -, rg, -, -, -, hc⟩ := hm
+  cases hd
+  rw [h] at hc
+  obtain ⟨r', hr', -, hmay⟩ := hc.2.2 va hit
+  rw [hr] at hr'
+  cases hr'
+  exact (hmay (Or.inl hw)).1 hv
+
 end OSWitness.Linux
 end

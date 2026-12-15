@@ -1,0 +1,10 @@
+run 1: threads 2 clone* 1; child syscalls 17 kinds, after epoll_pwait: ['exited with 0 +++']; main writes to loop fds: 0; child parked before seal: True
+run 2: threads 2 clone* 1; child syscalls 19 kinds, after epoll_pwait: ['exited with 0 +++']; main writes to loop fds: 0; child parked before seal: True
+run 3: threads 2 clone* 1; child syscalls 16 kinds, after epoll_pwait: ['exited with 0 +++']; main writes to loop fds: 0; child parked before seal: True
+run 4: threads 2 clone* 1; child syscalls 16 kinds, after epoll_pwait: ['exited with 0 +++']; main writes to loop fds: 0; child parked before seal: True
+run 5: threads 2 clone* 1; child syscalls 16 kinds, after epoll_pwait: ['exited with 0 +++']; main writes to loop fds: 0; child parked before seal: True
+run 6: threads 2 clone* 1; child syscalls 16 kinds, after epoll_pwait: ['exited with 0 +++']; main writes to loop fds: 0; child parked before seal: True
+run 7: threads 2 clone* 1; child syscalls 16 kinds, after epoll_pwait: ['exited with 0 +++']; main writes to loop fds: 0; child parked before seal: True
+run 8: threads 2 clone* 1; child syscalls 16 kinds, after epoll_pwait: ['exited with 0 +++']; main writes to loop fds: 0; child parked before seal: True
+run 9: threads 2 clone* 1; child syscalls 16 kinds, after epoll_pwait: ['exited with 0 +++']; main writes to loop fds: 0; child parked before seal: True
+run 10: threads 2 clone* 1; child syscalls 16 kinds, after epoll_pwait: ['exited with 0 +++']; main writes to loop fds: 0; child parked before seal: True

@@ -121,7 +121,9 @@ private def reprotectK (k : LinuxK) (P : BitVec 64) (b : Buffer) : LinuxK :=
 (the signer's case is `P = PROT_READ` on a read-write range). -/
 theorem mprotectRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L P : BitVec 64)
     (hA : A.toNat % pageSize = 0)
-    (rec : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va ≠ none) :
+    (rec : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va ≠ none)
+    (hwx : P.getLsbD 1 = true ∨ P.getLsbD 2 = true → ∀ va r,
+      (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va = some r → mprotectMayWX r.backing) :
     ∃ e u', mprotectRow ⟨rangeArgs A L P, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
   refine ⟨⟨.ok 0#64, [], [⟨A, pageRound L.toNat⟩], reprotectK k P ⟨A, pageRound L.toNat⟩⟩,
     dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, rfl, ?_⟩, rfl⟩
@@ -130,7 +132,7 @@ theorem mprotectRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L P : BitV
   refine ⟨_, rfl, fun va hc => by simp [hc], fun va hc m hm => ?_, trivial, hA, fun va hc => ?_⟩
   · simp [dropIn, hc] at hm
   · obtain ⟨r, hr⟩ := Option.ne_none_iff_exists'.mp (rec va hc)
-    exact ⟨r, hr, by simp [hc, hr]⟩
+    exact ⟨r, hr, by simp [hc, hr], fun h => hwx h va r hc hr⟩
 
 /-- The user side after a call that changes nothing but X0. -/
 private def keepU (u : UserSide) (ret : Ret) : UserSide := ⟨ret.regs u.regs, u.map, u.mem⟩

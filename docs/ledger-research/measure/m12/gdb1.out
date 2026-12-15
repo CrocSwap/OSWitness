@@ -1,0 +1,47 @@
+gdb: warning: Couldn't determine a path for the index cache directory.
+Catchpoint 1 (syscall 435)
+Catchpoint 2 (syscall 'epoll_pwait' [22])
+
+Catchpoint 1 (call to syscall 435), 0x0000fffff7e0c768 in clone3 ()
+=== clone3 (main thread) ===
+#0  0x0000fffff7e0c768 in clone3 ()
+#1  0x0000fffff7e0c544 in __clone3_internal ()
+#2  0x0000fffff7e0c5d8 in __clone_internal ()
+#3  0x0000fffff7df1f08 in create_thread ()
+#4  0x0000fffff7df29fc in pthread_create ()
+#5  0x0000fffff7b30570 in __wrap_pthread_create ()
+#6  0x0000fffff7cc0750 in lean::lthread::imp::imp(std::__1::function<void ()> const&) ()
+#7  0x0000fffff7cbfbfc in lean::lthread::lthread(std::__1::function<void ()> const&) ()
+#8  0x0000fffff7cf3480 in initialize_libuv ()
+#9  0x0000fffff7b3267c in bootstrap_standalone ()
+#10 0x0000fffff7df71ec in __pthread_once_slow ()
+#11 0x0000fffff7b30bd8 in initialize_standalone ()
+#12 0x0000fffff7dacfc8 in __libc_start_main_impl ()
+#13 0x0000fffff7b2ffb0 in _start ()
+
+Thread 1 "signer-872a.elf" hit Catchpoint 1 (returned from syscall 435), 0x0000fffff7e0c768 in clone3 ()
+=== epoll_pwait ===
+  Id   Target Id                     Frame 
+* 1    LWP 1759114 "signer-872a.elf" 0x0000fffff7e0c768 in clone3 ()
+  2    LWP 1759116 "signer-872a.elf" 0x0000fffff7df23e4 in start_thread ()
+
+Thread 2 (LWP 1759116 "signer-872a.elf"):
+#0  0x0000fffff7df23e4 in start_thread ()
+#1  0x0000fffff7e0c78c in thread_start ()
+
+Thread 1 (LWP 1759114 "signer-872a.elf"):
+#0  0x0000fffff7e0c768 in clone3 ()
+#1  0x0000fffff7e0c544 in __clone3_internal ()
+#2  0x0000fffff7e0c5d8 in __clone_internal ()
+#3  0x0000fffff7df1f08 in create_thread ()
+#4  0x0000fffff7df29fc in pthread_create ()
+#5  0x0000fffff7b30570 in __wrap_pthread_create ()
+#6  0x0000fffff7cc0750 in lean::lthread::imp::imp(std::__1::function<void ()> const&) ()
+#7  0x0000fffff7cbfbfc in lean::lthread::lthread(std::__1::function<void ()> const&) ()
+#8  0x0000fffff7cf3480 in initialize_libuv ()
+#9  0x0000fffff7b3267c in bootstrap_standalone ()
+#10 0x0000fffff7df71ec in __pthread_once_slow ()
+#11 0x0000fffff7b30bd8 in initialize_standalone ()
+#12 0x0000fffff7dacfc8 in __libc_start_main_impl ()
+#13 0x0000fffff7b2ffb0 in _start ()
+[Inferior 1 (process 1759114) killed]
