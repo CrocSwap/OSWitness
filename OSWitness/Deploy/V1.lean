@@ -66,6 +66,18 @@ theorem v1_no_glibc_tunables (path : List UInt8) (fp : State → List Buffer) :
     ∀ e ∈ (v1LaunchCfg path fp).env, ¬ glibcTunablesPrefix.IsPrefix e := by
   simp [v1LaunchCfg]
 
+/-- The launch personality of `standard` v1: PER_LINUX (0), the default (burn-3 dataPerms, DESIGN 7).
+The launcher must not set it otherwise before the exec. `LaunchConfig` has no personality field, so
+this is a pin the ledger cites. -/
+def v1Personality : BitVec 32 := 0#32
+
+/-- READ_IMPLIES_EXEC (`include/uapi/linux/personality.h:19`). -/
+def readImpliesExec : BitVec 32 := 0x0400000#32
+
+/-- The v1 personality has no READ_IMPLIES_EXEC, so mmap and mprotect never add PROT_EXEC to a
+PROT_READ request. -/
+theorem v1Personality_no_rie : v1Personality &&& readImpliesExec = 0#32 := by decide
+
 variable (O : OSContract)
 
 /-- The v1 standard deployment. Its external effects are exactly `EnvStep` (A-F2), and it excludes no

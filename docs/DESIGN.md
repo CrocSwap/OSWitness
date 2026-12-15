@@ -254,6 +254,17 @@ structure DeploymentConstraints (O : OSContract) where
       - The kernel has `CONFIG_ANON_VMA_NAME=y` (`kernel/sys.c:2430`), so the empty environment, not the
         kernel, is what keeps PR_SET_VMA from running. The checkable condition is that the signer starts with
         no `GLIBC_TUNABLES` setting `glibc.mem.decorate_maps`.
+  - *personality* (burn-3 dataPerms/protPerms; wording sve-byte). The launch personality is the default,
+    PER_LINUX (0), with no READ_IMPLIES_EXEC (0x0400000, include/uapi/linux/personality.h:19).
+    - Under READ_IMPLIES_EXEC, mmap and mprotect add PROT_EXEC to any PROT_READ request (mm/mmap.c:357,
+      mm/mprotect.c:808), which contradicts protPerms and dataPerms.
+    - The arm64 ELF loader never sets it: elf_read_implies_exec is 0 (include/linux/elf.h:13;
+      arch/arm64/include/asm/elf.h:98-118), so fs/binfmt_elf.c:1017-1019 does not OR it in.
+    - Exec keeps the parent's personality; PER_CLEAR_ON_SETID clears it only on a setid exec
+      (personality.h:31). The checkable condition is therefore that the launcher does not run
+      `personality(READ_IMPLIES_EXEC)` or `setarch -X` / `--read-implies-exec` before the exec.
+    - Pinned as `v1Personality` in Deploy/V1.lean. `LaunchConfig` has no personality field: adding one is a
+      spine change.
   - *Descriptor classes.* Every descriptor the program holds refers to one of:
     - launch fds 0-2 (`LaunchConfig.openFds`): a tty, a pipe, a regular file or /dev/null;
     - a regular file on the v1 file systems: the glibc-startup files of target 5 (`/etc/ld.so.cache`, the libc,
