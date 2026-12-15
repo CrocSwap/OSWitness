@@ -371,6 +371,15 @@ theorem dequeue_admits (vdso : VA) (k : LinuxK) (tid : Nat) (s : Signal) :
   · simp [withSig, priv, b, hp]
     intro t ht; simp [ht]
 
+/-- Positive witness (F11-1): a failed frame setup that wrote nothing is admitted. -/
+theorem frameFailWrites_admits (vdso : VA) (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) :
+    (linuxSignals vdso).frameFailWrites u k tid s u := by
+  show frameFailWritesWith u k tid s u
+  refine ⟨rfl, fun va _ => ?_, fun va => Or.inl rfl, fun va _ => rfl⟩
+  cases h : u.map va with
+  | none => exact Or.inl rfl
+  | some m => exact Or.inr (Or.inr ⟨m, m, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+
 end B4Witness
 end OSWitness.Linux
 end
