@@ -1,0 +1,44 @@
+# OSWitness (D1543 Phase A): general OS contract for AArch64 userland over IsaWitness (docs/DESIGN.md).
+# One library per package of DESIGN §9; imports point strictly downward (checked by tools/gates.py G-layer).
+# The only dependency is IsaWitness, pinned (checked by G-dep).
+name = "OSWitness"
+version = "0.1.0"
+enableArtifactCache = false
+restoreAllArtifacts = false
+defaultTargets = ["OSWitness.Machine", "OSWitness.Chip", "OSWitness.Contract", "OSWitness.Deploy", "OSWitness.Linux", "OSWitness.Standard"]
+moreLeanArgs = ["-j1", "-M12288", "-EhasSorry"]
+
+[[require]]
+name = "IsaWitness"
+git = "/home/doug/fleet/repos/IsaWitness"
+rev = "d7e620354be201c1a37b1d58c212d69946cbe301"
+
+[[lean_lib]]
+name = "OSWitness.Machine"
+roots = []
+globs = ["OSWitness.Machine.+"]
+
+[[lean_lib]]
+name = "OSWitness.Chip"
+roots = []
+globs = ["OSWitness.Chip.+"]
+
+[[lean_lib]]
+name = "OSWitness.Contract"
+roots = []
+globs = ["OSWitness.Contract.+"]
+
+[[lean_lib]]
+name = "OSWitness.Deploy"
+roots = []
+globs = ["OSWitness.Deploy.+"]
+
+[[lean_lib]]
+name = "OSWitness.Linux"
+roots = []
+globs = ["OSWitness.Linux.+"]
+
+[[lean_lib]]
+name = "OSWitness.Standard"
+roots = []
+globs = ["OSWitness.Standard.+"]

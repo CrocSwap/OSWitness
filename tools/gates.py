@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger.
+Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation. Prints the cost of each."""
+import argparse, json, os, re, sys, time
+
+ISAWITNESS_PIN = "d7e620354be201c1a37b1d58c212d69946cbe301"
+LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard"]
+# DESIGN §9: what each package may import inside OSWitness (strictly downward).
+ALLOWED = {
+    "Machine": set(),
+    "Chip": {"Machine"},
+    "Contract": {"Machine", "Chip"},
+    "Deploy": {"Contract", "Machine", "Chip"},
+    "Linux": {"Contract", "Machine", "Chip"},
+    "Standard": {"Deploy", "Linux", "Contract", "Machine", "Chip"},
+}
+# Packages that may import IsaWitness directly ("adapters over IsaWitness"): the rest see it through Machine.
+ISA_DIRECT = {"Machine", "Chip", "Deploy", "Standard"}
+# G-vocab: exact names (not substrings: ELF program headers stay legal) and namespace components.
+BANNED_NAMES = {
+    # idealized machine / IM
+    "IM", "IMState", "IMCfg", "IMRel", "IdealMachine", "IdealizedMachine", "AbstractMachine",
+    # flat memory
+    "FlatState", "FlatMem", "FlatMemory", "flatMem", "flatState",
+    # refinement / simulation
+    "Refines", "refines", "Refinement", "refinement", "Simulates", "simulates", "Simulation",
+    "simulation", "SimRel", "simRel", "simulate", "Simulate",
+    # programs and recordings
+    "Program", "ProgramInstance", "program", "Recording", "recording", "Tape", "Trace",
+    # free choice of ownership (D1543: views are derived)
+    "absOf", "Ownership",
+}
+BANNED_NS = {"CertiFFI", "IM", "Refinement", "Simulation", "Program"}
+BANNED_KEYWORDS = {"axiom"}  # no axiom without Doug
+EVIDENCE = {"source", "selftest", "measurement", "doc"}
+VERDICTS = {"pending", "accepted", "rejected"}
+
+DECL = re.compile(r"^(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|public|noncomputable|partial|unsafe|nonrec)\s+)*"
+                  r"(def|abbrev|structure|class|inductive|theorem|lemma|instance|opaque|axiom|inductive)\s+([^\s:({\[]+)")
+NS = re.compile(r"^namespace\s+(\S+)")
+END = re.compile(r"^end(?:\s+(\S+))?\s*$")
+IMPORT = re.compile(r"^(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?(\S+)")
+
+def lean_files(root):
+    base = os.path.join(root, "OSWitness")
+    for d, _, fs in os.walk(base):
+        for f in fs:
+            if f.endswith(".lean"):
+                p = os.path.join(d, f)
+                yield os.path.relpath(p, root), p
+
+def strip_comments(text):
+    text = re.sub(r"/-.*?-/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    return re.sub(r"--[^\n]*", "", text)
+
+def layer_of(rel):
+    parts = rel.split(os.sep)
+    return parts[1] if len(parts) > 2 else None
+
+def parse(root):
+    out = []
+    for rel, p in lean_files(root):
+        src = strip_comments(open(p, encoding="utf-8").read())
+        imports, decls, ns = [], [], []
+        for line in src.splitlines():
+            s = line.strip()
+            m = IMPORT.match(s)
+            if m: imports.append(m.group(1)); continue
+            m = NS.match(s)
+            if m: ns.append(m.group(1)); continue
+            m = END.match(s)
+            if m and ns and m.group(1) == ns[-1]: ns.pop(); continue
+            m = DECL.match(s)
+            if m:
+                kind, name = m.groups()
+                private = s.startswith("private") or " private " in s.split(kind)[0]
+                full = ".".join(ns + [name]) if not name.startswith("_root_.") else name[7:]
+                decls.append((kind, name, full, private, ".".join(ns)))
+        out.append((rel, imports, decls))
+    return out
+
+def g_dep(root, files):
+    v = []
+    man = json.load(open(os.path.join(root, "lake-manifest.json")))
+    direct = [p for p in man["packages"] if not p.get("inherited")]
+    if [p["name"] for p in direct] != ["IsaWitness"]:
+        v.append(f"direct dependencies {[p['name'] for p in direct]} != ['IsaWitness']")
+    for p in direct:
+        if p["name"] == "IsaWitness" and (p.get("type") != "git" or p.get("rev") != ISAWITNESS_PIN):
+            v.append(f"IsaWitness not pinned at {ISAWITNESS_PIN}: {p.get('type')} {p.get('rev')}")
+    iw = os.path.join(root, man.get("packagesDir", ".lake/packages"), "IsaWitness", "lake-manifest.json")
+    trans = {q["name"] for q in json.load(open(iw))["packages"]} if os.path.exists(iw) else set()
+    for p in man["packages"]:
+        if p.get("inherited") and p["name"] not in trans:
+            v.append(f"inherited {p['name']} is not a dependency of IsaWitness")
+    lf = open(os.path.join(root, "lakefile.toml")).read()
+    if len(re.findall(r"^\[\[require\]\]", lf, flags=re.M)) != 1:
+        v.append("lakefile.toml must have exactly one [[require]] (IsaWitness)")
+    return v
+
+def g_vocab(root, files):
+    v = []
+    for rel, imports, decls in files:
+        for i in imports:
+            if i == "CertiFFI" or i.startswith("CertiFFI."):
+                v.append(f"{rel}: import {i}")
+        for kind, name, full, _, ns in decls:
+            comps = full.split(".")
+            if kind in BANNED_KEYWORDS:
+                v.append(f"{rel}: {kind} {full}")
+            if comps[-1] in BANNED_NAMES:
+                v.append(f"{rel}: banned name {full}")
+            for c in comps[:-1]:
+                if c in BANNED_NS:
+                    v.append(f"{rel}: {full} in banned namespace {c}")
+    return v
+
+def g_layer(root, files):
+    v = []
+    for rel, imports, _ in files:
+        me = layer_of(rel)
+        if me not in LAYERS:
+            v.append(f"{rel}: not inside a package of DESIGN §9 ({LAYERS})"); continue
+        for i in imports:
+            if i.startswith("OSWitness."):
+                tgt = i.split(".")[1]
+                if tgt != me and tgt not in ALLOWED[me]:
+                    v.append(f"{rel}: {me} imports {i} ({tgt} is not below {me})")
+            elif i.startswith("IsaWitness") or i in ("Sail", "ArmFull") or i.startswith(("Sail.", "ArmFull.")):
+                if me not in ISA_DIRECT:
+                    v.append(f"{rel}: {me} imports {i} directly (only {sorted(ISA_DIRECT)} may)")
+            elif i not in ("Init", "Std") and not i.startswith(("Init.", "Std.", "Lean.")) and i != "Lean":
+                v.append(f"{rel}: import {i} outside IsaWitness/OSWitness/core")
+    return v
+
+def g_ledger(root, files):
+    v = []
+    clauses = {full for rel, _, decls in files if layer_of(rel) == "Linux"
+               for kind, name, full, private, _ in decls if not private and kind not in ("theorem", "lemma")}
+    rows = {}
+    ldir = os.path.join(root, "OSWitness", "Linux", "Ledger")
+    for f in sorted(os.listdir(ldir)) if os.path.isdir(ldir) else []:
+        if not f.endswith(".tsv"): continue
+        lines = open(os.path.join(ldir, f), encoding="utf-8").read().splitlines()
+        hdr = lines[0].split("\t") if lines else []
+        want = ["clause", "kernel", "mechanism", "evidence", "verdict"]
+        if hdr[:5] != want:
+            v.append(f"Ledger/{f}: header {hdr[:5]} != {want}"); continue
+        for n, line in enumerate(lines[1:], 2):
+            c = line.split("\t")
+            if len(c) < 5 or not all(c[:5]):
+                v.append(f"Ledger/{f}:{n}: empty field"); continue
+            if c[3] not in EVIDENCE: v.append(f"Ledger/{f}:{n}: evidence {c[3]} not in {sorted(EVIDENCE)}")
+            if c[4] not in VERDICTS: v.append(f"Ledger/{f}:{n}: verdict {c[4]} not in {sorted(VERDICTS)}")
+            rows[c[0]] = f"Ledger/{f}:{n}"
+    for c in sorted(clauses - rows.keys()): v.append(f"clause {c} has no ledger row")
+    for r in sorted(rows.keys() - clauses): v.append(f"{rows[r]}: row {r} names no Linux clause")
+    return v
+
+GATES = [("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger)]
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--root", default="."); ap.add_argument("--only")
+    a = ap.parse_args()
+    t0 = time.perf_counter(); files = parse(a.root); tp = time.perf_counter() - t0
+    print(f"parse: {len(files)} files {tp:.4f} s")
+    bad = 0
+    for name, fn in GATES:
+        if a.only and a.only != name: continue
+        t = time.perf_counter(); v = fn(a.root, files); dt = time.perf_counter() - t
+        print(f"{name}: {'OK' if not v else 'FAIL ' + str(len(v))} {dt:.4f} s")
+        for x in v: print("  " + x)
+        bad += len(v)
+    print(f"total {time.perf_counter() - t0:.4f} s")
+    sys.exit(1 if bad else 0)
+
+if __name__ == "__main__":
+    main()
