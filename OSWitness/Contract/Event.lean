@@ -68,7 +68,8 @@ def OSContract.DeliverCore (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal)
   (¬ O.DefaultKills k tid sig forced ∧ O.signals.frameFails u k tid sig ∧
     o = .terminal (O.killedBy O.signals.frameFailSig)) ∨
   (¬ O.DefaultKills k tid sig forced ∧
-    ∃ t k', O.signals.deliver u k tid sig (userSide t) k' ∧ o = .resume t tid k')
+    ∃ t k', O.signals.deliver u k tid sig (userSide t) k' ∧ O.resumeInv t k' tid ∧
+      o = .resume t tid k')
 
 /-- F11: the handler frame for `sig`, a signal other than `frameFailSig` that does not kill by
 default, cannot be written. -/
@@ -93,7 +94,8 @@ def OSContract.Deliver (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal) (fo
 `u` with `k`. -/
 def OSContract.ReturnAs (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) :
     Prop :=
-  ((∀ sig, ¬ O.Deliverable k tid sig) ∧ ∃ t, userSide t = u ∧ o = .resume t tid k) ∨
+  ((∀ sig, ¬ O.Deliverable k tid sig) ∧ ∃ t, userSide t = u ∧ O.resumeInv t k tid ∧
+    o = .resume t tid k) ∨
   (∃ sig, O.Deliverable k tid sig ∧ O.Deliver u k tid sig false o)
 
 /-- `tid` stops running (its registers saved): the kernel idles, or returns to a peer at its saved

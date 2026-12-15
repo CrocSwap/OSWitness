@@ -162,7 +162,7 @@ theorem deliver_frameFail_not_immediate {u : UserSide} {k : O.K} {tid : O.Tid} {
   · rcases d with ⟨h, -⟩ | ⟨-, h, -⟩ | ⟨-, t, k', r, ro⟩
     · exact (hnk2 k₁ hq h).elim
     · exact (hfits k₁ u₁ hq hw h).elim
-    · exact ⟨k₁, u₁, t, k', hq, hw, r, ro⟩
+    · exact ⟨k₁, u₁, t, k', hq, hw, r, ro.2⟩
   · exact (hc ⟨hs, hnk, hf⟩).elim
 
 /-- C4 (F11), positive: that forced handler entry is an outcome `Deliver` admits. -/
@@ -172,9 +172,10 @@ theorem deliver_frameFail_admits {u : UserSide} {k : O.K} {tid : O.Tid} {sig : S
     (hnk : ¬ O.DefaultKills k tid sig forced) (hf : O.signals.frameFails u k tid sig)
     (hq : O.signals.dequeue k tid sig k₁) (hw : O.signals.frameFailWrites u k tid sig u₁)
     (hnk2 : ¬ O.DefaultKills k₁ tid O.signals.frameFailSig true)
-    (hd : O.signals.deliver u₁ k₁ tid O.signals.frameFailSig (userSide t) k') :
+    (hd : O.signals.deliver u₁ k₁ tid O.signals.frameFailSig (userSide t) k')
+    (hi : O.resumeInv t k' tid) :
     O.Deliver u k tid sig forced (.resume t tid k') :=
-  Or.inl ⟨⟨hs, hnk, hf⟩, k₁, u₁, hq, hw, Or.inr (Or.inr ⟨hnk2, t, k', hd, rfl⟩)⟩
+  Or.inl ⟨⟨hs, hnk, hf⟩, k₁, u₁, hq, hw, Or.inr (Or.inr ⟨hnk2, t, k', hd, hi, rfl⟩)⟩
 
 /-- F11: delivering `frameFailSig` itself is one attempt; a failed frame kills (`force_fatal_sig`). -/
 theorem deliver_frameFailSig (u : UserSide) (k : O.K) (tid : O.Tid) (forced : Bool)
