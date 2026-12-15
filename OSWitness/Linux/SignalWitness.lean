@@ -3,6 +3,7 @@ module
 public import OSWitness.Linux.Calls.Sigaction
 public import OSWitness.Linux.Calls.Sigprocmask
 public import OSWitness.Linux.Calls.Sigaltstack
+public import OSWitness.Linux.LifeWitness
 public import OSWitness.Linux.Emulated
 /-!
 # B3/B4: positive (satisfiability) witnesses on the v1 census paths (boss freeze requirement)
@@ -31,14 +32,7 @@ private theorem retOnly_framed {K : Type} (u : UserSide) (ret : Ret) (k' : K) :
   | none => exact Or.inl rfl
   | some m => exact Or.inr (Or.inr ⟨m, m, rfl, h, rfl, rfl, rfl, rfl⟩)
 
-/-- Arguments `a0 .. a3`, rest 0. -/
-def args4 (a0 a1 a2 a3 : BitVec 64) : Fin 6 → BitVec 64 := fun j =>
-  if j = 0 then a0 else if j = 1 then a1 else if j = 2 then a2 else if j = 3 then a3 else 0#64
-
-theorem args4_0 (a0 a1 a2 a3 : BitVec 64) : args4 a0 a1 a2 a3 0 = a0 := rfl
-theorem args4_1 (a0 a1 a2 a3 : BitVec 64) : args4 a0 a1 a2 a3 1 = a1 := rfl
-theorem args4_2 (a0 a1 a2 a3 : BitVec 64) : args4 a0 a1 a2 a3 2 = a2 := rfl
-theorem args4_3 (a0 a1 a2 a3 : BitVec 64) : args4 a0 a1 a2 a3 3 = a3 := rfl
+-- `args4` and `args4_0..3`: from `Linux.LifeWitness` (one definition; integrator, sve-v).
 
 /-- Census §4: `rt_sigprocmask(SIG_SETMASK, set, NULL, 8)` with a readable `set` returns 0 and
 installs the new mask. -/
