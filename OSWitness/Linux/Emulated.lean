@@ -63,5 +63,29 @@ def midrX925 : BitVec 64 := 0x410fd851#64
 /-- The MIDRs of GB10's 20 cores (10 A725 and 10 X925). -/
 def gb10Midrs : List (BitVec 64) := [midrA725, midrX925]
 
+/-- GB10 sanitized EL0 view of the emulated ID space (CRm 2..7), measured on every core of the
+pinned build (`docs/ledger-research/measure/b3-idregs.c`, `.out`): identical on cpus 0-19; registers
+not listed read 0. PFR0 (4,0), PFR1 (4,1), ZFR0 (4,4), DFR0 (5,0), ISAR0-2 (6,0-2), MMFR0-2 (7,0-2). -/
+def gb10IdValue (r : SysRegId) : BitVec 64 :=
+  match r.crm, r.op2 with
+  | 4, 0 => 0x1000100110011#64
+  | 4, 1 => 0x101#64
+  | 4, 4 => 0x110100110021#64
+  | 5, 0 => 0x6#64
+  | 6, 0 => 0x21111110212120#64
+  | 6, 1 => 0x11101100211002#64
+  | 6, 2 => 0x5102#64
+  | 7, 0 => 0x20000111ff000000#64
+  | 7, 1 => 0x100000000000#64
+  | 7, 2 => 0x100000000#64
+  | _, _ => 0#64
+
+/-- GB10 `CTR_EL0` user value (`b3-ctr.c`; same on all cores, never trapped on GB10). -/
+def gb10Ctr : BitVec 64 := 0x9444c004#64
+
+/-- The Linux C3 spec on GB10 with every core in the CPU set. -/
+def gb10Faults (rseqOf : LinuxK → Nat → Option RseqReg) : FaultSpec LinuxK Nat :=
+  faultsEmul gb10Midrs gb10IdValue gb10Ctr rseqOf
+
 end OSWitness.Linux
 end
