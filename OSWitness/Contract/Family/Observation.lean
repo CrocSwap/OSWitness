@@ -134,5 +134,55 @@ theorem row_writes_declared (L : O.Laws) (n : Nat) (row : CallRow O.K O.Tid)
     InBuffers (O.calls.writesOf n i.args) va :=
   L.rowWritesDeclared n row hrow i e u' hr va hva
 
+/-! ## Noninterference up to residency (design §2, gap (a))
+
+`SameOutside` fixes `K`. A secret on a page that is non-resident at the call lives in the
+residency part of `K` (`space.stored`), so two secret-differing runs need a weaker relation.
+`SameOutsideRes` lets `K` differ in residency only (`setResidency`) and requires equal *content*
+(resident or stored) only inside the declared reads. `RowNIRes` says a row's outcomes then match
+observably, with the post-states again differing in residency only. Linux instances:
+`Linux/ObservationNI.lean`. -/
+
+/-- Two call inputs that agree except in residency and in content outside `bs`. -/
+def SameOutsideRes {K Tid : Type} (sp : AddrSpaceSpec K) (bs : List Buffer)
+    (i i' : CallInput K Tid) : Prop :=
+  i'.args = i.args ∧ i'.tid = i.tid ∧ i'.user.regs = i.user.regs ∧ i'.user.map = i.user.map ∧
+    (∃ st lz, i'.k = sp.setResidency i.k st lz) ∧
+    ∀ va, InBuffers bs va → sp.content i'.k i'.user va = sp.content i.k i.user va
+
+/-- Observably equal results whose post-states may differ in residency. -/
+def ObsEqRes {K : Type} (sp : AddrSpaceSpec K) : CallResult K → CallResult K → Prop
+  | .done e u, .done e' u' => e'.ret = e.ret ∧ e'.writes = e.writes ∧ e'.mapEdits = e.mapEdits ∧
+      (∃ st lz, e'.k' = sp.setResidency e.k' st lz) ∧
+      ∀ va, InBuffers e.writes va → u'.mem va = u.mem va
+  | .block key, .block key' => key = key'
+  | .restart kind ws u, .restart kind' ws' u' =>
+      kind = kind' ∧ ws = ws' ∧ ∀ va, InBuffers ws va → u'.mem va = u.mem va
+  | .terminal t, .terminal t' => t = t'
+  | _, _ => False
+
+/-- A row is noninterfering up to residency, relative to its declared reads. -/
+def RowNIRes {K Tid : Type} (sp : AddrSpaceSpec K) (row : CallRow K Tid)
+    (reads : (Fin 6 → BitVec 64) → List Buffer) : Prop :=
+  ∀ i i', SameOutsideRes sp (reads i.args) i i' → ∀ r, row i r → ∃ r', row i' r' ∧ ObsEqRes sp r r'
+
+open Classical in
+/-- The user side for the second run: `u'`'s bytes in `ws`, the second run's elsewhere. -/
+def transplant (base : UserSide) (regs : UserRegs) (ws : List Buffer) (u' : UserSide) : UserSide :=
+  { regs := regs, map := base.map, mem := fun va => if InBuffers ws va then u'.mem va else base.mem va }
+
+theorem transplant_mem_in {base : UserSide} {regs : UserRegs} {ws : List Buffer} {u' : UserSide}
+    {va : VA} (h : InBuffers ws va) : (transplant base regs ws u').mem va = u'.mem va := by
+  simp [transplant, h]
+
+theorem transplant_framed {K : Type} (base : UserSide) (e : CallEffect K) (u' : UserSide) :
+    e.Framed base (transplant base (e.ret.regs base.regs) e.writes u') := by
+  refine ⟨rfl, fun va hva => Or.inl (by simp [transplant, hva]), fun va _ => ?_⟩
+  show base.map va = none ∨ base.map va = none ∨
+    ∃ x y, base.map va = some x ∧ base.map va = some y ∧ SameUpToHW x y
+  cases h : base.map va with
+  | none => exact Or.inl rfl
+  | some x => exact Or.inr (Or.inr ⟨x, x, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+
 end OSWitness.Contract
 end
