@@ -38,6 +38,8 @@ structure LinuxK where
   /-- The objects fd 1 and fd 2 named at launch: their bytes are the observable output (C8, B5). -/
   stdoutObj : Nat
   stderrObj : Nat
+  /-- The ids of the threads of the process (C6; clone with CLONE_THREAD adds one, B5). -/
+  threads : List Nat
 
 /-- Thread `tid` waits on `key`: only `waiting` changes (R2). -/
 def park (k : LinuxK) (tid : Nat) (key : BitVec 64) : LinuxK :=
@@ -55,11 +57,13 @@ def space : AddrSpaceSpec LinuxK where
 def EPERM : Nat := 1
 def EINTR : Nat := 4
 def EIO : Nat := 5
+def E2BIG : Nat := 7
 def EBADF : Nat := 9
 def EAGAIN : Nat := 11
 def ENOMEM : Nat := 12
 def EACCES : Nat := 13
 def EFAULT : Nat := 14
+def EBUSY : Nat := 16
 def EEXIST : Nat := 17
 def ENODEV : Nat := 19
 def EINVAL : Nat := 22
@@ -69,6 +73,7 @@ def ENOSPC : Nat := 28
 def EPIPE : Nat := 32
 def ENOSYS : Nat := 38
 def EOVERFLOW : Nat := 75
+def EUSERS : Nat := 87
 def EOPNOTSUPP : Nat := 95
 def ETIMEDOUT : Nat := 110
 def EDQUOT : Nat := 122
