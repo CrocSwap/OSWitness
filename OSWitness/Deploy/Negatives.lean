@@ -42,8 +42,8 @@ theorem peer_not_in_own (h : O.FootprintsDisjoint) {k : O.K} {tid : O.Tid} {u u'
 synchronization locations (a one-thread contract), every run meets them. -/
 theorem runGuarantees_of_owner {real : Type} [SailReal real] {D : DeploymentConstraints O}
     {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun}
-    (hf : ∀ k tid va, O.threads.footprint k tid va) (hs : ∀ k va, ¬ O.threads.syncLocs k va) :
-    RunGuarantees O real D tidOf main x := by
+    (hf : ∀ k tid va, O.threads.footprint k tid va) (hs : ∀ k va, ¬ O.threads.syncLocs k va) {g : GhostPlan O} :
+    RunGuarantees O real D tidOf g main x := by
   intro k0 seq ks _ _ i st k k' _ _ _
   refine ⟨fun _ => ⟨fun va _ => Or.inl (hf _ _ _), ?_⟩, fun _ _ _ _ va _ => Or.inl (hf _ _ _)⟩
   intro e _ p va me _ hsync
@@ -64,6 +64,26 @@ theorem thread_conflict_races (exempt : Nat → Nat → Prop) {seq : List RunSte
   refine ⟨i, a, b, p, ha, hb, ?_, hc, hs, ?_⟩
   · simp [RunStep.agent, ea, eb, hn]
   · simp [ea, eb]
+
+/-- burn-3 W1: a content-preserving environment step (migration, compaction, KSM) is exempt at every
+byte, so it races with no program access. -/
+theorem contentPreserving_exempt {seq : List RunStep} {ks : List O.K} {i p : Nat} {st : RunStep}
+    {k k' : O.K} (hs : seq[i]? = some st) (hk : ks[i]? = some k) (hk' : ks[i + 1]? = some k')
+    (hc : ∀ va, O.space.content k' (userSide st.post) va = O.space.content k (userSide st.pre) va) :
+    EnvExempt O seq ks i p :=
+  ⟨st, k, hs, hk, Or.inr (Or.inr ⟨k', hk', fun ⟨va, _, _, _, hne⟩ => hne (hc va)⟩)⟩
+
+/-- burn-3 W1: a byte whose content an environment step changes (`LazyZero` on a MADV_FREE page) is
+exempt only through the kernel-written regions; otherwise its conflicts still count. -/
+theorem contentWrite_not_exempt {seq : List RunStep} {ks : List O.K} {i p : Nat} {st : RunStep}
+    {k k' : O.K} (hs : seq[i]? = some st) (hk : ks[i]? = some k) (hk' : ks[i + 1]? = some k')
+    (hw : ContentWrite O k k' st p) (hv : ¬ BufPA st.pre (O.provided.kernelRegions k) p)
+    (hr : ¬ ∃ tid r, O.threads.rseq k tid = some r ∧ BufPA st.pre r.kernelFields p) :
+    ¬ EnvExempt O seq ks i p := by
+  rintro ⟨st', k1, hs', hk1, h | h | ⟨k2, hk2, hn⟩⟩
+  · rw [hs] at hs'; rw [hk] at hk1; cases hs'; cases hk1; exact hv h
+  · rw [hs] at hs'; rw [hk] at hk1; cases hs'; cases hk1; exact hr h
+  · rw [hs] at hs'; rw [hk] at hk1; rw [hk'] at hk2; cases hs'; cases hk1; cases hk2; exact hn hw
 
 end OSWitness.Deploy
 end

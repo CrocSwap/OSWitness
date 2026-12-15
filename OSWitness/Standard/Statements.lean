@@ -37,8 +37,8 @@ def ThreadView (x : RealRun) (n : Nat) : Prop :=
 
 /-- Phase B obligation. -/
 def PerThreadViewSound (main : Nat) : Prop :=
-  ∀ x : RealRun, DrfScAArch64 O real D tidOf main x →
-    RunGuarantees O real D tidOf main x →
+  ∀ x : RealRun, ∀ g : GhostPlan O, DrfScAArch64 O real D tidOf g main x →
+    RunGuarantees O real D tidOf g main x →
     ∀ n, ThreadView O real D tidOf x n
 
 end OSWitness.Standard
