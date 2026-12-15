@@ -68,9 +68,9 @@ private def anonK (k : LinuxK) (b : Buffer) : LinuxK :=
 theorem mmapRow_anon_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A : VA)
     (hA : A.toNat % pageSize = 0)
     (free : ∀ va, (⟨A, 4096⟩ : Buffer).Contains va → k.regions va = none) :
-    ∃ e u', mmapRow ⟨anonArgs A, u, k, tid⟩ (.done e u') := by
+    ∃ e u', mmapRow ⟨anonArgs A, u, k, tid⟩ (.done e u') ∧ e.ret = .ok A := by
   refine ⟨⟨.ok A, [⟨A, 4096⟩], [⟨A, 4096⟩], anonK k ⟨A, 4096⟩⟩, dropIn u (.ok A) ⟨A, 4096⟩,
-    ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩⟩
+    ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩, rfl⟩
   dsimp only
   have h1 : (4096#64).toNat = 4096 := by decide
   simp only [anonArgs_0, anonArgs_1, anonArgs_2, anonArgs_3, h1, pageRound_4096]
@@ -103,9 +103,9 @@ private def unmapK (k : LinuxK) (b : Buffer) : LinuxK :=
 theorem munmapRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : BitVec 64)
     (hA : A.toNat % pageSize = 0) (hL : 0 < L.toNat)
     (noRes : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → ¬ k.stackReserve va) :
-    ∃ e u', munmapRow ⟨rangeArgs A L 0#64, u, k, tid⟩ (.done e u') := by
+    ∃ e u', munmapRow ⟨rangeArgs A L 0#64, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
   refine ⟨⟨.ok 0#64, [], [⟨A, pageRound L.toNat⟩], unmapK k ⟨A, pageRound L.toNat⟩⟩,
-    dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩⟩
+    dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩, rfl⟩
   dsimp only
   simp only [rangeArgs_0, rangeArgs_1]
   refine ⟨trivial, hA, hL, trivial, _, _, rfl, fun va => ⟨fun hc _ => ?_, fun hc h => absurd h (noRes va hc),
@@ -122,9 +122,9 @@ private def reprotectK (k : LinuxK) (P : BitVec 64) (b : Buffer) : LinuxK :=
 theorem mprotectRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L P : BitVec 64)
     (hA : A.toNat % pageSize = 0)
     (rec : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va ≠ none) :
-    ∃ e u', mprotectRow ⟨rangeArgs A L P, u, k, tid⟩ (.done e u') := by
+    ∃ e u', mprotectRow ⟨rangeArgs A L P, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
   refine ⟨⟨.ok 0#64, [], [⟨A, pageRound L.toNat⟩], reprotectK k P ⟨A, pageRound L.toNat⟩⟩,
-    dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, rfl, ?_⟩⟩
+    dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, rfl, ?_⟩, rfl⟩
   dsimp only
   simp only [rangeArgs_0, rangeArgs_1, rangeArgs_2]
   refine ⟨_, rfl, fun va hc => by simp [hc], fun va hc m hm => ?_, trivial, hA, fun va hc => ?_⟩
@@ -153,9 +153,10 @@ theorem madviseRow_dontneed_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L 
     (hA : A.toNat % pageSize = 0)
     (anon : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va →
       ∃ r, k.regions va = some r ∧ r.backing = .anon) :
-    ∃ e u', madviseRow ⟨rangeArgs A L (BitVec.ofNat 64 madvDontneed), u, k, tid⟩ (.done e u') := by
+    ∃ e u', madviseRow ⟨rangeArgs A L (BitVec.ofNat 64 madvDontneed), u, k, tid⟩ (.done e u') ∧
+      e.ret = .ok 0#64 := by
   refine ⟨⟨.ok 0#64, [⟨A, pageRound L.toNat⟩], [⟨A, pageRound L.toNat⟩],
-    dontneedK k ⟨A, pageRound L.toNat⟩⟩, dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, Or.inl ?_⟩
+    dontneedK k ⟨A, pageRound L.toNat⟩⟩, dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, Or.inl ?_, rfl⟩
   dsimp only
   simp only [rangeArgs_0, rangeArgs_1, rangeArgs_2]
   refine ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, rfl, _, _, rfl, fun va hc => ?_, fun va hc m hm => ?_, ?_⟩
@@ -178,9 +179,10 @@ private def freeK (k : LinuxK) (u : UserSide) (b : Buffer) : LinuxK :=
 theorem madviseRow_free_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : BitVec 64)
     (hA : A.toNat % pageSize = 0)
     (rec : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va ≠ none) :
-    ∃ e u', madviseRow ⟨rangeArgs A L (BitVec.ofNat 64 madvFree), u, k, tid⟩ (.done e u') := by
+    ∃ e u', madviseRow ⟨rangeArgs A L (BitVec.ofNat 64 madvFree), u, k, tid⟩ (.done e u') ∧
+      e.ret = .ok 0#64 := by
   refine ⟨⟨.ok 0#64, [⟨A, pageRound L.toNat⟩], [⟨A, pageRound L.toNat⟩],
-    freeK k u ⟨A, pageRound L.toNat⟩⟩, dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, Or.inl ?_⟩
+    freeK k u ⟨A, pageRound L.toNat⟩⟩, dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, Or.inl ?_, rfl⟩
   dsimp only
   simp only [rangeArgs_0, rangeArgs_1, rangeArgs_2]
   refine ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, rfl, _, _, rfl, fun va hc => ?_, fun va hc m hm => ?_, ?_⟩
@@ -195,9 +197,10 @@ theorem madviseRow_free_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : Bi
 
 /-- `brk(0)`, glibc's query: the current break, nothing changed. -/
 theorem brkRow_query_admits (u : UserSide) (k : LinuxK) (tid : Nat) :
-    ∃ e u', brkRow ⟨rangeArgs 0#64 0#64 0#64, u, k, tid⟩ (.done e u') :=
-  ⟨⟨.ok (BitVec.ofNat 64 k.brk), [], [], k⟩, keepU u _, _, _, rfl, keepU_framed u _ _ _ _, rfl,
-    Or.inl ⟨rfl, rfl, rfl⟩⟩
+    ∃ e u', brkRow ⟨rangeArgs 0#64 0#64 0#64, u, k, tid⟩ (.done e u') ∧
+      e.ret = .ok (BitVec.ofNat 64 k.brk) :=
+  ⟨⟨.ok (BitVec.ofNat 64 k.brk), [], [], k⟩, keepU u _, ⟨_, _, rfl, keepU_framed u _ _ _ _, rfl,
+    Or.inl ⟨rfl, rfl, rfl⟩⟩, rfl⟩
 
 open Classical in
 private def growK (k : LinuxK) (b : Buffer) (req : Nat) : LinuxK :=
@@ -209,9 +212,9 @@ private def growK (k : LinuxK) (b : Buffer) (req : Nat) : LinuxK :=
 theorem brkRow_grow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (R : BitVec 64)
     (hs : k.startBrk ≤ R.toNat) (hg : pageRound k.brk ≤ pageRound R.toNat)
     (free : ∀ va, (brkRange k.brk R.toNat).Contains va → k.regions va = none) :
-    ∃ e u', brkRow ⟨rangeArgs R 0#64 0#64, u, k, tid⟩ (.done e u') := by
+    ∃ e u', brkRow ⟨rangeArgs R 0#64 0#64, u, k, tid⟩ (.done e u') ∧ e.ret = .ok R := by
   refine ⟨⟨.ok R, [brkRange k.brk R.toNat], [brkRange k.brk R.toNat], growK k (brkRange k.brk R.toNat)
-    R.toNat⟩, dropIn u (.ok R) (brkRange k.brk R.toNat), _, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩
+    R.toNat⟩, dropIn u (.ok R) (brkRange k.brk R.toNat), ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩, rfl⟩
   dsimp only
   simp only [rangeArgs_0]
   refine Or.inr ⟨trivial, hs, trivial, _, _, rfl, fun va => ⟨fun hc => ?_, fun hc _ => ⟨free va hc, ?_, ?_⟩,
