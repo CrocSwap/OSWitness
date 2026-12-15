@@ -44,7 +44,7 @@ def opaqueKeep (buf len : Fin 6) (errnos : List Nat) : CallRow LinuxK Nat := fun
 /-! ## New descriptors -/
 
 def nrDup : Nat := 23
-def dupErrnos : List Nat := [EBADF, EMFILE, EBUSY, EINTR]
+def dupErrnos : List Nat := [EBADF, EMFILE, EBUSY, EINTR, ENOMEM]
 def dupInstall (i : CallInput LinuxK Nat) (fd : BitVec 64) (k' : LinuxK) : Prop :=
   LowestFreeFrom i.k 0 fd.toNat ∧ ∃ d, i.k.fds (fdArg (i.args 0)) = some d ∧ k' = i.k.setFd fd.toNat d
 def dupRow : CallRow LinuxK Nat := fun i r => fdCreate none dupInstall i r ∧ ErrIn dupErrnos r
@@ -66,7 +66,7 @@ def epollCreate1Row : CallRow LinuxK Nat := fun i r =>
 /-- `pipe2(fds, flags)`: two lowest free descriptors on one fresh pipe, read end first; writes
 `int[2]` at `fds`. On error no descriptor is installed (`fd_install` comes after the copy). -/
 def nrPipe2 : Nat := 59
-def pipe2Errnos : List Nat := [EFAULT, EINVAL, EMFILE, ENFILE]
+def pipe2Errnos : List Nat := [EFAULT, EINVAL, EMFILE, ENFILE, ENOMEM]
 def pipe2Writes (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 0, 8⟩]
 def pipe2Row : CallRow LinuxK Nat := fun i r =>
   ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
@@ -83,7 +83,7 @@ def nrFcntl : Nat := 25
 def fDupfd : Nat := 0
 def fDupfdCloexec : Nat := 1030
 def fcntlErrnos : List Nat := [EACCES, EAGAIN, EBADF, EBUSY, EFAULT, EINTR, EINVAL, EMFILE, ENOLCK,
-  ENOTDIR, EPERM, EDEADLK]
+  ENOTDIR, EPERM, EDEADLK, ESRCH, ENOMEM]
 
 /-- The command argument as `unsigned int`. -/
 def fcntlCmd (args : Fin 6 → BitVec 64) : Nat := fdArg (args 1)
@@ -127,19 +127,20 @@ def readlinkatRow : CallRow LinuxK Nat := opaqueKeep 2 3
 
 def nrGetcwd : Nat := 17
 def getcwdWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 0, (args 1).toNat⟩]
-def getcwdRow : CallRow LinuxK Nat := opaqueKeep 0 1 [ERANGE, EFAULT, ENOENT, ENOMEM]
+def getcwdRow : CallRow LinuxK Nat := opaqueKeep 0 1 [ERANGE, EFAULT, ENOENT, ENOMEM, ENAMETOOLONG]
 
 def nrFaccessat : Nat := 48
 def faccessatReads (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, 4096⟩]
 def faccessatRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v => v = 0)
-  [EACCES, EBADF, EFAULT, EINVAL, EIO, ELOOP, ENAMETOOLONG, ENOENT, ENOMEM, ENOTDIR, EROFS, ETXTBSY]
+  [EACCES, EBADF, EFAULT, EINVAL, EIO, ELOOP, ENAMETOOLONG, ENOENT, ENOMEM, ENOTDIR, EROFS, ETXTBSY,
+   EPERM]
 
 def nrEpollCtl : Nat := 21
 /-- `struct epoll_event` on arm64 (not packed). -/
 def epollEventSize : Nat := 16
 def epollCtlReads (args : Fin 6 → BitVec 64) : List Buffer := outBuf (args 3) epollEventSize
 def epollCtlRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v => v = 0)
-  [EBADF, EEXIST, EINVAL, ELOOP, ENOENT, ENOMEM, ENOSPC, EPERM]
+  [EBADF, EEXIST, EINVAL, ELOOP, ENOENT, ENOMEM, ENOSPC, EPERM, EFAULT]
 
 def nrEpollPwait : Nat := 22
 /-- Returns `n ≤ maxevents` ready events, written at `events`. The temporary signal mask is
@@ -163,7 +164,7 @@ def shutdownRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v => v = 0)
 rule already allows. -/
 def nrMlockall : Nat := 230
 def mlockallRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v => v = 0)
-  [EINVAL, ENOMEM, EPERM, EAGAIN]
+  [EINVAL, ENOMEM, EPERM, EAGAIN, EINTR]
 
 /-! ## `writev` -/
 
@@ -183,7 +184,7 @@ def writevRow : CallRow LinuxK Nat := fun i r =>
           ∃ bytes : List (BitVec 8), bytes.length = n.toNat ∧
             e.k' = { i.k with written := fun o =>
               if o = d.obj then i.k.written o ++ bytes else i.k.written o }
-    | .err errno => errno ∈ writeErrnos ∧ (errno ≠ EPIPE → e.k' = i.k) ∧
+    | .err errno => errno ∈ ENOMEM :: writeErrnos ∧ (errno ≠ EPIPE → e.k' = i.k) ∧
         e.k'.fds = i.k.fds ∧ e.k'.written = i.k.written ∧ e.k'.regions = i.k.regions ∧
         e.k'.stored = i.k.stored) ∨
   (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind)
