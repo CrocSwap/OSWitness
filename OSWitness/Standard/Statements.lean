@@ -35,14 +35,5 @@ def ThreadView (x : RealRun) (n : Nat) : Prop :=
       (∃ s'', SailCycleV42 real s s'' ∧ RelyStar O D (tidOf n) k (userSide s'') k' (userSide s')) ∨
       (∃ t, EntryStep real s t ∧ O.Event s t k (tidOf n) (.resume s' (tidOf n) k'))
 
-/-- Phase B obligation. -/
--- TODO(V5'-witness, Phase B, Standard lane): `Deploy.runGuarantees_of_stacks` is the two-thread
--- witness conditional on stack-only program hypotheses. Discharging them for a concrete two-thread
--- Sail program is required before any proof of `PerThreadViewSound` is accepted.
-def PerThreadViewSound (main : Nat) : Prop :=
-  ∀ x : RealRun, ∀ g : GhostPlan O, DrfScAArch64 O real D tidOf g main x →
-    RunGuarantees O real D tidOf g main x →
-    ∀ n, ThreadView O real D tidOf x n
-
 end OSWitness.Standard
 end

@@ -4,7 +4,7 @@ public import OSWitness.Machine.Boundary
 /-!
 # Interleaved runs and data races (DESIGN §13 A-F7b, D1555). Definitions only.
 
-The machine-level terms of the DRF-SC premise (`OSWitness.Deploy.DrfScAArch64`).
+The machine-level terms of the trusted premise (`OSWitness.Deploy.SeqAArch64`, single-threaded) and of the v2 DRF-SC draft (`OSWitness.Drafts.DrfScAArch64`, which also holds `Race`).
 
 * A `RunStep` is one step of one hardware thread: a Sail cycle, or an atomic step (a kernel event or
   an environment effect) with a declared PA footprint: the bytes it reads, writes and synchronizes
@@ -131,19 +131,6 @@ def RunStep.spawns (st : RunStep) (m : Nat) : Prop :=
 /-- The agent of a step: program thread `n`, or the environment agent (`none`). -/
 def RunStep.agent (st : RunStep) : Option Nat := if st.env then none else some st.n
 
-/-- A race (boss D1555 directive: adjacency): two ADJACENT steps of different agents make
-conflicting accesses (same PA byte, at least one write) that are not both synchronizing. Kernel
-events and environment effects are atomic steps, so accesses they separate are never adjacent.
-A-F7d: a conflict between the environment agent and a program thread on a byte `exempt` names at
-the environment step (kernel-written, user-read-only regions: vvar/time page, rseq kernel fields)
-is not a race. -/
-def Race (exempt : Nat → Nat → Prop) (seq : List RunStep) : Prop :=
-  ∃ (i : Nat) (a b : RunStep) (p : Nat), seq[i]? = some a ∧ seq[i + 1]? = some b ∧
-    a.agent ≠ b.agent ∧
-    (a.writes p ∧ (b.reads p ∨ b.writes p) ∨ b.writes p ∧ a.reads p) ∧
-    ¬ (a.syncAt p ∧ b.syncAt p) ∧
-    ¬ ((a.env = true ∧ exempt i p) ∨ (b.env = true ∧ exempt (i + 1) p))
-
 def SCRun (real : Type) [SailReal real] (atomicOK : Nat → RunStep → Prop) (init : PhysMem)
     (seq : List RunStep) : Prop :=
   (∀ (i : Nat) (st : RunStep), seq[i]? = some st →
@@ -168,15 +155,22 @@ def StartsAt (start : Nat → Option State) (seq : List RunStep) : Prop :=
 def threadStates (seq : List RunStep) (n : Nat) : List State :=
   (seq.filter (fun st => st.n == n && !st.env)).map (·.post)
 
-/-- What a real run of the deployment shows. -/
+/-- One real execution of the deployment on the hardware (D1580). It is an abstract record of an
+EXECUTION, not a recording: the theorems are claims about executions, and the trusted premise
+(`Deploy.SeqAArch64`) is the only link between this record and the hardware. -/
 structure RealRun where
+  /-- Physical memory when the program's first instruction is about to run (after the kernel loaded
+  it). -/
   init : PhysMem
+  /-- Each hardware thread's machine state at its first EL0 instruction, if it runs from launch
+  (in v1, only the one thread `main`). -/
   start : Nat → Option State
-  /-- Each hardware thread's state after each of its steps (EL0 cycles and kernel events). DRAFT 5a:
-  only the user-visible part of these states is compared with an SC run (`userSide`, through the
-  thread's EL0 view); memory beyond it, the event log, cycle counts and choice state are not. -/
+  /-- Each hardware thread's state at each of its instruction boundaries in the execution: after
+  each EL0 instruction and after each kernel event that returns to it. Only the user-visible part
+  (`userSide`: registers, EL0 mappings, EL0 memory) is compared with a model run (probe 5a); the
+  Sail event log, cycle counts, choice state and memory outside the EL0 view are not. -/
   states : Nat → List State
-  /-- The bytes that reached stdout and stderr. -/
+  /-- The bytes the execution wrote to stdout and stderr, in order. -/
   output : List (BitVec 8) × List (BitVec 8)
 
 end OSWitness.Machine

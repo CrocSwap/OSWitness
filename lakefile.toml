@@ -5,7 +5,7 @@ name = "OSWitness"
 version = "0.1.0"
 enableArtifactCache = false
 restoreAllArtifacts = false
-defaultTargets = ["OSWitness.Machine", "OSWitness.Chip", "OSWitness.Contract", "OSWitness.Deploy", "OSWitness.Linux", "OSWitness.Standard"]
+defaultTargets = ["OSWitness.Machine", "OSWitness.Chip", "OSWitness.Contract", "OSWitness.Deploy", "OSWitness.Linux", "OSWitness.Standard", "OSWitness.Drafts"]
 moreLeanArgs = ["-j1", "-M12288", "-EhasSorry"]
 
 [[require]]
@@ -42,3 +42,8 @@ globs = ["OSWitness.Linux.+"]
 name = "OSWitness.Standard"
 roots = []
 globs = ["OSWitness.Standard.+"]
+
+[[lean_lib]]
+name = "OSWitness.Drafts"
+roots = []
+globs = ["OSWitness.Drafts.+"]

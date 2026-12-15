@@ -4,7 +4,7 @@ Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation
 import argparse, json, os, re, sys, time
 
 ISAWITNESS_PIN = "d7e620354be201c1a37b1d58c212d69946cbe301"
-LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard"]
+LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard", "Drafts"]
 # DESIGN §9: what each package may import inside OSWitness (strictly downward).
 ALLOWED = {
     "Machine": set(),
@@ -13,9 +13,11 @@ ALLOWED = {
     "Deploy": {"Contract", "Machine", "Chip"},
     "Linux": {"Contract", "Machine", "Chip"},
     "Standard": {"Deploy", "Linux", "Contract", "Machine", "Chip"},
+    # v2 drafts (D1580): untrusted, not spine; nothing imports them.
+    "Drafts": {"Standard", "Deploy", "Linux", "Contract", "Machine", "Chip", "Drafts"},
 }
 # Packages that may import IsaWitness directly ("adapters over IsaWitness"): the rest see it through Machine.
-ISA_DIRECT = {"Machine", "Chip", "Deploy", "Standard"}
+ISA_DIRECT = {"Machine", "Chip", "Deploy", "Standard", "Drafts"}
 # G-vocab: exact names (not substrings: ELF program headers stay legal) and namespace components.
 # IsaWitness's dependencies at ISAWITNESS_PIN, as they appear inherited in OSWitness's manifest.
 INHERITED_PIN = {"IsaWitnessModel": {"type": "path", "dir": ".lake/packages/IsaWitness/model", "url": None, "rev": None}}
@@ -37,7 +39,7 @@ BANNED_NAMES = {
 BANNED_NS = {"CertiFFI", "IM", "Refinement", "Simulation", "Program"}
 BANNED_KEYWORDS = {"axiom", "opaque"}  # no axiom or opaque without Doug
 # Trusted premises (named Props an instance must assume): each needs a ledger row. Doug D1548.
-PREMISES = {"OSWitness.Deploy.DrfScAArch64"}
+PREMISES = {"OSWitness.Deploy.SeqAArch64"}  # D1580 (was DrfScAArch64, now Drafts/DrfSc)
 EVIDENCE = {"source", "selftest", "measurement", "doc"}
 VERDICTS = {"pending", "accepted", "rejected"}
 

@@ -128,7 +128,7 @@ def OSContract.Event (s t : State) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K
 
 /-- A-F7 (D1548): what peers of `tid` do to its user side while it runs at EL0. They write only
 their own footprints and the synchronization locations; `tid`'s registers and mappings are kept.
-Per thread, this view rests on the trusted premise `Deploy.DrfScAArch64`. A peer's kernel calls are
+Per thread, this view rests on the v2 draft premise `Drafts.DrfScAArch64` (multi-threaded; not trusted in v1, which is single-threaded: `Deploy.SeqAArch64`). A peer's kernel calls are
 its own events (`resume` names the `Tid`). TODO(C6): a peer's mapping edits while `tid` runs. -/
 def OSContract.PeerWrite (k : O.K) (tid : O.Tid) (u u' : UserSide) : Prop :=
   u'.regs = u.regs ∧ u'.map = u.map ∧
@@ -139,7 +139,7 @@ def OSContract.PeerWrite (k : O.K) (tid : O.Tid) (u u' : UserSide) : Prop :=
 per step, not over all states). The cycle changes user memory only in `tid`'s footprint and the
 synchronization locations. Every data access it makes to a declared synchronization location (PA
 through the mappings at `s`) is an LDAR/STLR-family access (A-F7c, A-F7e). An obligation on the code, imposed only
-at the configurations a run reaches (`Deploy.RunGuarantees`). Rely (`PeerWrite`) follows
+at the configurations a run reaches (`Drafts.RunGuarantees`). Rely (`PeerWrite`) follows
 (`Contract.peerWrite_of_guarantee`). -/
 def OSContract.CycleGuarantee (k : O.K) (tid : O.Tid) (s s' : State) : Prop :=
   (∀ va, userMem s' va ≠ userMem s va → O.threads.footprint k tid va ∨ O.threads.syncLocs k va) ∧
