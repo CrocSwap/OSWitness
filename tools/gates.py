@@ -278,7 +278,7 @@ def g_exec(root, files):
     runs over every built non-Drafts OSWitness module. For each constant of type
     `∀ xs, DeploymentConstraints _`, `(c xs).Executes` must whnf (up to eta) to a binder in xs or to
     the `Executes` of a binder. This closes untyped defs, aliases, shadowing and anonymous
-    constructors. A module without an .olean is a FAIL ("build first")."""
+    constructors. A module without an .olean is a FAIL ("build first"). Writes only a temp file."""
     import shutil, subprocess
     v = []
     for rel, _, _ in files:
@@ -293,14 +293,17 @@ def g_exec(root, files):
     missing = [m for m in mods if not os.path.exists(olean(m))]
     if missing:
         return v + [f"semantic check: no .olean for {m} (run `lake build` first)" for m in missing]
-    gen = os.path.join(root, ".lake", "ExecCheck.gen.lean")
-    with open(gen, "w", encoding="utf-8") as f:
-        f.write("import Lean\n" + "".join(f"import {m}\n" for m in mods) + EXEC_CHECK_LEAN)
+    import tempfile
     lake = shutil.which("lake") or os.path.expanduser("~/.elan/bin/lake")
-    try:
-        r = subprocess.run([lake, "env", "lean", gen], cwd=root, capture_output=True, text=True, timeout=170)
-    except subprocess.TimeoutExpired:
-        return v + ["semantic check: timed out (170 s)"]
+    with tempfile.TemporaryDirectory(prefix="osw-gexec-") as td:  # nothing is written under root
+        gen = os.path.join(td, "ExecCheck.lean")
+        with open(gen, "w", encoding="utf-8") as f:
+            f.write("import Lean\n" + "".join(f"import {m}\n" for m in mods) + EXEC_CHECK_LEAN)
+        try:
+            r = subprocess.run([lake, "env", "lean", gen], cwd=root, capture_output=True, text=True,
+                               timeout=170)
+        except subprocess.TimeoutExpired:
+            return v + ["semantic check: timed out (170 s)"]
     out = r.stdout + r.stderr
     v += [l.split("G-exec-sem BAD ", 1)[1] for l in out.splitlines() if "G-exec-sem BAD " in l]
     if r.returncode != 0 or "G-exec-sem checked" not in out:
