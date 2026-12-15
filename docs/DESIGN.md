@@ -276,15 +276,20 @@ structure DeploymentConstraints (O : OSContract) where
     kernel has `ARM64_SSBS` and a context switch keeps PSTATE.SSBS (process.c:547-563). This is
     `V1CpusHaveSsbs` in Deploy/V1.lean, which records the evidence and the caveat: on X925/A725,
     erratum 3194386 hides SSBS from EL0, so only the EL1 value or the kernel capability counts.
-  - *[vvar] and [vdso] stay where exec put them* (sve-c, 2026-12-15). The program never `munmap`s,
-    `mremap`s, MAP_FIXED-replaces or `mprotect`s the `[vvar]` or `[vdso]` mapping.
+  - *[vvar] is never split or partly unmapped, and [vdso] stays where exec put it* (sve-c, 2026-12-15;
+    narrowed by D1654). The program never `munmap`s part of `[vvar]` and never `mremap`s or
+    MAP_FIXED-replaces part of it. It never `munmap`s, `mremap`s or MAP_FIXED-replaces `[vdso]`.
     - Linux allows all of these on 7.0.0-1019 (not sealed: `CONFIG_MSEAL_SYSTEM_MAPPINGS` unset).
-    - `provided.timeOK` (`vvarWordStep vvar`) and `vdsoBase` are fixed to the exec-time `vvar`. After
-      an `mremap` of `[vvar]`, the kernel updates the new address but `timeOK` admits changes only at the
-      old one, so such a run would not be admitted.
+    - Since D1654, `provided.timeOK k` finds the vvar pages from `k`, as the one block of `VvarByte`s
+      at some `base` (Vdso.lean). A whole `[vvar]` moved by `mremap` is followed. A split or partly
+      unmapped one is not: `Backing.vvar` has no page offset, so `k` cannot say which vvar page a byte
+      is, and no `timeOK` step is admitted.
+    - `vdsoBase`, and the sigtramp address in `HandlerEntry` (x30), are fixed to the exec-time vDSO
+      (burn-3, 2026-12-15). arm64 allows `mremap` of `[vdso]` (`vdso_mremap` updates
+      `mm->context.vdso`, so the kernel uses the new sigtramp), and the model would then disagree on x30.
     - `KernelRegionsVvar` is not affected: `provided.kernelRegions k` comes from `k` (main 2695f86).
-    - The vDSO reads `[vvar]` PC-relative, so a program that moves it breaks its own `clock_gettime`.
-    - Exact alternative for a later re-freeze (Doug): give `ProvidedCode.timeOK` a `K` argument.
+    - The vDSO reads `[vvar]` PC-relative, so a program that moves either one breaks its own
+      `clock_gettime`.
     - Evidence (sve-c, `docs/ledger-research/measure/b3-vvar-untouched.{md,gdb,out}`): signer-872a, run as
       the census runs it under gdb, catching every mmap/munmap/mremap. Results: 7 munmap, 0 mremap,
       11 mmap, 0 MAP_FIXED, and none meets `[vvar]` or `[vdso]`. Statically, munmap is reached only from
