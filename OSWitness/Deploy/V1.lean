@@ -96,8 +96,12 @@ Evidence on gb10 (kernel 7.0.0-1019-nvidia, 2026-12-15):
   context switch. Without `ARM64_SSBS`, `spectre_v4_enable_task_mitigation` would have set it from the
   task's mitigation state (not requested under `prctl` mode, so SSBS = 1).
 
-The launcher check is therefore the kernel's capability, not an EL0 read. TODO(B6): read it at EL1 (a
-kernel log line or debugfs), to replace the behavioural evidence. -/
+The launcher check is therefore the kernel's capability, not an EL0 read. The boot-log line
+("detected: Speculative Store Bypassing Safe (SSBS)") is gone: Doug ran
+`sudo dmesg | grep -iE "SSBS|Speculative Store|3194386"` on 2026-12-15 and got nothing, because gb10
+has been up since 2026-10-25 and the ring buffer has rotated. Non-root sysfs gives only
+`spec_store_bypass` = "Mitigation: Speculative Store Bypass disabled via prctl". The evidence stays
+behavioural until the journal or a boot log is read (boss asked Doug). -/
 def V1CpusHaveSsbs (pfr1El1 : Nat → BitVec 64) : Prop :=
   ∀ c ∈ v1Placement.cpus, (pfr1El1 c).extractLsb' 4 4 ≠ 0#4
 
