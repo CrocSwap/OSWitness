@@ -30,7 +30,7 @@ theorem cloneRow_writes (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' :
     generalize hret : e.ret = ret at hm
     cases ret with
     | ok v => exact other (List.mem_singleton.mp (hm.2.2.1 b hb))
-    | err n => rw [hm.2.1] at hb; cases hb
+    | err n => exact other (List.mem_singleton.mp (hm.2.1 b hb))
 
 end OSWitness.Linux
 end

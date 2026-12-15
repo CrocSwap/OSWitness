@@ -7,15 +7,17 @@ public import OSWitness.Linux.Rseq
 kernel/futex/syscalls.c:188 -> :112 `do_futex`. The command is `op & FUTEX_CMD_MASK` on the
 32-bit `op` (:116; `FUTEX_CMD_MASK = ~(FUTEX_PRIVATE_FLAG | FUTEX_CLOCK_REALTIME)`,
 include/uapi/linux/futex.h:28). An unknown command, or `FUTEX_CLOCK_REALTIME` with a command other
-than `WAIT_BITSET`, `WAIT_REQUEUE_PI` and `LOCK_PI2`, returns ENOSYS (:118-122, :158).
+than `WAIT_BITSET`, `WAIT_REQUEUE_PI` and `LOCK_PI2`, returns ENOSYS (:118-122, :158). For a command with a timeout (`futexTimed`) the timespec is read
+first (:195-201), so a bad `utime` gives EFAULT/EINVAL even when the command is then ENOSYS.
 
 Only futex declares synchronization words: `uaddr` (X0), and `uaddr2` (X4) for the commands that
 take one (`REQUEUE` 3, `CMP_REQUEUE` 4, `WAKE_OP` 5, `WAIT_REQUEUE_PI` 11, `CMP_REQUEUE_PI` 12).
 
 The row: `WAIT`/`WAIT_BITSET` (0, 9) block on `uaddr` only when the 32-bit word there equals `val`
-(kernel/futex/waitwake.c `futex_wait_setup`), otherwise fail with EAGAIN; they may also time out,
+(kernel/futex/waitwake.c `futex_wait_setup`; the word is the address-space content, which the
+kernel faults in when it is not resident), otherwise fail with EAGAIN; they may also time out,
 fault, or be interrupted, and complete with 0 when woken. `WAKE`/`WAKE_BITSET` (1, 10) return at
-most `val` woken waiters, and only dequeue threads waiting on `uaddr` (`LinuxK.waiting`).
+most `max val 1` woken waiters (val 0 still wakes one: waitwake.c:191-193), and only dequeue threads waiting on `uaddr` (`LinuxK.waiting`).
 Neither changes memory or mappings. The other commands (requeue,
 `WAKE_OP`, PI) write at most their declared words and change only the wait state.
 -/
@@ -55,6 +57,10 @@ def futexKnown : List Nat := [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 def futexDispatched (args : Fin 6 → BitVec 64) : Prop :=
   futexCmd args ∈ futexKnown ∧ (futexClockRt args = true → futexCmd args ∈ [9, 11, 13])
 
+/-- `futex_cmd_has_timeout` (kernel/futex/syscalls.c:160): WAIT, LOCK_PI, WAIT_BITSET,
+WAIT_REQUEUE_PI, LOCK_PI2. -/
+def futexTimed (args : Fin 6 → BitVec 64) : Prop := futexCmd args ∈ [0, 6, 9, 11, 13]
+
 def futexWaitErrnos : List Nat := [EAGAIN, EFAULT, EINTR, EINVAL, ETIMEDOUT]
 
 /-- A completion that writes nothing, edits no mapping and keeps `K`. -/
@@ -64,10 +70,11 @@ def FutexQuiet (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' : UserSide
 open Classical in
 def futexRow : CallRow LinuxK Nat := fun i r =>
   let cmd := futexCmd i.args
-  let word := readLE i.user.mem (i.args 0) 4
+  let word := readLE (space.content i.k i.user) (i.args 0) 4
   let val := (i.args 2).toNat % 2 ^ 32
   if ¬ futexDispatched i.args then
-    ∃ e u', r = .done e u' ∧ FutexQuiet i e u' ∧ e.ret = .err ENOSYS
+    ∃ e u', r = .done e u' ∧ FutexQuiet i e u' ∧ (e.ret = .err ENOSYS ∨
+      futexTimed i.args ∧ i.args 3 ≠ 0#64 ∧ (e.ret = .err EFAULT ∨ e.ret = .err EINVAL))
   else if cmd = 0 ∨ cmd = 9 then
     (r = .block (i.args 0) ∧ word = some val) ∨ (∃ kind u', r = .restart kind [] u') ∨
     ∃ e u', r = .done e u' ∧ FutexQuiet i e u' ∧
@@ -77,7 +84,7 @@ def futexRow : CallRow LinuxK Nat := fun i r =>
     ∃ e u', r = .done e u' ∧ e.writes = [] ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
       (∃ W, e.k' = { i.k with waiting := W } ∧
         ∀ t, W t ≠ i.k.waiting t → i.k.waiting t = some (i.args 0) ∧ W t = none) ∧
-      ((∃ v, e.ret = .ok v ∧ v.toNat ≤ val) ∨ e.ret = .err EINVAL ∨ e.ret = .err EFAULT)
+      ((∃ v, e.ret = .ok v ∧ v.toNat ≤ max val 1) ∨ e.ret = .err EINVAL ∨ e.ret = .err EFAULT)
   else
     (∃ w, r = .block w) ∨ (∃ kind u', r = .restart kind [] u') ∨
     ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧

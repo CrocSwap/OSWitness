@@ -17,7 +17,8 @@ otherwise it is a new process: the thread list is kept and the child is recorded
 to `pidfd`, which for `clone` is `parent_tid`, :2631), 4 bytes each; `CLONE_PIDFD` installs one
 new descriptor. Mappings, regions, stored bytes and output are kept. An interrupted call restarts
 (`-ERESTARTNOINTR`, kernel/fork.c `copy_process`). The child's own first return (X0 = 0) and its
-`CLONE_CHILD_SETTID` write happen in the child's events, not in this row. Errors change nothing.
+`CLONE_CHILD_SETTID` write happen in the child's events, not in this row. Errors keep `K`, but the
+pidfd word may already be written (:2276, before later failures).
 In the standard deployment seccomp kills any clone (A-F12b); the row is the truthful kernel
 behaviour (D1592).
 -/
@@ -30,8 +31,8 @@ def nrClone : Nat := 220
 def nrClone3 : Nat := 435
 
 /-- copy_process / kernel_clone / clone3 argument checks (E2BIG: oversized clone_args). -/
-def cloneErrnos : List Nat := [E2BIG, EAGAIN, EBUSY, EEXIST, EFAULT, EINVAL, ENOMEM, ENOSPC, EPERM,
-  EUSERS]
+def cloneErrnos : List Nat := [E2BIG, EAGAIN, EBADF, EBUSY, EEXIST, EFAULT, EINTR, EINVAL, EMFILE,
+  ENFILE, ENOMEM, ENOSPC, EPERM, EUSERS]
 
 /-- The parent side of a clone with flags `flags`, whose kernel writes may go only to `pw`. -/
 def cloneEffect (i : CallInput LinuxK Nat) (flags : BitVec 64) (pw : List Buffer)
@@ -45,14 +46,14 @@ def cloneEffect (i : CallInput LinuxK Nat) (flags : BitVec 64) (pw : List Buffer
           (flags.getLsbD 16 = false → th = i.k.threads ∧
             (ch = v.toNat :: i.k.children ∨ ch = i.k.children)) ∧
           (∀ fd, fds fd ≠ i.k.fds fd → flags.getLsbD 12 = true ∧ i.k.fds fd = none)
-    | .err n => n ∈ cloneErrnos ∧ e.writes = [] ∧ e.k' = i.k
+    | .err n => n ∈ cloneErrnos ∧ (∀ b ∈ e.writes, b ∈ pw) ∧ e.k' = i.k
 
 def cloneRow : CallRow LinuxK Nat := fun i r => cloneEffect i (i.args 0) [⟨i.args 2, 4⟩] r
 
 def clone3Row : CallRow LinuxK Nat := fun i r =>
-  (∃ fl pf pt, readLE i.user.mem (i.args 0) 8 = some fl ∧
-    readLE i.user.mem (i.args 0 + 8#64) 8 = some pf ∧
-    readLE i.user.mem (i.args 0 + 24#64) 8 = some pt ∧
+  (∃ fl pf pt, readLE (space.content i.k i.user) (i.args 0) 8 = some fl ∧
+    readLE (space.content i.k i.user) (i.args 0 + 8#64) 8 = some pf ∧
+    readLE (space.content i.k i.user) (i.args 0 + 24#64) 8 = some pt ∧
     cloneEffect i (BitVec.ofNat 64 fl) [⟨BitVec.ofNat 64 pt, 4⟩, ⟨BitVec.ofNat 64 pf, 4⟩] r) ∨
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = [] ∧ e.mapEdits = [] ∧ e.k' = i.k ∧
     ∃ n, e.ret = .err n ∧ n ∈ [E2BIG, EFAULT, EINVAL]

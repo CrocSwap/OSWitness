@@ -99,7 +99,7 @@ theorem wait4Row_noChild_admits (u : UserSide) (k : LinuxK) (tid : Nat) (S : Bit
       e.ret = .err ECHILD :=
   ⟨⟨.err ECHILD, [], [], { k with children := k.children }⟩, keepU u (.err ECHILD), Or.inr ⟨_, _, rfl,
     keepU_framed u _ _ _ _, rfl, fun _ h => absurd h (List.not_mem_nil), _, rfl, fun _ h => h,
-    by decide, fun _ => ⟨rfl, rfl⟩⟩, rfl⟩
+    by decide, fun _ => ⟨rfl, fun _ h => h⟩⟩, rfl⟩
 
 end B5Witness
 end OSWitness.Linux
