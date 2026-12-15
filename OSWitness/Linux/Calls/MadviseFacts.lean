@@ -19,7 +19,7 @@ theorem madviseRow_dontneed_zero (i : CallInput LinuxK Nat) (e : CallEffect Linu
     (b : BitVec 8) (nz : b ≠ 0#8) (reads : space.content e.k' u' va = some b) :
     ¬ madviseRow i (.done e u') := by
   intro hm
-  rcases hm with ⟨e', u'', hd, -, -, -, st, lz, -, -, -, hc⟩ | ⟨-, hd⟩
+  rcases hm with ⟨e', u'', hd, -, -, -, st, lz, -, -, -, hc⟩ | ⟨-, _, hd⟩
   · cases hd
     rw [h] at hc
     have eff := (hc.2.2 va hit).2
@@ -35,7 +35,7 @@ theorem madviseRow_recorded (i : CallInput LinuxK Nat) (e : CallEffect LinuxK)
     (hole : i.k.regions va = none) :
     ¬ madviseRow i (.done e u') := by
   intro hm
-  rcases hm with ⟨e', u'', hd, -, -, -, st, lz, -, -, -, hc⟩ | ⟨-, hd⟩
+  rcases hm with ⟨e', u'', hd, -, -, -, st, lz, -, -, -, hc⟩ | ⟨-, _, hd⟩
   · cases hd
     rw [h] at hc
     exact (hc.2.2 va hit).1 hole

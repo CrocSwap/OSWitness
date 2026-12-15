@@ -90,7 +90,7 @@ theorem brkRow_regionsConfined (h : brkRow i (.done e u')) : space.RegionsConfin
 
 theorem madviseRow_regionsConfined (h : madviseRow i (.done e u')) :
     space.RegionsConfined i.k e := by
-  rcases h with ⟨e', u'', hr, -, -, -, st, lz, hk, -⟩ | ⟨-, hr⟩
+  rcases h with ⟨e', u'', hr, -, -, -, st, lz, hk, -⟩ | ⟨-, _, hr⟩
   · cases hr
     intro va _
     show e.k'.regions va = i.k.regions va
