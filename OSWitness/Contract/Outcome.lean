@@ -18,6 +18,8 @@ structure Signal where
 /-- C8: how a process ends. -/
 inductive Termination where
   | exited (code : UInt8)
+  /-- `core`: the signal's default action is core-dump class, not whether a dump was produced
+  (Q5 ruling, D1568). -/
   | killed (sig : Signal) (core : Bool)
 
 /-- The result of one kernel event. -/

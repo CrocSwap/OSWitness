@@ -52,7 +52,7 @@ theorem callOutcome_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid 
     (c : O.CallOutcome u k tid res o) : O.KeepsOutput k o := by
   cases res with
   | done e u' =>
-    obtain ⟨-, -, r⟩ := c
+    obtain ⟨-, -, -, r⟩ := c
     intro k' hk; rw [returnToUser_keeps h r k' hk]; exact hres e u' rfl
   | block key =>
     intro k' hk; rw [switchFrom_keeps h c k' hk]; exact h.2.1 _ _ _

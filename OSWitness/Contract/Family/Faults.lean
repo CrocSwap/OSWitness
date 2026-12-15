@@ -25,6 +25,7 @@ inductive FaultClass where
 /-- Phase A placeholder: `classify` and `emulatedValue` are free relations. TODO(C3-1, A-F1):
 classification by region membership is the law `FaultsByRegion`; TODO(C3-2, A-F5): `MIDR` from the
 CPU set and the sanitized `ID_AA64*` values are not yet stated. -/
+-- TODO(ledger F6, C3 Phase B): MPIDR_EL1 and REVIDR_EL1 reads are emulated too (C3 domain).
 structure FaultSpec (K Tid : Type) where
   classify : Entry → K → Tid → FaultClass → Prop
   /-- The value an emulated read gives; `MIDR` may be that of any core in the CPU set. -/

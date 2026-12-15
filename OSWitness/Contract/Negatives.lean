@@ -54,6 +54,21 @@ theorem block_keeps_output (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid
     O.KeepsOutput k o :=
   callOutcome_keeps h (by intro e u' he; cases he) c
 
+/-- D1568/F1: residency changes are allowed during a call, but a framed call never changes the
+permissions (or PA, attributes) of a page present before and after it outside its `mapEdits`. -/
+theorem framed_keeps_perms {K : Type} {e : CallEffect K} {u u' : UserSide} (h : e.Framed u u')
+    {va : VA} (hva : ¬ InBuffers e.mapEdits va) {m m' : MapEntry} (hm : u.map va = some m)
+    (hm' : u'.map va = some m') : m'.perms = m.perms ∧ m'.pa = m.pa := by
+  rcases h.2.2 va hva with h0 | h0 | ⟨e1, e2, h1, h2, hs⟩
+  · rw [hm] at h0; cases h0
+  · rw [hm'] at h0; cases h0
+  · rw [hm] at h1; rw [hm'] at h2; cases h1; cases h2; exact ⟨hs.2.1, hs.1⟩
+
+/-- D1568/F1: a call never changes the region set outside its `mapEdits`. -/
+theorem call_keeps_regions {K : Type} {sp : AddrSpaceSpec K} {k : K} {e : CallEffect K}
+    (h : sp.RegionsConfined k e) {va : VA} (hva : ¬ InBuffers e.mapEdits va) :
+    sp.region e.k' va = sp.region k va := h va hva
+
 /-- C2/R1: a seccomp kill never resumes. -/
 theorem seccompKill_no_resume {u : UserSide} {k : O.K} {tid : O.Tid} {t : State} {tid' : O.Tid}
     {k' : O.K} (hk : O.calls.seccomp k (callNr u) (callArgs u) = .killProcess) :

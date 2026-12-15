@@ -17,6 +17,7 @@ namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
+-- TODO(ledger F4, Phase B): EEXIST (17) for MAP_FIXED_NOREPLACE over an existing mapping.
 def nrMmap : Nat := 222
 
 def mmapErrnos : List Nat := [EACCES, EAGAIN, EBADF, EINVAL, ENODEV, ENOMEM, EOVERFLOW, EPERM]

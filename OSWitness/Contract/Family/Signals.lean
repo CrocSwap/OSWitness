@@ -28,6 +28,7 @@ inductive DefaultAction where
 /-- Phase A placeholder: `deliver` and `sigreturn` are free relations. TODO(C4, A-F4/A-F9): the
 rt_sigframe layout, the forced-fault rule, the vDSO restorer, the mask and the rseq abort on
 delivery. -/
+-- TODO(ledger F5, C4 Phase B): on GB10 every rt_sigframe carries a 16-byte sve_context header.
 structure SignalSpec (K Tid : Type) where
   action : K → Signal → Disposition
   blocked : K → Tid → Signal → Prop

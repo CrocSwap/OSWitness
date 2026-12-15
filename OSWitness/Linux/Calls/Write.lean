@@ -14,6 +14,9 @@ namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
+-- TODO(ledger F2, Phase B): writes to /dev/null-style objects never read `buf`; the row (and
+-- `writeReads`) per descriptor kind. TODO(ledger F3): EDESTADDRREQ (89) for unconnected
+-- datagram sockets.
 def nrWrite : Nat := 64
 
 def writeErrnos : List Nat := [EPERM, EINTR, EIO, EBADF, EAGAIN, EFAULT, EINVAL, EFBIG, ENOSPC,

@@ -14,6 +14,8 @@ set_option autoImplicit false
 /-! ## C6. Threads -/
 
 /-- C6 (A-F7, D1548: disjoint-footprint peers). TODO(C6): clone3/futex/exit rows. -/
+-- TODO(ledger F8, C6/Linux Phase B): the exit-time kernel writes to clear_child_tid and the robust
+-- list must be declared sync (futex words).
 structure ThreadSpec (K Tid : Type) where
   threads : K → List Tid
   saved : K → Tid → Option UserRegs

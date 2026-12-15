@@ -80,12 +80,16 @@ def OSContract.ReturnToUser (u : UserSide) (k : O.K) (tid : O.Tid)
   O.ReturnAs u k tid o ∨ O.SwitchFrom u k tid o
 
 /-- How a call result ends the event. A completed call is framed and edits regions only in its
-`mapEdits`; a blocked call parks the thread; an interrupted call is re-issued (PC on the `SVC`)
+`mapEdits`, and keeps the content the process owns (resident or stored) outside its writes and
+map edits, so residency changes during the call are allowed (D1568); a blocked call parks the thread; an interrupted call is re-issued (PC on the `SVC`)
 or returns the interrupted-call errno. TODO(C4): which of the two, by `RestartKind` and
 `SA_RESTART`; `restartBlock`'s `restart_syscall`. -/
 def OSContract.CallOutcome (u : UserSide) (k : O.K) (tid : O.Tid) :
     CallResult O.K → EventOutcome O.K O.Tid → Prop
-  | .done e u', o => e.Framed u u' ∧ O.space.RegionsConfined k e ∧ O.ReturnToUser u' e.k' tid o
+  | .done e u', o => e.Framed u u' ∧ O.space.RegionsConfined k e ∧
+      (∀ va, ¬ InBuffers e.writes va → ¬ InBuffers e.mapEdits va →
+        O.space.content e.k' u' va = O.space.content k u va) ∧
+      O.ReturnToUser u' e.k' tid o
   | .block key, o => O.SwitchFrom u (O.threads.park k tid key) tid o
   | .restart _, o => O.ReturnToUser (rewound u) k tid o ∨
       O.ReturnToUser { u with regs := (Ret.err O.calls.eintr).regs u.regs } k tid o
@@ -118,7 +122,7 @@ def OSContract.FaultEvent (ent : Entry) (u : UserSide) (k : O.K) (tid : O.Tid)
 
 /-- The kernel event from the exception entry `s → t` of thread `tid`. -/
 def OSContract.Event (s t : State) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) : Prop :=
-  (∃ sig, O.exits.externalKill k sig ∧ o = .terminal (.killed sig false)) ∨
+  (∃ sig, O.exits.externalKill k sig ∧ o = .terminal (O.killedBy sig)) ∨
   (if (entryOf s t).ec = 0x15#6 then O.SvcEvent (userSide t) k tid o
    else O.FaultEvent (entryOf s t) (userSide t) k tid o)
 

@@ -73,11 +73,25 @@ structure CallEffect (K : Type) where
   mapEdits : List Buffer
   k' : K
 
+/-- Memory changes outside `bs` only in residency: a byte becomes or stops being resident (`none`
+on one side). Its content is kept through `stored` (checked by the event, `CallOutcome`). -/
+def MemConfinedRes (bs : List Buffer) (m m' : VA → Option (BitVec 8)) : Prop :=
+  ∀ va, ¬ InBuffers bs va → m' va = m va ∨ m va = none ∨ m' va = none
+
+/-- Mapping changes outside `rs` only in residency (a page faulted in or reclaimed: present on one
+side only), or in the hardware AF/DBM state of a mapping present on both sides. -/
+def MapConfinedRes (rs : List Buffer) (m m' : VA → Option MapEntry) : Prop :=
+  ∀ va, ¬ InBuffers rs va →
+    m va = none ∨ m' va = none ∨ ∃ e e', m va = some e ∧ m' va = some e' ∧ SameUpToHW e e'
+
 /-- The frame rule for a completed call: X0 is the return, the other registers (including the
-return PC) are kept, memory changes only in `writes`, mappings only in `mapEdits`. -/
+return PC) are kept. Memory changes only in `writes` and mappings only in `mapEdits`, up to
+residency changes during the call (a page the call touches is faulted in, or a page is
+reclaimed; ledger F1, D1568). The regions and the content the process owns are kept outside them
+(`CallOutcome`: `RegionsConfined` and content through `stored`). -/
 def CallEffect.Framed {K : Type} (e : CallEffect K) (u u' : UserSide) : Prop :=
-  u'.regs = e.ret.regs u.regs ∧ MemConfined e.writes u.mem u'.mem ∧
-    MapConfined e.mapEdits u.map u'.map
+  u'.regs = e.ret.regs u.regs ∧ MemConfinedRes e.writes u.mem u'.mem ∧
+    MapConfinedRes e.mapEdits u.map u'.map
 
 end OSWitness.Contract
 end

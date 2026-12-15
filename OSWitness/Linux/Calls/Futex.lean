@@ -16,6 +16,8 @@ set_option autoImplicit false
 
 def nrFutex : Nat := 98
 
+-- TODO(ledger F7, Phase B): decode as `op & ~0x180` (FUTEX_PRIVATE_FLAG|FUTEX_CLOCK_REALTIME),
+-- the kernel's FUTEX_CMD_MASK, rather than `mod 128`.
 def futexCmd (args : Fin 6 → BitVec 64) : Nat := (args 1).toNat % 128
 
 def futexHasUaddr2 (args : Fin 6 → BitVec 64) : Bool :=

@@ -17,6 +17,8 @@ ALLOWED = {
 # Packages that may import IsaWitness directly ("adapters over IsaWitness"): the rest see it through Machine.
 ISA_DIRECT = {"Machine", "Chip", "Deploy", "Standard"}
 # G-vocab: exact names (not substrings: ELF program headers stay legal) and namespace components.
+# IsaWitness's dependencies at ISAWITNESS_PIN, as they appear inherited in OSWitness's manifest.
+INHERITED_PIN = {"IsaWitnessModel": {"type": "path", "dir": ".lake/packages/IsaWitness/model", "url": None, "rev": None}}
 BANNED_NAMES = {
     # idealized machine / IM
     "IM", "IMState", "IMCfg", "IMRel", "IdealMachine", "IdealizedMachine", "AbstractMachine",
@@ -92,11 +94,12 @@ def g_dep(root, files):
     for p in direct:
         if p["name"] == "IsaWitness" and (p.get("type") != "git" or p.get("rev") != ISAWITNESS_PIN):
             v.append(f"IsaWitness not pinned at {ISAWITNESS_PIN}: {p.get('type')} {p.get('rev')}")
-    iw = os.path.join(root, man.get("packagesDir", ".lake/packages"), "IsaWitness", "lake-manifest.json")
-    trans = {q["name"] for q in json.load(open(iw))["packages"]} if os.path.exists(iw) else set()
-    for p in man["packages"]:
-        if p.get("inherited") and p["name"] not in trans:
-            v.append(f"inherited {p['name']} is not a dependency of IsaWitness")
+    # Inherited packages must be exactly IsaWitness's own dependencies at the pin. That list is pinned
+    # here (from IsaWitness's lake-manifest.json at ISAWITNESS_PIN), so the gate never reads local
+    # .lake state and gives the same answer in every checkout (D1568).
+    inh = {p["name"]: {k: p.get(k) for k in ("type", "dir", "url", "rev")} for p in man["packages"] if p.get("inherited")}
+    if inh != INHERITED_PIN:
+        v.append(f"inherited packages {inh} != pinned {INHERITED_PIN}")
     lf = open(os.path.join(root, "lakefile.toml")).read()
     if len(re.findall(r"^\[\[require\]\]", lf, flags=re.M)) != 1:
         v.append("lakefile.toml must have exactly one [[require]] (IsaWitness)")
