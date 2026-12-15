@@ -36,5 +36,14 @@ theorem mmapRow_noReplace_free (i : CallInput LinuxK Nat) (e : CallEffect LinuxK
   subst ha
   exact rec (free nr va hit)
 
+/-- Page rounding gives a page multiple that covers the length (mm/mmap.c:369 PAGE_ALIGN). -/
+theorem pageRound_aligned (n : Nat) : pageRound n % pageSize = 0 := by
+  unfold pageRound
+  exact Nat.mul_mod_left _ _
+
+theorem le_pageRound (n : Nat) : n ≤ pageRound n := by
+  unfold pageRound pageSize
+  omega
+
 end OSWitness.Linux
 end
