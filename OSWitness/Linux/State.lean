@@ -48,6 +48,11 @@ structure LinuxK where
   F8, B5). -/
   clearChildTid : Nat → Option VA
   robustList : Nat → Option VA
+  /-- The process id (thread-group id) and the pending signals: shared by the process, and per
+  thread (kernel/signal.c `shared_pending`, `pending`; B5 for kill/tgkill, read by B4). -/
+  pid : Nat
+  sigPendingProc : Nat → Prop
+  sigPendingThr : Nat → Nat → Prop
 
 /-- Thread `tid` waits on `key`: only `waiting` changes (R2). -/
 def park (k : LinuxK) (tid : Nat) (key : BitVec 64) : LinuxK :=
@@ -63,6 +68,7 @@ def space : AddrSpaceSpec LinuxK where
 
 /-- arm64 Linux errno values used by the Phase A rows. -/
 def EPERM : Nat := 1
+def ESRCH : Nat := 3
 def EINTR : Nat := 4
 def EIO : Nat := 5
 def E2BIG : Nat := 7
