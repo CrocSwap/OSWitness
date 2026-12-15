@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Contract.Spec
+public import OSWitness.Deploy.Env
 public import IsaWitness.Cycle.Interface.L6Premises
 /-!
 # Deployment constraints (DESIGN §7). Definitions only; `standard` is one instance (later).
@@ -44,8 +44,12 @@ structure DeploymentConstraints (O : OSContract) where
   observers : ObserverPolicy
   placement : PlacementPolicy
   memory : MemoryPolicy
-  /-- External effects allowed on the user side (none in `standard`). -/
-  envEffects : State → State → Prop
+  /-- External effects the deployment admits while EL0 runs; each is one of the named effects
+  (A-F2). The standard deployment admits exactly `EnvStep`. -/
+  envEffects : O.K → O.Tid → UserSide → O.K → UserSide → Prop
+  envNamed : ∀ k tid u k' u', envEffects k tid u k' u' → EnvStep O k tid u k' u'
+  /-- External kills the deployment excludes; each exclusion needs a ledger row (A-F9). -/
+  excludedKills : List Signal
   /-- The machine-state constraints the deployment imposes at a resume. -/
   admits : State → Prop
   maintains : ∀ s k tid, O.resumeInv s k tid → admits s →

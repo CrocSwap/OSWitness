@@ -20,10 +20,10 @@ inductive Termination where
   | exited (code : UInt8)
   | killed (sig : Signal) (core : Bool)
 
-/-- The result of one kernel event for the current thread. -/
-inductive EventOutcome (K : Type) where
-  /-- Return to EL0 at `t` (an exact `Resume`), with the new kernel state. -/
-  | resume (t : State) (k' : K)
+/-- The result of one kernel event. -/
+inductive EventOutcome (K Tid : Type) where
+  /-- Thread `tid` returns to EL0 at `t` (an exact `Resume`), with the new kernel state. -/
+  | resume (t : State) (tid : Tid) (k' : K)
   /-- The thread parks inside the kernel. -/
   | block (k' : K)
   | terminal (o : Termination)

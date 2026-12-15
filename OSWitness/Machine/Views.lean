@@ -6,7 +6,11 @@ public import IsaWitness.Arch.Interface.UserView
 
 Every view is a function of the Sail `State`; none is chosen. Definitions only.
 * `userRegs s`: X0-X30, SP_EL0, PC, NZCV, V0-V31 (low 128 bits), FPCR, FPSR, TPIDR_EL0,
-  TPIDRRO_EL0 (`IsaWitness.Std.UserView.projRegs`).
+  TPIDRRO_EL0 (`IsaWitness.Std.UserView.projRegs`), plus PSTATE.DIT and PSTATE.SSBS (A-F3). At a
+  non-EL0 state these read the saved `SPSR_ELx` bits 24 (DIT) and 12 (SSBS), as `projRegs` does for
+  NZCV.
+* `pacKeysOf s`: the five pointer-authentication keys in the Sail registers (A-F3).
+* TBI0 top-byte handling is inside `userMap`: `cfgAt` takes the address-top rule from TCR.
 * `userMap s va`: the EL0 stage-1 translation of `va` by walking the live tables: physical
   address, EL0 read/write/execute permission, memory attributes, the leaf's AF and DBM bits, and
   the hardware update an EL0 write performs.
@@ -19,9 +23,32 @@ open IsaWitness.Std (State)
 set_option autoImplicit false
 
 abbrev VA := BitVec 64
-abbrev UserRegs := IsaWitness.Std.UserView.UserRegs
+/-- The EL0 user registers: IsaWitness's user view plus PSTATE.DIT and PSTATE.SSBS. -/
+structure UserRegs extends IsaWitness.Std.UserView.UserRegs where
+  dit : BitVec 1
+  ssbs : BitVec 1
 
-def userRegs (s : State) : UserRegs := IsaWitness.Std.UserView.projRegs s
+def userRegs (s : State) : UserRegs :=
+  let atEL0 := s.regs.PSTATE.EL == 0#2
+  let spsr := IsaWitness.Std.UserView.spsrAt s.regs
+  { IsaWitness.Std.UserView.projRegs s with
+    dit := if atEL0 then s.regs.PSTATE.DIT else spsr.extractLsb' 24 1
+    ssbs := if atEL0 then s.regs.PSTATE.SSBS else spsr.extractLsb' 12 1 }
+
+/-- The pointer-authentication keys (each `Hi ++ Lo`). -/
+structure PacKeys where
+  apia : BitVec 128
+  apib : BitVec 128
+  apda : BitVec 128
+  apdb : BitVec 128
+  apga : BitVec 128
+  deriving DecidableEq
+
+def pacKeysOf (s : State) : PacKeys :=
+  let k := fun hi lo => (s.regs.bank_BitVec_64 hi) ++ (s.regs.bank_BitVec_64 lo)
+  { apia := k .APIAKeyHi_EL1 .APIAKeyLo_EL1, apib := k .APIBKeyHi_EL1 .APIBKeyLo_EL1,
+    apda := k .APDAKeyHi_EL1 .APDAKeyLo_EL1, apdb := k .APDBKeyHi_EL1 .APDBKeyLo_EL1,
+    apga := k .APGAKeyHi_EL1 .APGAKeyLo_EL1 }
 
 /-- EL0 permissions of one mapping. -/
 structure Perms where

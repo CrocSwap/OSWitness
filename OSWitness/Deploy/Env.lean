@@ -1,0 +1,47 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Contract.Laws
+/-!
+# External effects during EL0 execution (DESIGN §7, §13 A-F2). Definitions only.
+
+The frame rule covers `userRegs`, `userMem` and `userMap`. What the kernel and hardware do while EL0
+runs is part of the contract, as named, confined effects:
+(a) vvar/vDSO data-page updates under the time contract; (b) hardware AF/DBM updates; (c) reclaim,
+migration, THP collapse and NUMA PTE edits, which keep every byte the process owns (through
+`stored`); (d) `MADV_FREE` lazy zeroing of the released range; and the rseq updates (A-F4).
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Deploy
+open OSWitness.Machine OSWitness.Contract
+set_option autoImplicit false
+
+variable (O : OSContract)
+
+def VvarUpdate (k : O.K) (u u' : UserSide) : Prop :=
+  u'.regs = u.regs ∧ u'.map = u.map ∧ MemConfined (O.provided.kernelRegions k) u.mem u'.mem ∧
+    O.provided.timeOK u u'
+
+def HwFlagUpdate (u u' : UserSide) : Prop :=
+  u'.regs = u.regs ∧ u'.mem = u.mem ∧ MapConfined [] u.map u'.map
+
+/-- Present mappings stay inside the region set. -/
+def MapInRegions (k : O.K) (m : VA → Option MapEntry) : Prop :=
+  ∀ va e, m va = some e → ∃ r, O.space.region k va = some r ∧
+    (e.perms.read → r.perms.read) ∧ (e.perms.write → r.perms.write) ∧ (e.perms.exec → r.perms.exec)
+
+def ContentPreserving (k k' : O.K) (u u' : UserSide) : Prop :=
+  u'.regs = u.regs ∧ (∀ va, O.space.region k' va = O.space.region k va) ∧
+    (∀ va, O.space.content k' u' va = O.space.content k u va) ∧ MapInRegions O k' u'.map
+
+def LazyZero (k k' : O.K) (u u' : UserSide) : Prop :=
+  u'.regs = u.regs ∧ (∀ va, O.space.region k' va = O.space.region k va) ∧ MapInRegions O k' u'.map ∧
+    ∀ va, O.space.content k' u' va = O.space.content k u va ∨
+      (O.space.lazyFree k va ∧ O.space.content k' u' va = some 0#8)
+
+/-- One named external effect on thread `tid`'s user side. -/
+def EnvStep (k : O.K) (tid : O.Tid) (u : UserSide) (k' : O.K) (u' : UserSide) : Prop :=
+  (k' = k ∧ VvarUpdate O k u u') ∨ (k' = k ∧ HwFlagUpdate u u') ∨ ContentPreserving O k k' u u' ∨
+    LazyZero O k k' u u' ∨ (k' = k ∧ RseqUpdate (O.threads.rseq k tid) u u')
+
+end OSWitness.Deploy
+end

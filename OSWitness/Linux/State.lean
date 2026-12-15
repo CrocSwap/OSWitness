@@ -24,12 +24,14 @@ structure LinuxK where
   written : Nat → List (BitVec 8)
   regions : VA → Option Region
   stored : VA → Option (BitVec 8)
+  lazyFree : VA → Prop
 
 /-- C1 for Linux: the record is the VMA set; executable bytes are those of executable regions. -/
 def space : AddrSpaceSpec LinuxK where
   region := LinuxK.regions
   execAllowed := fun k va => ∃ r, k.regions va = some r ∧ r.perms.exec = true
   stored := LinuxK.stored
+  lazyFree := LinuxK.lazyFree
 
 /-- arm64 Linux errno values used by the Phase A rows. -/
 def EPERM : Nat := 1

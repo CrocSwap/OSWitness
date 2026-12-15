@@ -25,3 +25,7 @@ OSWitness.Linux.pageRound	7.0.0-1019-nvidia	mm/mmap.c:do_mmap (PAGE_ALIGN(len))	
 OSWitness.Linux.protPerms	7.0.0-1019-nvidia	arch/arm64/mm/mmap.c:protection_map	source	pending
 OSWitness.Linux.privateBacking	7.0.0-1019-nvidia	mm/mmap.c:mmap_region; mm/memory.c:do_cow_fault,do_read_fault	source	pending
 OSWitness.Linux.mmapRow	7.0.0-1019-nvidia	arch/arm64/kernel/sys.c:__arm64_sys_mmap; mm/mmap.c:do_mmap,mmap_region; mm/memory.c:do_anonymous_page (zero page)	source	pending
+OSWitness.Linux.auxvTypes	7.0.0-1019-nvidia	fs/binfmt_elf.c:create_elf_tables; arch/arm64/include/asm/elf.h:ARCH_DLINFO	source	pending
+OSWitness.Linux.auxvDefault	7.0.0-1019-nvidia	glibc misc/getauxval.c (absent type -> 0)	source	pending
+OSWitness.Linux.AuxvComplete	7.0.0-1019-nvidia	fs/binfmt_elf.c:create_elf_tables (NEW_AUX_ENT sequence)	source	pending
+OSWitness.Linux.startupCalls	7.0.0-1019-nvidia	docs/syscall-census.tsv phase=startup, evidence strace (31 distinct); include/uapi/asm-generic/unistd.h	measurement	pending

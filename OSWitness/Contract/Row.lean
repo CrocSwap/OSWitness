@@ -54,13 +54,18 @@ variable {K Tid : Type}
 def plainDone (ret : Ret) (k' : K) (u' : UserSide) : CallResult K :=
   .done ⟨ret, [], [], k'⟩ u'
 
-/-- `opaqueRead buf len fresh`: any result or error; writes only into the buffer at `X[buf]`, up
-to the returned length; `K` changes only by `fresh` (a fresh-descriptor update or none). -/
-def opaqueRead (buf len : Fin 6) (fresh : K → K → Prop) : CallRow K Tid := fun i r =>
-  ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ (e.k' = i.k ∨ fresh i.k e.k') ∧ e.Framed i.user u' ∧
+/-- `opaqueRead buf len fdStep`: any result or error; writes only into the buffer at `X[buf]`, up
+to the returned length; `K` changes only by `fdStep`: a fresh descriptor or the file offset
+advance (A-F6), or not at all. -/
+def opaqueRead (buf len : Fin 6) (fdStep : K → K → Prop) : CallRow K Tid := fun i r =>
+  ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ (e.k' = i.k ∨ fdStep i.k e.k') ∧ e.Framed i.user u' ∧
     match e.ret with
     | .ok n => n.toNat ≤ (i.args len).toNat ∧ e.writes = [⟨i.args buf, n.toNat⟩]
     | .err _ => e.writes = []
+
+/-- `opaqueReadNoFd buf len`: `opaqueRead` with no descriptor at all, so `K` is unchanged
+(`getrandom`, A-F6). -/
+def opaqueReadNoFd (buf len : Fin 6) : CallRow K Tid := opaqueRead buf len (fun _ _ => False)
 
 /-- `fdCreate install`: returns a new descriptor installed by `install`, or an error that leaves
 `K` unchanged; may write the descriptors into `out`. -/
