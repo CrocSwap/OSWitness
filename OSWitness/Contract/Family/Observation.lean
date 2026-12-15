@@ -91,22 +91,50 @@ theorem rows_noninterference_iff (L : O.Laws) (n : Nat) (row : CallRow O.K O.Tid
 theorem Ret.regs_dit (r : Ret) (u : UserRegs) : (r.regs u).dit = u.dit := rfl
 theorem Ret.regs_ssbs (r : Ret) (u : UserRegs) : (r.regs u).ssbs = u.ssbs := rfl
 
-/-- A framed completed call keeps PSTATE.DIT and PSTATE.SSBS. -/
+/-- A strictly framed completed call keeps PSTATE.DIT and PSTATE.SSBS. -/
 theorem framed_keeps_dit_ssbs {K : Type} {e : CallEffect K} {u u' : UserSide}
     (h : e.Framed u u') : u'.regs.dit = u.regs.dit ∧ u'.regs.ssbs = u.regs.ssbs := by
+  rw [CallEffect.framed_regs h]; exact ⟨rfl, rfl⟩
+
+/-- The permissive frame (F-B7-1, D1654): DIT is always kept; SSBS is the effect's `ssbs` if it
+sets one, else kept. -/
+theorem framedSsbs_dit_ssbs {K : Type} {e : CallEffect K} {u u' : UserSide}
+    (h : e.FramedSsbs u u') :
+    u'.regs.dit = u.regs.dit ∧ u'.regs.ssbs = e.ssbs.getD u.regs.ssbs := by
   rw [h.1]; exact ⟨rfl, rfl⟩
 
+/-- A completed call keeps DIT, whatever its row (no call edits DIT). -/
+theorem callOutcome_done_keeps_dit {u : UserSide} {k : O.K} {tid : O.Tid}
+    {e : CallEffect O.K} {u' : UserSide} {o : EventOutcome O.K O.Tid}
+    (c : O.CallOutcome u k tid (.done e u') o) : u'.regs.dit = u.regs.dit :=
+  (framedSsbs_dit_ssbs c.1).1
+
+/-- A completed call's SSBS is its effect's `ssbs` edit, else kept. -/
+theorem callOutcome_done_ssbs {u : UserSide} {k : O.K} {tid : O.Tid}
+    {e : CallEffect O.K} {u' : UserSide} {o : EventOutcome O.K O.Tid}
+    (c : O.CallOutcome u k tid (.done e u') o) : u'.regs.ssbs = e.ssbs.getD u.regs.ssbs :=
+  (framedSsbs_dit_ssbs c.1).2
+
+/-- A completed call whose effect sets no SSBS keeps DIT and SSBS. Every row that says the strict
+`Framed` gives `e.ssbs = none` (on Linux: all but the `prctl` option-53 branch). -/
 theorem callOutcome_done_keeps_dit_ssbs {u : UserSide} {k : O.K} {tid : O.Tid}
     {e : CallEffect O.K} {u' : UserSide} {o : EventOutcome O.K O.Tid}
-    (c : O.CallOutcome u k tid (.done e u') o) :
-    u'.regs.dit = u.regs.dit ∧ u'.regs.ssbs = u.regs.ssbs :=
-  framed_keeps_dit_ssbs c.1
+    (c : O.CallOutcome u k tid (.done e u') o) (hs : e.ssbs = none) :
+    u'.regs.dit = u.regs.dit ∧ u'.regs.ssbs = u.regs.ssbs := by
+  have h := framedSsbs_dit_ssbs c.1
+  rw [hs] at h
+  exact h
 
 theorem callOutcome_restart_keeps_dit_ssbs {u : UserSide} {k : O.K} {tid : O.Tid}
     {kind : RestartKind} {ws : List Buffer} {u' : UserSide} {o : EventOutcome O.K O.Tid}
     (c : O.CallOutcome u k tid (.restart kind ws u') o) :
     u'.regs.dit = u.regs.dit ∧ u'.regs.ssbs = u.regs.ssbs := by
   rw [c.1]; exact ⟨rfl, rfl⟩
+
+/-- Negative: no completed call, even one that edits SSBS, changes DIT. -/
+theorem framedSsbs_rejects_dit_change {K : Type} {e : CallEffect K} {u u' : UserSide}
+    (hne : u'.regs.dit ≠ u.regs.dit) : ¬ e.FramedSsbs u u' :=
+  fun h => hne (framedSsbs_dit_ssbs h).1
 
 /-- Negative: no framed completed call changes DIT. -/
 theorem framed_rejects_dit_change {K : Type} {e : CallEffect K} {u u' : UserSide}
@@ -153,7 +181,7 @@ def SameOutsideRes {K Tid : Type} (sp : AddrSpaceSpec K) (bs : List Buffer)
 /-- Observably equal results whose post-states may differ in residency. -/
 def ObsEqRes {K : Type} (sp : AddrSpaceSpec K) : CallResult K → CallResult K → Prop
   | .done e u, .done e' u' => e'.ret = e.ret ∧ e'.writes = e.writes ∧ e'.mapEdits = e.mapEdits ∧
-      (∃ st lz, e'.k' = sp.setResidency e.k' st lz) ∧
+      e'.ssbs = e.ssbs ∧ (∃ st lz, e'.k' = sp.setResidency e.k' st lz) ∧
       ∀ va, InBuffers e.writes va → u'.mem va = u.mem va
   | .block key, .block key' => key = key'
   | .restart kind ws u, .restart kind' ws' u' =>
@@ -175,9 +203,10 @@ theorem transplant_mem_in {base : UserSide} {regs : UserRegs} {ws : List Buffer}
     {va : VA} (h : InBuffers ws va) : (transplant base regs ws u').mem va = u'.mem va := by
   simp [transplant, h]
 
-theorem transplant_framed {K : Type} (base : UserSide) (e : CallEffect K) (u' : UserSide) :
+theorem transplant_framed {K : Type} (base : UserSide) (e : CallEffect K) (u' : UserSide)
+    (hs : e.ssbs = none := by rfl) :
     e.Framed base (transplant base (e.ret.regs base.regs) e.writes u') := by
-  refine ⟨rfl, fun va hva => Or.inl (by simp [transplant, hva]), fun va _ => ?_⟩
+  refine ⟨hs, by rw [hs]; rfl, fun va hva => Or.inl (by simp [transplant, hva]), fun va _ => ?_⟩
   show base.map va = none ∨ base.map va = none ∨
     ∃ x y, base.map va = some x ∧ base.map va = some y ∧ SameUpToHW x y
   cases h : base.map va with

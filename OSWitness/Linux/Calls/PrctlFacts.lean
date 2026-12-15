@@ -30,7 +30,7 @@ theorem seccompRow_err_keeps {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} 
 theorem prctlRow_noNewPrivs {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
     {v : BitVec 64} (h : prctlRow i (.done e u')) (ok : e.ret = .ok v)
     (opt : fdArg (i.args 0) = prSetNoNewPrivs) : e.k'.noNewPrivs = true := by
-  obtain ⟨e', u'', hd, -, hm⟩ := h
+  obtain ⟨e', u'', hd, -, -, hm⟩ := h
   cases hd
   rw [ok] at hm
   simp only [opt, prSetNoNewPrivs, prSetDumpable, ↓reduceIte] at hm
@@ -38,7 +38,7 @@ theorem prctlRow_noNewPrivs {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {
 
 theorem prctlRow_keeps_output {i : CallInput LinuxK Nat} {e : CallEffect LinuxK}
     {u' : UserSide} (h : prctlRow i (.done e u')) : e.k'.written = i.k.written := by
-  obtain ⟨e', u'', hd, -, hm⟩ := h
+  obtain ⟨e', u'', hd, -, -, hm⟩ := h
   cases hd
   rcases hret : e.ret with v | n <;> simp only [hret] at hm
   · by_cases h1 : fdArg (i.args 0) = prSetDumpable

@@ -28,9 +28,35 @@ def prSetDumpable : Nat := 4
 def prSetNoNewPrivs : Nat := 38
 def prSetThpDisable : Nat := 41
 def prGetTaggedAddrCtrl : Nat := 56
+/-- `PR_SET_SPECULATION_CTRL` and its `PR_SPEC_*` values (include/uapi/linux/prctl.h:222-233). -/
+def prSetSpeculationCtrl : Nat := 53
+def prSpecStoreBypass : Nat := 0
+def prSpecEnable : Nat := 2
+def prSpecDisable : Nat := 4
+def prSpecForceDisable : Nat := 8
+def prSpecDisableNoexec : Nat := 16
+
+/-- PSTATE.SSBS after a successful `PR_SET_SPECULATION_CTRL(PR_SPEC_STORE_BYPASS, ctrl)`
+(arch/arm64/kernel/proton-pack.c:690-751 `ssbd_prctl_set`, then
+`spectre_v4_enable_task_mitigation` :656-666): speculation enabled sets SSBS = 1; any disable
+sets TIF_SSBD, so SSBS = 0. Any other `ctrl` is ERANGE (none). -/
+def ssbsAfter (ctrl : Nat) : Option (BitVec 1) :=
+  if ctrl = prSpecEnable then some 1#1
+  else if ctrl = prSpecDisable ∨ ctrl = prSpecForceDisable ∨ ctrl = prSpecDisableNoexec then some 0#1
+  else none
+
+/-- F-B7-1 (D1654): the only `prctl` result that edits SSBS is a successful option 53 on the store
+bypass. Its edit is `ssbsAfter ctrl`. Every error, and every other option, keeps SSBS (the kernel
+returns before `__update_pstate_ssbs`). On arm64 any other `which` is ENODEV
+(`arch_prctl_spec_ctrl_set`). -/
+def PrctlSsbs (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) : Prop :=
+  (fdArg (i.args 0) = prSetSpeculationCtrl → e.ret = .ok 0#64 →
+    (i.args 1).toNat = prSpecStoreBypass ∧ (ssbsAfter (i.args 2).toNat).isSome ∧
+      e.ssbs = ssbsAfter (i.args 2).toNat) ∧
+  (¬ (fdArg (i.args 0) = prSetSpeculationCtrl ∧ e.ret = .ok 0#64) → e.ssbs = none)
 
 def prctlErrnos : List Nat := [EPERM, EBADF, EAGAIN, ENOMEM, EACCES, EFAULT, EBUSY, ENXIO, EINVAL,
-  ERANGE, EOPNOTSUPP]
+  ERANGE, EOPNOTSUPP, ENODEV]
 
 /-- The fields an unmodelled `prctl` option may change (`PR_SET_SECCOMP`, `PR_SET_MM`,
 `PR_SET_VMA`, `PR_PAC_RESET_KEYS` (54) and `PR_SET_TAGGED_ADDR_CTRL` (55), ...). Output,
@@ -59,7 +85,7 @@ def prctlWrites (args : Fin 6 → BitVec 64) : List Buffer := unmodelledWrites a
 def prctlRow : CallRow LinuxK Nat := fun i r =>
   let opt := fdArg (i.args 0)
   let a := fun (j : Fin 6) => i.args j
-  ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧
+  ∃ e u', r = .done e u' ∧ e.FramedSsbs i.user u' ∧ PrctlSsbs i e ∧
     match e.ret with
     | .ok v =>
         if opt = prSetDumpable then
