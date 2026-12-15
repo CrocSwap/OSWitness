@@ -45,19 +45,21 @@ theorem silentRseq {O : OSContract} (hK : O.K = LinuxK) (hT : O.Tid = Nat)
 /-- A resolved fault keeps the region set. -/
 theorem resolve_regions {ent : Entry} {k k' : LinuxK} {tid : Nat} (h : resolve ent k tid k') :
     k'.regions = k.regions := by
-  obtain ⟨st, lz, rfl⟩ := h
+  obtain ⟨st, lz, sr, _, rfl⟩ := h
   rfl
 
 /-! ## Negatives (non-vacuity) -/
 
-/-- An abort the region set allows is never `SIGSEGV`. -/
+/-- An abort the region set allows is never `SIGSEGV`, unless it is a tag-check fault. -/
 theorem allowed_not_segv {ent : Entry} {k : LinuxK} {tid : Nat} {va : VA} {acc : AccessKind}
-    (fa : faultAccess ent = some (va, acc)) (al : space.Allows k va acc) :
+    (fa : faultAccess ent = some (va, acc)) (al : space.Allows k va acc)
+    (nt : tagCheckFault ent = false) :
     ¬ classifyWith emulates ent k tid (.unresolved SIGSEGV) := by
   simp only [classifyWith, fa]
-  rintro (⟨_, h | h⟩ | ⟨nal, _⟩)
+  rintro (⟨_, h | h | ⟨t, _⟩⟩ | ⟨nal, _⟩)
   · cases h
   · cases h
+  · rw [nt] at t; cases t
   · exact nal al
 
 /-- An unknown-instruction entry (EC 0) is only `SIGILL`: never resolved, emulated or silent. -/
