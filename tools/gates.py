@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger, G-spine (D1570), G-lock (D1588).
+"""OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger, G-spine (D1570), G-lock (D1588), G-exec (E1, D1589).
 Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation. Prints the cost of each."""
 import argparse, json, os, re, sys, time
 
@@ -222,8 +222,55 @@ def g_lock(root, files):
     v += [f"{rel}: hash differs from lock" for rel in sorted(have.keys() & want.keys()) if have[rel] != want[rel]]
     return v
 
+EXEC_OK = re.compile(r"(?<![\w.'])Executes\s*:=\s*Executes(?![\w'])")
+EXEC_ANY = re.compile(r"(?<![\w.'])Executes\s*:=")
+DECL_HEAD = re.compile(r"^(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|public|noncomputable|partial|unsafe)\s+)*"
+                       r"(def|abbrev|instance|example)\b", re.M)
+EXEC_BINDER = re.compile(r"\(\s*Executes\s*:\s*RealRun\s*→\s*Prop\s*\)")
+
+def g_exec(root, files):
+    """E1 (burn-3; Doug D1589): nothing gives `DeploymentConstraints.Executes` content. A concrete
+    deployment takes `Executes` as a parameter. Checked on comment-stripped text of every file:
+    (1) every `Executes :=` is exactly `Executes := Executes` (passing the parameter through);
+    (2) `DeploymentConstraints.mk` is never used (named-field construction only);
+    (3) a def/abbrev/instance whose result type is a `DeploymentConstraints` either has the binder
+        `(Executes : RealRun → Prop)` and sets `Executes := Executes`, or is `{ D with ... }` of a
+        `DeploymentConstraints` binder `D` and does not set `Executes` (so it keeps `D.Executes`)."""
+    v = []
+    for rel, _, _ in files:
+        src = strip_comments(open(os.path.join(root, rel), encoding="utf-8").read())
+        for m in EXEC_ANY.finditer(src):
+            if not EXEC_OK.match(src, m.start()):
+                v.append(f"{rel}:{src.count(chr(10), 0, m.start()) + 1}: `Executes :=` other than `Executes := Executes`")
+        for m in re.finditer(r"DeploymentConstraints\.mk\b", src):
+            v.append(f"{rel}:{src.count(chr(10), 0, m.start()) + 1}: DeploymentConstraints.mk (use named fields)")
+        heads = list(DECL_HEAD.finditer(src))
+        for n, m in enumerate(heads):
+            end = heads[n + 1].start() if n + 1 < len(heads) else len(src)
+            decl = src[m.start():end]
+            cut = [i for i in (decl.find(":="), decl.find(" where")) if i != -1]
+            head, body = (decl[:min(cut)], decl[min(cut):]) if cut else (decl, "")
+            depth, last = 0, -1
+            for i, ch in enumerate(head):
+                if ch in "([{⦃": depth += 1
+                elif ch in ")]}⦄": depth -= 1
+                elif ch == ":" and depth == 0 and head[i + 1:i + 2] != "=": last = i
+            if last == -1 or "DeploymentConstraints" not in head[last + 1:]: continue
+            line = src.count(chr(10), 0, m.start()) + 1
+            if EXEC_BINDER.search(head):
+                if not EXEC_OK.search(body):
+                    v.append(f"{rel}:{line}: deployment with an Executes parameter must set `Executes := Executes`")
+            else:
+                w = re.match(r"\s*(?::=)?\s*\{\s*([\w']+)\s+with\b", body)
+                if not (w and re.search(r"\(\s*" + re.escape(w.group(1)) + r"\s*:\s*DeploymentConstraints\b", head)):
+                    v.append(f"{rel}:{line}: a DeploymentConstraints must take `(Executes : RealRun → Prop)` "
+                             f"or be `{{ D with ... }}` of a DeploymentConstraints binder")
+                elif EXEC_ANY.search(body):
+                    v.append(f"{rel}:{line}: `{{ D with ... }}` must not set Executes")
+    return v
+
 GATES = [("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger),
-         ("G-spine", g_spine), ("G-lock", g_lock)]
+         ("G-spine", g_spine), ("G-lock", g_lock), ("G-exec", g_exec)]
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--root", default="."); ap.add_argument("--only")
