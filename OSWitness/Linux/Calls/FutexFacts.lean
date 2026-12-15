@@ -12,7 +12,7 @@ set_option autoImplicit false
 
 theorem futexRow_wait_word (i : CallInput LinuxK Nat) (hd : futexDispatched i.args)
     (hc : futexCmd i.args = 0)
-    (ne : readLE i.user.mem (i.args 0) 4 ≠ some ((i.args 2).toNat % 2 ^ 32)) :
+    (ne : readLE (space.content i.k i.user) (i.args 0) 4 ≠ some ((i.args 2).toNat % 2 ^ 32)) :
     ¬ futexRow i (.block (i.args 0)) := by
   intro h
   unfold futexRow at h
@@ -24,7 +24,8 @@ theorem futexRow_wait_word (i : CallInput LinuxK Nat) (hd : futexDispatched i.ar
   · cases hk
 
 theorem futexRow_unknown (i : CallInput LinuxK Nat) (hu : ¬ futexDispatched i.args)
-    (e : CallEffect LinuxK) (u' : UserSide) (n : Nat) (hr : e.ret = .err n) (ne : n ≠ ENOSYS) :
+    (e : CallEffect LinuxK) (u' : UserSide) (n : Nat) (hr : e.ret = .err n) (ne : n ≠ ENOSYS)
+    (untimed : ¬ futexTimed i.args) :
     ¬ futexRow i (.done e u') := by
   intro h
   unfold futexRow at h
@@ -32,9 +33,11 @@ theorem futexRow_unknown (i : CallInput LinuxK Nat) (hu : ¬ futexDispatched i.a
   rw [if_pos hu] at h
   obtain ⟨e', u'', hk, -, hret⟩ := h
   cases hk
-  rw [hr] at hret
-  cases hret
-  exact ne rfl
+  rcases hret with hret | ⟨ht, -⟩
+  · rw [hr] at hret
+    cases hret
+    exact ne rfl
+  · exact untimed ht
 
 /-- F7: the private flag does not change the command (`FUTEX_WAIT_PRIVATE` 128 is `FUTEX_WAIT`). -/
 theorem futexCmd_private (args : Fin 6 → BitVec 64) (h : args 1 = 128#64) : futexCmd args = 0 := by

@@ -35,22 +35,27 @@ def waitErrnos : List Nat := [EBADF, ECHILD, EFAULT, EINVAL, ESRCH]
 /-- `sizeof(siginfo_t)`. -/
 def siginfoSize : Nat := 128
 
-/-- The common shape; `outs` are the buffers the call may write. -/
-def WaitShape (i : CallInput LinuxK Nat) (outs : List Buffer) (r : CallResult LinuxK) : Prop :=
-  (i.k.children ≠ [] ∧ (r = .block waitChildKey ∨ ∃ u', r = .restart .restartSys [] u')) ∨
+/-- The common shape; `outs` are the buffers the call may write, `errOuts` those it may write when
+it fails or restarts (waitid's `infop`: exit.c:1829-1840 writes the siginfo after a negative
+`kernel_waitid`, EFAULT aside; reviewer-3 B5-H1, measured on GB10). -/
+def WaitShape (i : CallInput LinuxK Nat) (outs errOuts : List Buffer) (r : CallResult LinuxK) :
+    Prop :=
+  (i.k.children ≠ [] ∧ (r = .block waitChildKey ∨
+    ∃ ws u', r = .restart .restartSys ws u' ∧ ∀ b ∈ ws, b ∈ errOuts)) ∨
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.mapEdits = [] ∧ (∀ b ∈ e.writes, b ∈ outs) ∧
     ∃ ch, e.k' = { i.k with children := ch } ∧ (∀ c ∈ ch, c ∈ i.k.children) ∧
     match e.ret with
     | .ok v => i.k.children ≠ [] ∧ (v = 0#64 ∨ v.toNat ∈ i.k.children)
-    | .err n => n ∈ waitErrnos ∧ (n ≠ EFAULT → ch = i.k.children ∧ e.writes = [])
+    | .err n => n ∈ waitErrnos ∧ (n ≠ EFAULT → ch = i.k.children ∧ ∀ b ∈ e.writes, b ∈ errOuts)
 
 def optBuf (a : BitVec 64) (n : Nat) : List Buffer := if a = 0#64 then [] else [⟨a, n⟩]
 
 def wait4Row : CallRow LinuxK Nat := fun i r =>
-  WaitShape i (optBuf (i.args 1) 4 ++ optBuf (i.args 3) rusageSize) r
+  WaitShape i (optBuf (i.args 1) 4 ++ optBuf (i.args 3) rusageSize) [] r
 
 def waitidRow : CallRow LinuxK Nat := fun i r =>
-  WaitShape i (optBuf (i.args 2) siginfoSize ++ optBuf (i.args 4) rusageSize) r
+  WaitShape i (optBuf (i.args 2) siginfoSize ++ optBuf (i.args 4) rusageSize)
+    (optBuf (i.args 2) siginfoSize) r
 
 end OSWitness.Linux
 end
