@@ -18,7 +18,6 @@ namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
-def ESRCH : Nat := 3
 
 /-- The buffer `⟨p, len⟩` unless `p` is NULL. -/
 def outBuf (p : BitVec 64) (len : Nat) : List Buffer := if p = 0 then [] else [⟨p, len⟩]
