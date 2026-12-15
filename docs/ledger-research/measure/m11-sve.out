@@ -1,0 +1,4 @@
+A syscall,fault: sve_context size 16 vl 16 flags 0; records: 46508001/528 45535201/16 53564501/16 00000000/0 (sum 560)
+B sve,fault: sve_context size 576 vl 16 flags 0; records: 46508001/528 45535201/16 53564501/576 00000000/0 (sum 1120)
+C sve,syscall,fault: sve_context size 576 vl 16 flags 0; records: 46508001/528 45535201/16 53564501/576 00000000/0 (sum 1120)
+D syscall,memcpy,fault: sve_context size 16 vl 16 flags 0; records: 46508001/528 45535201/16 53564501/16 00000000/0 (sum 560)
