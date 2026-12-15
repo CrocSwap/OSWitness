@@ -11,12 +11,24 @@ src = sys.argv[sys.argv.index("--src") + 1]; args = [a for a in args if a != src
 verbose = "--verbose" in sys.argv
 files = []
 for a in args: files += [os.path.join(a, f) for f in sorted(os.listdir(a)) if f.endswith(".tsv")] if os.path.isdir(a) else [a]
-PATH = re.compile(r"\b((?:arch|mm|kernel|fs|include|drivers|net|lib|ipc|security|init|block)/[\w./-]+\.[chS]):(\d+)(?:-(\d+))?")
+PATH = re.compile(r"(?<![\w/.-])((?:(?:arch|mm|kernel|fs|include|drivers|net|lib|ipc|security|init|block)/[\w./-]+|[\w-]+)\.[chS]|arch/arm64/tools/sysreg):(\d+)(?:-(\d+))?")
 BARE = re.compile(r"(?<![\w/.]):(\d+)(?:-(\d+))?")
 IDENT = re.compile(r"-?[A-Za-z_][\w]*(?:\([\w, ]*\))?")
 STOP = {"and", "or", "the", "to", "of", "in", "a", "on", "is", "for", "via", "then", "returns", "return", "sets", "calls", "no", "only", "with", "by",
         "if", "per", "from", "not", "when", "which", "src", "inferred", "see", "also", "each", "else", "it", "this", "that", "as", "at", "set", "line", "lines"}
 cache = {}
+BASE = {}
+def resolve(p):
+    """A bare basename (cpufeature.c) resolves to the unique file of that name, preferring arch/arm64."""
+    if "/" in p: return p
+    if not BASE:
+        for top, dirs, fs in os.walk(src):
+            rel = os.path.relpath(top, src)
+            if rel.split(os.sep)[0] in ("Documentation", "tools", "samples", "scripts") or (rel.startswith("arch" + os.sep) and not rel.startswith(os.path.join("arch", "arm64"))): dirs[:] = []; continue
+            for f in fs: BASE.setdefault(f, []).append(os.path.join(rel, f))
+    c = BASE.get(p, [])
+    a64 = [x for x in c if x.startswith("arch/arm64")]
+    return (a64 or c)[0] if len(a64) == 1 or len(c) == 1 else (p if not c else "AMBIGUOUS:" + p + "=" + ",".join(c[:3]))
 def lines(p):
     if p not in cache:
         q = os.path.join(src, p); cache[p] = open(q, errors="replace").read().splitlines() if os.path.exists(q) else None
@@ -43,7 +55,7 @@ for f in files:
             else: continue
             cites.append((cur, a, b, idents(re.split(r"[;)]|\s->\s", after, 1)[0] if after else "")))
         for p, a, b, ids in cites:
-            total += 1; src_l = lines(p)
+            total += 1; p = resolve(p); src_l = lines(p) if not p.startswith("AMBIGUOUS") else None
             if src_l is None: bad += 1; print(f"CHECK {os.path.basename(f)}:{n} {c[0]}: {p} does not exist"); continue
             if b > len(src_l): bad += 1; print(f"CHECK {os.path.basename(f)}:{n} {c[0]}: {p}:{a} past EOF ({len(src_l)})"); continue
             win = "\n".join(src_l[max(0, a - 4):min(len(src_l), b + 3)])
