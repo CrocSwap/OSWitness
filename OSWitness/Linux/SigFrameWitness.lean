@@ -183,8 +183,12 @@ private def frameByteVal (r : UserRegs) (f : FrameField) : Nat :=
   | none => if f.off = 576 then pstateWord r else 0
 
 /-- Positive witness (E2 handler path): handler delivery of `n` to `tid` always has an outcome. -/
-theorem handlerEntry_admits (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat) (esr sv : Bool) :
-    ∃ u' k', HandlerEntry vdso u k tid n u' k' := by
+private theorem handlerEntry_admits_mem (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat)
+    (esr sv : Bool) :
+    ∃ u' k', HandlerEntry vdso u k tid n u' k' ∧
+      u'.mem = writeFields (frameByteVal u.regs)
+        (frameFields n (k.sig.action n) u.regs (k.sig.altStack tid) (k.sig.blocked tid) esr sv)
+        (frameAt (sigStackTop (k.sig.altStack tid) (k.sig.action n) u.regs.sp)) u.mem := by
   let d := k.sig.action n
   let a := k.sig.altStack tid
   let top := sigStackTop a d u.regs.sp
@@ -209,9 +213,9 @@ theorem handlerEntry_admits (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat
   have e30 : frame + BitVec.ofNat 64 (frameBytes + 8) = nextFrameAt top + 8#64 := by
     rw [← hnext]; bv_omega
   rw [e30] at w30
-  refine ⟨⟨_, u.map, mem'⟩, withSig k (handlerSig k tid n), esr, sv,
+  refine ⟨⟨_, u.map, mem'⟩, withSig k (handlerSig k tid n), ⟨esr, sv,
     frameWritten_of _ hd hb (fun f _ v h => by simp [frameByteVal, h]) frame u.mem,
-    w29, w30, pstateSaved_of u.regs w576, rfl, rfl, ⟨_, rfl⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    w29, w30, pstateSaved_of u.regs w576, rfl, rfl, ⟨_, rfl⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, rfl⟩
   · unfold Dequeued
     by_cases hp : k.sig.pending tid &&& sigBit n ≠ 0#64
     · simp [withSig, handlerSig, hp]
@@ -224,6 +228,44 @@ theorem handlerEntry_admits (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat
   · intro m hm; simp [withSig, handlerSig, hm]
   · simp [withSig, handlerSig]
   · intro t ht; simp [withSig, handlerSig, ht]
+
+/-- Positive witness (E2 handler path): handler delivery of `n` to `tid` always has an outcome, for
+each record shape (`esr`: ESR record; `sv`: live SVE payload). -/
+theorem handlerEntry_admits (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat) (esr sv : Bool) :
+    ∃ u' k', HandlerEntry vdso u k tid n u' k' :=
+  let ⟨u', k', h, _⟩ := handlerEntry_admits_mem vdso u k tid n esr sv
+  ⟨u', k', h⟩
+
+/-- Positive witness for runtime-arch's case C (m11-sve): SVE instructions, then a syscall
+(`sve_flush_live` zeroes P/FFR but keeps the SVE format), then a fault. The frame carries the live
+576-byte SVE record (after the ESR record, at 1136) with P0..P15 and FFR zero. -/
+theorem handlerEntry_sve_flushed (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat) :
+    ∃ u' k', HandlerEntry vdso u k tid n u' k' ∧
+      let frame := frameAt (sigStackTop (k.sig.altStack tid) (k.sig.action n) u.regs.sp)
+      readLE u'.mem (frame + BitVec.ofNat 64 (1136 + 4)) 4 = some sveLiveSize ∧
+      WritesLE u'.mem (frame + BitVec.ofNat 64 (1136 + 528)) 32 0 ∧
+      WritesLE u'.mem (frame + BitVec.ofNat 64 (1136 + 560)) 2 0 := by
+  obtain ⟨u', k', h, hm⟩ := handlerEntry_admits_mem vdso u k tid n true true
+  refine ⟨u', k', h, ?_⟩
+  have hd := frameFields_disjoint n (k.sig.action n) u.regs (k.sig.altStack tid) (k.sig.blocked tid) true true
+  have hb := frameFields_bound n (k.sig.action n) u.regs (k.sig.altStack tid) (k.sig.blocked tid) true true
+  have ms : (⟨1136 + 4, 4, some sveLiveSize⟩ : FrameField) ∈
+      frameFields n (k.sig.action n) u.regs (k.sig.altStack tid) (k.sig.blocked tid) true true := by
+    simp [frameFields]
+  have mp : (⟨1136 + 528, 32, none⟩ : FrameField) ∈
+      frameFields n (k.sig.action n) u.regs (k.sig.altStack tid) (k.sig.blocked tid) true true := by
+    simp [frameFields]
+  have mf : (⟨1136 + 560, 2, none⟩ : FrameField) ∈
+      frameFields n (k.sig.action n) u.regs (k.sig.altStack tid) (k.sig.blocked tid) true true := by
+    simp [frameFields]
+  have ws := writeFields_field (frameByteVal u.regs) hd hb (frameAt (sigStackTop (k.sig.altStack tid) (k.sig.action n) u.regs.sp)) u.mem ms
+  have wp := writeFields_field (frameByteVal u.regs) hd hb (frameAt (sigStackTop (k.sig.altStack tid) (k.sig.action n) u.regs.sp)) u.mem mp
+  have wf := writeFields_field (frameByteVal u.regs) hd hb (frameAt (sigStackTop (k.sig.altStack tid) (k.sig.action n) u.regs.sp)) u.mem mf
+  simp only [frameByteVal] at ws wp wf
+  rw [hm]
+  refine ⟨readLE_of_writesLE 4 _ _ (by simp [sveLiveSize]) ws, ?_, ?_⟩
+  · simpa using wp
+  · simpa using wf
 
 /-- The frame is 16-byte aligned. -/
 theorem frameAt_aligned (top : BitVec 64) : (frameAt top).toNat % 16 = 0 := by
