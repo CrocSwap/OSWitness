@@ -57,13 +57,19 @@ def ecSignal (ec : BitVec 6) : Option Signal :=
 /-- Unit-access traps (FP/SIMD, SVE, SME): enable and resume. -/
 def accessTrapEC (ec : BitVec 6) : Bool := ec == 0x07#6 || ec == 0x19#6 || ec == 0x1D#6
 
+/-- A synchronous tag-check fault (`ESR.DFSC` = 0x11, `arch/arm64/mm/fault.c:879`
+`do_tag_check_fault`): `SIGSEGV` (`SEGV_MTESERR`) on an access the region allows. Reachable only on
+`PROT_MTE` memory with tag checking on; GB10 has it off (ledger m6). -/
+def tagCheckFault (ent : Entry) : Bool := ent.ec == 0x24#6 && ent.esr.extractLsb' 0 6 == 0x11#6
+
 /-- Linux C3 classification, given which trapped `MRS` words the kernel emulates (`emulates`,
 `Linux.Emulated`). -/
 def classifyWith (emulates : Entry → Prop) (ent : Entry) (k : LinuxK) (_ : Nat) :
     FaultClass → Prop := fun c =>
   match faultAccess ent with
   | some (va, acc) =>
-      (space.Allows k va acc ∧ (c = .resolved ∨ c = .unresolved SIGBUS)) ∨
+      (space.Allows k va acc ∧ (c = .resolved ∨ c = .unresolved SIGBUS ∨
+        (tagCheckFault ent = true ∧ c = .unresolved SIGSEGV))) ∨
       (¬ space.Allows k va acc ∧ c = .unresolved SIGSEGV)
   | none =>
       if ent.ec = 0x18#6 then (emulates ent ∧ c = .emulated) ∨ (¬ emulates ent ∧ c = .unresolved SIGILL)
@@ -72,9 +78,11 @@ def classifyWith (emulates : Entry → Prop) (ent : Entry) (k : LinuxK) (_ : Nat
         | some sig => c = .unresolved sig
         | none => ent.ec ∉ syncECs ∧ (c = .unresolved SIGILL ∨ c = .silent)
 
-/-- A resolved fault changes only residency (`stored`, `lazyFree`). -/
+/-- A resolved fault changes only residency (`stored`, `lazyFree`) and may use up stack-growth
+pages (`expand_stack`, `mm/mmap.c`: the `stackReserve` pages it grows over stop being reserve; B1). -/
 def resolve (_ : Entry) (k : LinuxK) (_ : Nat) (k' : LinuxK) : Prop :=
-  ∃ st lz, k' = space.setResidency k st lz
+  ∃ st lz sr, (∀ va, sr va → k.stackReserve va) ∧
+    k' = { space.setResidency k st lz with stackReserve := sr }
 
 /-- A silent event (interrupt, preemption, migration): the thread's rseq update (A-F4) and a
 residency change; `rseqOf` is the thread's rseq registration. -/
