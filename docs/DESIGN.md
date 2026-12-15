@@ -272,18 +272,26 @@ structure DeploymentConstraints (O : OSContract) where
       Speculative Store Bypass disabled via prctl", which is the per-task `prctl` mode;
     - the launcher does not hold PR_SPEC_DISABLE for PR_SPEC_STORE_BYPASS, because TIF_SSBD survives exec.
     Recorded in the `linuxLaunch` ledger row.
+  - *PAC IA key stays enabled* (runtime-arch, R1 ledger). The program never calls
+    `prctl(PR_PAC_SET_ENABLED_KEYS)` (60). With IA disabled, `kernel_exit` skips the APIA install
+    (arch/arm64/kernel/entry.S:396) and APIAKey keeps the kernel's key, so `linuxResumeInv`'s key
+    equality (`ResumeKeys`) would be false. The census prctl options are 4, 38, 41 and 56.
+  - *EPAN on every CPU* (reviewer-3 LOW-1). `MapWithin` in `linuxResumeInv` needs exec-only VMAs to get
+    PAGE_EXECONLY, which arm64 does only with ARM64_HAS_EPAN (mm/mmap.c:73-75). Measured on gb10 cpu 0
+    (A725) and cpu 18 (X925): a read of an exec-only page faults with SIGSEGV
+    (`rev3-oswitness/plants/xo.c`).
   - *SSBS on every CPU* (reviewer-3 B7 M3). Every CPU of the placement implements FEAT_SSBS, so the
     kernel has `ARM64_SSBS` and a context switch keeps PSTATE.SSBS (process.c:547-563). This is
     `V1CpusHaveSsbs` in Deploy/V1.lean, which records the evidence and the caveat: on X925/A725,
     erratum 3194386 hides SSBS from EL0, so only the EL1 value or the kernel capability counts.
-  - *[vvar] is never split or partly unmapped, and [vdso] stays where exec put it* (sve-c, 2026-12-15;
-    narrowed by D1654). The program never `munmap`s part of `[vvar]` and never `mremap`s or
-    MAP_FIXED-replaces part of it. It never `munmap`s, `mremap`s or MAP_FIXED-replaces `[vdso]`.
-    - Linux allows all of these on 7.0.0-1019 (not sealed: `CONFIG_MSEAL_SYSTEM_MAPPINGS` unset).
-    - Since D1654, `provided.timeOK k` finds the vvar pages from `k`, as the one block of `VvarByte`s
-      at some `base` (Vdso.lean). A whole `[vvar]` moved by `mremap` is followed. A split or partly
-      unmapped one is not: `Backing.vvar` has no page offset, so `k` cannot say which vvar page a byte
-      is, and no `timeOK` step is admitted.
+  - *[vdso] stays where exec put it* (sve-c, 2026-12-15; narrowed by D1654). The program never
+    `mremap`s, `munmap`s or MAP_FIXED-replaces `[vdso]`.
+    - `[vvar]` needs no condition. Since D1654, `provided.timeOK k` finds the vvar pages from `k`, as
+      the one block of `VvarByte`s at some `base` (Vdso.lean), so a whole `[vvar]` moved by `mremap` is
+      followed. Linux never splits it: `special_mapping_split` returns -EINVAL (mm/mmap.c:1405-1414,
+      `.may_split` :1423, checked at mm/vma.c:507-508), so a partial munmap, mprotect or MAP_FIXED over
+      it fails. VM_DONTEXPAND (mmap.c:1465) and VM_PFNMAP stop it growing. So `[vvar]` is always whole
+      or absent (runtime-arch, 2026-12-15).
     - `vdsoBase`, and the sigtramp address in `HandlerEntry` (x30), are fixed to the exec-time vDSO
       (burn-3, 2026-12-15). arm64 allows `mremap` of `[vdso]` (`vdso_mremap` updates
       `mm->context.vdso`, so the kernel uses the new sigtramp), and the model would then disagree on x30.

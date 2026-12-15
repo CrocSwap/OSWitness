@@ -97,8 +97,8 @@ noncomputable def vvarBytes (k : LinuxK) : List Buffer :=
 
 /-- C5 for Linux. `vvar` is the exec-time vvar base, which fixes `vdsoBase`. `timeOK` (D1654) finds the
 vvar pages from `k`: they must be mapped whole, at some `base`, as one block (`VvarMapped base k`).
-A whole move (`mremap` of the full VMA) is therefore followed. A split or partly unmapped `[vvar]` is
-not: no `timeOK` step is admitted there, so DESIGN §7 keeps "never split or partly unmapped". -/
+A whole move (`mremap` of the full VMA) is therefore followed. Linux never splits `[vvar]`
+(`special_mapping_split` is -EINVAL, mm/mmap.c:1405-1414), so it is always whole or absent. -/
 noncomputable def provided (vvar : VA) : ProvidedCode LinuxK where
   vdsoImage := vdsoImage
   vdsoBase := fun _ => vvar + BitVec.ofNat 64 vvarLen
