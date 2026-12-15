@@ -184,8 +184,8 @@ def frameFailsWith (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) : Prop :
 /-- F11-1 (burn-3): the user side after a failed `setup_rt_frame` for `s`: registers and mappings
 as before (up to residency: a written page may be faulted in), and memory changed only at bytes of
 the frame range `[frameAt top, top)` that are writable (`setup_sigframe`/`__save_altstack` use
-`__put_user_error`, which records a fault and goes on), or in residency; the content the process owns
-(resident or stored) is kept outside the frame range (burn-3 n1). -/
+`__put_user_error`, which records a fault and goes on), or in residency; content outside the
+writable frame bytes is kept. -/
 def frameFailWritesWith (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) (u₁ : UserSide) : Prop :=
   let d := k.sig.action s.num
   let top := sigStackTop (k.sig.altStack tid) d u.regs.sp
@@ -193,7 +193,10 @@ def frameFailWritesWith (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) (u�
   u₁.regs = u.regs ∧ MapConfinedRes [] u.map u₁.map ∧
   (∀ va, u₁.mem va = u.mem va ∨ u.mem va = none ∨ u₁.mem va = none ∨
     (InBuffers [⟨frame, (top - frame).toNat⟩] va ∧ space.Allows k va .write)) ∧
-  ∀ va, ¬ InBuffers [⟨frame, (top - frame).toNat⟩] va → space.content k u₁ va = space.content k u va
+  -- content (resident or stored) is kept except at writable frame bytes (burn-3 n1): residency
+  -- alone would let a byte paged back in take any value
+  ∀ va, ¬ (InBuffers [⟨frame, (top - frame).toNat⟩] va ∧ space.Allows k va .write) →
+    space.content k u₁ va = space.content k u va
 
 /-- F11: what `get_signal` did to `s` before the failed frame. It is taken off `tid`'s pending sets,
 and an `SA_RESETHAND` handler is reset to `SIG_DFL` (`kernel/signal.c:2938-2939`, before
