@@ -20,6 +20,7 @@ Each theorem: for the census input, the row (or relation) admits the kernel's ac
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
+namespace B4Witness
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
@@ -120,5 +121,6 @@ theorem silent_admits (rseqOf : LinuxK → Nat → Option RseqReg) (u : UserSide
     (tid : Nat) (none' : rseqOf k tid = none) : ∃ u' k', silentWith rseqOf u k tid u' k' :=
   ⟨u, _, by simp [RseqUpdate, none'], k.stored, k.lazyFree, rfl⟩
 
+end B4Witness
 end OSWitness.Linux
 end
