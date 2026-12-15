@@ -65,12 +65,23 @@ theorem ldarStlrClass_examples :
     ¬ ldarStlrClass 0xC85FFC00#32 := by
   simp only [ldarStlrClass]; decide
 
-/-- D1580: `SingleThread` excludes an event that creates a thread. -/
-theorem singleThread_no_spawn {real : Type} [SailReal real] (h : SingleThread O real)
-    {s t s' : State} {k k' : O.K} {tid tid' : O.Tid} (he : EntryStep real s t)
-    (hv : O.Event s t k tid (.resume s' tid k')) (hin : tid' ∈ O.threads.threads k')
-    (hnew : tid' ∉ O.threads.threads k) : False :=
-  hnew (h s t k k' tid _ he hv rfl tid' hin)
+/-- D1580, burn-3 T1: a sequential run never spawns a thread. -/
+theorem seqRunK_no_spawn {real : Type} [SailReal real] {D : DeploymentConstraints O}
+    {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun} {k0 : O.K} {seq : List RunStep}
+    {ks : List O.K} (h : SeqRunK O real D tidOf main x k0 seq ks) {i m : Nat} {st : RunStep}
+    (hi : seq[i]? = some st) : ¬ st.spawns m := by
+  unfold RunStep.spawns
+  match hk : st.kind with
+  | .cycle => simp
+  | .atomic r w y sp =>
+    have := h.2.2.2.2.2.1 i st r w y sp hi hk
+    subst this; simp
+
+/-- burn-3 T1: `SingleThread` is about the run: a run where a second thread starts is not
+single-threaded. -/
+theorem singleThread_no_second {main n : Nat} {x : RealRun} {s : State} (hn : n ≠ main)
+    (hs : x.start n = some s) : ¬ SingleThread main x := fun h => by
+  rw [(h n hn).1] at hs; cases hs
 
 /-- D1580 non-vacuity: a one-cycle run satisfies `SeqAArch64`'s conclusion. From the launch
 state `s` of `main` (with kernel state `k0`), one Sail cycle `s → s'` whose user-visible result is
@@ -83,7 +94,7 @@ theorem seqAArch64_one_cycle {real : Type} [SailReal real] {D : DeploymentConstr
     SeqAArch64 O real D tidOf main x := by
   intro _
   refine ⟨k0, [⟨main, false, .cycle, s, s'⟩], [k0, k0], k0, ⟨s, hstart, hinit⟩, ?_, ?_, rfl, hout⟩
-  · refine ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩
+  · refine ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ?_⟩
     · intro i st hi
       match i, hi with
       | 0, hi => cases hi; exact hcyc
@@ -104,6 +115,9 @@ theorem seqAArch64_one_cycle {real : Type} [SailReal real] {D : DeploymentConstr
     · intro i st hi
       match i, hi with
       | 0, hi => cases hi; rfl
+    · intro i st r w y sp hi hk
+      match i, hi with
+      | 0, hi => cases hi; cases hk
     · intro i st k hi _ hk
       match i, hi with
       | 0, hi => simp at hk ⊢; exact hk

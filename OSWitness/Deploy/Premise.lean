@@ -7,7 +7,8 @@ public import OSWitness.Contract.Laws
 # The sequential premise (Doug D1578/D1580). The ONE trusted premise.
 
 `SeqAArch64 O real D tidOf main x` is stated about one real run `x` of a SINGLE-THREADED deployment
-(`SingleThread`: no kernel event ever adds a thread; a deployment that tries to create one exits).
+(`SingleThread`: no thread other than `main` runs in `x`; a deployment that tries to create one
+exits).
 It is generic over the chip oracle and the deployment; nothing here names GB10.
 
 Conclusion: one sequential run (`SeqRunK`) reproduces `x`: whole Sail cycles of the one thread,
@@ -72,36 +73,30 @@ def EnvAtomicStep (k k' : O.K) (st : RunStep) : Prop :=
 def LaunchK (main : Nat) (x : RealRun) (k0 : O.K) : Prop :=
   ∃ s, x.start main = some s ∧ O.launch.init s k0 (tidOf main)
 
-/-- The kernel state after an event, if the thread goes on (resumes or parks). -/
-def outK : EventOutcome O.K O.Tid → Option O.K
-  | .resume _ _ k' => some k'
-  | .block k' => some k'
-  | .terminal _ => none
-
-/-- D1578: the deployment is single-threaded. No kernel event adds a thread: every thread after
-an event was there before it. (A thread-creating clone/clone3 is never done; if one is attempted
-the program exits, a `terminal` outcome.) -/
-def SingleThread : Prop :=
-  ∀ (s t : State) (k k' : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid),
-    EntryStep real s t → O.Event s t k tid o → outK O o = some k' →
-    ∀ tid', tid' ∈ O.threads.threads k' → tid' ∈ O.threads.threads k
+/-- D1578/D1580, burn-3 T1: the real run `x` is single-threaded. No hardware thread other than `main`
+starts or has any state in it. A fact about the run, not the OS contract: the contract may well
+allow thread creation (real Linux clone3 does); the deployment never does it (an attempt exits). -/
+def SingleThread (main : Nat) (x : RealRun) : Prop :=
+  ∀ n, n ≠ main → x.start n = none ∧ x.states n = []
 
 /-- A sequential run of thread `main` with the kernel state threaded through it (`ks[i]` before step
 `i`): every step is `main`'s; a cycle is a whole Sail cycle and keeps the kernel state; an atomic
-step is a kernel event or an environment effect. -/
+step is a kernel event or an environment effect, and spawns no thread (burn-3 T1). -/
 def SeqRunK (main : Nat) (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : List O.K) : Prop :=
   ks.length = seq.length + 1 ∧ ks[0]? = some k0 ∧
   SCRun real (fun i st => ∃ k k', ks[i]? = some k ∧ ks[i + 1]? = some k' ∧
     (KernelStep O real tidOf k k' st ∨ EnvAtomicStep O D tidOf k k' st)) x.init seq ∧
   StartsAt x.start seq ∧
   (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.n = main) ∧
+  (∀ (i : Nat) (st : RunStep) (r w y : Nat → Prop) (sp : Option Nat), seq[i]? = some st →
+    st.kind = .atomic r w y sp → sp = none) ∧
   (∀ (i : Nat) (st : RunStep) (k : O.K), seq[i]? = some st → st.kind = .cycle →
     ks[i]? = some k → ks[i + 1]? = some k)
 
 /-- THE trusted premise (Doug D1578/D1580): sequential AArch64 on one real run `x` of a
 single-threaded deployment. -/
 def SeqAArch64 (main : Nat) (x : RealRun) : Prop :=
-  SingleThread O real →
+  SingleThread main x →
   ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ SeqRunK O real D tidOf main x k0 seq ks ∧
     (threadStates seq main).map userSide = (x.states main).map userSide ∧
     ks.getLast? = some kf ∧ O.Output kf = x.output
