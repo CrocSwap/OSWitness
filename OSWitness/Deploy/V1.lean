@@ -22,19 +22,19 @@ open IsaWitness.Std (State)
 set_option autoImplicit false
 
 /-- DESIGN §7 `standard`: no tracer, no perf user access, and debug hardware, SPE and BRBE off. -/
-def observers : ObserverPolicy :=
+def v1Observers : ObserverPolicy :=
   { tracer := false, perfUserAccess := false, debugHardware := false, spe := false, brbe := false }
 
 /-- Every CPU of gb10: `/sys/devices/system/cpu/{possible,online}` = `0-19`. That is 10 X925 + 10 A725
 cores, a heterogeneous set; A-F5 agreement on it is `agree`. Not isolated. -/
-def placement : PlacementPolicy := { cpus := List.range 20, isolated := false }
+def v1Placement : PlacementPolicy := { cpus := List.range 20, isolated := false }
 
 /-- The stock gb10 memory policy, as measured:
 - `transparent_hugepage/enabled` = `[madvise]`, recorded as `thp := true` (THP not `never`);
 - `vm.overcommit_memory` = 0;
 - swap on (`/swap.img`, 16G);
 - `vm.nr_hugepages` = 0. -/
-def memory : MemoryPolicy := { thp := true, overcommit := 0, swap := true, hugepages := 0 }
+def v1Memory : MemoryPolicy := { thp := true, overcommit := 0, swap := true, hugepages := 0 }
 
 /-- The signer's launch (D1578):
 - argv = [path], env = {}, stdin = /dev/null (fds 0, 1, 2 open), cwd = /;
@@ -42,9 +42,13 @@ def memory : MemoryPolicy := { thp := true, overcommit := 0, swap := true, hugep
 - no inherited blocked or ignored signals;
 - no synchronization locations, since the program is single-threaded (A-F12).
 
-The main thread's footprint is B5's, so it is a parameter. TODO(B6): `rlimits` (not yet measured). -/
-def launchCfg (path : List UInt8) (footprint0 : State → List Buffer) : LaunchConfig :=
-  { argv := [path], env := [], openFds := [0, 1, 2], rlimits := [], inheritedMask := 0,
+- `rlimits`: the only limit the signer reads is `RLIMIT_STACK` (resource 3 on arm64): soft 8 MiB,
+  hard `RLIM64_INFINITY` (`prlimit64(0, RLIMIT_STACK, NULL, {rlim_cur=8192*1024,
+  rlim_max=RLIM64_INFINITY})`, `val/signer-single-1578.strace` line 7). Other limits are not recorded.
+
+The main thread's footprint is B5's, so it is a parameter. -/
+def v1LaunchCfg (path : List UInt8) (footprint0 : State → List Buffer) : LaunchConfig :=
+  { argv := [path], env := [], openFds := [0, 1, 2], rlimits := [(3, 8192 * 1024, 2 ^ 64 - 1)], inheritedMask := 0,
     inheritedIgnored := 0, files := [], footprint0 := footprint0, syncLocs0 := fun _ => [] }
 
 variable (O : OSContract)
@@ -53,15 +57,15 @@ variable (O : OSContract)
 kills (each exclusion would need a ledger row, A-F9). -/
 def v1Deploy (path : List UInt8) (footprint0 : State → List Buffer)
     (launchFootprints : ∀ s k tid, O.launch.init s k tid →
-      (∀ va, O.threads.footprint k tid va ↔ InBuffers ((launchCfg path footprint0).footprint0 s) va) ∧
+      (∀ va, O.threads.footprint k tid va ↔ InBuffers ((v1LaunchCfg path footprint0).footprint0 s) va) ∧
       (∀ tid' va, tid' ≠ tid → ¬ O.threads.footprint k tid' va) ∧
-      (∀ va, O.threads.syncLocs k va ↔ InBuffers ((launchCfg path footprint0).syncLocs0 s) va))
-    (chip : OSWitness.Chip.ChipAssumptions) (agree : chip.AgreeOn placement.cpus)
-    (maintains : ∀ s k tid, O.resumeInv s k tid → observers.Quiet s →
+      (∀ va, O.threads.syncLocs k va ↔ InBuffers ((v1LaunchCfg path footprint0).syncLocs0 s) va))
+    (chip : OSWitness.Chip.ChipAssumptions) (agree : chip.AgreeOn v1Placement.cpus)
+    (maintains : ∀ s k tid, O.resumeInv s k tid → v1Observers.Quiet s →
       IsaWitness.Std.Release.OsMaintainedPremises s)
     (Executes : RealRun → Prop) : DeploymentConstraints O :=
-  { launchCfg := launchCfg path footprint0, observers := observers, placement := placement,
-    memory := memory, envEffects := EnvStep O, envNamed := fun _ _ _ _ _ h => h,
+  { launchCfg := v1LaunchCfg path footprint0, observers := v1Observers, placement := v1Placement,
+    memory := v1Memory, envEffects := EnvStep O, envNamed := fun _ _ _ _ _ h => h,
     launchFootprints := launchFootprints, excludedKills := [], chip := chip, agree := agree,
     maintains := maintains, Executes := Executes }
 
@@ -72,17 +76,17 @@ theorem v1Deploy_executes (path : List UInt8) (fp : State → List Buffer) (lf) 
     (E : RealRun → Prop) : (v1Deploy O path fp lf chip agree mt E).Executes = E := rfl
 
 /-- The v1 observer policy forces single step off at every admitted resume. -/
-theorem quiet_no_singlestep (s : State) (h : observers.Quiet s) : s.regs.PSTATE.SS = 0#1 :=
+theorem quiet_no_singlestep (s : State) (h : v1Observers.Quiet s) : s.regs.PSTATE.SS = 0#1 :=
   h.1 rfl
 
 /-- The v1 observer policy forces debug off at every admitted resume. -/
-theorem quiet_debug_off (s : State) (h : observers.Quiet s) : IsaWitness.Std.Debug.Off s :=
+theorem quiet_debug_off (s : State) (h : v1Observers.Quiet s) : IsaWitness.Std.Debug.Off s :=
   h.2.1 rfl rfl
 
 /-- v1 declares no synchronization locations, so at launch no address is one. -/
 theorem launch_no_syncLocs (path : List UInt8) (fp : State → List Buffer) (s : State) (va : VA) :
-    ¬ InBuffers ((launchCfg path fp).syncLocs0 s) va := by
-  simp [launchCfg, InBuffers]
+    ¬ InBuffers ((v1LaunchCfg path fp).syncLocs0 s) va := by
+  simp [v1LaunchCfg, InBuffers]
 
 /-- The v1 deployment admits no external effect outside `EnvStep`: nothing like a tracer write. -/
 theorem env_named (path fp lf chip agree mt E) {k : O.K} {tid u k' u'}
