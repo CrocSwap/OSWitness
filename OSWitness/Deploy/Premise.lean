@@ -93,13 +93,19 @@ def SeqRunK (main : Nat) (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : Lis
   (∀ (i : Nat) (st : RunStep) (k : O.K), seq[i]? = some st → st.kind = .cycle →
     ks[i]? = some k → ks[i + 1]? = some k)
 
-/-- THE trusted premise (Doug D1578/D1580): sequential AArch64 on one real run `x` of a
-single-threaded deployment. -/
+/-- The trusted statement about one run (Doug D1578/D1580): sequential AArch64 on one real run
+`x` of a single-threaded deployment. Trusted only for executions of the deployment, through
+`Trust` (D1583). -/
 def SeqAArch64 (main : Nat) (x : RealRun) : Prop :=
   SingleThread main x →
   ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ SeqRunK O real D tidOf main x k0 seq ks ∧
     (threadStates seq main).map userSide = (x.states main).map userSide ∧
     ks.getLast? = some kf ∧ O.Output kf = x.output
+
+/-- THE trusted premise, in its hypothesis shape (Doug D1583): every execution of the deployment
+(`D.Executes x`) satisfies `SeqAArch64`. End-to-end statements take `(trust : Trust ...)` and then
+`∀ x, D.Executes x → P x`. -/
+abbrev Trust (main : Nat) : Prop := ∀ x, D.Executes x → SeqAArch64 O real D tidOf main x
 
 end OSWitness.Deploy
 end

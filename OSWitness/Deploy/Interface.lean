@@ -3,6 +3,7 @@ module
 public import OSWitness.Deploy.Env
 public import IsaWitness.Cycle.Interface.L6Premises
 public import OSWitness.Chip.Interface
+public import OSWitness.Machine.MultiCore
 /-!
 # Deployment constraints (DESIGN §7). Definitions only; `standard` is one instance (later).
 -/
@@ -76,6 +77,12 @@ the declared ones, and no other thread has a footprint. Later only `footprintCal
   admitted states are `observers.Quiet`, not a free predicate). -/
   maintains : ∀ s k tid, O.resumeInv s k tid → observers.Quiet s →
     IsaWitness.Std.Release.OsMaintainedPremises s
+  /-- Doug D1583: `x` is an execution of this deployment. A parameter: no definition and no axiom.
+  Its intended meaning is that the image bytes at exec time equal the deployment's pinned image,
+  the deployment's constraints hold in `x` (including `Deploy.SingleThread`), and the chip conforms
+  to the chip interface (`chip`). The trusted premise (`Deploy.Trust`) speaks only about runs
+  with `Executes x`. -/
+  Executes : RealRun → Prop
 
 end OSWitness.Deploy
 end

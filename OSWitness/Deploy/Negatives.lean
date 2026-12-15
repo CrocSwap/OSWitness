@@ -123,5 +123,12 @@ theorem seqAArch64_one_cycle {real : Type} [SailReal real] {D : DeploymentConstr
       | 0, hi => simp at hk ⊢; exact hk
   · simp [threadStates, hstates]
 
+/-- D1583 sanity bound: `Trust` is satisfiable. For a deployment with no executions (e.g.
+`Executes := fun _ => False`) it holds vacuously; this only shows the shape is consistent, not that
+any real deployment meets it. -/
+theorem trust_of_no_executions {real : Type} [SailReal real] {D : DeploymentConstraints O}
+    {tidOf : Nat → O.Tid} {main : Nat} (h : ∀ x, ¬ D.Executes x) : Trust O real D tidOf main :=
+  fun x hx => absurd hx (h x)
+
 end OSWitness.Deploy
 end

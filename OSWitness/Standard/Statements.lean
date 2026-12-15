@@ -39,7 +39,7 @@ def ThreadView (x : RealRun) (n : Nat) : Prop :=
 thread's view of the real run is sound. The v1 analogue of the v2 draft `Drafts.PerThreadViewSound`.
 Statement only. -/
 def SeqViewSound (main : Nat) : Prop :=
-  ∀ x : RealRun, SeqAArch64 O real D tidOf main x → ThreadView O real D tidOf x main
+  Trust O real D tidOf main → ∀ x : RealRun, D.Executes x → ThreadView O real D tidOf x main
 
 end OSWitness.Standard
 end
