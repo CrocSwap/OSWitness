@@ -69,7 +69,7 @@ def futexRow : CallRow LinuxK Nat := fun i r =>
   if ¬ futexDispatched i.args then
     ∃ e u', r = .done e u' ∧ FutexQuiet i e u' ∧ e.ret = .err ENOSYS
   else if cmd = 0 ∨ cmd = 9 then
-    (r = .block (i.args 0) ∧ word = some val) ∨ (∃ kind, r = .restart kind [] i.user) ∨
+    (r = .block (i.args 0) ∧ word = some val) ∨ (∃ kind u', r = .restart kind [] u') ∨
     ∃ e u', r = .done e u' ∧ FutexQuiet i e u' ∧
       (e.ret = .ok 0#64 ∨ ∃ n, e.ret = .err n ∧ n ∈ futexWaitErrnos ∧
         (n = EAGAIN → word ≠ some val))
@@ -79,7 +79,7 @@ def futexRow : CallRow LinuxK Nat := fun i r =>
         ∀ t, W t ≠ i.k.waiting t → i.k.waiting t = some (i.args 0) ∧ W t = none) ∧
       ((∃ v, e.ret = .ok v ∧ v.toNat ≤ val) ∨ e.ret = .err EINVAL ∨ e.ret = .err EFAULT)
   else
-    (∃ w, r = .block w) ∨ (∃ kind, r = .restart kind [] i.user) ∨
+    (∃ w, r = .block w) ∨ (∃ kind u', r = .restart kind [] u') ∨
     ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
       (∀ b ∈ e.writes, b ∈ linuxSyncOf nrFutex i.args) ∧
       ∃ W, e.k' = { i.k with waiting := W }

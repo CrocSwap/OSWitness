@@ -18,7 +18,7 @@ theorem futexRow_wait_word (i : CallInput LinuxK Nat) (hd : futexDispatched i.ar
   unfold futexRow at h
   dsimp only at h
   rw [if_neg (fun h0 => h0 hd), if_pos (Or.inl hc)] at h
-  rcases h with ⟨-, hw⟩ | ⟨kind, hk⟩ | ⟨e, u', hk, -⟩
+  rcases h with ⟨-, hw⟩ | ⟨kind, _, hk⟩ | ⟨e, u', hk, -⟩
   · exact ne hw
   · cases hk
   · cases hk
