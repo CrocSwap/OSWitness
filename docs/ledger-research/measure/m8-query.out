@@ -1,0 +1,20 @@
+uapi: __kernel_timespec=16 new_utsname=390 rusage=144 sysinfo=112 rlimit64=16 unsigned=4
+sizeof __kernel_timespec=16 new_utsname(struct utsname)=390 rusage=144 sysinfo=112 rlimit64=16
+clock_gettime(MONOTONIC, NULL) = -14
+clock_getres(MONOTONIC, NULL) = 0
+clock_gettime(99, &ts) = -22
+clock_gettime(16 = CLOCK_AUX, &ts) = -19
+clock_getres(16 = CLOCK_AUX, &ts) = 0
+clock_nanosleep(REALTIME_ALARM=8, 0, 1us, NULL) = -95
+clock_nanosleep(THREAD_CPUTIME=3, 0, 1us, NULL) = -95
+uname(NULL) = -14
+getrusage(5, &ru) = -22
+getcpu(NULL, NULL, NULL) = 0
+prlimit64(0, 1000, NULL, NULL) = -22
+prlimit64(1, RLIMIT_NOFILE, NULL, &old) [pid 1] = -1
+prlimit64(999999, RLIMIT_NOFILE, NULL, &old) = -3
+getrandom(buf, 8, 0x80) = -22
+getrandom(NULL, 8, 0) = -14
+getpid=862059 gettid=862059
+clock_nanosleep rel 2s, SIGALRM handler at 1s: ret=-4 rem={1,31024} (0xAA.. before)
+clock_nanosleep rel 1s, SIGSTOP+SIGCONT at 0.3s: ret=0 rem WRITTEN {0,699469497}

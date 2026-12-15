@@ -1,0 +1,4 @@
+fstat: ret=-1 errno=14 bytes_changed_in_mapped_64=64
+newfstatat: ret=-1 errno=14 bytes_changed_in_mapped_64=64
+pipe read 200 into 64 mapped bytes: ret=-1 errno=14 bytes_changed_in_mapped_64=64
+regular-file read 200 into 64 mapped bytes: ret=64 errno=0 bytes_changed_in_mapped_64=64
