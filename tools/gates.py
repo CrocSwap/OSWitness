@@ -233,7 +233,8 @@ directory, a file importing every built non-Drafts OSWitness module followed by 
 it with `lake env lean`.
 (a) For every OSWitness constant whose type, under its binders, is a `DeploymentConstraints _`, the
     whnf of `(c xs).Executes` must be, up to eta, a binder (or the `Executes` of a binder).
-(b) In the TYPE of every OSWitness constant (theorems included), every application of
+(b) In the TYPE of every OSWitness constant (theorems included) and the VALUE of every def or
+    opaque, after beta-reducing each subterm, every application of
     `Deploy.Trust`, `Deploy.ExecSingleThread` or `Deploy.SeqAArch64` has each argument of type
     `DeploymentConstraints _` checked the same way, under the enclosing binders. This catches a
     deployment taken from a pair, an instance, a `let`, or any other term.
@@ -253,7 +254,8 @@ def oswExecOk (r : Expr) : MetaM Bool := do
   | _ => if r.isAppOf ex then isLocal r.appArg! else return false
 
 open Lean Meta in
-partial def oswVisit (e : Expr) : MetaM Bool := do
+partial def oswVisit (e0 : Expr) : MetaM Bool := do
+  let e := e0.headBeta
   let targets := #[``OSWitness.Deploy.Trust, ``OSWitness.Deploy.ExecSingleThread,
     ``OSWitness.Deploy.SeqAArch64]
   let dc := ``OSWitness.Deploy.DeploymentConstraints
@@ -298,9 +300,13 @@ elab "#oswitness_exec_check" : command => liftTermElabM do
     unless name.getRoot == `OSWitness do continue
     if (`OSWitness.Drafts).isPrefixOf name then continue
     if name.isInternal then continue
-    -- (b) every type
+    -- (b) every type, and every def/opaque value (burn-3 G1x: a Prop-valued def naming Trust)
     let badB ← try oswVisit ci.type catch _ => pure true
-    if badB then
+    let badV ← match ci with
+      | .defnInfo d => try oswVisit d.value catch _ => pure true
+      | .opaqueInfo d => try oswVisit d.value catch _ => pure true
+      | _ => pure false
+    if badB || badV then
       logInfo m!"G-exec-sem BAD {name}: Trust/ExecSingleThread/SeqAArch64 applied to a deployment whose Executes is not a parameter"
     else nb := nb + 1
     -- (a) deployments
@@ -333,7 +339,7 @@ def g_exec(root, files):
     `∀ xs, DeploymentConstraints _`, `(c xs).Executes` must whnf (up to eta) to a binder in xs or to
     the `Executes` of a binder. This closes untyped defs, aliases, shadowing and anonymous
     constructors. Also (burn-3 re 4f8679c) every application of Trust, ExecSingleThread or
-    SeqAArch64 in any constant's type has its deployment argument checked the same way, so a
+    SeqAArch64 in any constant's type or def value (beta-reduced) has its deployment argument checked the same way, so a
     deployment taken from a pair or an instance is caught where trust is applied. A module without an .olean is a FAIL ("build first"). Writes only a temp file."""
     import shutil, subprocess
     v = []
