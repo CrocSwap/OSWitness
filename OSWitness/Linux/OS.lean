@@ -73,5 +73,11 @@ theorem linuxOS_invGhost : (linuxOS vvar vdso calls resumeInv).InvGhost :=
 theorem linuxOS_invResidency : (linuxOS vvar vdso calls resumeInv).InvResidency :=
   fun _ _ _ _ => ⟨⟩
 
+/-- E-2 (A-F2a): `KernelRegionsVvar` holds for `linuxOS`, at every kernel state (no invariant
+needed): the Linux `provided.kernelRegions k` is the read-only vvar-backed bytes of `k` (sve-c,
+main 2695f86). This closes burn-3's F-B3-1 B6 dependency. -/
+theorem linuxOS_kernelRegionsVvar : (linuxOS vvar vdso calls resumeInv).KernelRegionsVvar :=
+  kernelRegionsVvar (vvar := vvar) rfl HEq.rfl HEq.rfl
+
 end OSWitness.Linux
 end

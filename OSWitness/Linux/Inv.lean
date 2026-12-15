@@ -14,7 +14,7 @@ It has no fields yet.
   `VM_SEALED_SYSMAP = VM_NONE` (lib/vdso/datastore.c:103). Exact rows therefore cannot keep it.
 - `KernelRegionsVvar` comes instead from the Linux `provided.kernelRegions k`, taken from `k` itself
   (the read-only vvar- and kernel-written-backed bytes, wherever they are mapped). It holds at every
-  `k`, with no invariant (Vdso/VdsoFacts, sve-c).
+  `k`, with no invariant (Vdso/VdsoFacts, sve-c, main 2695f86; `linuxOS_kernelRegionsVvar` in OS.lean).
 
 TODO(B6): the `FootprintsDisjoint` part, once B5's thread footprints are settled; the four Inv laws,
 once the Linux `OSContract` is assembled.
