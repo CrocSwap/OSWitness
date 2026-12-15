@@ -13,6 +13,13 @@ set_option autoImplicit false
 variable {emulates : Entry → Prop} {value : Entry → LinuxK → BitVec 64 → Prop}
   {rseqOf : LinuxK → Nat → Option RseqReg}
 
+/-- Only a synchronous entry has an abort syndrome (D1602). -/
+theorem faultAccess_sync {ent : Entry} {p : VA × AccessKind} (h : faultAccess ent = some p) :
+    ent.kind = .sync := by
+  by_cases hk : ent.kind = .sync
+  · exact hk
+  · simp [faultAccess, hk] at h
+
 /-- C3-1 (A-F1): any contract whose space is `Linux.space` and whose faults are
 `faultsWith` satisfies `FaultsByRegion`. -/
 theorem faultsByRegion {O : OSContract} (hK : O.K = LinuxK) (hT : O.Tid = Nat)
@@ -32,11 +39,7 @@ theorem faultsByRegion {O : OSContract} (hK : O.K = LinuxK) (hT : O.Tid = Nat)
       · cases h
     · intro nal
       exact .inr ⟨nal, rfl⟩
-  · simp only [hk, ite_false]
-    constructor
-    · rintro (h | ⟨_, _, _, _, h⟩) <;> cases h
-    · intro nal
-      exact .inr ⟨va, acc, rfl, nal, rfl⟩
+  · exact absurd (faultAccess_sync fa) hk
 
 /-- A-F4: the silent step is the thread's rseq update. -/
 theorem silentRseq {O : OSContract} (hK : O.K = LinuxK) (hT : O.Tid = Nat)
@@ -62,18 +65,12 @@ theorem allowed_not_segv {ent : Entry} {k : LinuxK} {tid : Nat} {va : VA} {acc :
     (fa : faultAccess ent = some (va, acc)) (al : space.Allows k va acc)
     (nt : tagCheckFault ent = false) :
     ¬ classifyWith emulates ent k tid (.unresolved SIGSEGV) := by
-  simp only [classifyWith, fa]
-  by_cases hk : ent.kind = .sync
-  · simp only [hk, ite_true]
-    rintro (⟨_, h | h | ⟨t, _⟩⟩ | ⟨nal, _⟩)
-    · cases h
-    · cases h
-    · rw [nt] at t; cases t
-    · exact nal al
-  · simp only [hk, ite_false]
-    rintro (h | ⟨va', acc', e, nal, _⟩)
-    · cases h
-    · cases e; exact nal al
+  simp only [classifyWith, fa, faultAccess_sync fa, ite_true]
+  rintro (⟨_, h | h | ⟨t, _⟩⟩ | ⟨nal, _⟩)
+  · cases h
+  · cases h
+  · rw [nt] at t; cases t
+  · exact nal al
 
 /-- An unknown-instruction entry (EC 0) is only `SIGILL`: never resolved, emulated or silent. -/
 theorem undef_only_sigill {ent : Entry} {k : LinuxK} {tid : Nat} {c : FaultClass}
@@ -94,14 +91,13 @@ theorem mrs_not_emulated {ent : Entry} {k : LinuxK} {tid : Nat}
     · exact ne e
     · cases h
   · simp only [classifyWith, hk, ite_false]
-    rintro (h | ⟨_, _, _, _, h⟩) <;> cases h
+    intro h; cases h
 
-/-- An interrupt is never a fault: an asynchronous entry is silent unless its stale abort syndrome
-names a disallowed address (kept only for the spine law). -/
+/-- An interrupt is never a fault: an asynchronous entry is silent (its `ec`/`far` are stale). -/
 theorem async_not_resolved {ent : Entry} {k : LinuxK} {tid : Nat} (hk : ent.kind ≠ .sync) :
     ¬ classifyWith emulates ent k tid .resolved := by
   simp only [classifyWith, hk, ite_false]
-  rintro (h | ⟨_, _, _, _, h⟩) <;> cases h
+  intro h; cases h
 
 end OSWitness.Linux
 end

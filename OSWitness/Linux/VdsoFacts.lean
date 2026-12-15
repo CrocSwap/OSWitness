@@ -23,6 +23,18 @@ theorem kernelRegionsVvar_at {vvar : VA} {k : LinuxK} (inv : VvarMapped vvar k) 
         r.perms.write = false :=
   (inv va).symm
 
+/-- E-2 (A-F2a), the spine law (D1602 relativizes it to `O.inv`): a Linux contract whose
+invariant includes `VvarMapped vvar` discharges `KernelRegionsVvar`. -/
+theorem kernelRegionsVvar {O : OSContract} {vvar : VA} (hK : O.K = LinuxK)
+    (hs : HEq O.space space) (hp : HEq O.provided (provided vvar))
+    (hinv : ∀ k : O.K, O.inv k → VvarMapped vvar (cast hK k)) : O.KernelRegionsVvar := by
+  cases O
+  simp only at hK hs hp hinv ⊢
+  subst hK
+  cases hs; cases hp
+  intro k hk va
+  exact kernelRegionsVvar_at (hinv k hk) va
+
 private theorem off_eq {vvar : VA} {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64)
     (h : vvar + BitVec.ofNat 64 a = vvar + BitVec.ofNat 64 b) : a = b := by
   have := congrArg BitVec.toNat h

@@ -80,10 +80,8 @@ def classifyWith (emulates : Entry → Prop) (ent : Entry) (k : LinuxK) (_ : Nat
           | none => ent.ec ∉ syncECs ∧ c = .unresolved SIGILL
   else
     -- IRQ / FIQ: `el0_interrupt`; SError: `do_serror` (a fatal RAS SError panics the machine, not
-    -- modelled). The stale `ec`/`far` say nothing; the SIGSEGV disjunct only keeps the spine law
-    -- `FaultsByRegion` (which reads `faultAccess` regardless of kind) true.
-    c = .silent ∨ (∃ va acc, faultAccess ent = some (va, acc) ∧ ¬ space.Allows k va acc ∧
-      c = .unresolved SIGSEGV)
+    -- modelled). The stale `ec`/`far` say nothing (`faultAccess` is sync-only, D1602).
+    c = .silent
 
 /-- A resolved fault changes only residency (`stored`, `lazyFree`) and may use up stack-growth
 pages (`expand_stack`, `mm/mmap.c`: the `stackReserve` pages it grows over stop being reserve; B1). -/
