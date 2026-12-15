@@ -102,9 +102,13 @@ def SeqAArch64 (main : Nat) (x : RealRun) : Prop :=
     (threadStates seq main).map userSide = (x.states main).map userSide ∧
     ks.getLast? = some kf ∧ O.Output kf = x.output
 
+/-- The SECOND trusted premise (Doug D1585): every execution of the deployment is single-threaded.
+A deployment fact, evidenced by the ledger (measurement, static census, seccomp). -/
+abbrev ExecSingleThread (main : Nat) : Prop := ∀ x, D.Executes x → SingleThread main x
+
 /-- THE trusted premise, in its hypothesis shape (Doug D1583): every execution of the deployment
-(`D.Executes x`) satisfies `SeqAArch64`. End-to-end statements take `(trust : Trust ...)` and then
-`∀ x, D.Executes x → P x`. -/
+(`D.Executes x`) satisfies `SeqAArch64`. End-to-end statements take `ExecSingleThread D main → Trust D main →
+∀ x, D.Executes x → P x` (D1585). -/
 abbrev Trust (main : Nat) : Prop := ∀ x, D.Executes x → SeqAArch64 O real D tidOf main x
 
 end OSWitness.Deploy
