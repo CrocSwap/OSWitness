@@ -26,13 +26,6 @@ structure Region where
   perms : Perms
   backing : Backing
 
-/-- `userMap` lies within the record: every live mapping is recorded with at least its
-permissions. (Pages are faulted in lazily, so a recorded page may be absent.) -/
-def MapWithin (region : VA → Option Region) (s : State) : Prop :=
-  ∀ va e, userMap s va = some e → ∃ r, region va = some r ∧
-    (e.perms.read → r.perms.read) ∧ (e.perms.write → r.perms.write) ∧
-    (e.perms.exec → r.perms.exec)
-
 /-- C1 (A-F1). Ownership is the process's region set (its VMAs), held in ghost `K` and changed
 only by the launch and the map-edit rows. `userMap` is the derived view of the PRESENT mappings;
 `MapWithin` relates it to the region set. -/
@@ -48,11 +41,6 @@ structure AddrSpaceSpec (K : Type) where
   /-- The kernel state after a residency change (reclaim, migration, THP, NUMA, lazy free): only
   `stored` and `lazyFree` change (`ResidencyFrame`; burn-3 E-1). -/
   setResidency : K → (VA → Option (BitVec 8)) → (VA → Prop) → K
-
-/-- A completed call edits the region set only inside its `mapEdits` ranges (A-F1). -/
-def AddrSpaceSpec.RegionsConfined {K : Type} (sp : AddrSpaceSpec K) (k : K) (e : CallEffect K) :
-    Prop :=
-  ∀ va, ¬ InBuffers e.mapEdits va → sp.region e.k' va = sp.region k va
 
 /-- The access a data or instruction abort from EL0 made, from its entry: the faulting address and
 whether it was a write (ESR.WnR) or an instruction fetch. -/
@@ -71,11 +59,6 @@ def AddrSpaceSpec.Allows {K : Type} (sp : AddrSpaceSpec K) (k : K) (va : VA) : A
   | .read => ∃ r, sp.region k va = some r ∧ r.perms.read = true
   | .write => ∃ r, sp.region k va = some r ∧ r.perms.write = true
   | .exec => ∃ r, sp.region k va = some r ∧ r.perms.exec = true
-
-/-- The byte the process owns at `va`: resident through `userMem`, otherwise as stored. -/
-def AddrSpaceSpec.content {K : Type} (sp : AddrSpaceSpec K) (k : K) (u : UserSide) (va : VA) :
-    Option (BitVec 8) :=
-  u.mem va <|> sp.stored k va
 
 end OSWitness.Contract
 end

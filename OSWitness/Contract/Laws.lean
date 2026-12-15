@@ -1,14 +1,11 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Contract.Event
-public import OSWitness.Contract.Family.FaultsLaws
-public import OSWitness.Contract.Family.ThreadsLaws
-public import OSWitness.Contract.Family.LaunchLaws
-public import OSWitness.Contract.Family.ProvidedLaws
 /-!
 # The contract's laws (DESIGN §5, §13). Definitions only: each is a Prop an OS instance proves.
 
-Data (`OSContract`) and laws are separate. `OSInstance` pairs a contract with proofs of its laws.
+Data (`OSContract`) and laws are separate. These are the spine's laws (`OSContract.SpineLaws`);
+`Contract/AllLaws` adds the family laws and defines `OSInstance`.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Contract
@@ -65,6 +62,13 @@ def OSContract.ResidencyFrame : Prop :=
     (∀ tid sig, (O.signals.pending k' tid sig ↔ O.signals.pending k tid sig) ∧
       (O.signals.blocked k' tid sig ↔ O.signals.blocked k tid sig)) ∧
     O.provided.kernelRegions k' = O.provided.kernelRegions k
+
+/-- E-2: the kernel-updated regions are exactly the vvar- and kernel-written-backed regions, and
+none is user-writable. -/
+def OSContract.KernelRegionsVvar : Prop :=
+  ∀ k va, InBuffers (O.provided.kernelRegions k) va ↔
+    ∃ r, O.space.region k va = some r ∧ (r.backing = .vvar ∨ ∃ n, r.backing = .kernelWritten n) ∧
+      r.perms.write = false
 
 /-- A-F7b: a completed call writes only inside the buffers it declares. -/
 def OSContract.RowWritesDeclared : Prop :=
@@ -182,14 +186,12 @@ def OSContract.StepsKeepOutput : Prop :=
   (∀ u k tid u' k', O.faults.silent u k tid u' k' → O.Output k' = O.Output k) ∧
   (∀ ent k tid k', O.faults.resolve ent k tid k' → O.Output k' = O.Output k)
 
-structure OSContract.Laws : Prop where
+/-- The spine's laws (burn-3 S1: every law here is defined in a spine file). The family laws are
+added in `Contract/AllLaws` (`OSContract.Laws`). -/
+structure OSContract.SpineLaws : Prop where
   callsFramed : O.CallsFramed
   regionsFramed : O.RegionsFramed
-  faultsByRegion : O.FaultsByRegion
-  silentRseq : O.SilentRseq
-  resumeKeys : O.ResumeKeys
   resumeShape : O.ResumeShape
-  launchShape : O.LaunchShape
   resumesNamed : O.ResumesNamed
   footprintsDisjoint : O.FootprintsDisjoint
   parkFrame : O.ParkFrame
@@ -204,11 +206,6 @@ structure OSContract.Laws : Prop where
   syncOfWords : O.SyncOfWords
   syncGhostFrame : O.SyncGhostFrame
   stepsKeepFootprints : O.StepsKeepFootprints
-
-/-- An OS instance: a contract and its laws. -/
-structure OSInstance where
-  contract : OSContract
-  laws : contract.Laws
 
 end OSWitness.Contract
 end

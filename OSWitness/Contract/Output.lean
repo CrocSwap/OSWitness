@@ -104,7 +104,7 @@ theorem faultEvent_keeps (h : O.StepsKeepOutput) {ent : Entry} {u : UserSide} {k
     intro k'' hk; rw [returnToUser_keeps h r k'' hk]; exact h.2.2.2.1 _ _ _ _ _ hs
 
 /-- R3: an event that is not an output call keeps stdout and stderr. -/
-theorem event_output_kept (L : O.Laws) {s t : State} {k : O.K} {tid : O.Tid}
+theorem event_output_kept (L : O.SpineLaws) {s t : State} {k : O.K} {tid : O.Tid}
     {o : EventOutcome O.K O.Tid}
     (hn : (entryOf s t).ec = 0x15#6 → callNr (userSide t) ∉ O.exits.outputCalls)
     (ev : O.Event s t k tid o) : O.KeepsOutput k o := by

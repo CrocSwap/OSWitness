@@ -1,7 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Contract.Row
-public import OSWitness.Contract.Family.Space
+public import OSWitness.Contract.SpaceDefs
 public import OSWitness.Contract.Family.Faults
 public import OSWitness.Contract.Family.Signals
 public import OSWitness.Contract.Family.Provided
