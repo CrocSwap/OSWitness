@@ -346,3 +346,11 @@ Steps:
 **What it is also the base for:** a later full-concurrency (racy-program) instance.
 
 **Status:** future workstream; research-scale; blocks nothing in v1.
+
+## 15. Amendments (Doug D1558)
+- **A-F7c: ghost sync declaration.** A thread may take a ghost step at any EL0 point:
+  - **declare:** move a buffer from *its own* footprint into `syncLocs`;
+  - **retire:** move a declared buffer back into its own footprint.
+
+  It changes no `State`, no user-visible view and no `K` field other than the footprint/`syncLocs` bookkeeping. A thread can never declare or retire memory outside its own footprint (plus the locations it declared itself). The race-freedom condition still requires every access to a declared location to be in the sync set. This covers the signer's `pthread_create` handshake flag on main's stack.
+- **Freeze check (approved D1558, rule 4).** When Doug approves the Phase A interface, a hash-lock check is added. It stores the SHA-256 of the frozen interface files (Machine, Contract, Deploy interface, the premise) and rejects any land that modifies one. Additive new modules are allowed. It enforces, with no bypass. Its cost is measured and recorded in `docs/gates.tsv` when built.
