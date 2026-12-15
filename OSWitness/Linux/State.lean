@@ -42,6 +42,12 @@ structure LinuxK where
   threads : List Nat
   /-- The auxiliary vector the kernel wrote at exec, as (type, value) pairs (A-F8, B5). -/
   auxv : List (Nat × BitVec 64)
+  /-- Per thread: the registered rseq area, its length and signature (A-F4, B5). -/
+  rseqReg : Nat → Option (VA × Nat × BitVec 32)
+  /-- Per thread: `clear_child_tid` and the robust-list head (set_tid_address, set_robust_list;
+  F8, B5). -/
+  clearChildTid : Nat → Option VA
+  robustList : Nat → Option VA
 
 /-- Thread `tid` waits on `key`: only `waiting` changes (R2). -/
 def park (k : LinuxK) (tid : Nat) (key : BitVec 64) : LinuxK :=
