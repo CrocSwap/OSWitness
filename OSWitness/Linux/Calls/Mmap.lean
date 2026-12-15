@@ -6,25 +6,33 @@ public import OSWitness.Linux.State
 
 v1 (D1542) specifies private mappings fully: anonymous, file read-only and file copy-on-write.
 A shared mapping keeps only the generic frame (its range is the only edit). On success the call
-returns a page-aligned address (`addr` itself under `MAP_FIXED`; otherwise a range the record did
-not hold), records the new pages with the permissions `prot` gives, and changes memory and
-mappings only in that range. Pages are faulted in lazily: a page in the range is either absent from
-`userMap` or mapped within its recorded permissions. Anonymous pages read as zero. Errors change
-nothing.
+returns a page-aligned address (`addr` itself under `MAP_FIXED` or `MAP_FIXED_NOREPLACE`;
+otherwise a range the record did not hold), records the new pages with the permissions `prot`
+gives, and changes memory and mappings only in that range. Pages are faulted in lazily: a page in
+the range is either absent from `userMap` or mapped within its recorded permissions. Anonymous
+pages read as zero. Errors change nothing. `MAP_FIXED_NOREPLACE` over a recorded page fails with
+`EEXIST` (ledger F4, mm/mmap.c:411).
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
--- TODO(ledger F4, Phase B): EEXIST (17) for MAP_FIXED_NOREPLACE over an existing mapping.
 def nrMmap : Nat := 222
 
-def mmapErrnos : List Nat := [EACCES, EAGAIN, EBADF, EINVAL, ENODEV, ENOMEM, EOVERFLOW, EPERM]
+/-- F4: do_mmap's EEXIST (MAP_FIXED_NOREPLACE overlap, mm/mmap.c:413), ETXTBSY (writable shared
+map of a swapfile, :453), EOPNOTSUPP (MAP_SHARED_VALIDATE with unknown flags, :448) and
+vm_mmap_pgoff's EINTR (mm/util.c:580). -/
+def mmapErrnos : List Nat :=
+  [EACCES, EAGAIN, EBADF, EEXIST, EINTR, EINVAL, ENODEV, ENOMEM, EOPNOTSUPP, EOVERFLOW, EPERM,
+   ETXTBSY]
 
 def pageSize : Nat := 4096
 
 def pageRound (n : Nat) : Nat := (n + pageSize - 1) / pageSize * pageSize
+
+/-- `MAP_FIXED_NOREPLACE` (0x100000, include/uapi/asm-generic/mman-common.h:31). -/
+def mapFixedNoReplaceBit : Nat := 20
 
 /-- EL0 permissions `prot` gives on arm64 (`protection_map`): write implies read. -/
 def protPerms (prot : BitVec 64) : Perms :=
@@ -48,13 +56,15 @@ def mmapRow : CallRow LinuxK Nat := fun i r =>
   let priv := flags.getLsbD 1 && !flags.getLsbD 0
   let anon := flags.getLsbD 5
   let fixed := flags.getLsbD 4
+  let noReplace := flags.getLsbD mapFixedNoReplaceBit
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = e.mapEdits ∧
     e.k'.fds = i.k.fds ∧ e.k'.written = i.k.written ∧
     match e.ret with
     | .ok a =>
         let rng : Buffer := ⟨a, pageRound len⟩
-        a.toNat % pageSize = 0 ∧ 0 < len ∧ (fixed = true → a = addr) ∧ e.mapEdits = [rng] ∧
-        (fixed = false → ∀ va, rng.Contains va → i.k.regions va = none) ∧
+        a.toNat % pageSize = 0 ∧ 0 < len ∧ (fixed = true → a = addr) ∧
+        (noReplace = true → a = addr) ∧ e.mapEdits = [rng] ∧
+        (fixed = false ∨ noReplace = true → ∀ va, rng.Contains va → i.k.regions va = none) ∧
         (∀ va, ¬ rng.Contains va → e.k'.regions va = i.k.regions va ∧
           e.k'.stored va = i.k.stored va) ∧
         (priv = true →
@@ -65,7 +75,9 @@ def mmapRow : CallRow LinuxK Nat := fun i r =>
             (u'.map va = none ∨ ∃ m, u'.map va = some m ∧
               (m.perms.read → (protPerms prot).read) ∧ (m.perms.write → (protPerms prot).write) ∧
               (m.perms.exec → (protPerms prot).exec)))
-    | .err errno => errno ∈ mmapErrnos ∧ e.mapEdits = [] ∧ e.k' = i.k
+    | .err errno => errno ∈ mmapErrnos ∧ e.mapEdits = [] ∧ e.k' = i.k ∧
+        (errno = EEXIST → noReplace = true ∧
+          ∃ va, (⟨addr, pageRound len⟩ : Buffer).Contains va ∧ i.k.regions va ≠ none)
 
 end OSWitness.Linux
 end

@@ -3,7 +3,7 @@ module
 public import OSWitness.Linux.Calls.Mmap
 /-!
 # `mmap`: non-vacuity (checklist G6). No `K` admits a successful mmap returning an address that
-is not page-aligned.
+is not page-aligned, or a successful `MAP_FIXED_NOREPLACE` mmap over a recorded page.
 -/
 @[expose] public section
 namespace OSWitness.Linux
@@ -18,6 +18,23 @@ theorem mmapRow_aligned (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' :
   cases hr
   rw [h] at hc
   exact mis hc.1
+
+/-- F4 non-vacuity: no `K` admits a successful `MAP_FIXED_NOREPLACE` mmap over a recorded page
+(mm/mmap.c:411: such a call fails with `EEXIST`). -/
+theorem mmapRow_noReplace_free (i : CallInput LinuxK Nat) (e : CallEffect LinuxK)
+    (u' : UserSide) (a : BitVec 64) (h : e.ret = .ok a)
+    (nr : (i.args 3).getLsbD mapFixedNoReplaceBit = true)
+    (va : VA) (hit : (⟨i.args 0, pageRound (i.args 1).toNat⟩ : Buffer).Contains va)
+    (rec : i.k.regions va ≠ none) :
+    ¬ mmapRow i (.done e u') := by
+  intro hm
+  obtain ⟨e', u'', hr, -, -, -, -, hc⟩ := hm
+  cases hr
+  rw [h] at hc
+  obtain ⟨-, -, -, hnr, -, free, -⟩ := hc
+  have ha := hnr nr
+  subst ha
+  exact rec (free (Or.inr nr) va hit)
 
 end OSWitness.Linux
 end
