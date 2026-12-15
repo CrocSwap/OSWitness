@@ -63,3 +63,8 @@ glibc: GNU C Library (Ubuntu GLIBC 2.39-0ubuntu8.9) stable release version 2.39.
 
 ## tunable_list[28] (vaddr 0x461aa8 + 28*128; 128-byte entries, 32 entries)
 name glibc.mem.decorate_maps; type_code 0 (INT_32) at +48, min 0 at +56, max 1 at +64, def 0 at +72, val 0 at +80.
+
+## Env aliases (added after Deploy 6bbc22f)
+Each tunable entry has an env alias at offset +105. Nine entries carry one, for example 2 glibc.malloc.trim_threshold MALLOC_TRIM_THRESHOLD_, 16 glibc.cpu.hwcap_mask LD_HWCAP_MASK, and 31 glibc.malloc.check MALLOC_CHECK_.
+Entry 28 glibc.mem.decorate_maps has no alias, so GLIBC_TUNABLES is its only setter. Deploy/V1.lean v1_no_glibc_tunables (no env entry starts with "GLIBC_TUNABLES=") therefore keeps it at 0.
+signerSha256 in Deploy/V1.lean equals this binary: 872a9eb97405f71839b60d9a3b239fc0da5781fde2816ed390f3442c463b3d3e.
