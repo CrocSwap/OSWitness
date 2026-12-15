@@ -74,6 +74,39 @@ theorem sigreturn_restores_dit_ssbs {m : VA → Option (BitVec 8)} {r : UserRegs
   rw [hregs]
   exact ⟨hd, hs⟩
 
+/-- Determinism of `rt_sigreturn` on the user side (design 2c, reviewer-3 M1): the restored user
+state is a function of the pre-state. Every restored register is read from the frame at SP, and
+memory and map are kept. So two runs that agree on the frame bytes and the registers return to
+the same user state. -/
+theorem sigreturn_user_deterministic {u : UserSide} {k : LinuxK} {tid : Nat}
+    {u₁ u₂ : UserSide} {k₁ k₂ : LinuxK}
+    (h₁ : sigreturnWith u k tid u₁ k₁) (h₂ : sigreturnWith u k tid u₂ k₂) : u₁ = u₂ := by
+  obtain ⟨-, -, mask, sp, pc, ps, fpsr, fpcr, g, v, -, hg, hsp, hpc, hps, -, hfpsr, hfpcr, hv,
+    hmem, hmap, hregs, -⟩ := h₁
+  obtain ⟨-, -, mask', sp', pc', ps', fpsr', fpcr', g', v', -, hg', hsp', hpc', hps', -, hfpsr',
+    hfpcr', hv', hmem', hmap', hregs', -⟩ := h₂
+  have e1 : sp = sp' := Option.some.inj (hsp.symm.trans hsp')
+  have e2 : pc = pc' := Option.some.inj (hpc.symm.trans hpc')
+  have e3 : ps = ps' := Option.some.inj (hps.symm.trans hps')
+  have e4 : fpsr = fpsr' := Option.some.inj (hfpsr.symm.trans hfpsr')
+  have e5 : fpcr = fpcr' := Option.some.inj (hfpcr.symm.trans hfpcr')
+  have e6 : g = g' := funext fun j => Option.some.inj ((hg j).symm.trans (hg' j))
+  have e7 : v = v' := funext fun j => Option.some.inj ((hv j).symm.trans (hv' j))
+  subst e1 e2 e3 e4 e5 e6 e7
+  have hr : u₁.regs = u₂.regs := hregs.trans hregs'.symm
+  cases u₁; cases u₂
+  simp only at hmem hmap hr hmem' hmap'
+  subst hr
+  rw [hmem, hmem', hmap, hmap']
+
+/-- Determinism transfers DIT/SSBS: whatever the kernel's choice in `K`, `rt_sigreturn` from the
+same frame restores the same DIT and SSBS. -/
+theorem sigreturn_dit_ssbs_deterministic {u : UserSide} {k : LinuxK} {tid : Nat}
+    {u₁ u₂ : UserSide} {k₁ k₂ : LinuxK}
+    (h₁ : sigreturnWith u k tid u₁ k₁) (h₂ : sigreturnWith u k tid u₂ k₂) :
+    u₁.regs.dit = u₂.regs.dit ∧ u₁.regs.ssbs = u₂.regs.ssbs := by
+  rw [sigreturn_user_deterministic h₁ h₂]; exact ⟨rfl, rfl⟩
+
 end Observation
 end OSWitness.Linux
 end
