@@ -24,12 +24,19 @@ theorem faultsByRegion {O : OSContract} (hK : O.K = LinuxK) (hT : O.Tid = Nat)
   cases hs; cases hf
   intro ent k tid va acc fa
   simp only [faultsWith, classifyWith, fa]
-  constructor
-  · rintro (⟨al, _⟩ | ⟨_, h⟩)
-    · exact al
-    · cases h
-  · intro nal
-    exact .inr ⟨nal, rfl⟩
+  by_cases hk : ent.kind = .sync
+  · simp only [hk, ite_true]
+    constructor
+    · rintro (⟨al, _⟩ | ⟨_, h⟩)
+      · exact al
+      · cases h
+    · intro nal
+      exact .inr ⟨nal, rfl⟩
+  · simp only [hk, ite_false]
+    constructor
+    · rintro (h | ⟨_, _, _, _, h⟩) <;> cases h
+    · intro nal
+      exact .inr ⟨va, acc, rfl, nal, rfl⟩
 
 /-- A-F4: the silent step is the thread's rseq update. -/
 theorem silentRseq {O : OSContract} (hK : O.K = LinuxK) (hT : O.Tid = Nat)
@@ -56,17 +63,24 @@ theorem allowed_not_segv {ent : Entry} {k : LinuxK} {tid : Nat} {va : VA} {acc :
     (nt : tagCheckFault ent = false) :
     ¬ classifyWith emulates ent k tid (.unresolved SIGSEGV) := by
   simp only [classifyWith, fa]
-  rintro (⟨_, h | h | ⟨t, _⟩⟩ | ⟨nal, _⟩)
-  · cases h
-  · cases h
-  · rw [nt] at t; cases t
-  · exact nal al
+  by_cases hk : ent.kind = .sync
+  · simp only [hk, ite_true]
+    rintro (⟨_, h | h | ⟨t, _⟩⟩ | ⟨nal, _⟩)
+    · cases h
+    · cases h
+    · rw [nt] at t; cases t
+    · exact nal al
+  · simp only [hk, ite_false]
+    rintro (h | ⟨va', acc', e, nal, _⟩)
+    · cases h
+    · cases e; exact nal al
 
 /-- An unknown-instruction entry (EC 0) is only `SIGILL`: never resolved, emulated or silent. -/
 theorem undef_only_sigill {ent : Entry} {k : LinuxK} {tid : Nat} {c : FaultClass}
-    (ec : ent.ec = 0x00#6) (h : classifyWith emulates ent k tid c) : c = .unresolved SIGILL := by
+    (sy : ent.kind = .sync) (ec : ent.ec = 0x00#6) (h : classifyWith emulates ent k tid c) :
+    c = .unresolved SIGILL := by
   have fa : faultAccess ent = none := by simp [faultAccess, ec]
-  simp only [classifyWith, fa, ec] at h
+  simp only [classifyWith, sy, ite_true, fa, ec] at h
   simpa [accessTrapEC, ecSignal] using h
 
 /-- A trapped `MRS` the kernel does not emulate is `SIGILL`, never emulated. -/
@@ -74,10 +88,20 @@ theorem mrs_not_emulated {ent : Entry} {k : LinuxK} {tid : Nat}
     (ec : ent.ec = 0x18#6) (ne : ¬ emulates ent) :
     ¬ classifyWith emulates ent k tid .emulated := by
   have fa : faultAccess ent = none := by simp [faultAccess, ec]
-  simp only [classifyWith, fa, ec, ite_true]
-  rintro (⟨e, _⟩ | ⟨_, h⟩)
-  · exact ne e
-  · cases h
+  by_cases hk : ent.kind = .sync
+  · simp only [classifyWith, hk, fa, ec, ite_true]
+    rintro (⟨e, _⟩ | ⟨_, h⟩)
+    · exact ne e
+    · cases h
+  · simp only [classifyWith, hk, ite_false]
+    rintro (h | ⟨_, _, _, _, h⟩) <;> cases h
+
+/-- An interrupt is never a fault: an asynchronous entry is silent unless its stale abort syndrome
+names a disallowed address (kept only for the spine law). -/
+theorem async_not_resolved {ent : Entry} {k : LinuxK} {tid : Nat} (hk : ent.kind ≠ .sync) :
+    ¬ classifyWith emulates ent k tid .resolved := by
+  simp only [classifyWith, hk, ite_false]
+  rintro (h | ⟨_, _, _, _, h⟩) <;> cases h
 
 end OSWitness.Linux
 end

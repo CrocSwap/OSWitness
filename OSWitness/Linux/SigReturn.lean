@@ -85,7 +85,7 @@ def linuxSignals (vdso : VA) : SignalSpec LinuxK Nat where
   /- Interim (sve-v, D1596 re-freeze), for B4 to refine: every frame setup MAY fail. This only
   admits more outcomes (a SIGSEGV kill beside the handler entry), so it cannot make `Trust` false.
   The exact Linux condition is the `setup_rt_frame` copy-out faulting (kernel/signal.c). -/
-  frameFails := fun _ _ _ _ => True
+  frameFails := frameFailsWith
   frameFailSig := ⟨11⟩
 
 end OSWitness.Linux

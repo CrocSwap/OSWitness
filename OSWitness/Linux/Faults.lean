@@ -25,9 +25,9 @@ arm64 Linux handles synchronous exceptions from EL0 in `el0t_64_sync_handler`
   with its user side unchanged (resolved).
 - MOPS (EC 0x27, `do_el0_mops`) rewrites the copy registers; no C3 class states that, so it has no
   class here. GB10 has no `FEAT_MOPS`. TODO(C3, flag to boss).
-- any other EC: `el0_inv` → `bad_el0_sync` (`traps.c:889`) gives `SIGILL`. An asynchronous entry
-  (`el0t_64_irq_handler`, `_fiq_`, `_error`) is silent. `Entry` has no synchronous/asynchronous
-  marker (spine), so for these ECs both classes are allowed.
+- any other EC: `el0_inv` → `bad_el0_sync` (`traps.c:889`) gives `SIGILL`.
+An asynchronous entry (`Entry.kind` IRQ, FIQ, SError; D1596) is silent: `el0t_64_irq_handler`,
+`_fiq_`, `_error` (`do_serror`: a non-fatal RAS SError is consumed; a fatal one panics).
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -66,17 +66,24 @@ def tagCheckFault (ent : Entry) : Bool := ent.ec == 0x24#6 && ent.esr.extractLsb
 `Linux.Emulated`). -/
 def classifyWith (emulates : Entry → Prop) (ent : Entry) (k : LinuxK) (_ : Nat) :
     FaultClass → Prop := fun c =>
-  match faultAccess ent with
-  | some (va, acc) =>
-      (space.Allows k va acc ∧ (c = .resolved ∨ c = .unresolved SIGBUS ∨
-        (tagCheckFault ent = true ∧ c = .unresolved SIGSEGV))) ∨
-      (¬ space.Allows k va acc ∧ c = .unresolved SIGSEGV)
-  | none =>
-      if ent.ec = 0x18#6 then (emulates ent ∧ c = .emulated) ∨ (¬ emulates ent ∧ c = .unresolved SIGILL)
-      else if accessTrapEC ent.ec then c = .resolved
-      else match ecSignal ent.ec with
-        | some sig => c = .unresolved sig
-        | none => ent.ec ∉ syncECs ∧ (c = .unresolved SIGILL ∨ c = .silent)
+  if ent.kind = .sync then
+    match faultAccess ent with
+    | some (va, acc) =>
+        (space.Allows k va acc ∧ (c = .resolved ∨ c = .unresolved SIGBUS ∨
+          (tagCheckFault ent = true ∧ c = .unresolved SIGSEGV))) ∨
+        (¬ space.Allows k va acc ∧ c = .unresolved SIGSEGV)
+    | none =>
+        if ent.ec = 0x18#6 then (emulates ent ∧ c = .emulated) ∨ (¬ emulates ent ∧ c = .unresolved SIGILL)
+        else if accessTrapEC ent.ec then c = .resolved
+        else match ecSignal ent.ec with
+          | some sig => c = .unresolved sig
+          | none => ent.ec ∉ syncECs ∧ c = .unresolved SIGILL
+  else
+    -- IRQ / FIQ: `el0_interrupt`; SError: `do_serror` (a fatal RAS SError panics the machine, not
+    -- modelled). The stale `ec`/`far` say nothing; the SIGSEGV disjunct only keeps the spine law
+    -- `FaultsByRegion` (which reads `faultAccess` regardless of kind) true.
+    c = .silent ∨ (∃ va acc, faultAccess ent = some (va, acc) ∧ ¬ space.Allows k va acc ∧
+      c = .unresolved SIGSEGV)
 
 /-- A resolved fault changes only residency (`stored`, `lazyFree`) and may use up stack-growth
 pages (`expand_stack`, `mm/mmap.c`: the `stackReserve` pages it grows over stop being reserve; B1). -/
