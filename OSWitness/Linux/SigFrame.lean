@@ -94,7 +94,9 @@ def frameFields (sig : Nat) (d : Disposition) (r : UserRegs) (a : AltStack) (old
   (if esrRec then [⟨1120, 4, some esrMagic⟩, ⟨1124, 4, some 16⟩, ⟨1128, 8, none⟩] else []) ++
   (let s := if esrRec then 1136 else 1120
    [⟨s, 4, some sveMagic⟩, ⟨s + 4, 4, some 16⟩, ⟨s + 8, 2, some 16⟩, ⟨s + 10, 2, some 0⟩,
-    ⟨s + 12, 4, some 0⟩, ⟨s + 16, 8, some 0⟩])
+    ⟨s + 12, 4, some 0⟩, ⟨s + 16, 8, some 0⟩]) ++
+  -- the frame record (`x29`, `x30`) just above the frame, at `nextFrameAt top = frame + frameBytes`
+  [⟨frameBytes, 8, some (r.gpr 29).toNat⟩, ⟨frameBytes + 8, 8, some (r.gpr 30).toNat⟩]
 
 def FrameField.Covers (f : FrameField) (base va : VA) : Prop :=
   ∃ j, j < f.width ∧ va = base + BitVec.ofNat 64 (f.off + j)
