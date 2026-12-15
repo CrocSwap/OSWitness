@@ -47,7 +47,7 @@ private def keepU (u : UserSide) (ret : Ret) : UserSide := ⟨ret.regs u.regs, u
 
 private theorem keepU_framed {K : Type} (u : UserSide) (ret : Ret) (ws ms : List Buffer) (k' : K) :
     CallEffect.Framed ⟨ret, ws, ms, k', none⟩ u (keepU u ret) := by
-  refine ⟨rfl, fun va _ => Or.inl rfl, fun va _ => ?_⟩
+  refine ⟨rfl, rfl, fun va _ => Or.inl rfl, fun va _ => ?_⟩
   simp only [keepU]
   cases h : u.map va with
   | none => left; rfl

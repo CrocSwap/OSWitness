@@ -35,7 +35,7 @@ private def dropIn (u : UserSide) (ret : Ret) (b : Buffer) : UserSide :=
 
 private theorem dropIn_framed {K : Type} (u : UserSide) (ret : Ret) (b : Buffer) (ws : List Buffer)
     (k' : K) : CallEffect.Framed ⟨ret, ws, [b], k', none⟩ u (dropIn u ret b) := by
-  refine ⟨rfl, ?_, ?_⟩
+  refine ⟨rfl, rfl, ?_, ?_⟩
   · intro va _
     by_cases hc : b.Contains va
     · right; right; simp [dropIn, hc]
@@ -139,7 +139,7 @@ private def keepU (u : UserSide) (ret : Ret) : UserSide := ⟨ret.regs u.regs, u
 
 private theorem keepU_framed {K : Type} (u : UserSide) (ret : Ret) (ws ms : List Buffer) (k' : K) :
     CallEffect.Framed ⟨ret, ws, ms, k', none⟩ u (keepU u ret) := by
-  refine ⟨rfl, fun va _ => Or.inl rfl, fun va _ => ?_⟩
+  refine ⟨rfl, rfl, fun va _ => Or.inl rfl, fun va _ => ?_⟩
   simp only [keepU]
   cases h : u.map va with
   | none => left; rfl
