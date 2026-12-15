@@ -271,6 +271,17 @@ structure DeploymentConstraints (O : OSContract) where
     kernel has `ARM64_SSBS` and a context switch keeps PSTATE.SSBS (process.c:547-563). This is
     `V1CpusHaveSsbs` in Deploy/V1.lean, which records the evidence and the caveat: on X925/A725,
     erratum 3194386 hides SSBS from EL0, so only the EL1 value or the kernel capability counts.
+  - *[vvar] and [vdso] stay where exec put them* (sve-c, 2026-12-15). The program never `munmap`s,
+    `mremap`s, MAP_FIXED-replaces or `mprotect`s the `[vvar]` or `[vdso]` mapping.
+    - Linux allows all of these on 7.0.0-1019 (not sealed: `CONFIG_MSEAL_SYSTEM_MAPPINGS` unset).
+    - `provided.timeOK` (`vvarWordStep vvar`) and `vdsoBase` are fixed to the exec-time `vvar`. After
+      an `mremap` of `[vvar]`, the kernel updates the new address but `timeOK` admits changes only at the
+      old one, so such a run would not be admitted.
+    - `KernelRegionsVvar` is not affected: `provided.kernelRegions k` comes from `k` (main 2695f86).
+    - The vDSO reads `[vvar]` PC-relative, so a program that moves it breaks its own `clock_gettime`.
+    - Exact alternative for a later re-freeze (Doug): give `ProvidedCode.timeOK` a `K` argument.
+    - Evidence still needed: that the signer's munmap/mremap/mmap-FIXED calls never target these ranges
+      (census rows; mimalloc and libuv manage their own regions).
   - *Descriptor classes.* Every descriptor the program holds refers to one of:
     - launch fds 0-2 (`LaunchConfig.openFds`): a tty, a pipe, a regular file or /dev/null;
     - a regular file on the v1 file systems: the glibc-startup files of target 5 (`/etc/ld.so.cache`, the libc,
