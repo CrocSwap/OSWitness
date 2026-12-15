@@ -31,10 +31,10 @@ theorem mmapRow_noReplace_free (i : CallInput LinuxK Nat) (e : CallEffect LinuxK
   obtain ⟨e', u'', hr, -, -, -, -, hc⟩ := hm
   cases hr
   rw [h] at hc
-  obtain ⟨-, -, -, hnr, -, free, -⟩ := hc
+  obtain ⟨-, -, -, hnr, -, -, free, -⟩ := hc
   have ha := hnr nr
   subst ha
-  exact rec (free (Or.inr nr) va hit)
+  exact rec (free nr va hit)
 
 end OSWitness.Linux
 end

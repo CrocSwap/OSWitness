@@ -7,7 +7,7 @@ public import OSWitness.Linux.Calls.Mmap
 mm/mmap.c:1075 -> mm/vma.c:3259 `__vm_munmap` -> :1611 `do_vmi_munmap`. `addr` must be
 page-aligned and `len` nonzero (EINVAL, mm/vma.c:1618-1623). On success (0) every page of
 `[addr, addr + pageRound len)` leaves the record, its stored bytes and `userMap`; a range holding
-no mapping also succeeds (:1630). Nothing outside the range changes. Errors change nothing.
+no mapping also succeeds (:1630). Stack growth pages (`stackReserve`) are no VMA: they stay. Nothing outside the range changes. Errors change nothing.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -28,7 +28,10 @@ def munmapRow : CallRow LinuxK Nat := fun i r =>
     match e.ret with
     | .ok v => v = 0#64 ∧ addr.toNat % pageSize = 0 ∧ 0 < len ∧ e.mapEdits = [rng] ∧
         ∃ rg st, e.k' = { i.k with regions := rg, stored := st } ∧
-          ∀ va, (rng.Contains va → rg va = none ∧ st va = none ∧ u'.map va = none) ∧
+          ∀ va, (rng.Contains va → ¬ i.k.stackReserve va →
+              rg va = none ∧ st va = none ∧ u'.map va = none) ∧
+            (rng.Contains va → i.k.stackReserve va →
+              rg va = i.k.regions va ∧ st va = i.k.stored va) ∧
             (¬ rng.Contains va → rg va = i.k.regions va ∧ st va = i.k.stored va)
     | .err errno => errno ∈ munmapErrnos ∧ e.mapEdits = [] ∧ e.k' = i.k
 
