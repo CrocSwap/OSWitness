@@ -1,12 +1,12 @@
 syscall	nr_arm64	nr_source	entry_point(SYSCALL_DEFINE)	arm64_table	installed_unistd_64.h	agree
 accept4	242	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:616	net/socket.c:2049	arch/arm64/tools/syscall_64.tbl:288 (242, sys_accept4)	242	yes
 bind	200	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:526	net/socket.c:1909	arch/arm64/tools/syscall_64.tbl:244 (200, sys_bind)	200	yes
-brk	214	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:554	mm/mmap.c:116; mm/nommu.c:380	arch/arm64/tools/syscall_64.tbl:258 (214, sys_brk)	214	yes
+brk	214	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:554	mm/mmap.c:116 (built variant; mm/nommu.c is not built (CONFIG_MMU=y))	arch/arm64/tools/syscall_64.tbl:258 (214, sys_brk)	214	yes
 chdir	49	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:144	fs/open.c:552	arch/arm64/tools/syscall_64.tbl:67 (49, sys_chdir)	49	yes
-clock_getres	114	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:320	kernel/time/posix-timers.c:1247; kernel/time/posix-stubs.c:75	arch/arm64/tools/syscall_64.tbl:148 (114, sys_clock_getres)	114	yes
-clock_gettime	113	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:318	kernel/time/posix-timers.c:1127; kernel/time/posix-stubs.c:60	arch/arm64/tools/syscall_64.tbl:146 (113, sys_clock_gettime)	113	yes
-clock_nanosleep	115	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:322	kernel/time/posix-timers.c:1368; kernel/time/posix-stubs.c:94	arch/arm64/tools/syscall_64.tbl:150 (115, sys_clock_nanosleep)	115	yes
-clone	220	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:566	kernel/fork.c:2771; kernel/fork.c:2776; kernel/fork.c:2781; kernel/fork.c:2787	arch/arm64/tools/syscall_64.tbl:264 (220, sys_clone)	220	yes
+clock_getres	114	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:320	kernel/time/posix-timers.c:1247 (built variant; posix-stubs.c is built only with CONFIG_POSIX_TIMERS=n (kernel/time/Makefile:15); this kernel has =y)	arch/arm64/tools/syscall_64.tbl:148 (114, sys_clock_getres)	114	yes
+clock_gettime	113	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:318	kernel/time/posix-timers.c:1127 (built variant; posix-stubs.c is built only with CONFIG_POSIX_TIMERS=n (kernel/time/Makefile:15); this kernel has =y)	arch/arm64/tools/syscall_64.tbl:146 (113, sys_clock_gettime)	113	yes
+clock_nanosleep	115	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:322	kernel/time/posix-timers.c:1368 (built variant; posix-stubs.c is built only with CONFIG_POSIX_TIMERS=n (kernel/time/Makefile:15); this kernel has =y)	arch/arm64/tools/syscall_64.tbl:150 (115, sys_clock_nanosleep)	115	yes
+clone	220	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:566	kernel/fork.c:2771 (built variant; CONFIG_CLONE_BACKWARDS=y on arm64 selects kernel/fork.c:2770-2774: (clone_flags, newsp, parent_tidptr, tls, child_tidptr))	arch/arm64/tools/syscall_64.tbl:264 (220, sys_clone)	220	yes
 clone3	435	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:779	kernel/fork.c:2943	arch/arm64/tools/syscall_64.tbl:378 (435, sys_clone3)	435	yes
 close	57	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:160	fs/open.c:1494	arch/arm64/tools/syscall_64.tbl:75 (57, sys_close)	57	yes
 close_range	436	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:781	fs/file.c:819	arch/arm64/tools/syscall_64.tbl:379 (436, sys_close_range)	436	yes
@@ -72,8 +72,8 @@ mkdirat	34	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:105	fs/
 mlockall	230	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:589	mm/mlock.c:747	arch/arm64/tools/syscall_64.tbl:276 (230, sys_mlockall)	230	yes
 mmap	222	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:570	arch/arm64/kernel/sys.c:21	arch/arm64/tools/syscall_64.tbl:267 (222, sys_mmap)	222	yes
 mprotect	226	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:581	mm/mprotect.c:948	arch/arm64/tools/syscall_64.tbl:272 (226, sys_mprotect)	226	yes
-mremap	216	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:558	mm/nommu.c:1578; mm/mremap.c:1965	arch/arm64/tools/syscall_64.tbl:260 (216, sys_mremap)	216	yes
-munmap	215	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:556	mm/mmap.c:1075; mm/nommu.c:1500	arch/arm64/tools/syscall_64.tbl:259 (215, sys_munmap)	215	yes
+mremap	216	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:558	mm/mremap.c:1965 (built variant; mm/nommu.c is not built (CONFIG_MMU=y))	arch/arm64/tools/syscall_64.tbl:260 (216, sys_mremap)	216	yes
+munmap	215	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:556	mm/mmap.c:1075 (built variant; mm/nommu.c is not built (CONFIG_MMU=y))	arch/arm64/tools/syscall_64.tbl:259 (215, sys_munmap)	215	yes
 newfstatat	79	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:210	fs/stat.c:532	arch/arm64/tools/syscall_64.tbl:102 (79, sys_newfstatat)	79	yes
 openat	56	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:158	fs/open.c:1383	arch/arm64/tools/syscall_64.tbl:74 (56, sys_openat)	56	yes
 pipe2	59	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:164	fs/pipe.c:1054	arch/arm64/tools/syscall_64.tbl:77 (59, sys_pipe2)	59	yes
