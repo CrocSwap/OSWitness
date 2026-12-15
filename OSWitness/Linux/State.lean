@@ -27,6 +27,9 @@ structure LinuxK where
   lazyFree : VA → Prop
   /-- The key each waiting thread waits on. -/
   waiting : Nat → Option (BitVec 64)
+  /-- The start of the heap and the current program break (`mm->start_brk`, `mm->brk`; B1). -/
+  startBrk : Nat
+  brk : Nat
 
 /-- Thread `tid` waits on `key`: only `waiting` changes (R2). -/
 def park (k : LinuxK) (tid : Nat) (key : BitVec 64) : LinuxK :=
