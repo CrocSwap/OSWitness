@@ -11,17 +11,17 @@ namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
-/-- E-2 (A-F2a): with the vvar pages mapped as `VvarMapped` says in every state, a contract with
-`Linux.space` and `provided vvar` satisfies `KernelRegionsVvar`. -/
-theorem kernelRegionsVvar {O : OSContract} {vvar : VA} (hK : O.K = LinuxK)
-    (hs : HEq O.space space) (hp : HEq O.provided (provided vvar))
-    (inv : ∀ k, VvarMapped vvar k) : O.KernelRegionsVvar := by
-  obtain ⟨K, Tid, launch, resumeInv, sp, calls, faults, signals, provided', threads, exits⟩ := O
-  simp only at hK hs hp
-  subst hK
-  cases hs; cases hp
-  intro k va
-  exact (inv k va).symm
+/-- E-2 (A-F2a), per state: at a kernel state where the vvar pages are mapped as `VvarMapped`
+says, the kernel-updated regions of `provided vvar` are exactly the vvar- and kernel-written-backed
+read-only regions of `Linux.space`. `VvarMapped` is an invariant of reachable states (exec maps the
+vvar pages; no row creates or changes such regions), not of every `LinuxK`; the spine law
+`KernelRegionsVvar` quantifies over every `k` and is discharged once it is relativized to reachable
+states (burn-3 F-B3-1, re-freeze). -/
+theorem kernelRegionsVvar_at {vvar : VA} {k : LinuxK} (inv : VvarMapped vvar k) (va : VA) :
+    InBuffers ((provided vvar).kernelRegions k) va ↔
+      ∃ r, space.region k va = some r ∧ (r.backing = .vvar ∨ ∃ n, r.backing = .kernelWritten n) ∧
+        r.perms.write = false :=
+  (inv va).symm
 
 private theorem off_eq {vvar : VA} {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64)
     (h : vvar + BitVec.ofNat 64 a = vvar + BitVec.ofNat 64 b) : a = b := by
@@ -62,7 +62,7 @@ theorem seq_step {vvar : VA} {w : Nat} {u u' : UserSide} (h : wordRule vvar w u 
   have hw : w / clockRecBytes * clockRecBytes = w := by
     exact Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero lead)
   simp only [wordRule, rec, lead, ite_true, hw] at h
-  rcases h with h | ⟨h, _⟩
+  rcases h with ⟨h, _⟩ | ⟨h, _⟩
   · left; simp [h, hs]
   · right; rw [h, hs]
 
