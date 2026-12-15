@@ -1,0 +1,102 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Contract.Effects
+/-!
+# Call rows, the call table and row templates (DESIGN §5 C2). Definitions only.
+
+A row relates the call's inputs (X0-X5, the user side, `K`, the thread) to its result. Numbering
+and per-call rows live in the OS instance.
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Contract
+open OSWitness.Machine
+set_option autoImplicit false
+
+structure CallInput (K Tid : Type) where
+  args : Fin 6 → BitVec 64
+  user : UserSide
+  k : K
+  tid : Tid
+
+inductive CallResult (K : Type) where
+  /-- The call completes: named effects, and the user side after it. -/
+  | done (e : CallEffect K) (user' : UserSide)
+  | block (k' : K)
+  /-- Interrupted; continues per `RestartKind`. -/
+  | restart (kind : RestartKind) (k' : K)
+  | terminal (o : Termination)
+
+abbrev CallRow (K Tid : Type) := CallInput K Tid → CallResult K → Prop
+
+/-- Every `done` result obeys the frame rule. -/
+def CallRow.Framed {K Tid : Type} (row : CallRow K Tid) : Prop :=
+  ∀ i e u', row i (.done e u') → e.Framed i.user u'
+
+/-- What a seccomp filter does with a call. -/
+inductive SeccompAction where
+  | allow
+  | killThread
+  | killProcess
+  | errno (e : Nat)
+  | trap
+  | log
+
+/-- C2: the registry of rows by call number, and the optional seccomp filter decision. -/
+structure CallTable (K Tid : Type) where
+  row : Nat → Option (CallRow K Tid)
+  seccomp : K → Nat → (Fin 6 → BitVec 64) → SeccompAction
+
+/-! ## Row templates -/
+
+variable {K Tid : Type}
+
+/-- A successful completion that writes nothing and edits no mapping. -/
+def plainDone (ret : Ret) (k' : K) (u' : UserSide) : CallResult K :=
+  .done ⟨ret, [], [], k'⟩ u'
+
+/-- `opaqueRead buf len fresh`: any result or error; writes only into the buffer at `X[buf]`, up
+to the returned length; `K` changes only by `fresh` (a fresh-descriptor update or none). -/
+def opaqueRead (buf len : Fin 6) (fresh : K → K → Prop) : CallRow K Tid := fun i r =>
+  ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ (e.k' = i.k ∨ fresh i.k e.k') ∧ e.Framed i.user u' ∧
+    match e.ret with
+    | .ok n => n.toNat ≤ (i.args len).toNat ∧ e.writes = [⟨i.args buf, n.toNat⟩]
+    | .err _ => e.writes = []
+
+/-- `fdCreate install`: returns a new descriptor installed by `install`, or an error that leaves
+`K` unchanged; may write the descriptors into `out`. -/
+def fdCreate (out : Option Buffer) (install : CallInput K Tid → BitVec 64 → K → Prop) :
+    CallRow K Tid := fun i r =>
+  ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
+    match e.ret with
+    | .ok fd => install i fd e.k' ∧ e.writes = out.toList
+    | .err _ => e.k' = i.k ∧ e.writes = []
+
+/-- `identity value`: returns `value k tid`, changes nothing else. -/
+def identity (value : K → Tid → BitVec 64) : CallRow K Tid := fun i r =>
+  ∃ u', r = plainDone (.ok (value i.k i.tid)) i.k u' ∧ (Ret.ok (value i.k i.tid)).regs i.user.regs = u'.regs ∧
+    u'.mem = i.user.mem ∧ MapConfined [] i.user.map u'.map
+
+/-- `queryOnly answer`: `K` unchanged; on success writes exactly the bytes `answer` gives into the
+buffer it names. -/
+def queryOnly (answer : CallInput K Tid → Option (Buffer × (Nat → BitVec 8))) : CallRow K Tid :=
+  fun i r => ∃ e u', r = .done e u' ∧ e.k' = i.k ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
+    match e.ret, answer i with
+    | .ok _, some (b, bytes) => e.writes = [b] ∧
+        ∀ j, j < b.len → u'.mem (b.base + BitVec.ofNat 64 j) = some (bytes j)
+    | .ok _, none => e.writes = []
+    | .err _, _ => e.writes = []
+
+/-- `mapEdit edit`: edits mappings only in the ranges it names, writes no memory outside them,
+and relates `K` by `edit`. -/
+def mapEdit (edit : CallInput K Tid → CallEffect K → UserSide → Prop) : CallRow K Tid :=
+  fun i r => ∃ e u', r = .done e u' ∧ e.writes = e.mapEdits ∧ e.Framed i.user u' ∧ edit i e u'
+
+/-- `sigState update`: relates the signal state in `K` by `update`; may write only the
+old-state buffer it names. -/
+def sigState (old : CallInput K Tid → Option Buffer)
+    (update : CallInput K Tid → Ret → K → Prop) : CallRow K Tid := fun i r =>
+  ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.writes = (old i).toList ∧ e.Framed i.user u' ∧
+    update i e.ret e.k'
+
+end OSWitness.Contract
+end

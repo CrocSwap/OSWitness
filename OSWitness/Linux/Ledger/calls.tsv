@@ -1,0 +1,27 @@
+clause	kernel	mechanism	evidence	verdict
+OSWitness.Linux.space	7.0.0-1019-nvidia	mm/mmap.c:do_mmap (VMA tree); mm/memory.c:handle_mm_fault (lazy fault-in)	source	pending
+OSWitness.Linux.EPERM	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.EINTR	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.EIO	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.EBADF	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.EAGAIN	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.ENOMEM	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.EACCES	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.EFAULT	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.ENODEV	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.EINVAL	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.EFBIG	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.ENOSPC	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.EPIPE	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
+OSWitness.Linux.EOVERFLOW	7.0.0-1019-nvidia	include/uapi/asm-generic/errno.h	doc	pending
+OSWitness.Linux.EDQUOT	7.0.0-1019-nvidia	include/uapi/asm-generic/errno.h	doc	pending
+OSWitness.Linux.nrWrite	7.0.0-1019-nvidia	include/uapi/asm-generic/unistd.h:__NR_write	doc	pending
+OSWitness.Linux.writeErrnos	7.0.0-1019-nvidia	fs/read_write.c:vfs_write; man 2 write ERRORS	source	pending
+OSWitness.Linux.writeRow	7.0.0-1019-nvidia	fs/read_write.c:ksys_write,vfs_write; lib/iov_iter.c (copy_from_user faults pages in)	source	pending
+OSWitness.Linux.nrMmap	7.0.0-1019-nvidia	include/uapi/asm-generic/unistd.h:__NR_mmap	doc	pending
+OSWitness.Linux.mmapErrnos	7.0.0-1019-nvidia	mm/mmap.c:do_mmap; man 2 mmap ERRORS	source	pending
+OSWitness.Linux.pageSize	7.0.0-1019-nvidia	arch/arm64/include/asm/page-def.h (4K granule, DESIGN §4)	source	pending
+OSWitness.Linux.pageRound	7.0.0-1019-nvidia	mm/mmap.c:do_mmap (PAGE_ALIGN(len))	source	pending
+OSWitness.Linux.protPerms	7.0.0-1019-nvidia	arch/arm64/mm/mmap.c:protection_map	source	pending
+OSWitness.Linux.privateBacking	7.0.0-1019-nvidia	mm/mmap.c:mmap_region; mm/memory.c:do_cow_fault,do_read_fault	source	pending
+OSWitness.Linux.mmapRow	7.0.0-1019-nvidia	arch/arm64/kernel/sys.c:__arm64_sys_mmap; mm/mmap.c:do_mmap,mmap_region; mm/memory.c:do_anonymous_page (zero page)	source	pending

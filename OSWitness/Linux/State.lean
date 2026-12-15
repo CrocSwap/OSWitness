@@ -1,0 +1,52 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Contract.Spec
+/-!
+# Linux kernel ghost state (Phase A: the fields the `write` and `mmap` rows use)
+
+`LinuxK` is ghost state (D1541): the contract threads it through a run; nothing reads it from a
+`State`.
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Linux
+open OSWitness.Machine OSWitness.Contract
+set_option autoImplicit false
+
+/-- An open file description, by kernel object. -/
+structure FileDesc where
+  obj : Nat
+  readable : Bool
+  writable : Bool
+
+structure LinuxK where
+  fds : Nat → Option FileDesc
+  /-- Bytes written so far to each object, in order (stdout and stderr are observable). -/
+  written : Nat → List (BitVec 8)
+  regions : VA → Option Region
+  stored : VA → Option (BitVec 8)
+
+/-- C1 for Linux: the record is the VMA set; executable bytes are those of executable regions. -/
+def space : AddrSpaceSpec LinuxK where
+  region := LinuxK.regions
+  execAllowed := fun k va => ∃ r, k.regions va = some r ∧ r.perms.exec = true
+  stored := LinuxK.stored
+
+/-- arm64 Linux errno values used by the Phase A rows. -/
+def EPERM : Nat := 1
+def EINTR : Nat := 4
+def EIO : Nat := 5
+def EBADF : Nat := 9
+def EAGAIN : Nat := 11
+def ENOMEM : Nat := 12
+def EACCES : Nat := 13
+def EFAULT : Nat := 14
+def ENODEV : Nat := 19
+def EINVAL : Nat := 22
+def EFBIG : Nat := 27
+def ENOSPC : Nat := 28
+def EPIPE : Nat := 32
+def EOVERFLOW : Nat := 75
+def EDQUOT : Nat := 122
+
+end OSWitness.Linux
+end

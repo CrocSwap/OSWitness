@@ -136,7 +136,7 @@ def g_layer(root, files):
 def g_ledger(root, files):
     v = []
     clauses = {full for rel, _, decls in files if layer_of(rel) == "Linux"
-               for kind, name, full, private, _ in decls if not private and kind not in ("theorem", "lemma")}
+               for kind, name, full, private, _ in decls if not private and kind in ("def", "abbrev", "instance", "opaque")}
     rows = {}
     ldir = os.path.join(root, "OSWitness", "Linux", "Ledger")
     for f in sorted(os.listdir(ldir)) if os.path.isdir(ldir) else []:
