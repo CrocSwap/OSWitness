@@ -109,10 +109,10 @@ private theorem frameLayout_eq (sig : Nat) (d : Disposition) (r : UserRegs) (a :
 
 private theorem layoutC_pairwise (si esr sv : Bool) :
     (layoutC si esr sv).Pairwise (fun p q => p.1 + p.2 ≤ q.1) := by
-  cases si <;> cases esr <;> cases sv <;> decide
+  cases si <;> cases esr <;> cases sv <;> decide +kernel
 
 private theorem layoutC_bound (si esr sv : Bool) : ∀ p ∈ layoutC si esr sv, p.1 + p.2 ≤ 4704 := by
-  cases si <;> cases esr <;> cases sv <;> decide
+  cases si <;> cases esr <;> cases sv <;> decide +kernel
 
 private theorem frameFields_disjoint (sig : Nat) (d : Disposition) (r : UserRegs) (a : AltStack)
     (old : BitVec 64) (esr sv : Bool) : FieldsDisjoint (frameFields sig d r a old esr sv) := by
