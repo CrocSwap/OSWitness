@@ -60,3 +60,24 @@ or on an ignored SIGSEGV kills by SIGSEGV), MADV_DONTNEED zero-fill, and MADV_FR
   in 7.0 it is mm/vma.c:2826. `kernel/rseq.c rseq_update_cpu_node_id/rseq_ip_fixup` no longer exist (rseq rework):
   the logic is include/linux/rseq_entry.h `rseq_set_ids_get_csaddr`/`rseq_update_user_cs`. An abort also requires the
   32-bit signature at abort_ip-4 (else the task dies), and the kernel clears rseq_cs on every update, even outside the CS.
+
+## F11 (medium): the spine kills on a failed signal frame, but Linux kills only when SIGSEGV itself was being delivered
+
+Spine `Contract/Event.lean:68` (D1596 item 5): `frameFails u k tid sig` leads to `.terminal (killedBy frameFailSig)`.
+Linux 7.0.0-1019-nvidia, arm64:
+- `arch/arm64/kernel/signal.c:1605` `setup_rt_frame`; `:1611` `ret |= !valid_user_regs`; `:1614` `signal_setup_done(ret, ...)`;
+- `kernel/signal.c:3081`: `if (failed) force_sigsegv(ksig->sig)`;
+- `kernel/signal.c:1682-1687`: `force_sigsegv(sig)` calls `force_fatal_sig(SIGSEGV)` when `sig == SIGSEGV`, otherwise `force_sig(SIGSEGV)`.
+  The second case is an ordinary forced signal. It resets the action to the default only if SIGSEGV is blocked or ignored (the forced rule from D1596 item 5), so an installed, unblocked SIGSEGV handler runs.
+
+For the signer (`docs/signal-census.md` §2), targets 1 and 2 install `segv_handler` for SIGSEGV and SIGBUS, and handler 33 too, all `SA_ONSTACK`.
+A failed SIGBUS or signal-33 frame therefore queues a forced SIGSEGV. That SIGSEGV is delivered to `segv_handler` on the same alternate stack.
+In a single thread the second frame has the same address and size, and the same registers, so it fails again (now with sig = SIGSEGV, which is fatal). The end state is killedBy SIGSEGV, as the spine says, after one extra delivery attempt.
+If another thread changes the mapping between the two attempts, the second frame can succeed, and the process continues in `segv_handler`. The spine has no such outcome.
+
+Options:
+- (a) Linux instance: restrict `frameFails` to faults that persist across the retry. That is unprovable in general with concurrency.
+- (b) Spine: when `sig != frameFailSig`, let `frameFails` lead to `Deliver ... frameFailSig true o` (the forced path), as the sigreturn rule already does at `Event.lean:120`.
+- (c) Accept for v1, noting the race (signer: a frame failure needs a broken alternate stack, which the signer never unmaps).
+
+Ledger: `linuxSignals` stays pending, with proposed verdict accept-with-note under (c). (b) is the exact model.
