@@ -39,10 +39,14 @@ def futexClockRt (args : Fin 6 → BitVec 64) : Bool := (args 1).getLsbD 8
 def futexHasUaddr2 (args : Fin 6 → BitVec 64) : Bool :=
   [3, 4, 5, 11, 12].contains (futexCmd args)
 
-/-- The synchronization words a call declares: only futex's. -/
+/-- A futex word at `a`: only when naturally aligned; an unaligned address is EINVAL before any
+access (kernel/futex/core.c:565-570 `get_futex_key`). -/
+def futexSyncWord (a : BitVec 64) : List Buffer := if a.toNat % 4 = 0 then [⟨a, 4⟩] else []
+
+/-- The synchronization words a call declares: only futex's, aligned 32-bit words (`SyncOfWords`). -/
 def linuxSyncOf (n : Nat) (args : Fin 6 → BitVec 64) : List Buffer :=
   if n = nrFutex then
-    ⟨args 0, 4⟩ :: (if futexHasUaddr2 args then [⟨args 4, 4⟩] else [])
+    futexSyncWord (args 0) ++ (if futexHasUaddr2 args then futexSyncWord (args 4) else [])
   else []
 
 theorem linuxSyncOf_futex_only {n : Nat} (h : n ≠ nrFutex) (args : Fin 6 → BitVec 64) :
