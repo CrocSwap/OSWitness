@@ -92,14 +92,6 @@ def OSContract.LaunchShape : Prop :=
     ResumeBase s ∧ s.regs.PSTATE.BTYPE = 0#2 ∧ s.regs.PSTATE.DIT = O.launch.launchDit ∧
     s.regs.PSTATE.SSBS = O.launch.launchSsbs ∧ pacKeysOf s = O.threads.pacKeys k tid
 
-/-- burn-3 V5'(ii), D1570: a call that sets footprints (`footprintCalls`, e.g. `mmap`) sets them as a
-function of its input and its user-visible result, so the footprint choice is not demonic. -/
-def OSContract.FootprintCallsDetermined : Prop :=
-  ∀ n row, O.calls.row n = some row → n ∈ O.threads.footprintCalls →
-    ∀ i e₁ e₂ u₁ u₂, row i (.done e₁ u₁) → row i (.done e₂ u₂) → u₁ = u₂ →
-      (∀ tid va, O.threads.footprint e₁.k' tid va ↔ O.threads.footprint e₂.k' tid va) ∧
-      (∀ va, O.threads.syncLocs e₁.k' va ↔ O.threads.syncLocs e₂.k' va)
-
 /-- A-F7b: a completed call writes only inside the buffers it declares. -/
 def OSContract.RowWritesDeclared : Prop :=
   ∀ n row, O.calls.row n = some row → ∀ i e u', row i (.done e u') →
@@ -238,7 +230,6 @@ structure OSContract.Laws : Prop where
   syncOfWords : O.SyncOfWords
   syncGhostFrame : O.SyncGhostFrame
   stepsKeepFootprints : O.StepsKeepFootprints
-  footprintCallsDetermined : O.FootprintCallsDetermined
 
 /-- An OS instance: a contract and its laws. -/
 structure OSInstance where

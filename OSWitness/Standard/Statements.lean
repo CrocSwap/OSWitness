@@ -36,9 +36,13 @@ def ThreadView (x : RealRun) (n : Nat) : Prop :=
       (∃ t, EntryStep real s t ∧ O.Event s t k (tidOf n) (.resume s' (tidOf n) k'))
 
 /-- Phase B obligation. -/
+-- TODO(V5'-witness, Phase B, Standard lane; boss 17:51): a TWO-thread non-vacuity witness for
+-- `RunGuarantees` (disjoint per-thread footprints, stack-only writes) is an explicit obligation,
+-- required before any proof of `PerThreadViewSound` is accepted. `Deploy.runGuarantees_of_owner` is
+-- the one-thread case only.
 def PerThreadViewSound (main : Nat) : Prop :=
-  ∀ x : RealRun, ∀ g : GhostPlan O, DrfScAArch64 O real D tidOf g main x →
-    RunGuarantees O real D tidOf g main x →
+  ∀ x : RealRun, DrfScAArch64 O real D tidOf main x →
+    RunGuarantees O real D tidOf main x →
     ∀ n, ThreadView O real D tidOf x n
 
 end OSWitness.Standard
