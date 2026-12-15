@@ -1,0 +1,138 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Contract.Laws
+public import OSWitness.Contract.Event
+/-!
+# Clause family B7. Observation: what the OS contributes to constant-time observations (D1622)
+
+Additive. Design: `docs/B7-OBSERVATION-DESIGN.md`. Every theorem here follows from the spine's existing
+laws and the event definition; nothing adds a premise.
+
+* `ObsEqResult`: two call results look the same to a CT observer at the user boundary. They have the same
+  return, write set, map edits and kernel state, and the same bytes in the written buffers; or the same
+  block key; or the same restart kind, restart writes and bytes; or the same termination. Interrupt timing,
+  residency and scheduling are outside the view (12-04 layer model).
+* Kernel noninterference (`rows_noninterference`): if two call inputs agree on everything except user memory
+  outside the row's declared reads, the outcome sets are equal under `ObsEqResult`. Secret bytes the row
+  does not read cannot influence what the kernel does. This is possibilistic, derived from `RowReadsDeclared`.
+* DIT/SSBS (`callOutcome_done_keeps_dit_ssbs`, `callOutcome_restart_keeps_dit_ssbs`): a completed or
+  interrupted call returns with the thread's PSTATE.DIT and PSTATE.SSBS. The frame keeps every register
+  except X0.
+* CT2, the OS half (`callOutcome_done_mem_confined`, `row_writes_declared`): the kernel writes user memory
+  only in the result's writes (up to residency), and those lie in the call's declared writes, a function of
+  the arguments only.
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Contract
+open OSWitness.Machine
+set_option autoImplicit false
+
+/-! ## The observer -/
+
+/-- Two call results are indistinguishable at the user boundary. -/
+def ObsEqResult {K : Type} : CallResult K → CallResult K → Prop
+  | .done e u, .done e' u' => e = e' ∧ ∀ va, InBuffers e.writes va → u'.mem va = u.mem va
+  | .block key, .block key' => key = key'
+  | .restart kind ws u, .restart kind' ws' u' =>
+      kind = kind' ∧ ws = ws' ∧ ∀ va, InBuffers ws va → u'.mem va = u.mem va
+  | .terminal t, .terminal t' => t = t'
+  | _, _ => False
+
+theorem ObsEqResult.symm {K : Type} {r r' : CallResult K} (h : ObsEqResult r r') :
+    ObsEqResult r' r := by
+  cases r <;> cases r' <;> simp only [ObsEqResult] at h ⊢
+  · obtain ⟨rfl, hb⟩ := h
+    exact ⟨rfl, fun va hva => (hb va hva).symm⟩
+  · exact h.symm
+  · obtain ⟨rfl, rfl, hb⟩ := h
+    exact ⟨rfl, rfl, fun va hva => (hb va hva).symm⟩
+  · exact h.symm
+
+/-- `SameOutside` is symmetric: the declared reads are a function of the (equal) arguments. -/
+theorem SameOutside.symm {K Tid : Type} {bs : List Buffer} {i i' : CallInput K Tid}
+    (h : SameOutside bs i i') : SameOutside bs i' i :=
+  ⟨h.1.symm, h.2.1.symm, h.2.2.1.symm, h.2.2.2.1.symm, h.2.2.2.2.1.symm,
+    fun va hva => (h.2.2.2.2.2 va hva).symm⟩
+
+/-! ## Kernel noninterference -/
+
+variable (O : OSContract)
+
+/-- Every result of a row on `i` has an observably equal result on any `i'` that differs from `i`
+only in user memory outside the row's declared reads. -/
+theorem rows_noninterference (L : O.Laws) (n : Nat) (row : CallRow O.K O.Tid)
+    (hrow : O.calls.row n = some row) (i i' : CallInput O.K O.Tid)
+    (hs : SameOutside (O.calls.readsOf n i.args) i i') (r : CallResult O.K) (hr : row i r) :
+    ∃ r', row i' r' ∧ ObsEqResult r r' := by
+  have L' := L.rowReadsDeclared n row hrow i i' hs
+  cases r with
+  | done e u =>
+    obtain ⟨u'', h, hb⟩ := L'.1 e u hr
+    exact ⟨.done e u'', h, rfl, hb⟩
+  | block key => exact ⟨.block key, L'.2.1 key hr, rfl⟩
+  | restart kind ws u =>
+    obtain ⟨u'', h, hb⟩ := L'.2.2.1 kind ws u hr
+    exact ⟨.restart kind ws u'', h, rfl, rfl, hb⟩
+  | terminal t => exact ⟨.terminal t, L'.2.2.2 t hr, rfl⟩
+
+/-- The two-sided form: the result sets of `i` and `i'` match observably in both directions. -/
+theorem rows_noninterference_iff (L : O.Laws) (n : Nat) (row : CallRow O.K O.Tid)
+    (hrow : O.calls.row n = some row) (i i' : CallInput O.K O.Tid)
+    (hs : SameOutside (O.calls.readsOf n i.args) i i') :
+    (∀ r, row i r → ∃ r', row i' r' ∧ ObsEqResult r r') ∧
+      (∀ r', row i' r' → ∃ r, row i r ∧ ObsEqResult r' r) := by
+  refine ⟨rows_noninterference O L n row hrow i i' hs, fun r' hr' => ?_⟩
+  have hs' : SameOutside (O.calls.readsOf n i'.args) i' i := by
+    rw [hs.1]; exact hs.symm
+  exact rows_noninterference O L n row hrow i' i hs' r' hr'
+
+/-! ## DIT and SSBS -/
+
+theorem Ret.regs_dit (r : Ret) (u : UserRegs) : (r.regs u).dit = u.dit := rfl
+theorem Ret.regs_ssbs (r : Ret) (u : UserRegs) : (r.regs u).ssbs = u.ssbs := rfl
+
+/-- A framed completed call keeps PSTATE.DIT and PSTATE.SSBS. -/
+theorem framed_keeps_dit_ssbs {K : Type} {e : CallEffect K} {u u' : UserSide}
+    (h : e.Framed u u') : u'.regs.dit = u.regs.dit ∧ u'.regs.ssbs = u.regs.ssbs := by
+  rw [h.1]; exact ⟨rfl, rfl⟩
+
+theorem callOutcome_done_keeps_dit_ssbs {u : UserSide} {k : O.K} {tid : O.Tid}
+    {e : CallEffect O.K} {u' : UserSide} {o : EventOutcome O.K O.Tid}
+    (c : O.CallOutcome u k tid (.done e u') o) :
+    u'.regs.dit = u.regs.dit ∧ u'.regs.ssbs = u.regs.ssbs :=
+  framed_keeps_dit_ssbs c.1
+
+theorem callOutcome_restart_keeps_dit_ssbs {u : UserSide} {k : O.K} {tid : O.Tid}
+    {kind : RestartKind} {ws : List Buffer} {u' : UserSide} {o : EventOutcome O.K O.Tid}
+    (c : O.CallOutcome u k tid (.restart kind ws u') o) :
+    u'.regs.dit = u.regs.dit ∧ u'.regs.ssbs = u.regs.ssbs := by
+  rw [c.1]; exact ⟨rfl, rfl⟩
+
+/-- Negative: no framed completed call changes DIT. -/
+theorem framed_rejects_dit_change {K : Type} {e : CallEffect K} {u u' : UserSide}
+    (hne : u'.regs.dit ≠ u.regs.dit) : ¬ e.Framed u u' :=
+  fun h => hne (framed_keeps_dit_ssbs h).1
+
+/-! ## CT2, the OS half -/
+
+/-- A completed call changes user memory only in its writes (up to residency). -/
+theorem callOutcome_done_mem_confined {u : UserSide} {k : O.K} {tid : O.Tid}
+    {e : CallEffect O.K} {u' : UserSide} {o : EventOutcome O.K O.Tid}
+    (c : O.CallOutcome u k tid (.done e u') o) : MemConfinedRes e.writes u.mem u'.mem :=
+  c.1.2.1
+
+/-- An interrupted call changes user memory only in its restart writes (up to residency). -/
+theorem callOutcome_restart_mem_confined {u : UserSide} {k : O.K} {tid : O.Tid}
+    {kind : RestartKind} {ws : List Buffer} {u' : UserSide} {o : EventOutcome O.K O.Tid}
+    (c : O.CallOutcome u k tid (.restart kind ws u') o) : MemConfinedRes ws u.mem u'.mem :=
+  c.2.1
+
+/-- A completed row's writes lie in the call's declared writes, a function of the arguments. -/
+theorem row_writes_declared (L : O.Laws) (n : Nat) (row : CallRow O.K O.Tid)
+    (hrow : O.calls.row n = some row) (i : CallInput O.K O.Tid) (e : CallEffect O.K)
+    (u' : UserSide) (hr : row i (.done e u')) (va : VA) (hva : InBuffers e.writes va) :
+    InBuffers (O.calls.writesOf n i.args) va :=
+  L.rowWritesDeclared n row hrow i e u' hr va hva
+
+end OSWitness.Contract
+end
