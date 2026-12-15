@@ -107,12 +107,55 @@ private theorem frameLayout_eq (sig : Nat) (d : Disposition) (r : UserRegs) (a :
     simp only [frameLayout, frameFields, layoutC, h, List.map_append, List.map_map, Function.comp_def,
       List.map_cons, List.map_nil, ite_true, ite_false, Bool.false_eq_true]
 
+/-! One kernel-checked lemma per layout (siginfo, ESR record, live SVE), so no single check is
+large. -/
+private theorem layoutC_pw_fff :
+    (layoutC false false false).Pairwise (fun p q => p.1 + p.2 ≤ q.1) := by decide +kernel
+private theorem layoutC_bd_fff : ∀ p ∈ layoutC false false false, p.1 + p.2 ≤ 4704 := by decide +kernel
+private theorem layoutC_pw_fft :
+    (layoutC false false true).Pairwise (fun p q => p.1 + p.2 ≤ q.1) := by decide +kernel
+private theorem layoutC_bd_fft : ∀ p ∈ layoutC false false true, p.1 + p.2 ≤ 4704 := by decide +kernel
+private theorem layoutC_pw_ftf :
+    (layoutC false true false).Pairwise (fun p q => p.1 + p.2 ≤ q.1) := by decide +kernel
+private theorem layoutC_bd_ftf : ∀ p ∈ layoutC false true false, p.1 + p.2 ≤ 4704 := by decide +kernel
+private theorem layoutC_pw_ftt :
+    (layoutC false true true).Pairwise (fun p q => p.1 + p.2 ≤ q.1) := by decide +kernel
+private theorem layoutC_bd_ftt : ∀ p ∈ layoutC false true true, p.1 + p.2 ≤ 4704 := by decide +kernel
+private theorem layoutC_pw_tff :
+    (layoutC true false false).Pairwise (fun p q => p.1 + p.2 ≤ q.1) := by decide +kernel
+private theorem layoutC_bd_tff : ∀ p ∈ layoutC true false false, p.1 + p.2 ≤ 4704 := by decide +kernel
+private theorem layoutC_pw_tft :
+    (layoutC true false true).Pairwise (fun p q => p.1 + p.2 ≤ q.1) := by decide +kernel
+private theorem layoutC_bd_tft : ∀ p ∈ layoutC true false true, p.1 + p.2 ≤ 4704 := by decide +kernel
+private theorem layoutC_pw_ttf :
+    (layoutC true true false).Pairwise (fun p q => p.1 + p.2 ≤ q.1) := by decide +kernel
+private theorem layoutC_bd_ttf : ∀ p ∈ layoutC true true false, p.1 + p.2 ≤ 4704 := by decide +kernel
+private theorem layoutC_pw_ttt :
+    (layoutC true true true).Pairwise (fun p q => p.1 + p.2 ≤ q.1) := by decide +kernel
+private theorem layoutC_bd_ttt : ∀ p ∈ layoutC true true true, p.1 + p.2 ≤ 4704 := by decide +kernel
+
 private theorem layoutC_pairwise (si esr sv : Bool) :
     (layoutC si esr sv).Pairwise (fun p q => p.1 + p.2 ≤ q.1) := by
-  cases si <;> cases esr <;> cases sv <;> decide +kernel
+  cases si <;> cases esr <;> cases sv
+  · exact layoutC_pw_fff
+  · exact layoutC_pw_fft
+  · exact layoutC_pw_ftf
+  · exact layoutC_pw_ftt
+  · exact layoutC_pw_tff
+  · exact layoutC_pw_tft
+  · exact layoutC_pw_ttf
+  · exact layoutC_pw_ttt
 
 private theorem layoutC_bound (si esr sv : Bool) : ∀ p ∈ layoutC si esr sv, p.1 + p.2 ≤ 4704 := by
-  cases si <;> cases esr <;> cases sv <;> decide +kernel
+  cases si <;> cases esr <;> cases sv
+  · exact layoutC_bd_fff
+  · exact layoutC_bd_fft
+  · exact layoutC_bd_ftf
+  · exact layoutC_bd_ftt
+  · exact layoutC_bd_tff
+  · exact layoutC_bd_tft
+  · exact layoutC_bd_ttf
+  · exact layoutC_bd_ttt
 
 private theorem frameFields_disjoint (sig : Nat) (d : Disposition) (r : UserRegs) (a : AltStack)
     (old : BitVec 64) (esr sv : Bool) : FieldsDisjoint (frameFields sig d r a old esr sv) := by
