@@ -60,15 +60,15 @@ theorem seccompKill_no_resume {u : UserSide} {k : O.K} {tid : O.Tid} {t : State}
     ¬ O.SvcEvent u k tid (.resume t tid' k') := by
   unfold OSContract.SvcEvent; rw [hk]; intro h; cases h
 
-/-- A-F7 rely from guarantee: one EL0 cycle of a peer `tid' ≠ tid` that meets its guarantee is a
+/-- A-F7 rely from guarantee: one EL0 cycle of a peer `tid' ≠ tid` that meets its cycle guarantee is a
 `PeerWrite` for `tid` (same registers and mappings for `tid`, memory as the peer left it). -/
-theorem peerWrite_of_guarantee {real : Type} [SailReal real] {k : O.K} {tid tid' : O.Tid}
-    (hne : tid' ≠ tid) (g : O.Guarantee real k tid') {s s' : State} (c : SailCycleV42 real s s')
+theorem peerWrite_of_guarantee {k : O.K} {tid tid' : O.Tid}
+    (hne : tid' ≠ tid) {s s' : State} (g : O.CycleGuarantee k tid' s s')
     {u : UserSide} (hu : u.mem = userMem s) :
     O.PeerWrite k tid u { u with mem := userMem s' } := by
   refine ⟨rfl, rfl, fun va ne => ?_⟩
   rw [hu] at ne
-  rcases g s s' c va ne with h | h
+  rcases g.1 va ne with h | h
   · exact Or.inr ⟨tid', hne, h⟩
   · exact Or.inl h
 

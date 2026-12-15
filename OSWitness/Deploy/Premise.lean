@@ -50,10 +50,14 @@ def KernelStep (k k' : O.K) (st : RunStep) : Prop :=
     (∀ p, sync p ↔ svc ∧ BufPA st.pre (O.calls.syncOf nr args) p) ∧
     (∀ m, spawns = some m → tidOf m ∈ O.threads.threads k' ∧ tidOf m ∉ O.threads.threads k)
 
-/-- An environment effect as one atomic step of thread `st.n`. -/
+/-- An environment effect as one atomic step of thread `st.n`: a deployment effect that is one of
+the environment's own named effects (no peer writes, V2). TODO(V3, Doug): which thread an effect is
+attributed to, and whether its conflicts with kernel-written read-only regions (vvar, rseq fields)
+count as races. -/
 def EnvAtomicStep (k k' : O.K) (st : RunStep) : Prop :=
   ∃ reads writes sync, st.kind = .atomic reads writes sync none ∧
     D.envEffects k (tidOf st.n) (userSide st.pre) k' (userSide st.post) ∧
+    EnvStepSC O k (tidOf st.n) (userSide st.pre) k' (userSide st.post) ∧
     (∀ p, reads p ↔ Changed st p) ∧ (∀ p, writes p ↔ Changed st p) ∧ (∀ p, ¬ sync p)
 
 /-- An SC run with the kernel state threaded through its atomic steps (`ks[i]` before step `i`). -/
@@ -74,6 +78,18 @@ def DrfScAArch64 (main : Nat) (x : RealRun) : Prop :=
   (∀ k0 seq ks, LaunchK O tidOf main x k0 → SCRunK O real D tidOf x k0 seq ks → ¬ Race seq) →
   ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ SCRunK O real D tidOf x k0 seq ks ∧
     (∀ n, threadStates seq n = x.states n) ∧ ks.getLast? = some kf ∧ O.Output kf = x.output
+
+/-- A-F7 guarantees at the configurations the runs reach (burn-3 V5). Every SC run from `x`'s start
+meets them: each cycle meets its thread's `CycleGuarantee` at the kernel state of that point. Each
+SVC kernel step meets `CallGuarantee` at the kernel state after it. -/
+def RunGuarantees (main : Nat) (x : RealRun) : Prop :=
+  ∀ k0 seq ks, LaunchK O tidOf main x k0 → SCRunK O real D tidOf x k0 seq ks →
+    ∀ (i : Nat) (st : RunStep) (k k' : O.K), seq[i]? = some st → ks[i]? = some k →
+      ks[i + 1]? = some k' →
+      (st.kind = .cycle → O.CycleGuarantee k (tidOf st.n) st.pre st.post) ∧
+      (KernelStep O real tidOf k k' st → ∀ t, EntryStep real st.pre t →
+        (entryOf st.pre t).ec = 0x15#6 →
+        O.CallGuarantee k' (tidOf st.n) (callNr (userSide t)) (callArgs (userSide t)))
 
 end OSWitness.Deploy
 end

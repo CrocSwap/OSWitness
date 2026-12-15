@@ -1,13 +1,14 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Deploy.Env
+public import OSWitness.Deploy.Premise
 public import OSWitness.Contract.Negatives
 /-!
 # Non-vacuity of the named external effects (DESIGN §13 A-F11, A-F2). Shape lemmas only.
 -/
 @[expose] public section
 namespace OSWitness.Deploy
-open OSWitness.Machine OSWitness.Contract
+open Sail OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
 variable {O : OSContract}
@@ -36,6 +37,22 @@ theorem peer_not_in_own (h : O.FootprintsDisjoint) {k : O.K} {tid : O.Tid} {u u'
   rcases p.2.2 va ne with hs | ⟨tid', hne, hf⟩
   · exact h.2 k tid va hs own
   · exact h.1 k tid tid' va (Ne.symm hne) own hf
+
+/-- V5 non-vacuity: the run guarantees are satisfiable. With one owner of all memory and no
+synchronization locations (a one-thread contract), every run meets them. -/
+theorem runGuarantees_of_owner {real : Type} [SailReal real] {D : DeploymentConstraints O}
+    {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun}
+    (hf : ∀ k tid va, O.threads.footprint k tid va) (hs : ∀ k va, ¬ O.threads.syncLocs k va) :
+    RunGuarantees O real D tidOf main x := by
+  intro k0 seq ks _ _ i st k k' _ _ _
+  refine ⟨fun _ => ⟨fun va _ => Or.inl (hf _ _ _), ?_⟩, fun _ _ _ _ va _ => Or.inl (hf _ _ _)⟩
+  intro e _ p va me _ hsync
+  exact absurd hsync (hs _ _)
+
+/-- V1: a translation-table walk read is never a data access, so walks never race. -/
+theorem walk_not_data {pa size : Nat} {va : Option Nat} {tag : Bool} {p : Nat} :
+    ¬ readsPA (.memRead pa size va (.AK_ttw ()) tag) p := by
+  simp [readsPA, DataKind]
 
 end OSWitness.Deploy
 end

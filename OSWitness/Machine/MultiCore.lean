@@ -10,7 +10,7 @@ The machine-level terms of the DRF-SC premise (`OSWitness.Deploy.DrfScAArch64`).
   an environment effect) with a declared PA footprint: the bytes it reads, writes and synchronizes
   on (futex words), and the thread it creates, if any.
 * The accesses of a cycle come from the Sail event log (`State.events`: PA, size, access kind),
-  never chosen. Synchronizing accesses are the conservative set (A-F7b item 6): explicit
+  never chosen. Only data accesses count (`DataKind`). Synchronizing accesses are the conservative set (A-F7b item 6): explicit
   acquire/release (`AS_rel_or_acq`), i.e. LDAR*, STLR*, LDAXR*/STLXR*/LDAXP/STLXP and LSE atomics
   with A/L. Kernel and environment accesses are never synchronizing, except on their declared sync
   words, so they count toward races.
@@ -48,14 +48,28 @@ structure RunStep where
 /-- The events a step logged (the log only grows). -/
 def RunStep.events (st : RunStep) : List Event := st.post.events.toList.drop st.pre.events.size
 
+/-- A data access (burn-3 V1): explicit GPR accesses and the vector/zeroing data accesses (ASIMD,
+SVE, SME, `DC ZVA`, GCS). Translation-table walks and their AF/DBM descriptor updates (`AK_ttw`),
+instruction fetches (`AK_ifetch`) and cache/AT/SPE operations are not data accesses: they fall
+under the C0 translation/TLB discipline. -/
+def DataKind (kind : Sail.ConcurrencyInterfaceV1.Access_kind arm_acc_type) : Prop :=
+  match kind with
+  | .AK_explicit _ => True
+  | .AK_arch (.SAcc_ASIMD _) => True
+  | .AK_arch (.SAcc_SVE _) => True
+  | .AK_arch (.SAcc_SME _) => True
+  | .AK_arch (.SAcc_DCZero _) => True
+  | .AK_arch (.SAcc_GCS _) => True
+  | _ => False
+
 def readsPA (e : Event) (p : Nat) : Prop :=
   match e with
-  | .memRead pa size _ _ _ => pa ≤ p ∧ p < pa + size
+  | .memRead pa size _ kind _ => DataKind kind ∧ pa ≤ p ∧ p < pa + size
   | _ => False
 
 def writesPA (e : Event) (p : Nat) : Prop :=
   match e with
-  | .memWrite pa size _ _ _ _ => pa ≤ p ∧ p < pa + size
+  | .memWrite pa size _ kind _ _ => DataKind kind ∧ pa ≤ p ∧ p < pa + size
   | _ => False
 
 /-- An explicit acquire/release access. -/

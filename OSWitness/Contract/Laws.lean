@@ -71,6 +71,28 @@ def OSContract.RowWritesDeclared : Prop :=
   ∀ n row, O.calls.row n = some row → ∀ i e u', row i (.done e u') →
     ∀ va, InBuffers e.writes va → InBuffers (O.calls.writesOf n i.args) va
 
+/-- Two call inputs that agree on everything except user memory outside `bs`. -/
+def SameOutside {K Tid : Type} (bs : List Buffer) (i i' : CallInput K Tid) : Prop :=
+  i'.args = i.args ∧ i'.k = i.k ∧ i'.tid = i.tid ∧ i'.user.regs = i.user.regs ∧
+    i'.user.map = i.user.map ∧ ∀ va, InBuffers bs va → i'.user.mem va = i.user.mem va
+
+/-- A-F7b/V4: a row reads user memory only inside its declared reads. Its result depends only on
+memory there: the same return, writes and kernel state (and the same bytes in its write buffers),
+or the same non-completing result. -/
+def OSContract.RowReadsDeclared : Prop :=
+  ∀ n row, O.calls.row n = some row → ∀ i i', SameOutside (O.calls.readsOf n i.args) i i' →
+    (∀ e u', row i (.done e u') → ∃ u'', row i' (.done e u'') ∧
+      ∀ va, InBuffers e.writes va → u''.mem va = u'.mem va) ∧
+    (∀ key, row i (.block key) → row i' (.block key)) ∧
+    (∀ kind, row i (.restart kind) → row i' (.restart kind)) ∧
+    (∀ t, row i (.terminal t) → row i' (.terminal t))
+
+/-- A-F7b/V4: declared synchronization buffers are single aligned 32-bit words (futex words), and only
+`syncCalls` declare any. -/
+def OSContract.SyncOfWords : Prop :=
+  ∀ n args, (n ∉ O.calls.syncCalls → O.calls.syncOf n args = []) ∧
+    ∀ b ∈ O.calls.syncOf n args, b.len = 4 ∧ b.base.toNat % 4 = 0
+
 /-- A-F7 grounding: rows of calls outside `footprintCalls` keep every footprint, and no row changes
 the synchronization locations (they change only at launch and by the A-F7c ghost steps). -/
 def OSContract.FootprintsByCalls : Prop :=
@@ -178,6 +200,8 @@ structure OSContract.Laws : Prop where
   kernelRegionsVvar : O.KernelRegionsVvar
   footprintsByCalls : O.FootprintsByCalls
   rowWritesDeclared : O.RowWritesDeclared
+  rowReadsDeclared : O.RowReadsDeclared
+  syncOfWords : O.SyncOfWords
   syncGhostFrame : O.SyncGhostFrame
   stepsKeepFootprints : O.StepsKeepFootprints
 

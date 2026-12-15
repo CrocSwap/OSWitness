@@ -131,28 +131,25 @@ def OSContract.PeerWrite (k : O.K) (tid : O.Tid) (u u' : UserSide) : Prop :=
     ∀ va, u'.mem va ≠ u.mem va →
       O.threads.syncLocs k va ∨ ∃ tid', tid' ≠ tid ∧ O.threads.footprint k tid' va
 
-/-- A-F7 guarantee (burn-3 F7-a): every EL0 cycle of thread `tid` writes only its own footprint
-and the synchronization locations. Rely (`PeerWrite`) follows from the peers' guarantees
-(`Contract.peerWrite_of_guarantee`). It is an obligation on the code a thread runs, not on the
-OS. -/
-def OSContract.Guarantee (real : Type) [SailReal real] (k : O.K) (tid : O.Tid) : Prop :=
-  ∀ s s', SailCycleV42 real s s' → ∀ va, userMem s' va ≠ userMem s va →
-    O.threads.footprint k tid va ∨ O.threads.syncLocs k va
+/-- A-F7 guarantee for one EL0 cycle `s → s'` of thread `tid` at kernel state `k` (burn-3 V5:
+per step, not over all states). The cycle changes user memory only in `tid`'s footprint and the
+synchronization locations. Every data access it makes to a declared synchronization location (PA
+through the mappings at `s`) is acquire/release (A-F7c). An obligation on the code, imposed only
+at the configurations a run reaches (`Deploy.RunGuarantees`). Rely (`PeerWrite`) follows
+(`Contract.peerWrite_of_guarantee`). -/
+def OSContract.CycleGuarantee (k : O.K) (tid : O.Tid) (s s' : State) : Prop :=
+  (∀ va, userMem s' va ≠ userMem s va → O.threads.footprint k tid va ∨ O.threads.syncLocs k va) ∧
+  (∀ e ∈ s'.events.toList.drop s.events.size, ∀ p va me,
+    (readsPA e p ∨ writesPA e p) → O.threads.syncLocs k va → userMap s va = some me →
+    me.pa = p → isSyncAccess e)
 
-/-- A-F7c: every access an EL0 cycle of `tid` makes to a declared synchronization location (by
-PA, through the mappings at the cycle's start) is in the sync set. An obligation on the code. -/
-def OSContract.SyncDiscipline (real : Type) [SailReal real] (k : O.K) : Prop :=
-  ∀ s s', SailCycleV42 real s s' →
-    ∀ e ∈ s'.events.toList.drop s.events.size, ∀ p va me,
-      (readsPA e p ∨ writesPA e p) → O.threads.syncLocs k va → userMap s va = some me →
-      me.pa = p → isSyncAccess e
-
-/-- A-F7 guarantee for calls: the buffers a call of `tid` has the kernel write lie in `tid`'s
-footprint or the synchronization locations (after the call, so a call that grows the footprint,
-such as `mmap`, may write its new range). An obligation on the code, like `Guarantee`. -/
-def OSContract.CallGuarantee (k : O.K) (tid : O.Tid) : Prop :=
-  ∀ n row, O.calls.row n = some row → ∀ i e u', i.k = k → i.tid = tid → row i (.done e u') →
-    ∀ va, InBuffers e.writes va → O.threads.footprint e.k' tid va ∨ O.threads.syncLocs e.k' va
+/-- A-F7 guarantee for one call: the buffers call `nr` with `args` declares it writes lie in the
+caller's footprint or the synchronization locations after the call (`k'`, so `mmap` may write its
+new range). -/
+def OSContract.CallGuarantee (k' : O.K) (tid : O.Tid) (nr : Nat) (args : Fin 6 → BitVec 64) :
+    Prop :=
+  ∀ va, InBuffers (O.calls.writesOf nr args) va →
+    O.threads.footprint k' tid va ∨ O.threads.syncLocs k' va
 
 end OSWitness.Contract
 end

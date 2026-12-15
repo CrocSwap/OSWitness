@@ -46,5 +46,11 @@ def EnvStep (k : O.K) (tid : O.Tid) (u : UserSide) (k' : O.K) (u' : UserSide) : 
     LazyZero O k k' u u' ∨ (k' = k ∧ RseqUpdate (O.threads.rseq k tid) u u') ∨
     (k' = k ∧ O.PeerWrite k tid u u')
 
+/-- The named effects of the environment itself, WITHOUT peer writes (burn-3 V2). In an SC run,
+peers' writes are their own cycles; `PeerWrite` belongs only to the per-thread view. -/
+def EnvStepSC (k : O.K) (tid : O.Tid) (u : UserSide) (k' : O.K) (u' : UserSide) : Prop :=
+  (k' = k ∧ VvarUpdate O k u u') ∨ (k' = k ∧ HwFlagUpdate u u') ∨ ContentPreserving O k k' u u' ∨
+    LazyZero O k k' u u' ∨ (k' = k ∧ RseqUpdate (O.threads.rseq k tid) u u')
+
 end OSWitness.Deploy
 end
