@@ -30,6 +30,8 @@ structure LinuxK where
   /-- Objects whose write handler discards the data without reading the buffer (`/dev/null`,
   `/dev/zero`: drivers/char/mem.c `write_null`; ledger F2). -/
   discards : Nat → Bool
+  /-- The thread group id (`getpid`). -/
+  tgid : Nat
 
 /-- Thread `tid` waits on `key`: only `waiting` changes (R2). -/
 def park (k : LinuxK) (tid : Nat) (key : BitVec 64) : LinuxK :=
