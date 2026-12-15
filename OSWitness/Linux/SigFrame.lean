@@ -181,10 +181,15 @@ def frameFailsWith (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) : Prop :
   d.handler ≠ sigDfl ∧ d.handler ≠ sigIgn ∧
   (∃ j, j < (top - frame).toNat ∧ ¬ space.Allows k (frame + BitVec.ofNat 64 j) .write)
 
-/-- F11: signal `s` taken off `tid`'s pending sets and nothing else (`get_signal` dequeued it; a
-failed `setup_rt_frame` skips `signal_delivered`, so no mask, `SA_RESETHAND` or stack change). -/
+/-- F11: what `get_signal` did to `s` before the failed frame. It is taken off `tid`'s pending sets,
+and an `SA_RESETHAND` handler is reset to `SIG_DFL` (`kernel/signal.c:2938-2939`, before
+`handle_signal`; runtime-arch). A failed `setup_rt_frame` skips `signal_delivered` (`:3058`), so the
+mask and alternate stack are unchanged. -/
 def dequeueWith (k : LinuxK) (tid : Nat) (s : Signal) (k' : LinuxK) : Prop :=
-  SigOnly k k' ∧ Dequeued k k' tid s.num ∧ k'.sig.action = k.sig.action ∧
+  let d := k.sig.action s.num
+  SigOnly k k' ∧ Dequeued k k' tid s.num ∧
+    k'.sig.action s.num = (if hasFlag d saResethand then { d with handler := sigDfl } else d) ∧
+    (∀ m, m ≠ s.num → k'.sig.action m = k.sig.action m) ∧
     k'.sig.blocked = k.sig.blocked ∧ k'.sig.altStack = k.sig.altStack
 
 /-- Linux `deliver`, for a process whose vDSO is at `vdso`. -/
