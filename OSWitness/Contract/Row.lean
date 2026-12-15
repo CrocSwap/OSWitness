@@ -36,7 +36,7 @@ abbrev CallRow (K Tid : Type) := CallInput K Tid → CallResult K → Prop
 
 /-- Every `done` result obeys the frame rule. -/
 def CallRow.Framed {K Tid : Type} (row : CallRow K Tid) : Prop :=
-  ∀ i e u', row i (.done e u') → e.Framed i.user u'
+  ∀ i e u', row i (.done e u') → e.FramedSsbs i.user u'
 
 /-- What a seccomp filter does with a call. -/
 inductive SeccompAction where
@@ -74,7 +74,7 @@ variable {K Tid : Type}
 
 /-- A successful completion that writes nothing and edits no mapping. -/
 def plainDone (ret : Ret) (k' : K) (u' : UserSide) : CallResult K :=
-  .done ⟨ret, [], [], k'⟩ u'
+  .done ⟨ret, [], [], k', none⟩ u'
 
 /-- `opaqueRead buf len fdStep`: any result or error; writes only into the buffer at `X[buf]`, up
 to the returned length (an error may have written a prefix of the buffer first: F10, Doug D1596);

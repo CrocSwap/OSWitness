@@ -46,8 +46,8 @@ namespace B5Witness
 private def keepU (u : UserSide) (ret : Ret) : UserSide := ⟨ret.regs u.regs, u.map, u.mem⟩
 
 private theorem keepU_framed {K : Type} (u : UserSide) (ret : Ret) (ws ms : List Buffer) (k' : K) :
-    CallEffect.Framed ⟨ret, ws, ms, k'⟩ u (keepU u ret) := by
-  refine ⟨rfl, fun va _ => Or.inl rfl, fun va _ => ?_⟩
+    CallEffect.Framed ⟨ret, ws, ms, k', none⟩ u (keepU u ret) := by
+  refine ⟨rfl, rfl, fun va _ => Or.inl rfl, fun va _ => ?_⟩
   simp only [keepU]
   cases h : u.map va with
   | none => left; rfl
@@ -63,7 +63,7 @@ theorem futex_wakePrivate_dispatched (U V : BitVec 64) : futexDispatched (args4 
 /-- `futex(U, FUTEX_WAKE_PRIVATE, V)` with nobody woken returns 0. -/
 theorem futexRow_wakePrivate_admits (u : UserSide) (k : LinuxK) (tid : Nat) (U V : BitVec 64) :
     ∃ e u', futexRow ⟨args4 U 129#64 V 0#64, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
-  refine ⟨⟨.ok 0#64, [], [], { k with waiting := k.waiting }⟩, keepU u (.ok 0#64), ?_, rfl⟩
+  refine ⟨⟨.ok 0#64, [], [], { k with waiting := k.waiting }, none⟩, keepU u (.ok 0#64), ?_, rfl⟩
   unfold futexRow
   dsimp only
   rw [if_neg (fun h => h (futex_wakePrivate_dispatched U V)), futexCmd_wakePrivate,
@@ -81,7 +81,7 @@ theorem rseqRow_register_admits (u : UserSide) (k : LinuxK) (tid : Nat) (R SIG :
     ∃ e u', rseqRow ⟨args4 R 32#64 0#64 SIG, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
   have h32 : (32#64).toNat % 2 ^ 32 = 32 := by decide
   have hu : (0#64).getLsbD 0 = false := by decide
-  refine ⟨⟨.ok 0#64, [⟨R, 32⟩], [], regK k tid R SIG⟩, keepU u (.ok 0#64), ?_, rfl⟩
+  refine ⟨⟨.ok 0#64, [⟨R, 32⟩], [], regK k tid R SIG, none⟩, keepU u (.ok 0#64), ?_, rfl⟩
   unfold rseqRow
   dsimp only
   simp only [args4_0, args4_1, args4_2, args4_3, h32, hu]
@@ -107,7 +107,7 @@ theorem wait4Row_noChild_admits (u : UserSide) (k : LinuxK) (tid : Nat) (S : Bit
     (_hnone : k.children = []) :
     ∃ e u', wait4Row ⟨args4 (~~~0#64) S 0#64 0#64, u, k, tid⟩ (.done e u') ∧
       e.ret = .err ECHILD :=
-  ⟨⟨.err ECHILD, [], [], { k with children := k.children }⟩, keepU u (.err ECHILD), Or.inr ⟨_, _, rfl,
+  ⟨⟨.err ECHILD, [], [], { k with children := k.children }, none⟩, keepU u (.err ECHILD), Or.inr ⟨_, _, rfl,
     keepU_framed u _ _ _ _, rfl, fun _ h => absurd h (List.not_mem_nil), _, rfl, fun _ h => h,
     by decide, fun _ => ⟨rfl, fun _ h => h⟩⟩, rfl⟩
 
@@ -118,7 +118,7 @@ theorem waitidRow_noChild_infop_admits (u : UserSide) (k : LinuxK) (tid : Nat) (
     ∃ e u', waitidRow ⟨args4 0#64 0#64 S 4#64, u, k, tid⟩ (.done e u') ∧ e.ret = .err ECHILD ∧
       e.writes = [⟨S, siginfoSize⟩] := by
   have hb : optBuf S siginfoSize = [⟨S, siginfoSize⟩] := by simp [optBuf, hS]
-  refine ⟨⟨.err ECHILD, [⟨S, siginfoSize⟩], [], { k with children := k.children }⟩,
+  refine ⟨⟨.err ECHILD, [⟨S, siginfoSize⟩], [], { k with children := k.children }, none⟩,
     keepU u (.err ECHILD), Or.inr ⟨_, _, rfl, keepU_framed u _ _ _ _, rfl, fun b h => ?_, _, rfl,
     fun _ h => h, by decide, fun _ => ⟨rfl, fun b h => ?_⟩⟩, rfl, rfl⟩
   · show b ∈ optBuf S siginfoSize ++ _
@@ -165,7 +165,7 @@ theorem clone3Row_signer_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A : VA)
   let k' : LinuxK := { cloneNewThread k tid v.toNat signerCloneFlags
     (cloneChildRegs u.regs signerCloneFlags sp (BitVec.ofNat 64 tl))
     (if signerCloneFlags.getLsbD 21 = true then some (BitVec.ofNat 64 ct) else none) with fds := k.fds }
-  refine ⟨⟨.ok v, [⟨BitVec.ofNat 64 pt, 4⟩], [], k'⟩, keepU u (.ok v),
+  refine ⟨⟨.ok v, [⟨BitVec.ofNat 64 pt, 4⟩], [], k', none⟩, keepU u (.ok v),
     Or.inl ⟨0x3d0f00, pf, ct, pt, st, ss, tl, h0, h8, h16, h24, h40, h48, h56,
       Or.inr ⟨_, _, rfl, keepU_framed u _ _ _ _, rfl, hv0, hvt, fun b hb => ?_, k.fds,
         fun _ h => absurd rfl h, fun _ => rfl, fun h => absurd h (by decide)⟩⟩, rfl, rfl⟩
@@ -183,7 +183,7 @@ theorem tgkillRow_abort_admits (u : UserSide) (k : LinuxK) (tid : Nat) (P T : Bi
   have h6 : (sintArg (6#64)).toNat = 6 := by decide
   have hok : killSigOk (6#64) := by unfold killSigOk; decide
   have h60 : ¬ sintArg (6#64) = 0 := by decide
-  refine ⟨⟨.ok 0#64, [], [], _⟩, keepU u (.ok 0#64),
+  refine ⟨⟨.ok 0#64, [], [], _, none⟩, keepU u (.ok 0#64),
     Or.inl ⟨hP, _, _, rfl, keepU_framed u _ _ _ _, rfl, rfl, rfl, hok, hT, ?_⟩, rfl, rfl⟩
   rw [if_neg]
   · show SentThr k _ (sintArg T).toNat (sintArg (6#64)).toNat
@@ -198,7 +198,7 @@ theorem killRow_self_admits (u : UserSide) (k : LinuxK) (tid : Nat) (P S : BitVe
     (hPk : sintArg P = (k.pid : Int)) (hS : killSigOk S) (hS0 : sintArg S ≠ 0) :
     ∃ e u', killRow ⟨args4 P S 0#64 0#64, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 ∧
       e.k' = withSig k { k.sig with sharedPending := k.sig.sharedPending ||| sigBit (sintArg S).toNat } := by
-  refine ⟨⟨.ok 0#64, [], [], _⟩, keepU u (.ok 0#64), ⟨_, _, rfl, keepU_framed u _ _ _ _, rfl, rfl, rfl,
+  refine ⟨⟨.ok 0#64, [], [], _, none⟩, keepU u (.ok 0#64), ⟨_, _, rfl, keepU_framed u _ _ _ _, rfl, rfl, rfl,
     hS, ?_⟩, rfl, rfl⟩
   show (if sintArg S = 0 ∨ sintArg P = -1 ∨ (0 < sintArg P ∧ sintArg P ≠ (k.pid : Int) ∧
     (sintArg P).toNat ∉ k.threads) then _ = k else SentProc k _ (sintArg S).toNat)
@@ -217,7 +217,7 @@ theorem rseqRow_unregister_admits (u : UserSide) (k : LinuxK) (tid : Nat) (R SIG
   have h32 : (32#64).toNat % 2 ^ 32 = 32 := by decide
   have hu : (1#64).getLsbD 0 = true := by decide
   refine ⟨⟨.ok 0#64, [⟨R, 32⟩], [],
-    { k with rseqReg := fun t => if t = tid then none else k.rseqReg t }⟩, keepU u (.ok 0#64), ?_, rfl⟩
+    { k with rseqReg := fun t => if t = tid then none else k.rseqReg t }, none⟩, keepU u (.ok 0#64), ?_, rfl⟩
   unfold rseqRow
   dsimp only
   simp only [args4_0, args4_1, args4_2, args4_3, h32, hu]

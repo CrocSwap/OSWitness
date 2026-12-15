@@ -27,15 +27,15 @@ def robustListHeadSize : Nat := 24
 def setTidAddressRow : CallRow LinuxK Nat := fun i r =>
   ∃ u', r = plainDone (.ok (BitVec.ofNat 64 i.tid))
       { i.k with clearChildTid := fun t => if t = i.tid then some (i.args 0) else i.k.clearChildTid t } u' ∧
-    (CallEffect.Framed ⟨.ok (BitVec.ofNat 64 i.tid), [], [], i.k⟩ i.user u')
+    (CallEffect.Framed ⟨.ok (BitVec.ofNat 64 i.tid), [], [], i.k, none⟩ i.user u')
 
 def setRobustListRow : CallRow LinuxK Nat := fun i r =>
   ∃ u', (((i.args 1).toNat = robustListHeadSize ∧
       r = plainDone (.ok 0#64)
         { i.k with robustList := fun t => if t = i.tid then some (i.args 0) else i.k.robustList t } u' ∧
-      CallEffect.Framed ⟨.ok 0#64, [], [], i.k⟩ i.user u') ∨
+      CallEffect.Framed ⟨.ok 0#64, [], [], i.k, none⟩ i.user u') ∨
     ((i.args 1).toNat ≠ robustListHeadSize ∧ r = plainDone (.err EINVAL) i.k u' ∧
-      CallEffect.Framed ⟨.err EINVAL, [], [], i.k⟩ i.user u'))
+      CallEffect.Framed ⟨.err EINVAL, [], [], i.k, none⟩ i.user u'))
 
 /-- `ROBUST_LIST_LIMIT` (include/uapi/linux/futex.h:178). -/
 def robustListLimit : Nat := 2048

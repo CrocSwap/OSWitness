@@ -34,8 +34,8 @@ private def dropIn (u : UserSide) (ret : Ret) (b : Buffer) : UserSide :=
     fun va => if b.Contains va then none else u.mem va⟩
 
 private theorem dropIn_framed {K : Type} (u : UserSide) (ret : Ret) (b : Buffer) (ws : List Buffer)
-    (k' : K) : CallEffect.Framed ⟨ret, ws, [b], k'⟩ u (dropIn u ret b) := by
-  refine ⟨rfl, ?_, ?_⟩
+    (k' : K) : CallEffect.Framed ⟨ret, ws, [b], k', none⟩ u (dropIn u ret b) := by
+  refine ⟨rfl, rfl, ?_, ?_⟩
   · intro va _
     by_cases hc : b.Contains va
     · right; right; simp [dropIn, hc]
@@ -69,7 +69,7 @@ theorem mmapRow_anon_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A : VA)
     (hA : A.toNat % pageSize = 0)
     (free : ∀ va, (⟨A, 4096⟩ : Buffer).Contains va → k.regions va = none) :
     ∃ e u', mmapRow ⟨anonArgs A, u, k, tid⟩ (.done e u') ∧ e.ret = .ok A := by
-  refine ⟨⟨.ok A, [⟨A, 4096⟩], [⟨A, 4096⟩], anonK k ⟨A, 4096⟩⟩, dropIn u (.ok A) ⟨A, 4096⟩,
+  refine ⟨⟨.ok A, [⟨A, 4096⟩], [⟨A, 4096⟩], anonK k ⟨A, 4096⟩, none⟩, dropIn u (.ok A) ⟨A, 4096⟩,
     ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩, rfl⟩
   dsimp only
   have h1 : (4096#64).toNat = 4096 := by decide
@@ -104,7 +104,7 @@ theorem munmapRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : BitVec 6
     (hA : A.toNat % pageSize = 0) (hL : 0 < L.toNat)
     (noRes : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → ¬ k.stackReserve va) :
     ∃ e u', munmapRow ⟨rangeArgs A L 0#64, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
-  refine ⟨⟨.ok 0#64, [], [⟨A, pageRound L.toNat⟩], unmapK k ⟨A, pageRound L.toNat⟩⟩,
+  refine ⟨⟨.ok 0#64, [], [⟨A, pageRound L.toNat⟩], unmapK k ⟨A, pageRound L.toNat⟩, none⟩,
     dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩, rfl⟩
   dsimp only
   simp only [rangeArgs_0, rangeArgs_1]
@@ -125,7 +125,7 @@ theorem mprotectRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L P : BitV
     (hwx : P.getLsbD 1 = true ∨ P.getLsbD 2 = true → ∀ va r,
       (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va = some r → mprotectMayWX r.backing) :
     ∃ e u', mprotectRow ⟨rangeArgs A L P, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
-  refine ⟨⟨.ok 0#64, [], [⟨A, pageRound L.toNat⟩], reprotectK k P ⟨A, pageRound L.toNat⟩⟩,
+  refine ⟨⟨.ok 0#64, [], [⟨A, pageRound L.toNat⟩], reprotectK k P ⟨A, pageRound L.toNat⟩, none⟩,
     dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, rfl, ?_⟩, rfl⟩
   dsimp only
   simp only [rangeArgs_0, rangeArgs_1, rangeArgs_2]
@@ -138,8 +138,8 @@ theorem mprotectRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L P : BitV
 private def keepU (u : UserSide) (ret : Ret) : UserSide := ⟨ret.regs u.regs, u.map, u.mem⟩
 
 private theorem keepU_framed {K : Type} (u : UserSide) (ret : Ret) (ws ms : List Buffer) (k' : K) :
-    CallEffect.Framed ⟨ret, ws, ms, k'⟩ u (keepU u ret) := by
-  refine ⟨rfl, fun va _ => Or.inl rfl, fun va _ => ?_⟩
+    CallEffect.Framed ⟨ret, ws, ms, k', none⟩ u (keepU u ret) := by
+  refine ⟨rfl, rfl, fun va _ => Or.inl rfl, fun va _ => ?_⟩
   simp only [keepU]
   cases h : u.map va with
   | none => left; rfl
@@ -158,7 +158,7 @@ theorem madviseRow_dontneed_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L 
     ∃ e u', madviseRow ⟨rangeArgs A L (BitVec.ofNat 64 madvDontneed), u, k, tid⟩ (.done e u') ∧
       e.ret = .ok 0#64 := by
   refine ⟨⟨.ok 0#64, [⟨A, pageRound L.toNat⟩], [⟨A, pageRound L.toNat⟩],
-    dontneedK k ⟨A, pageRound L.toNat⟩⟩, dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, Or.inl ?_, rfl⟩
+    dontneedK k ⟨A, pageRound L.toNat⟩, none⟩, dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, Or.inl ?_, rfl⟩
   dsimp only
   simp only [rangeArgs_0, rangeArgs_1, rangeArgs_2]
   refine ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, rfl, _, _, rfl, fun va hc => ?_, fun va hc m hm => ?_, ?_⟩
@@ -184,7 +184,7 @@ theorem madviseRow_free_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : Bi
     ∃ e u', madviseRow ⟨rangeArgs A L (BitVec.ofNat 64 madvFree), u, k, tid⟩ (.done e u') ∧
       e.ret = .ok 0#64 := by
   refine ⟨⟨.ok 0#64, [⟨A, pageRound L.toNat⟩], [⟨A, pageRound L.toNat⟩],
-    freeK k u ⟨A, pageRound L.toNat⟩⟩, dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, Or.inl ?_, rfl⟩
+    freeK k u ⟨A, pageRound L.toNat⟩, none⟩, dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, Or.inl ?_, rfl⟩
   dsimp only
   simp only [rangeArgs_0, rangeArgs_1, rangeArgs_2]
   refine ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, rfl, _, _, rfl, fun va hc => ?_, fun va hc m hm => ?_, ?_⟩
@@ -201,7 +201,7 @@ theorem madviseRow_free_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : Bi
 theorem brkRow_query_admits (u : UserSide) (k : LinuxK) (tid : Nat) :
     ∃ e u', brkRow ⟨rangeArgs 0#64 0#64 0#64, u, k, tid⟩ (.done e u') ∧
       e.ret = .ok (BitVec.ofNat 64 k.brk) :=
-  ⟨⟨.ok (BitVec.ofNat 64 k.brk), [], [], k⟩, keepU u _, ⟨_, _, rfl, keepU_framed u _ _ _ _, rfl,
+  ⟨⟨.ok (BitVec.ofNat 64 k.brk), [], [], k, none⟩, keepU u _, ⟨_, _, rfl, keepU_framed u _ _ _ _, rfl,
     Or.inl ⟨rfl, rfl, rfl⟩⟩, rfl⟩
 
 open Classical in
@@ -216,7 +216,7 @@ theorem brkRow_grow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (R : BitVec 6
     (free : ∀ va, (brkRange k.brk R.toNat).Contains va → k.regions va = none) :
     ∃ e u', brkRow ⟨rangeArgs R 0#64 0#64, u, k, tid⟩ (.done e u') ∧ e.ret = .ok R := by
   refine ⟨⟨.ok R, [brkRange k.brk R.toNat], [brkRange k.brk R.toNat], growK k (brkRange k.brk R.toNat)
-    R.toNat⟩, dropIn u (.ok R) (brkRange k.brk R.toNat), ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩, rfl⟩
+    R.toNat, none⟩, dropIn u (.ok R) (brkRange k.brk R.toNat), ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩, rfl⟩
   dsimp only
   simp only [rangeArgs_0]
   refine Or.inr ⟨trivial, hs, trivial, _, _, rfl, fun va => ⟨fun hc => ?_, fun hc _ => ⟨free va hc, ?_, ?_⟩,

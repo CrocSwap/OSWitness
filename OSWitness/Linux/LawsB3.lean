@@ -17,10 +17,10 @@ open OSWitness.Machine OSWitness.Contract
 open IsaWitness.Std (State)
 set_option autoImplicit false
 
-variable (vvar vdso : VA) (calls : CallTable LinuxK Nat) (resumeInv : State → LinuxK → Nat → Prop)
+variable (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction)
 
 /-- C3-1 (A-F1) for `linuxOS`. -/
-theorem linuxOS_faultsByRegion : (linuxOS vvar vdso calls resumeInv).FaultsByRegion :=
+theorem linuxOS_faultsByRegion : (linuxOS vvar vdso fa).FaultsByRegion :=
   faultsByRegion rfl rfl HEq.rfl HEq.rfl
 
 private theorem output_sigOnly {k k' : LinuxK} (h : SigOnly k k') :
@@ -28,7 +28,7 @@ private theorem output_sigOnly {k k' : LinuxK} (h : SigOnly k k') :
   obtain ⟨s, rfl⟩ := h; exact ⟨rfl, rfl⟩
 
 /-- The kernel steps that are not calls keep the output (stdout, stderr written bytes). -/
-theorem linuxOS_stepsKeepOutput : (linuxOS vvar vdso calls resumeInv).StepsKeepOutput := by
+theorem linuxOS_stepsKeepOutput : (linuxOS vvar vdso fa).StepsKeepOutput := by
   refine ⟨fun _ _ _ => rfl, fun _ _ _ => rfl, ?_, ?_, ?_, ?_, ?_⟩
   · intro u k tid sig u' k' h
     simp only [linuxOS, linuxSignals, deliverWith] at h
@@ -53,7 +53,7 @@ theorem linuxOS_stepsKeepOutput : (linuxOS vvar vdso calls resumeInv).StepsKeepO
     simp only [OSContract.Output, linuxOS, h1, h2]
 
 /-- E-1 for `linuxOS`: a residency change sets `stored`/`lazyFree` and keeps the rest. -/
-theorem linuxOS_residencyFrame : (linuxOS vvar vdso calls resumeInv).ResidencyFrame := by
+theorem linuxOS_residencyFrame : (linuxOS vvar vdso fa).ResidencyFrame := by
   intro k st lz
   refine ⟨fun _ => rfl, fun _ => Iff.rfl, fun _ => rfl, fun _ => Iff.rfl, rfl, rfl, rfl,
     fun _ => ⟨rfl, rfl, rfl, rfl, fun _ => Iff.rfl⟩, fun _ => Iff.rfl, fun _ => rfl,

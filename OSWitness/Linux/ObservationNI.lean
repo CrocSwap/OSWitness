@@ -34,12 +34,12 @@ theorem keepRow_ni (out : (Fin 6 → BitVec 64) → List Buffer)
     RowNIRes space (keepRow out ok errnos) reads := by
   intro i i' hs r hr
   obtain ⟨ha, -, -, -, ⟨st, lz, hk'⟩, -⟩ := hs
-  obtain ⟨⟨ret, ws, me, k'⟩, u', rfl, hk, hme, -, hw, hm⟩ := hr
-  simp only at hk hme hw hm
-  subst hk hme
-  refine ⟨.done ⟨ret, ws, [], i'.k⟩ (transplant i'.user (ret.regs i'.user.regs) ws u'),
+  obtain ⟨⟨ret, ws, me, k', sb⟩, u', rfl, hk, hme, ⟨hsb, -⟩, hw, hm⟩ := hr
+  simp only at hk hme hw hm hsb
+  subst hk hme hsb
+  refine ⟨.done ⟨ret, ws, [], i'.k, none⟩ (transplant i'.user (ret.regs i'.user.regs) ws u'),
     ⟨_, _, rfl, rfl, rfl, transplant_framed _ _ _, by rw [ha]; exact hw, ?_⟩,
-    rfl, rfl, rfl, ⟨st, lz, hk'⟩, fun va hva => transplant_mem_in hva⟩
+    rfl, rfl, rfl, rfl, ⟨st, lz, hk'⟩, fun va hva => transplant_mem_in hva⟩
   cases ret with
   | ok v => exact ⟨hok i i' v ha ⟨st, lz, hk'⟩ hm.1, by rw [ha]; exact hm.2⟩
   | err n => exact hm
@@ -48,12 +48,12 @@ theorem queryRow_ni (out : (Fin 6 → BitVec 64) → List Buffer) (errnos : List
     (reads : (Fin 6 → BitVec 64) → List Buffer) : RowNIRes space (queryRow out errnos) reads := by
   intro i i' hs r hr
   obtain ⟨ha, -, -, -, ⟨st, lz, hk'⟩, -⟩ := hs
-  obtain ⟨⟨ret, ws, me, k'⟩, u', rfl, hk, hme, -, hw, hm⟩ := hr
-  simp only at hk hme hw hm
-  subst hk hme
-  refine ⟨.done ⟨ret, ws, [], i'.k⟩ (transplant i'.user (ret.regs i'.user.regs) ws u'),
+  obtain ⟨⟨ret, ws, me, k', sb⟩, u', rfl, hk, hme, ⟨hsb, -⟩, hw, hm⟩ := hr
+  simp only at hk hme hw hm hsb
+  subst hk hme hsb
+  refine ⟨.done ⟨ret, ws, [], i'.k, none⟩ (transplant i'.user (ret.regs i'.user.regs) ws u'),
     ⟨_, _, rfl, rfl, rfl, transplant_framed _ _ _, by rw [ha]; exact hw, ?_⟩,
-    rfl, rfl, rfl, ⟨st, lz, hk'⟩, fun va hva => transplant_mem_in hva⟩
+    rfl, rfl, rfl, rfl, ⟨st, lz, hk'⟩, fun va hva => transplant_mem_in hva⟩
   cases ret with
   | ok v => exact ⟨hm.1, by rw [ha]; exact hm.2⟩
   | err n => exact hm
@@ -62,13 +62,13 @@ theorem queryRow_ni (out : (Fin 6 → BitVec 64) → List Buffer) (errnos : List
 theorem outRead_step {buf len : Fin 6} {errnos : List Nat} {i i' : CallInput LinuxK Nat}
     (ha : i'.args = i.args) {e : CallEffect LinuxK} {u : UserSide}
     (h : outRead buf len errnos i (.done e u)) :
-    e.k' = i.k ∧ e.mapEdits = [] ∧
-      outRead buf len errnos i' (.done ⟨e.ret, e.writes, [], i'.k⟩
+    e.k' = i.k ∧ e.mapEdits = [] ∧ e.ssbs = none ∧
+      outRead buf len errnos i' (.done ⟨e.ret, e.writes, [], i'.k, none⟩
         (transplant i'.user (e.ret.regs i'.user.regs) e.writes u)) := by
-  obtain ⟨⟨ret, ws, me, k'⟩, u', heq, hk, hme, -, hw, hm⟩ := h
+  obtain ⟨⟨ret, ws, me, k', sb⟩, u', heq, hk, hme, ⟨hsb, -⟩, hw, hm⟩ := h
   cases heq
-  simp only at hk hme hw hm
-  refine ⟨hk, hme, ⟨_, _, rfl, rfl, rfl, transplant_framed _ _ _, by rw [ha]; exact hw, ?_⟩⟩
+  simp only at hk hme hw hm hsb
+  refine ⟨hk, hme, hsb, ⟨_, _, rfl, rfl, rfl, transplant_framed _ _ _, by rw [ha]; exact hw, ?_⟩⟩
   cases ret with
   | ok n => rw [ha]; exact hm
   | err m => exact hm
@@ -79,8 +79,8 @@ theorem outRead_ni (buf len : Fin 6) (errnos : List Nat)
   obtain ⟨ha, -, -, -, ⟨st, lz, hk'⟩, -⟩ := hs
   have hr0 := hr
   obtain ⟨e, u, rfl, -⟩ := hr0
-  obtain ⟨hk, hme, h'⟩ := outRead_step ha hr
-  refine ⟨_, h', rfl, rfl, hme.symm, ⟨st, lz, by rw [hk', hk]⟩,
+  obtain ⟨hk, hme, hsb, h'⟩ := outRead_step ha hr
+  refine ⟨_, h', rfl, rfl, hme.symm, hsb.symm, ⟨st, lz, by rw [hk', hk]⟩,
     fun va hva => transplant_mem_in hva⟩
 
 /-- A noninterfering row stays so when it may also block, or restart with no writes. -/
@@ -101,13 +101,14 @@ runs, and a residency-only difference in `K` carries through to the post-state. 
 theorem writeRow_ni : RowNIRes space writeRow writeReads := by
   intro i i' hs r hr
   obtain ⟨ha, ht, -, -, ⟨st, lz, hk'⟩, hc⟩ := hs
-  rcases hr with ⟨⟨ret, ws, me, k'⟩, u', rfl, hws, hme, -, hm⟩ | ⟨key, rfl⟩ | ⟨kind, u', rfl⟩
-  · simp only at hws hme hm
-    subst hws hme
-    refine ⟨.done ⟨ret, [], [], space.setResidency k' st lz⟩
+  rcases hr with ⟨⟨ret, ws, me, k', sb⟩, u', rfl, hws, hme, ⟨hsb, -⟩, hm⟩ | ⟨key, rfl⟩ |
+      ⟨kind, u', rfl⟩
+  · simp only at hws hme hm hsb
+    subst hws hme hsb
+    refine ⟨.done ⟨ret, [], [], space.setResidency k' st lz, none⟩
       (transplant i'.user (ret.regs i'.user.regs) [] u'),
       Or.inl ⟨_, _, rfl, rfl, rfl, transplant_framed _ _ _, ?_⟩,
-      rfl, rfl, rfl, ⟨st, lz, rfl⟩, fun va hva => transplant_mem_in hva⟩
+      rfl, rfl, rfl, rfl, ⟨st, lz, rfl⟩, fun va hva => transplant_mem_in hva⟩
     cases ret with
     | ok n =>
       obtain ⟨d, hfd, hw, hn, hpos, hrest⟩ := hm
@@ -199,8 +200,8 @@ theorem readRow_ni : RowNIRes space readRow reads := by
   rcases hr with ⟨hr, hfd⟩ | ⟨key, rfl⟩ | ⟨kind, u', rfl⟩
   · have hr0 := hr
     obtain ⟨e, u, rfl, -⟩ := hr0
-    obtain ⟨hk, hme, h'⟩ := outRead_step ha hr
-    refine ⟨_, Or.inl ⟨h', fun e' u'' n heq hn => ?_⟩, rfl, rfl, hme.symm,
+    obtain ⟨hk, hme, hsb, h'⟩ := outRead_step ha hr
+    refine ⟨_, Or.inl ⟨h', fun e' u'' n heq hn => ?_⟩, rfl, rfl, hme.symm, hsb.symm,
       ⟨st, lz, by rw [hk', hk]⟩, fun va hva => transplant_mem_in hva⟩
     cases heq
     obtain ⟨d, h1, h2⟩ := hfd e u n rfl hn

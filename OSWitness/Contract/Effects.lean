@@ -72,6 +72,10 @@ structure CallEffect (K : Type) where
   writes : List Buffer
   mapEdits : List Buffer
   k' : K
+  /-- F-B7-1 (D1654): the PSTATE.SSBS the call leaves, or `none` to keep it. Linux:
+  `prctl(PR_SET_SPECULATION_CTRL, PR_SPEC_STORE_BYPASS, …)` (arch/arm64/kernel/proton-pack.c
+  `ssbd_prctl_set`). -/
+  ssbs : Option (BitVec 1) := none
 
 /-- Memory changes outside `bs` only in residency: a byte becomes or stops being resident (`none`
 on one side). Its content is kept through `stored` (checked by the event, `CallOutcome`). -/
@@ -89,9 +93,23 @@ return PC) are kept. Memory changes only in `writes` and mappings only in `mapEd
 residency changes during the call (a page the call touches is faulted in, or a page is
 reclaimed; ledger F1, D1568). The regions and the content the process owns are kept outside them
 (`CallOutcome`: `RegionsConfined` and content through `stored`). -/
+def CallEffect.FramedSsbs {K : Type} (e : CallEffect K) (u u' : UserSide) : Prop :=
+  u'.regs = { e.ret.regs u.regs with ssbs := e.ssbs.getD u.regs.ssbs } ∧
+    MemConfinedRes e.writes u.mem u'.mem ∧ MapConfinedRes e.mapEdits u.map u'.map
+
+/-- The strict frame, what a row that does not touch SSBS says: `FramedSsbs` with `ssbs = none`,
+so the registers are exactly `e.ret.regs u.regs` (F-B7-1, D1654; clause agreed with B7). -/
 def CallEffect.Framed {K : Type} (e : CallEffect K) (u u' : UserSide) : Prop :=
-  u'.regs = e.ret.regs u.regs ∧ MemConfinedRes e.writes u.mem u'.mem ∧
-    MapConfinedRes e.mapEdits u.map u'.map
+  e.ssbs = none ∧ e.FramedSsbs u u'
+
+theorem CallEffect.framed_framedSsbs {K : Type} {e : CallEffect K} {u u' : UserSide}
+    (h : e.Framed u u') : e.FramedSsbs u u' := h.2
+
+/-- Under the strict frame the registers are exactly `e.ret.regs u.regs`. -/
+theorem CallEffect.framed_regs {K : Type} {e : CallEffect K} {u u' : UserSide}
+    (h : e.Framed u u') : u'.regs = e.ret.regs u.regs := by
+  obtain ⟨hs, hr, -⟩ := h
+  rw [hr, hs]; rfl
 
 end OSWitness.Contract
 end

@@ -24,7 +24,7 @@ theorem resume_not_el1 (h : O.ResumeShape) {s : State} {k : O.K} {tid : O.Tid}
 /-- C2 frame: no framed call changes X1. -/
 theorem framed_keeps_x1 {K : Type} {e : CallEffect K} {u u' : UserSide} (h : e.Framed u u') :
     u'.regs.gpr 1 = u.regs.gpr 1 := by
-  rw [h.1]; simp [Ret.regs]
+  rw [CallEffect.framed_regs h]; simp [Ret.regs]
 
 /-- C2 template: `opaqueRead` never reports more bytes than the length argument. -/
 theorem opaqueRead_not_over {K Tid : Type} {buf len : Fin 6} {fd : K → K → Prop}
@@ -59,7 +59,7 @@ permissions (or PA, attributes) of a page present before and after it outside it
 theorem framed_keeps_perms {K : Type} {e : CallEffect K} {u u' : UserSide} (h : e.Framed u u')
     {va : VA} (hva : ¬ InBuffers e.mapEdits va) {m m' : MapEntry} (hm : u.map va = some m)
     (hm' : u'.map va = some m') : m'.perms = m.perms ∧ m'.pa = m.pa := by
-  rcases h.2.2 va hva with h0 | h0 | ⟨e1, e2, h1, h2, hs⟩
+  rcases h.2.2.2 va hva with h0 | h0 | ⟨e1, e2, h1, h2, hs⟩
   · rw [hm] at h0; cases h0
   · rw [hm'] at h0; cases h0
   · rw [hm] at h1; rw [hm'] at h2; cases h1; cases h2; exact ⟨hs.2.1, hs.1⟩
@@ -162,7 +162,7 @@ theorem deliver_frameFail_not_immediate {u : UserSide} {k : O.K} {tid : O.Tid} {
   · rcases d with ⟨h, -⟩ | ⟨-, h, -⟩ | ⟨-, t, k', r, ro⟩
     · exact (hnk2 k₁ hq h).elim
     · exact (hfits k₁ u₁ hq hw h).elim
-    · exact ⟨k₁, u₁, t, k', hq, hw, r, ro⟩
+    · exact ⟨k₁, u₁, t, k', hq, hw, r, ro.2⟩
   · exact (hc ⟨hs, hnk, hf⟩).elim
 
 /-- C4 (F11), positive: that forced handler entry is an outcome `Deliver` admits. -/
@@ -172,9 +172,10 @@ theorem deliver_frameFail_admits {u : UserSide} {k : O.K} {tid : O.Tid} {sig : S
     (hnk : ¬ O.DefaultKills k tid sig forced) (hf : O.signals.frameFails u k tid sig)
     (hq : O.signals.dequeue k tid sig k₁) (hw : O.signals.frameFailWrites u k tid sig u₁)
     (hnk2 : ¬ O.DefaultKills k₁ tid O.signals.frameFailSig true)
-    (hd : O.signals.deliver u₁ k₁ tid O.signals.frameFailSig (userSide t) k') :
+    (hd : O.signals.deliver u₁ k₁ tid O.signals.frameFailSig (userSide t) k')
+    (hi : O.resumeInv t k' tid) :
     O.Deliver u k tid sig forced (.resume t tid k') :=
-  Or.inl ⟨⟨hs, hnk, hf⟩, k₁, u₁, hq, hw, Or.inr (Or.inr ⟨hnk2, t, k', hd, rfl⟩)⟩
+  Or.inl ⟨⟨hs, hnk, hf⟩, k₁, u₁, hq, hw, Or.inr (Or.inr ⟨hnk2, t, k', hd, hi, rfl⟩)⟩
 
 /-- F11: delivering `frameFailSig` itself is one attempt; a failed frame kills (`force_fatal_sig`). -/
 theorem deliver_frameFailSig (u : UserSide) (k : O.K) (tid : O.Tid) (forced : Bool)
