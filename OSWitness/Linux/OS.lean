@@ -31,8 +31,7 @@ can. Each family belongs to its owner, and a change to a family goes to that own
 `vvar` and `vdso` are the exec-chosen bases (AT_SYSINFO_EHDR for `vdso`). `fa` is the action of a
 non-empty seccomp filter list (Calls/Table: uninterpreted until the v1 filter is decoded).
 
-`linuxOS_laws` proves `Laws` from the laws still owed by the families, each an explicit hypothesis
-(no `sorry`). The table below lists the owner of each.
+`linuxOS_laws` (OSLaws.lean) assembles `Laws` from these and the family law files.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -116,59 +115,6 @@ theorem linuxOS_rowWritesDeclared : (linuxOS vvar vdso fa).RowWritesDeclared :=
 
 theorem linuxOS_rowReadsDeclared : (linuxOS vvar vdso fa).RowReadsDeclared :=
   linuxCalls_readsDeclared fa
-
-/-! ## `Laws` (skeleton)
-
-Each hypothesis is a law the families still owe for `linuxOS`. Its owner, as of D1654:
-
-| law | owner |
-|---|---|
-| `CallsFramed`, `RegionsFramed`, `RowsKeepOutput` | B2 (the rows), with C1/B1 for the space rows |
-| `FaultsByRegion`, `StepsKeepOutput`, `ResidencyFrame` | B3 (faults, space) |
-| `SilentRseq`, `FootprintsDisjoint`, `ParkFrame`, `FootprintsByCalls`, `SyncOfWords`, `SyncGhostFrame`, `StepsKeepFootprints`, `FootprintCallsDetermined` | B5 (threads, rseq, futex) |
--/
-theorem linuxOS_laws
-    (callsFramed : (linuxOS vvar vdso fa).CallsFramed)
-    (regionsFramed : (linuxOS vvar vdso fa).RegionsFramed)
-    (faultsByRegion : (linuxOS vvar vdso fa).FaultsByRegion)
-    (silentRseq : (linuxOS vvar vdso fa).SilentRseq)
-    (footprintsDisjoint : (linuxOS vvar vdso fa).FootprintsDisjoint)
-    (parkFrame : (linuxOS vvar vdso fa).ParkFrame)
-    (rowsKeepOutput : (linuxOS vvar vdso fa).RowsKeepOutput)
-    (stepsKeepOutput : (linuxOS vvar vdso fa).StepsKeepOutput)
-    (residencyFrame : (linuxOS vvar vdso fa).ResidencyFrame)
-    (footprintsByCalls : (linuxOS vvar vdso fa).FootprintsByCalls)
-    (syncOfWords : (linuxOS vvar vdso fa).SyncOfWords)
-    (syncGhostFrame : (linuxOS vvar vdso fa).SyncGhostFrame)
-    (stepsKeepFootprints : (linuxOS vvar vdso fa).StepsKeepFootprints)
-    (footprintCallsDetermined : (linuxOS vvar vdso fa).FootprintCallsDetermined) :
-    (linuxOS vvar vdso fa).Laws where
-  callsFramed := callsFramed
-  regionsFramed := regionsFramed
-  faultsByRegion := faultsByRegion
-  silentRseq := silentRseq
-  resumeKeys := linuxOS_resumeKeys vvar vdso fa
-  resumeShape := linuxOS_resumeShape vvar vdso fa
-  launchShape := linuxOS_launchShape vvar vdso fa
-  resumesNamed := linuxOS_resumesNamed vvar vdso fa
-  footprintsDisjoint := footprintsDisjoint
-  parkFrame := parkFrame
-  launchOutputEmpty := linuxOS_launchOutputEmpty vvar vdso fa
-  rowsKeepOutput := rowsKeepOutput
-  stepsKeepOutput := stepsKeepOutput
-  residencyFrame := residencyFrame
-  kernelRegionsVvar := linuxOS_kernelRegionsVvar vvar vdso fa
-  footprintsByCalls := footprintsByCalls
-  rowWritesDeclared := linuxOS_rowWritesDeclared vvar vdso fa
-  rowReadsDeclared := linuxOS_rowReadsDeclared vvar vdso fa
-  syncOfWords := syncOfWords
-  syncGhostFrame := syncGhostFrame
-  stepsKeepFootprints := stepsKeepFootprints
-  footprintCallsDetermined := footprintCallsDetermined
-  invLaunch := linuxOS_invLaunch vvar vdso fa
-  invEvent := linuxOS_invEvent vvar vdso fa
-  invGhost := linuxOS_invGhost vvar vdso fa
-  invResidency := linuxOS_invResidency vvar vdso fa
 
 end OSWitness.Linux
 end
