@@ -86,6 +86,27 @@ def isSyncAccess (e : Event) : Prop :=
   | .memWrite _ _ _ (.AK_explicit k) _ _ => k.variety = .AV_plain ∧ k.strength = .AS_rel_or_acq
   | _ => False
 
+/-- The 32-bit instruction word at the PC of `s`, read through the EL0 view (little-endian). -/
+def instrWord (s : State) : Option (BitVec 32) := do
+  let pc := s.regs._PC
+  let b0 ← userMem s pc
+  let b1 ← userMem s (pc + 1)
+  let b2 ← userMem s (pc + 2)
+  let b3 ← userMem s (pc + 3)
+  pure (BitVec.ofNat 32 (b0.toNat + 0x100 * b1.toNat + 0x10000 * b2.toNat + 0x1000000 * b3.toNat))
+
+/-- DRAFT 5c (probe, D1573 follow-up): the LDAR/STLR instruction class (LDAR/LDARB/LDARH and
+STLR/STLRB/STLRH; `o0 = 1`). LDLAR/STLLR (FEAT_LOR, `o0 = 0`) log the same access kind (`AV_plain`,
+`AS_rel_or_acq`: the Sail `AccessDescriptor_to_Access_kind` drops `limitedordered`) but are ordered
+only within a LORegion, so they are excluded by instruction class. Fixed bits: size:001000:1:L:0:
+11111:o0=1:11111. -/
+def ldarStlrClass (w : BitVec 32) : Prop := w &&& 0x3FBFFC00#32 = 0x089FFC00#32
+
+/-- A synchronizing access of a cycle from state `s`: an LDAR/STLR-family access (`isSyncAccess`)
+made by an instruction of the LDAR/STLR class (DRAFT 5c). -/
+def SyncAccessAt (s : State) (e : Event) : Prop :=
+  isSyncAccess e ∧ ∃ w, instrWord s = some w ∧ ldarStlrClass w
+
 def RunStep.reads (st : RunStep) (p : Nat) : Prop :=
   match st.kind with
   | .cycle => ∃ e ∈ st.events, readsPA e p
@@ -99,7 +120,7 @@ def RunStep.writes (st : RunStep) (p : Nat) : Prop :=
 /-- Every access of the step to `p` synchronizes. -/
 def RunStep.syncAt (st : RunStep) (p : Nat) : Prop :=
   match st.kind with
-  | .cycle => ∀ e ∈ st.events, (readsPA e p ∨ writesPA e p) → isSyncAccess e
+  | .cycle => ∀ e ∈ st.events, (readsPA e p ∨ writesPA e p) → SyncAccessAt st.pre e
   | .atomic _ _ s _ => s p
 
 def RunStep.spawns (st : RunStep) (m : Nat) : Prop :=
@@ -151,7 +172,9 @@ def threadStates (seq : List RunStep) (n : Nat) : List State :=
 structure RealRun where
   init : PhysMem
   start : Nat → Option State
-  /-- Each hardware thread's state after each of its steps (EL0 cycles and kernel events). -/
+  /-- Each hardware thread's state after each of its steps (EL0 cycles and kernel events). DRAFT 5a:
+  only the user-visible part of these states is compared with an SC run (`userSide`, through the
+  thread's EL0 view); memory beyond it, the event log, cycle counts and choice state are not. -/
   states : Nat → List State
   /-- The bytes that reached stdout and stderr. -/
   output : List (BitVec 8) × List (BitVec 8)

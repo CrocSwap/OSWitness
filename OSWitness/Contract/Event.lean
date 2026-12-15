@@ -145,7 +145,7 @@ def OSContract.CycleGuarantee (k : O.K) (tid : O.Tid) (s s' : State) : Prop :=
   (∀ va, userMem s' va ≠ userMem s va → O.threads.footprint k tid va ∨ O.threads.syncLocs k va) ∧
   (∀ e ∈ s'.events.toList.drop s.events.size, ∀ p va me,
     (readsPA e p ∨ writesPA e p) → O.threads.syncLocs k va → userMap s va = some me →
-    me.pa = p → isSyncAccess e)
+    me.pa = p → SyncAccessAt s e)
 
 /-- A-F7 guarantee for one call: the buffers call `nr` with `args` declares it writes lie in the
 caller's footprint or the synchronization locations after the call (`k'`, so `mmap` may write its

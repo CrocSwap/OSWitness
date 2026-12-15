@@ -121,5 +121,14 @@ theorem acquireRmw_not_sync {pa : Nat} {sz : Nat} {va : Option Nat} {tag : Bool}
     False := by
   simp [isSyncAccess] at h
 
+/-- DRAFT 5c: the instruction class admits LDAR/STLR (all sizes) and excludes LDLAR/STLLR (LOR).
+Encodings: LDAR X0,[X0] 0xC8DFFC00; STLR X0,[X0] 0xC89FFC00; LDARB 0x08DFFC00; STLRH 0x489FFC00;
+LDLAR X0,[X0] 0xC8DF7C00; STLLR X0,[X0] 0xC89F7C00; LDAXR X0,[X0] 0xC85FFC00. -/
+theorem ldarStlrClass_examples :
+    ldarStlrClass 0xC8DFFC00#32 ∧ ldarStlrClass 0xC89FFC00#32 ∧ ldarStlrClass 0x08DFFC00#32 ∧
+    ldarStlrClass 0x489FFC00#32 ∧ ¬ ldarStlrClass 0xC8DF7C00#32 ∧ ¬ ldarStlrClass 0xC89F7C00#32 ∧
+    ¬ ldarStlrClass 0xC85FFC00#32 := by
+  simp only [ldarStlrClass]; decide
+
 end OSWitness.Deploy
 end

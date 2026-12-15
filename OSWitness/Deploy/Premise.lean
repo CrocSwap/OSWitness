@@ -55,6 +55,9 @@ def KernelStep (k k' : O.K) (st : RunStep) : Prop :=
     (∀ p, sync p ↔ svc ∧ BufPA st.pre (O.calls.syncOf nr args) p) ∧
     (∀ m, spawns = some m → tidOf m ∈ O.threads.threads k' ∧ tidOf m ∉ O.threads.threads k)
 
+/-- DRAFT 5b: the bytes a step changes lie in one naturally aligned 8-byte PA word. -/
+def OneWord (st : RunStep) : Prop := ∃ w, ∀ p, Changed st p → p / 8 = w
+
 /-- An environment effect as one atomic step of the kernel ENVIRONMENT AGENT (A-F7d, D1565) on
 thread `st.n`'s view: a deployment effect that is one of the environment's own named effects (no
 peer writes, V2). -/
@@ -62,6 +65,12 @@ def EnvAtomicStep (k k' : O.K) (st : RunStep) : Prop :=
   st.env = true ∧ ∃ reads writes sync, st.kind = .atomic reads writes sync none ∧
     D.envEffects k (tidOf st.n) (userSide st.pre) k' (userSide st.post) ∧
     EnvStepSC O k (tidOf st.n) (userSide st.pre) k' (userSide st.post) ∧
+    -- DRAFT 5b: environment writes at the kernel's write granularity. A vvar/time-page, rseq-field
+    -- or AF/DBM update is one aligned 8-byte word per step (a seqlock update is seq-odd, data
+    -- words, seq-even), so a reader's seqlock retry is reproducible. Content-preserving re-homing
+    -- and lazy zeroing stay single steps (the page is unmapped while they run).
+    (ContentPreserving O k k' (userSide st.pre) (userSide st.post) ∨
+      LazyZero O k k' (userSide st.pre) (userSide st.post) ∨ OneWord st) ∧
     (∀ p, reads p ↔ Changed st p) ∧ (∀ p, writes p ↔ Changed st p) ∧ (∀ p, ¬ sync p)
 
 /-- An environment step changes the user-visible content (`space.content`: resident or stored)
@@ -102,16 +111,23 @@ def SCRunK (g : GhostPlan O) (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks :
     ks[i]? = some k → ks[i + 1]? = some k' →
       k' = g (seq.take (i + 1)) k ∧ O.GhostStar (tidOf st.n) k k')
 
+/-- DRAFT G1 (burn-3 final pass): a well-formed ghost plan. At every cycle, the plan's ghost step
+is ghost declare/retire steps of that cycle's thread. -/
+def GhostPlanOK (g : GhostPlan O) : Prop :=
+  ∀ (pre : List RunStep) (k : O.K) (st : RunStep), pre.getLast? = some st → st.kind = .cycle →
+    O.GhostStar (tidOf st.n) k (g pre k)
+
 /-- The launch kernel state of `x`'s main thread. -/
 def LaunchK (main : Nat) (x : RealRun) (k0 : O.K) : Prop :=
   ∃ s, x.start main = some s ∧ O.launch.init s k0 (tidOf main)
 
 /-- THE trusted premise (D1555): DRF-SC for AArch64 on one real run `x` of the deployment. -/
 def DrfScAArch64 (g : GhostPlan O) (main : Nat) (x : RealRun) : Prop :=
+  GhostPlanOK O tidOf g →
   (∀ k0 seq ks, LaunchK O tidOf main x k0 → SCRunK O real D tidOf g x k0 seq ks →
     ¬ Race (EnvExempt O seq ks) seq) →
   ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ SCRunK O real D tidOf g x k0 seq ks ∧
-    (∀ n, threadStates seq n = x.states n) ∧ ks.getLast? = some kf ∧ O.Output kf = x.output
+    (∀ n, (threadStates seq n).map userSide = (x.states n).map userSide) ∧ ks.getLast? = some kf ∧ O.Output kf = x.output
 
 /-- A-F7 guarantees at the configurations the runs reach (burn-3 V5). Every SC run from `x`'s start
 under the signer's ghost plan `g` meets them: each cycle meets its thread's `CycleGuarantee` at the kernel state of that point. Each
