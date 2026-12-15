@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.Calls.Common
+public import OSWitness.Linux.Kill
 /-!
 # `write(fd, buf, count)` (arm64 nr 64)
 
@@ -19,6 +20,15 @@ open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
 def nrWrite : Nat := 64
+
+/-- `SIGPIPE`: `pipe_write` and the socket send path raise it on the caller with
+`send_sig(SIGPIPE, current, 0)` when `EPIPE` is returned (fs/pipe.c, net/core/stream.c). -/
+def sigPipe : Nat := 13
+
+/-- The kernel state after a failed write: unchanged, or for `EPIPE` the calling thread may have
+`SIGPIPE` pending (B4 `SentThr`). The post is a record update (integrator convention). -/
+def WriteErrPost (i : CallInput LinuxK Nat) (errno : Nat) (k' : LinuxK) : Prop :=
+  k' = i.k ∨ (errno = EPIPE ∧ ∃ σ, k' = { i.k with sig := σ } ∧ SentThr i.k k' i.tid sigPipe)
 
 def writeErrnos : List Nat := [EPERM, EINTR, EIO, EBADF, EAGAIN, EFAULT, EINVAL, EFBIG, ENOSPC,
   EPIPE, EDESTADDRREQ, EDQUOT]
@@ -43,9 +53,7 @@ def writeRow : CallRow LinuxK Nat := fun i r =>
               space.content i.k i.user (buf + BitVec.ofNat 64 j) = some bytes[j]) ∧
             e.k' = { i.k with written := fun o =>
               if o = d.obj then i.k.written o ++ bytes else i.k.written o }
-    | .err errno => errno ∈ writeErrnos ∧ (errno ≠ EPIPE → e.k' = i.k) ∧
-        e.k'.fds = i.k.fds ∧ e.k'.written = i.k.written ∧ e.k'.regions = i.k.regions ∧
-        e.k'.stored = i.k.stored) ∨
+    | .err errno => errno ∈ writeErrnos ∧ WriteErrPost i errno e.k') ∨
   (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind)
 
 end OSWitness.Linux
