@@ -49,12 +49,15 @@ def EAGAIN : Nat := 11
 def ENOMEM : Nat := 12
 def EACCES : Nat := 13
 def EFAULT : Nat := 14
+def EEXIST : Nat := 17
 def ENODEV : Nat := 19
 def EINVAL : Nat := 22
+def ETXTBSY : Nat := 26
 def EFBIG : Nat := 27
 def ENOSPC : Nat := 28
 def EPIPE : Nat := 32
 def EOVERFLOW : Nat := 75
+def EOPNOTSUPP : Nat := 95
 def EDQUOT : Nat := 122
 
 end OSWitness.Linux
