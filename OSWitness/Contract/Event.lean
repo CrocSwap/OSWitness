@@ -138,7 +138,7 @@ def OSContract.PeerWrite (k : O.K) (tid : O.Tid) (u u' : UserSide) : Prop :=
 /-- A-F7 guarantee for one EL0 cycle `s → s'` of thread `tid` at kernel state `k` (burn-3 V5:
 per step, not over all states). The cycle changes user memory only in `tid`'s footprint and the
 synchronization locations. Every data access it makes to a declared synchronization location (PA
-through the mappings at `s`) is acquire/release (A-F7c). An obligation on the code, imposed only
+through the mappings at `s`) is an LDAR/STLR-family access (A-F7c, A-F7e). An obligation on the code, imposed only
 at the configurations a run reaches (`Deploy.RunGuarantees`). Rely (`PeerWrite`) follows
 (`Contract.peerWrite_of_guarantee`). -/
 def OSContract.CycleGuarantee (k : O.K) (tid : O.Tid) (s s' : State) : Prop :=

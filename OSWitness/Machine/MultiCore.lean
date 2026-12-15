@@ -10,9 +10,11 @@ The machine-level terms of the DRF-SC premise (`OSWitness.Deploy.DrfScAArch64`).
   an environment effect) with a declared PA footprint: the bytes it reads, writes and synchronizes
   on (futex words), and the thread it creates, if any.
 * The accesses of a cycle come from the Sail event log (`State.events`: PA, size, access kind),
-  never chosen. Only data accesses count (`DataKind`). Synchronizing accesses are the conservative set (A-F7b item 6): explicit
-  acquire/release (`AS_rel_or_acq`), i.e. LDAR*, STLR*, LDAXR*/STLXR*/LDAXP/STLXP and LSE atomics
-  with A/L. Kernel and environment accesses are never synchronizing, except on their declared sync
+  never chosen. Only data accesses count (`DataKind`). Synchronizing accesses are the LDAR/STLR family only (A-F7e, Doug D1573):
+  plain (non-exclusive, non-RMW) explicit load-acquire/store-release (`AV_plain`, `AS_rel_or_acq`),
+  all sizes. LDAPR* (RCpc), LDAXR/STLXR/LDAXP/STLXP and LSE CAS/SWP/LD<op> are NOT synchronizing
+  even with A/L; they are added back only with the §14 proof (Watt et al. PLDI 2020 covers exactly
+  LDAR/STLR). Kernel and environment accesses are never synchronizing, except on their declared sync
   words, so they count toward races.
 * A race is two conflicting accesses (different threads, same PA byte, at least one write, not
   both synchronizing) that are ADJACENT in an SC run (the standard definition; boss directive on
@@ -76,11 +78,12 @@ def writesPA (e : Event) (p : Nat) : Prop :=
   | .memWrite pa size _ kind _ _ => DataKind kind ∧ pa ≤ p ∧ p < pa + size
   | _ => False
 
-/-- An explicit acquire/release access. -/
+/-- A synchronizing access (A-F7e, D1573): an LDAR/STLR-family access, i.e. explicit, plain
+(non-exclusive, non-RMW) and release/acquire (not RCpc). -/
 def isSyncAccess (e : Event) : Prop :=
   match e with
-  | .memRead _ _ _ (.AK_explicit k) _ => k.strength = .AS_rel_or_acq
-  | .memWrite _ _ _ (.AK_explicit k) _ _ => k.strength = .AS_rel_or_acq
+  | .memRead _ _ _ (.AK_explicit k) _ => k.variety = .AV_plain ∧ k.strength = .AS_rel_or_acq
+  | .memWrite _ _ _ (.AK_explicit k) _ _ => k.variety = .AV_plain ∧ k.strength = .AS_rel_or_acq
   | _ => False
 
 def RunStep.reads (st : RunStep) (p : Nat) : Prop :=
