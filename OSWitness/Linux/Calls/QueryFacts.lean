@@ -32,7 +32,7 @@ theorem getrandomRow_not_over (i : CallInput LinuxK Nat) (e : CallEffect LinuxK)
     (u' : UserSide) (n : BitVec 64) (h : e.ret = .ok n) (over : (i.args 1).toNat < n.toNat) :
     ¬ getrandomRow i (.done e u') := by
   intro hr
-  rcases hr with ⟨e', u'', hd, -, -, -, -, hm⟩ | ⟨key, hb⟩ | ⟨kind, hb⟩
+  rcases hr with ⟨e', u'', hd, -, -, -, -, hm⟩ | ⟨key, hb⟩ | ⟨kind, _, hb⟩
   · cases hd
     rw [h] at hm
     have : n.toNat ≤ (i.args 1).toNat := hm

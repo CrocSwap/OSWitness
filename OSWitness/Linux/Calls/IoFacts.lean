@@ -24,7 +24,7 @@ theorem readRow_not_over (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' 
     (n : BitVec 64) (h : e.ret = .ok n) (over : (i.args 2).toNat < n.toNat) :
     ¬ readRow i (.done e u') := by
   intro hr
-  rcases hr with ⟨⟨e', u'', hd, -, -, -, -, hm⟩, -⟩ | ⟨key, hb⟩ | ⟨kind, hb⟩
+  rcases hr with ⟨⟨e', u'', hd, -, -, -, -, hm⟩, -⟩ | ⟨key, hb⟩ | ⟨kind, _, hb⟩
   · cases hd
     rw [h] at hm
     have : n.toNat ≤ (i.args 2).toNat := hm
@@ -45,7 +45,7 @@ theorem closeRow_released {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u'
 theorem openatRow_fresh {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
     {fd : BitVec 64} (h : openatRow i (.done e u')) (ok : e.ret = .ok fd) :
     i.k.fds fd.toNat = none := by
-  rcases h with ⟨⟨e', u'', hd, -, -, hm⟩, -⟩ | ⟨key, hb⟩ | ⟨kind, hb⟩
+  rcases h with ⟨⟨e', u'', hd, -, -, hm⟩, -⟩ | ⟨key, hb⟩ | ⟨kind, _, hb⟩
   · cases hd
     rw [ok] at hm
     exact hm.1.1
@@ -62,7 +62,7 @@ theorem writeRow_discards_keeps {i : CallInput LinuxK Nat} {e : CallEffect Linux
     {u' : UserSide} {n : BitVec 64} (h : writeRow i (.done e u')) (ok : e.ret = .ok n)
     (dis : ∀ d, i.k.fds (fdArg (i.args 0)) = some d → i.k.discards d.obj = true) :
     e.k' = i.k := by
-  rcases h with ⟨e', u'', hd, -, -, -, hm⟩ | ⟨key, hb⟩ | ⟨kind, hb⟩
+  rcases h with ⟨e', u'', hd, -, -, -, hm⟩ | ⟨key, hb⟩ | ⟨kind, _, hb⟩
   · cases hd
     rw [ok] at hm
     obtain ⟨d, hfd, -, -, -, hm⟩ := hm

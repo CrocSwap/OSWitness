@@ -14,7 +14,7 @@ theorem writeRow_not_over (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u'
     (n : BitVec 64) (h : e.ret = .ok n) (over : (i.args 2).toNat < n.toNat) :
     ¬ writeRow i (.done e u') := by
   intro hw
-  rcases hw with ⟨e', u'', hr, -, -, -, hm⟩ | ⟨key, hb⟩ | ⟨kind, hb⟩
+  rcases hw with ⟨e', u'', hr, -, -, -, hm⟩ | ⟨key, hb⟩ | ⟨kind, _, hb⟩
   · cases hr
     rw [h] at hm
     obtain ⟨d, -, -, hle, -⟩ := hm

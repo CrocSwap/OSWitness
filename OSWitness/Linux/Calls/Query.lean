@@ -91,9 +91,9 @@ def prlimit64Row : CallRow LinuxK Nat := fun i r =>
 /-- `clock_nanosleep(clk, flags, req, rem)`: keeps `K` and returns 0 after the sleep (time is not
 modelled). An interrupted relative sleep returns `EINTR` and may write the remaining time to a
 non-NULL `rem`. Other errors write nothing. It may restart (`restart_block`).
-**Known gap (flagged to boss):** an interrupted relative sleep that restarts first writes `rem`
-(kernel/time/hrtimer.c `nanosleep_copyout`). The spine's `.restart` carries no write, so that
-store cannot be stated. -/
+An interrupted relative sleep that restarts first writes the remaining time to a non-NULL `rem`
+(kernel/time/hrtimer.c `nanosleep_copyout`, then `-ERESTART_RESTARTBLOCK`). Its restart carries
+that write (D1596 (6)); the event frames it. -/
 def clockNanosleepReads (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 2, timespecSize⟩]
 def clockNanosleepWrites (args : Fin 6 → BitVec 64) : List Buffer := outBuf (args 3) timespecSize
 
@@ -103,14 +103,14 @@ def clockNanosleepRow : CallRow LinuxK Nat := fun i r =>
     | .ok v => v = 0 ∧ e.writes = []
     | .err n => n ∈ [EINTR, EINVAL, EFAULT, EOPNOTSUPP] ∧
         (e.writes = [] ∨ (n = EINTR ∧ e.writes = clockNanosleepWrites i.args))) ∨
-  (∃ kind, r = .restart kind [] i.user)
+  (∃ kind ws u', r = .restart kind ws u' ∧ (ws = [] ∨ ws = clockNanosleepWrites i.args))
 
 /-- `getrandom(buf, count, flags)`: opaque bytes, no descriptor (A-F6). Without
 `GRND_NONBLOCK` it may block until the pool is ready. -/
 def getrandomWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 0, (args 1).toNat⟩]
 def getrandomRow : CallRow LinuxK Nat := fun i r =>
   outRead 0 1 [EAGAIN, EINTR, EINVAL, EFAULT] i r ∨
-  (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind [] i.user)
+  (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 
 /-- `getpid` returns the thread group id. -/
 def getpidRow : CallRow LinuxK Nat := identity fun k _ => BitVec.ofNat 64 k.tgid

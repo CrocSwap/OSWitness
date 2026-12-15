@@ -54,7 +54,7 @@ def writeRow : CallRow LinuxK Nat := fun i r =>
             e.k' = { i.k with written := fun o =>
               if o = d.obj then i.k.written o ++ bytes else i.k.written o }
     | .err errno => errno ∈ writeErrnos ∧ WriteErrPost i errno e.k') ∨
-  (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind [] i.user)
+  (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 
 end OSWitness.Linux
 end

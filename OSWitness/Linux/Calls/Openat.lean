@@ -47,7 +47,7 @@ def openatInstall (i : CallInput LinuxK Nat) (fd : BitVec 64) (k' : LinuxK) : Pr
 
 def openatRow : CallRow LinuxK Nat := fun i r =>
   (fdCreate none openatInstall i r ∧ ErrIn openatErrnos r) ∨
-  (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind [] i.user)
+  (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 
 end OSWitness.Linux
 end

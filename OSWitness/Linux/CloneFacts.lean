@@ -14,7 +14,7 @@ theorem cloneRow_fresh (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' : 
     (v : BitVec 64) (h : e.ret = .ok v) (old : v.toNat ∈ i.k.threads) :
     ¬ cloneRow i (.done e u') := by
   intro hc
-  rcases hc with hr | ⟨e', u'', hr, -, -, hm⟩
+  rcases hc with ⟨_, hr⟩ | ⟨e', u'', hr, -, -, hm⟩
   · cases hr
   · cases hr
     rw [h] at hm
@@ -24,7 +24,7 @@ theorem cloneRow_writes (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' :
     (b : Buffer) (hb : b ∈ e.writes) (other : b ≠ ⟨i.args 2, 4⟩) :
     ¬ cloneRow i (.done e u') := by
   intro hc
-  rcases hc with hr | ⟨e', u'', hr, -, -, hm⟩
+  rcases hc with ⟨_, hr⟩ | ⟨e', u'', hr, -, -, hm⟩
   · cases hr
   · cases hr
     generalize hret : e.ret = ret at hm

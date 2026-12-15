@@ -23,7 +23,7 @@ theorem unmodelled_not_modelled :
 theorem unmodelledRow_keeps_output {i : CallInput LinuxK Nat} {e : CallEffect LinuxK}
     {u' : UserSide} (h : unmodelledRow false i (.done e u')) : e.k'.written = i.k.written := by
   rcases h with ⟨e', u'', hd, -, -, fds, written, regions, stored, lazyFree, discards, hk, hw⟩ |
-    ⟨key, hb⟩ | ⟨kind, hb⟩
+    ⟨key, hb⟩ | ⟨kind, _, _, hb⟩
   · cases hd
     rw [hk]
     exact hw rfl
@@ -34,7 +34,7 @@ theorem unmodelledRow_keeps_waiting {o : Bool} {i : CallInput LinuxK Nat}
     {e : CallEffect LinuxK} {u' : UserSide} (h : unmodelledRow o i (.done e u')) :
     e.k'.waiting = i.k.waiting := by
   rcases h with ⟨e', u'', hd, -, -, fds, written, regions, stored, lazyFree, discards, hk, -⟩ |
-    ⟨key, hb⟩ | ⟨kind, hb⟩
+    ⟨key, hb⟩ | ⟨kind, _, _, hb⟩
   · cases hd
     rw [hk]
   · cases hb

@@ -68,7 +68,7 @@ def madviseRow : CallRow LinuxK Nat := fun i r =>
       | .err errno => errno ∈ madviseErrnos ∧
           ∀ va, rng.Contains va →
             SamePage i.k e.k' i.user u' va ∨ adviceEffect advice i.k e.k' i.user u' va) ∨
-  (advice ∉ madvDontneed :: madvFree :: madvKeeps ∧ r = .restart .restartNoIntr [] i.user)
+  (advice ∉ madvDontneed :: madvFree :: madvKeeps ∧ ∃ u', r = .restart .restartNoIntr [] u')
 
 end OSWitness.Linux
 end
