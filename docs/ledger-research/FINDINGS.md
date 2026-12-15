@@ -23,6 +23,7 @@ MIDR per core (0x410fd871 = A725 on CPUs 0-4 and 10-14; 0x410fd851 = X925 on CPU
 `ID_AA64ISAR1_EL1` identical on all 20 CPUs (sanitized, 0x11101100211002), the forced-fault rule (a fault on a blocked
 or on an ignored SIGSEGV kills by SIGSEGV), MADV_DONTNEED zero-fill, and MADV_FREE keeping data until reclaim.
 
+
 ## Findings on main c965d28 futex rows (source-checked, src 7.0.0-1019.19~24.04.2)
 
 | # | Clause | Source | Issue |
