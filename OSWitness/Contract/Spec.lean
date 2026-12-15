@@ -174,7 +174,8 @@ structure ThreadSpec (K Tid : Type) where
   footprint : K → Tid → VA → Prop
   /-- A-F7 (D1548): the declared synchronization locations, outside every footprint. -/
   syncLocs : K → VA → Prop
-  /-- The calls that may change footprints and synchronization locations (mmap, munmap, clone3).
+  /-- The calls that may change footprints (mmap, munmap, clone3); synchronization locations are
+  launch-only, TODO(D-sync-declare).
   No other event changes them (`FootprintsByCalls`, `StepsKeepFootprints`). -/
   footprintCalls : List Nat
 

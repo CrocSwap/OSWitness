@@ -2,7 +2,7 @@
 module
 public import OSWitness.Machine.Boundary
 /-!
-# Interleaved runs, happens-before and data races (DESIGN §13 A-F7b, D1555). Definitions only.
+# Interleaved runs and data races (DESIGN §13 A-F7b, D1555). Definitions only.
 
 The machine-level terms of the DRF-SC premise (`OSWitness.Deploy.DrfScAArch64`).
 
@@ -14,9 +14,10 @@ The machine-level terms of the DRF-SC premise (`OSWitness.Deploy.DrfScAArch64`).
   acquire/release (`AS_rel_or_acq`), i.e. LDAR*, STLR*, LDAXR*/STLXR*/LDAXP/STLXP and LSE atomics
   with A/L. Kernel and environment accesses are never synchronizing, except on their declared sync
   words, so they count toward races.
-* Happens-before: program order, release→acquire on a PA, and thread creation. A race is a
-  conflicting pair of accesses by different threads, not both synchronizing, with no
-  happens-before between them.
+* A race is two conflicting accesses (different threads, same PA byte, at least one write, not
+  both synchronizing) that are ADJACENT in an SC run (the standard definition; boss directive on
+  D1555). Kernel events and environment effects are atomic steps between accesses. A created
+  thread's first step comes after the step that creates it.
 * `SCRun real atomicOK init seq`: an SC run from memory `init` on one memory. Cycles are
   `SailCycleV42 real` steps; atomic steps satisfy `atomicOK` and change memory only inside their
   declared writes.
@@ -80,35 +81,18 @@ def RunStep.syncAt (st : RunStep) (p : Nat) : Prop :=
   | .cycle => ∀ e ∈ st.events, (readsPA e p ∨ writesPA e p) → isSyncAccess e
   | .atomic _ _ s _ => s p
 
-def RunStep.releases (st : RunStep) (p : Nat) : Prop :=
-  match st.kind with
-  | .cycle => ∃ e ∈ st.events, writesPA e p ∧ isSyncAccess e
-  | .atomic _ _ s _ => s p
-
-def RunStep.acquires (st : RunStep) (p : Nat) : Prop :=
-  match st.kind with
-  | .cycle => ∃ e ∈ st.events, readsPA e p ∧ isSyncAccess e
-  | .atomic _ _ s _ => s p
-
 def RunStep.spawns (st : RunStep) (m : Nat) : Prop :=
   match st.kind with
   | .atomic _ _ _ (some m') => m' = m
   | _ => False
 
-/-- Happens-before between positions of `seq`. -/
-inductive HB (seq : List RunStep) : Nat → Nat → Prop
-  | po {i j : Nat} {a b : RunStep} : i < j → seq[i]? = some a → seq[j]? = some b → a.n = b.n →
-      HB seq i j
-  | sw {i j p : Nat} {a b : RunStep} : i < j → seq[i]? = some a → seq[j]? = some b →
-      a.releases p → b.acquires p → HB seq i j
-  | spawn {i j : Nat} {a b : RunStep} : i < j → seq[i]? = some a → seq[j]? = some b →
-      a.spawns b.n → HB seq i j
-  | trans {i j l : Nat} : HB seq i j → HB seq j l → HB seq i l
-
+/-- A race (boss D1555 directive: adjacency): two ADJACENT steps of different threads make
+conflicting accesses (same PA byte, at least one write) that are not both synchronizing. Kernel
+events and environment effects are atomic steps, so accesses they separate are never adjacent. -/
 def Race (seq : List RunStep) : Prop :=
-  ∃ (i j : Nat) (a b : RunStep) (p : Nat), i < j ∧ seq[i]? = some a ∧ seq[j]? = some b ∧ a.n ≠ b.n ∧
+  ∃ (i : Nat) (a b : RunStep) (p : Nat), seq[i]? = some a ∧ seq[i + 1]? = some b ∧ a.n ≠ b.n ∧
     (a.writes p ∧ (b.reads p ∨ b.writes p) ∨ b.writes p ∧ a.reads p) ∧
-    ¬ (a.syncAt p ∧ b.syncAt p) ∧ ¬ HB seq i j
+    ¬ (a.syncAt p ∧ b.syncAt p)
 
 def SCRun (real : Type) [SailReal real] (atomicOK : Nat → RunStep → Prop) (init : PhysMem)
     (seq : List RunStep) : Prop :=
@@ -122,10 +106,13 @@ def SCRun (real : Type) [SailReal real] (atomicOK : Nat → RunStep → Prop) (i
   (∀ (i j : Nat) (a b : RunStep), seq[i]? = some a → seq[j]? = some b → i < j → a.n = b.n →
     (∀ (m : Nat) (c : RunStep), i < m → m < j → seq[m]? = some c → c.n ≠ a.n) → b.pre.regs = a.post.regs)
 
-/-- Thread `n`'s first step starts at `start n` (when given). -/
+/-- Thread `n`'s first step starts at `start n` when given. A thread with no start is created
+during the run: some earlier step spawns it. -/
 def StartsAt (start : Nat → Option State) (seq : List RunStep) : Prop :=
-  ∀ (i : Nat) (st : RunStep) (s : State), seq[i]? = some st → start st.n = some s →
-    (∀ (m : Nat) (c : RunStep), m < i → seq[m]? = some c → c.n ≠ st.n) → st.pre.regs = s.regs
+  (∀ (i : Nat) (st : RunStep) (s : State), seq[i]? = some st → start st.n = some s →
+    (∀ (m : Nat) (c : RunStep), m < i → seq[m]? = some c → c.n ≠ st.n) → st.pre.regs = s.regs) ∧
+  (∀ (j : Nat) (b : RunStep), seq[j]? = some b → start b.n = none →
+    ∃ (i : Nat) (a : RunStep), i < j ∧ seq[i]? = some a ∧ a.spawns b.n)
 
 /-- Thread `n`'s states after each of its steps in `seq`. -/
 def threadStates (seq : List RunStep) (n : Nat) : List State :=

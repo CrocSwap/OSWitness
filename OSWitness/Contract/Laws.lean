@@ -95,13 +95,14 @@ def OSContract.RowWritesDeclared : Prop :=
   ∀ n row, O.calls.row n = some row → ∀ i e u', row i (.done e u') →
     ∀ va, InBuffers e.writes va → InBuffers (O.calls.writesOf n i.args) va
 
-/-- A-F7 grounding: rows of calls outside `footprintCalls` keep every footprint and the
-synchronization locations. -/
+/-- A-F7 grounding: rows of calls outside `footprintCalls` keep every footprint, and no row changes
+the synchronization locations (launch-only for now. TODO(D-sync-declare): Doug decides how a
+sync word such as the signer's handshake flag on main's stack is declared). -/
 def OSContract.FootprintsByCalls : Prop :=
-  ∀ n row, O.calls.row n = some row → n ∉ O.threads.footprintCalls →
-    ∀ i e u', row i (.done e u') →
-      (∀ tid va, O.threads.footprint e.k' tid va ↔ O.threads.footprint i.k tid va) ∧
-      (∀ va, O.threads.syncLocs e.k' va ↔ O.threads.syncLocs i.k va)
+  ∀ n row, O.calls.row n = some row → ∀ i e u', row i (.done e u') →
+    (n ∉ O.threads.footprintCalls →
+      ∀ tid va, O.threads.footprint e.k' tid va ↔ O.threads.footprint i.k tid va) ∧
+    (∀ va, O.threads.syncLocs e.k' va ↔ O.threads.syncLocs i.k va)
 
 /-- The kernel steps that are not calls keep footprints and synchronization locations. -/
 def OSContract.StepsKeepFootprints : Prop :=
