@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.Clone
+public import OSWitness.Linux.Calls.Query
 /-!
 # `wait4` (arm64 nr 260) and `waitid` (nr 95): waiting for children (B5, boss D1592 follow-up)
 
@@ -31,8 +32,6 @@ def waitChildKey : BitVec 64 := ~~~0#64
 
 def waitErrnos : List Nat := [EBADF, ECHILD, EFAULT, EINVAL, ESRCH]
 
-/-- `sizeof(struct rusage)` on arm64: two `timeval`s and 14 `long`s. -/
-def rusageSize : Nat := 144
 /-- `sizeof(siginfo_t)`. -/
 def siginfoSize : Nat := 128
 
