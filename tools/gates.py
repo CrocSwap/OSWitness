@@ -226,44 +226,98 @@ def g_lock(root, files):
 
 EXEC_OK = re.compile(r"(?<![\w.'])Executes\s*:=\s*Executes(?![\w'])")
 EXEC_ANY = re.compile(r"(?<![\w.'])Executes\s*:=")
-EXEC_CHECK_LEAN = r"""/-
-G-exec, semantic part (E1; burn-3 review of 79c69fe, option (a)). tools/gates.py writes a file that
-imports every built OSWitness module (Drafts excluded), followed by this text, and runs it with
-`lake env lean`. For every OSWitness constant whose type, under its binders, is a
-`DeploymentConstraints _`, it whnf-reduces `(c xs).Executes` and requires the result to be, up to eta,
-one of the binders `xs`, or the `Executes` field of a binder of type `DeploymentConstraints _`.
-It prints one line `G-exec-sem BAD <name>: <result>` for each violation, then `G-exec-sem checked <n>` (the number of deployments that passed).
+EXEC_CHECK_LEAN = r"""
+/-
+G-exec, semantic part (E1; burn-3 reviews of 79c69fe and 4f8679c). tools/gates.py writes, in a temp
+directory, a file importing every built non-Drafts OSWitness module followed by this text, and runs
+it with `lake env lean`.
+(a) For every OSWitness constant whose type, under its binders, is a `DeploymentConstraints _`, the
+    whnf of `(c xs).Executes` must be, up to eta, a binder (or the `Executes` of a binder).
+(b) In the TYPE of every OSWitness constant (theorems included), every application of
+    `Deploy.Trust`, `Deploy.ExecSingleThread` or `Deploy.SeqAArch64` has each argument of type
+    `DeploymentConstraints _` checked the same way, under the enclosing binders. This catches a
+    deployment taken from a pair, an instance, a `let`, or any other term.
+A violation prints `G-exec-sem BAD <name>: <reason>` (names only); the run ends with
+`G-exec-sem checked <a> <b>`.
 -/
+open Lean Meta in
+def oswExecOk (r : Expr) : MetaM Bool := do
+  let ex := ``OSWitness.Deploy.DeploymentConstraints.Executes
+  let r := (← instantiateMVars r).eta
+  let isLocal (e : Expr) : MetaM Bool := do
+    if !e.isFVar then return false
+    return !(← e.fvarId!.getDecl).isLet
+  if ← isLocal r then return true
+  match r with
+  | .proj _ _ s => isLocal s
+  | _ => if r.isAppOf ex then isLocal r.appArg! else return false
+
+open Lean Meta in
+partial def oswVisit (e : Expr) : MetaM Bool := do
+  let targets := #[``OSWitness.Deploy.Trust, ``OSWitness.Deploy.ExecSingleThread,
+    ``OSWitness.Deploy.SeqAArch64]
+  let dc := ``OSWitness.Deploy.DeploymentConstraints
+  let ex := ``OSWitness.Deploy.DeploymentConstraints.Executes
+  match e with
+  | .forallE n ty b bi =>
+    if ← oswVisit ty then return true
+    withLocalDecl n bi ty fun x => oswVisit (b.instantiate1 x)
+  | .lam n ty b bi =>
+    if ← oswVisit ty then return true
+    withLocalDecl n bi ty fun x => oswVisit (b.instantiate1 x)
+  | .letE n ty v b _ =>
+    if ← oswVisit ty then return true
+    if ← oswVisit v then return true
+    withLetDecl n ty v fun x => oswVisit (b.instantiate1 x)
+  | .mdata _ b => oswVisit b
+  | .proj _ _ b => oswVisit b
+  | .app .. =>
+    let fn := e.getAppFn
+    let args := e.getAppArgs
+    if let .const c _ := fn then
+      if targets.contains c then
+        for a in args do
+          let isD ← try pure ((← whnf (← inferType a)).isAppOf dc) catch _ => pure false
+          if isD then
+            let r ← whnf (← mkAppM ex #[a])
+            unless ← oswExecOk r do return true
+    if ← oswVisit fn then return true
+    for a in args do
+      if ← oswVisit a then return true
+    return false
+  | _ => return false
+
 open Lean Meta Elab Command in
 elab "#oswitness_exec_check" : command => liftTermElabM do
   let dc := ``OSWitness.Deploy.DeploymentConstraints
   let ex := ``OSWitness.Deploy.DeploymentConstraints.Executes
   let env ← getEnv
-  let mut n := 0
+  let mut na : Nat := 0
+  let mut nb : Nat := 0
   for (name, ci) in env.constants.toList do
     unless name.getRoot == `OSWitness do continue
     if (`OSWitness.Drafts).isPrefixOf name then continue
     if name.isInternal then continue
+    -- (b) every type
+    let badB ← try oswVisit ci.type catch _ => pure true
+    if badB then
+      logInfo m!"G-exec-sem BAD {name}: Trust/ExecSingleThread/SeqAArch64 applied to a deployment whose Executes is not a parameter"
+    else nb := nb + 1
+    -- (a) deployments
     match ci with
     | .defnInfo _ | .opaqueInfo _ => pure ()
     | _ => continue
-    let bad? ← forallTelescopeReducing ci.type fun xs ty => do
+    let res? ← forallTelescopeReducing ci.type fun xs ty => do
       let ty ← whnf ty
-      unless ty.isAppOf dc do return (none : Option (Option MessageData))
+      unless ty.isAppOf dc do return (none : Option Bool)
       let c := mkAppN (mkConst name (ci.levelParams.map mkLevelParam)) xs
       let r ← whnf (← mkAppM ex #[c])
-      let r := (← instantiateMVars r).eta
-      let isBinder (e : Expr) := e.isFVar && xs.contains e
-      let ok := isBinder r ||
-        (match r with
-         | .proj _ _ s => isBinder s
-         | _ => r.isAppOf ex && isBinder r.appArg!)
-      return some (if ok then none else some m!"{r}")
-    match bad? with
-    | some (some m) => logInfo m!"G-exec-sem BAD {name}: {m}"
-    | some none => n := n + 1
+      return some (← oswExecOk r)
+    match res? with
+    | some false => logInfo m!"G-exec-sem BAD {name}: a deployment whose Executes is not a parameter"
+    | some true => na := na + 1
     | none => pure ()
-  logInfo m!"G-exec-sem checked {n}"
+  logInfo m!"G-exec-sem checked {na} {nb}"
 
 #oswitness_exec_check
 """
@@ -278,7 +332,9 @@ def g_exec(root, files):
     runs over every built non-Drafts OSWitness module. For each constant of type
     `∀ xs, DeploymentConstraints _`, `(c xs).Executes` must whnf (up to eta) to a binder in xs or to
     the `Executes` of a binder. This closes untyped defs, aliases, shadowing and anonymous
-    constructors. A module without an .olean is a FAIL ("build first"). Writes only a temp file."""
+    constructors. Also (burn-3 re 4f8679c) every application of Trust, ExecSingleThread or
+    SeqAArch64 in any constant's type has its deployment argument checked the same way, so a
+    deployment taken from a pair or an instance is caught where trust is applied. A module without an .olean is a FAIL ("build first"). Writes only a temp file."""
     import shutil, subprocess
     v = []
     for rel, _, _ in files:
