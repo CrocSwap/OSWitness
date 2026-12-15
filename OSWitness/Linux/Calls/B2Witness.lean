@@ -12,6 +12,7 @@ Rows on the signer's path:
 
 * `write(fd, buf, count)` on an open, writable, non-discarding object returns `count` and
   appends the `count` bytes at `buf` (the signer's `write(1, sig, 64)` is `count = 64`).
+* A short write of `0 < n ≤ count` bytes is admitted too (`writeRow_admits_short`).
 * `read` on a readable descriptor returns any `n ≤ count` with the buffer written; EOF is `n = 0`.
 * `close` of an open descriptor returns 0 and drops it.
 * `openat` returns the lowest free descriptor, bound with the requested access.
@@ -46,6 +47,22 @@ theorem writeRow_admits (i : CallInput LinuxK Nat) (d : FileDesc)
     writeRow i (.done ⟨.ok (i.args 2), [], [], { i.k with written := fun o =>
       (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }⟩ u') := by
   refine Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, d, hfd, hw, Nat.le_refl _, id, ?_⟩
+  simp only [hnd, Bool.false_eq_true, ↓reduceIte]
+  exact ⟨bytes, hlen, hc, rfl⟩
+
+/-- A short write: `n` bytes accepted (`0 < n ≤ count`) and those `n` bytes appended. The signer
+loops on short writes. -/
+theorem writeRow_admits_short (i : CallInput LinuxK Nat) (d : FileDesc)
+    (hfd : i.k.fds (fdArg (i.args 0)) = some d) (hw : d.writable = true)
+    (hnd : i.k.discards d.obj = false) (n : BitVec 64) (hpos : 0 < n.toNat)
+    (hn : n.toNat ≤ (i.args 2).toNat) (bytes : List (BitVec 8)) (hlen : bytes.length = n.toNat)
+    (hc : ∀ j (h : j < bytes.length),
+      space.content i.k i.user (i.args 1 + BitVec.ofNat 64 j) = some bytes[j])
+    (u' : UserSide) (hr : u'.regs = (Ret.ok n).regs i.user.regs)
+    (hm : MemConfinedRes [] i.user.mem u'.mem) (hmap : u'.map = i.user.map) :
+    writeRow i (.done ⟨.ok n, [], [], { i.k with written := fun o =>
+      (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }⟩ u') := by
+  refine Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, d, hfd, hw, hn, fun _ => hpos, ?_⟩
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
   exact ⟨bytes, hlen, hc, rfl⟩
 
