@@ -36,19 +36,9 @@ def LowestFreeFrom (k : LinuxK) (base j : Nat) : Prop :=
 def FreshObj (k : LinuxK) (o : Nat) : Prop :=
   (∀ j d, k.fds j = some d → d.obj ≠ o) ∧ k.written o = [] ∧ k.discards o = false
 
-/-- `K` kept, no map edit; success satisfies `ok` and writes exactly `out`, an error writes some
-of `out` (a fault can follow an earlier copy). -/
-def keepRow (out : (Fin 6 → BitVec 64) → List Buffer) (ok : CallInput LinuxK Nat → BitVec 64 → Prop)
-    (errnos : List Nat) : CallRow LinuxK Nat := fun i r =>
-  ∃ e u', r = .done e u' ∧ e.k' = i.k ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
-    (∀ b ∈ e.writes, b ∈ out i.args) ∧
-    match e.ret with
-    | .ok v => ok i v ∧ e.writes = out i.args
-    | .err n => n ∈ errnos
-
-/-- `opaqueRead` that keeps `K`, with an errno set, and that may block or restart. -/
+/-- `outRead`, which may also block or restart. -/
 def opaqueKeep (buf len : Fin 6) (errnos : List Nat) : CallRow LinuxK Nat := fun i r =>
-  (opaqueRead buf len (fun _ _ => False) i r ∧ ErrIn errnos r) ∨
+  outRead buf len errnos i r ∨
   (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind)
 
 /-! ## New descriptors -/
@@ -152,16 +142,17 @@ def epollCtlRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v => v = 0)
   [EBADF, EEXIST, EINVAL, ELOOP, ENOENT, ENOMEM, ENOSPC, EPERM]
 
 def nrEpollPwait : Nat := 22
-/-- Returns `n ≤ maxevents` ready events and writes `n` records at `events`; the temporary
-signal mask is restored on return. -/
+/-- Returns `n ≤ maxevents` ready events, written at `events`. The temporary signal mask is
+restored on return. A fault after a partial copy leaves stored bytes (F10). -/
 def epollPwaitWrites (args : Fin 6 → BitVec 64) : List Buffer :=
   [⟨args 1, (args 2).toNat * epollEventSize⟩]
 def epollPwaitReads (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 4, 8⟩]
 def epollPwaitRow : CallRow LinuxK Nat := fun i r =>
   (∃ e u', r = .done e u' ∧ e.k' = i.k ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
+    (∀ b ∈ e.writes, b ∈ epollPwaitWrites i.args) ∧
     match e.ret with
-    | .ok n => n.toNat ≤ (i.args 2).toNat ∧ e.writes = [⟨i.args 1, n.toNat * epollEventSize⟩]
-    | .err m => m ∈ [EBADF, EFAULT, EINTR, EINVAL] ∧ e.writes = []) ∨
+    | .ok n => n.toNat ≤ (i.args 2).toNat
+    | .err m => m ∈ [EBADF, EFAULT, EINTR, EINVAL]) ∨
   (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind)
 
 def nrShutdown : Nat := 210

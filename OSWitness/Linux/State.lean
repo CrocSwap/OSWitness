@@ -32,6 +32,8 @@ structure LinuxK where
   discards : Nat → Bool
   /-- The thread group id (`getpid`). -/
   tgid : Nat
+  /-- The process's resource limits, (soft, hard) per resource (`prlimit64`; `signal->rlim`). -/
+  rlimits : Nat → Nat × Nat
   /-- `PR_SET_DUMPABLE` state (`mm->flags` dumpable bits; core dumps and ptrace access). -/
   dumpable : Bool
   /-- `task->no_new_privs` (`PR_SET_NO_NEW_PRIVS`; sticky). -/

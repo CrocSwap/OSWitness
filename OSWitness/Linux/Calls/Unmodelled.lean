@@ -38,7 +38,7 @@ def unmodelledCalls : List UnmodelledCall := [
   ⟨38, "renameat", false⟩,
   ⟨43, "statfs", false⟩,
   ⟨44, "fstatfs", false⟩,
-  ⟨46, "ftruncate", false⟩,
+  ⟨46, "ftruncate", true⟩,
   ⟨49, "chdir", false⟩,
   ⟨50, "fchdir", false⟩,
   ⟨52, "fchmod", false⟩,

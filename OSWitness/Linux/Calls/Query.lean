@@ -48,11 +48,12 @@ def nrGetrandom : Nat := 278
 
 /-- `clock_gettime(clk, tp)`: a NULL `tp` is `EFAULT`, so the buffer is always named. -/
 def clockGettimeWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, timespecSize⟩]
-def clockGettimeRow : CallRow LinuxK Nat := queryRow clockGettimeWrites [EINVAL, EFAULT]
+/-- `ENODEV`: an auxiliary clock (16-23) while disabled (kernel/time/timekeeping.c). -/
+def clockGettimeRow : CallRow LinuxK Nat := queryRow clockGettimeWrites [EINVAL, EFAULT, ENODEV]
 
 /-- `clock_getres(clk, res)`: a NULL `res` is allowed and writes nothing. -/
 def clockGetresWrites (args : Fin 6 → BitVec 64) : List Buffer := outBuf (args 1) timespecSize
-def clockGetresRow : CallRow LinuxK Nat := queryRow clockGetresWrites [EINVAL, EFAULT]
+def clockGetresRow : CallRow LinuxK Nat := queryRow clockGetresWrites [EINVAL, EFAULT, ENODEV]
 
 /-- `struct new_utsname`: six 65-byte fields. -/
 def utsnameSize : Nat := 390
@@ -73,17 +74,27 @@ def sysinfoSize : Nat := 112
 def sysinfoWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 0, sysinfoSize⟩]
 def sysinfoRow : CallRow LinuxK Nat := queryRow sysinfoWrites [EFAULT]
 
-/-- `prlimit64(pid, resource, new, old)`: writes the old `struct rlimit64` when `old` is not
-NULL. Resource limits are not modelled, so `K` is kept. A new limit changes only behaviour the
-errno sets already allow (e.g. `EMFILE`). -/
+/-- `prlimit64(pid, resource, new, old)` writes the old `struct rlimit64` when `old` is not NULL.
+When `new` is not NULL, it may set the calling process's limit for `resource` (`K.rlimits`).
+Another process's limit is outside `K`. -/
 def rlimitSize : Nat := 16
 def prlimit64Reads (args : Fin 6 → BitVec 64) : List Buffer := outBuf (args 2) rlimitSize
 def prlimit64Writes (args : Fin 6 → BitVec 64) : List Buffer := outBuf (args 3) rlimitSize
-def prlimit64Row : CallRow LinuxK Nat := queryRow prlimit64Writes [EPERM, ESRCH, EFAULT, EINVAL]
+def prlimit64Row : CallRow LinuxK Nat := fun i r =>
+  ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
+    (∀ b ∈ e.writes, b ∈ prlimit64Writes i.args) ∧
+    match e.ret with
+    | .ok v => v = 0 ∧ e.writes = prlimit64Writes i.args ∧
+        (e.k' = i.k ∨ (i.args 2 ≠ 0 ∧ ∃ lim, e.k' =
+          { i.k with rlimits := fun res => if res = fdArg (i.args 1) then lim else i.k.rlimits res }))
+    | .err n => n ∈ [EPERM, ESRCH, EFAULT, EINVAL] ∧ e.k' = i.k
 
 /-- `clock_nanosleep(clk, flags, req, rem)`: keeps `K` and returns 0 after the sleep (time is not
 modelled). An interrupted relative sleep returns `EINTR` and may write the remaining time to a
-non-NULL `rem`. Other errors write nothing. It may restart (`restart_block`). -/
+non-NULL `rem`. Other errors write nothing. It may restart (`restart_block`).
+**Known gap (flagged to boss):** an interrupted relative sleep that restarts first writes `rem`
+(kernel/time/hrtimer.c `nanosleep_copyout`). The spine's `.restart` carries no write, so that
+store cannot be stated. -/
 def clockNanosleepReads (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 2, timespecSize⟩]
 def clockNanosleepWrites (args : Fin 6 → BitVec 64) : List Buffer := outBuf (args 3) timespecSize
 
@@ -99,7 +110,7 @@ def clockNanosleepRow : CallRow LinuxK Nat := fun i r =>
 `GRND_NONBLOCK` it may block until the pool is ready. -/
 def getrandomWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 0, (args 1).toNat⟩]
 def getrandomRow : CallRow LinuxK Nat := fun i r =>
-  (opaqueReadNoFd 0 1 i r ∧ ErrIn [EAGAIN, EINTR, EINVAL, EFAULT] r) ∨
+  outRead 0 1 [EAGAIN, EINTR, EINVAL, EFAULT] i r ∨
   (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind)
 
 /-- `getpid` returns the thread group id. -/

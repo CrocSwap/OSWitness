@@ -24,10 +24,10 @@ theorem readRow_not_over (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' 
     (n : BitVec 64) (h : e.ret = .ok n) (over : (i.args 2).toNat < n.toNat) :
     ¬ readRow i (.done e u') := by
   intro hr
-  rcases hr with ⟨⟨e', u'', hd, -, -, -, hm⟩, -, -⟩ | ⟨key, hb⟩ | ⟨kind, hb⟩
+  rcases hr with ⟨⟨e', u'', hd, -, -, -, -, hm⟩, -⟩ | ⟨key, hb⟩ | ⟨kind, hb⟩
   · cases hd
     rw [h] at hm
-    have := hm.1
+    have : n.toNat ≤ (i.args 2).toNat := hm
     omega
   · cases hb
   · cases hb
@@ -54,7 +54,7 @@ theorem openatRow_fresh {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' :
 
 theorem fstatRow_keeps {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
     (h : fstatRow i (.done e u')) : e.k' = i.k := by
-  obtain ⟨⟨bytes, e', u'', hd, hk, -⟩, -⟩ := h
+  obtain ⟨e', u'', hd, hk, -⟩ := h
   cases hd
   exact hk
 

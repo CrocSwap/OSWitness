@@ -32,5 +32,26 @@ def LinuxK.setFd (k : LinuxK) (j : Nat) (d : FileDesc) : LinuxK :=
 clamp `count` to it. -/
 def maxRwCount : Nat := 0x7ffff000
 
+/-- A copy-out into `⟨args buf, args len⟩` that keeps `K` and edits no mapping. The declared
+write is the whole buffer, on success and on error alike: `copy_to_user` can store a prefix and
+then fault, returning `EFAULT` (or a short count) after writing (ledger F10). Success returns at
+most `len`. -/
+def outRead (buf len : Fin 6) (errnos : List Nat) : CallRow LinuxK Nat := fun i r =>
+  ∃ e u', r = .done e u' ∧ e.k' = i.k ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
+    (∀ b ∈ e.writes, b = ⟨i.args buf, (i.args len).toNat⟩) ∧
+    match e.ret with
+    | .ok n => n.toNat ≤ (i.args len).toNat
+    | .err m => m ∈ errnos
+
+/-- `K` kept, no map edit. Success satisfies `ok` and declares exactly `out`. An error writes
+some of `out`, since a fault can follow an earlier copy (F10). -/
+def keepRow (out : (Fin 6 → BitVec 64) → List Buffer) (ok : CallInput LinuxK Nat → BitVec 64 → Prop)
+    (errnos : List Nat) : CallRow LinuxK Nat := fun i r =>
+  ∃ e u', r = .done e u' ∧ e.k' = i.k ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
+    (∀ b ∈ e.writes, b ∈ out i.args) ∧
+    match e.ret with
+    | .ok v => ok i v ∧ e.writes = out i.args
+    | .err n => n ∈ errnos
+
 end OSWitness.Linux
 end

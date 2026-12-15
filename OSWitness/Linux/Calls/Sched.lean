@@ -46,7 +46,7 @@ def schedSetaffinityRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v =
 
 def schedGetaffinityWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 2, (args 1).toNat⟩]
 def schedGetaffinityRow : CallRow LinuxK Nat := fun i r =>
-  opaqueRead 2 1 (fun _ _ => False) i r ∧ ErrIn [EFAULT, EINVAL, ESRCH, EPERM] r
+  outRead 2 1 [EFAULT, EINVAL, ESRCH, EPERM] i r
 
 def schedYieldRow : CallRow LinuxK Nat := identity fun _ _ => 0
 

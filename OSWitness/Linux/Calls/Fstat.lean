@@ -34,8 +34,7 @@ def newfstatatWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 2, s
 /-- Success returns 0 and writes some `struct stat` at argument `buf`. -/
 def statRow (buf : Fin 6) (errnos : List Nat) (ok : CallInput LinuxK Nat → Prop) :
     CallRow LinuxK Nat := fun i r =>
-  (∃ bytes : Nat → BitVec 8, queryOnly (fun i => some (⟨i.args buf, statSize⟩, bytes)) i r) ∧
-    ErrIn errnos r ∧ ∀ e u' v, r = .done e u' → e.ret = .ok v → v = 0 ∧ ok i
+  keepRow (fun a => [⟨a buf, statSize⟩]) (fun i v => v = 0 ∧ ok i) errnos i r
 
 def fstatRow : CallRow LinuxK Nat :=
   statRow 1 fstatErrnos fun i => (i.k.fds (fdArg (i.args 0))).isSome = true

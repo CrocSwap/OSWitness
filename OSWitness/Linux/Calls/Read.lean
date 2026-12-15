@@ -25,7 +25,7 @@ def readReads (_args : Fin 6 → BitVec 64) : List Buffer := []
 def readWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, (args 2).toNat⟩]
 
 def readRow : CallRow LinuxK Nat := fun i r =>
-  (opaqueRead 1 2 (fun _ _ => False) i r ∧ ErrIn readErrnos r ∧
+  (outRead 1 2 readErrnos i r ∧
     ∀ e u' n, r = .done e u' → e.ret = .ok n →
       ∃ d, i.k.fds (fdArg (i.args 0)) = some d ∧ d.readable = true) ∨
   (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind)
