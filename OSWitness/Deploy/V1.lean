@@ -96,8 +96,14 @@ Evidence on gb10 (kernel 7.0.0-1019-nvidia, 2026-12-15):
   context switch. Without `ARM64_SSBS`, `spectre_v4_enable_task_mitigation` would have set it from the
   task's mitigation state (not requested under `prctl` mode, so SSBS = 1).
 
-The launcher check is therefore the kernel's capability, not an EL0 read. TODO(B6): read it at EL1 (a
-kernel log line or debugfs), to replace the behavioural evidence. -/
+The launcher check is therefore the kernel's capability, not an EL0 read.
+- EL1 evidence (Doug, root, 2026-12-15; docs/ledger-research/measure/ssbs-dmesg-doug-20261215.txt):
+  every logged boot of gb10 (2025-07-02 twice, 2026-10-20 three times, in `/var/log/kern.log*`) has
+  "CPU features: detected: Speculative Store Bypassing Safe (SSBS)", which is `ARM64_SSBS`, and "SSBS not
+  fully self-synchronizing", which is the erratum-3194386 workaround.
+- Caveat: the current boot (2026-10-25) has no captured line (`journalctl -k -b 0` is empty and dmesg has
+  rotated). It is the same hardware, and the capability is detected from the raw ID registers.
+-/
 def V1CpusHaveSsbs (pfr1El1 : Nat → BitVec 64) : Prop :=
   ∀ c ∈ v1Placement.cpus, (pfr1El1 c).extractLsb' 4 4 ≠ 0#4
 

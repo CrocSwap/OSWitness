@@ -280,8 +280,11 @@ structure DeploymentConstraints (O : OSContract) where
     - `KernelRegionsVvar` is not affected: `provided.kernelRegions k` comes from `k` (main 2695f86).
     - The vDSO reads `[vvar]` PC-relative, so a program that moves it breaks its own `clock_gettime`.
     - Exact alternative for a later re-freeze (Doug): give `ProvidedCode.timeOK` a `K` argument.
-    - Evidence still needed: that the signer's munmap/mremap/mmap-FIXED calls never target these ranges
-      (census rows; mimalloc and libuv manage their own regions).
+    - Evidence (sve-c, `docs/ledger-research/measure/b3-vvar-untouched.{md,gdb,out}`): signer-872a, run as
+      the census runs it under gdb, catching every mmap/munmap/mremap. Results: 7 munmap, 0 mremap,
+      11 mmap, 0 MAP_FIXED, and none meets `[vvar]` or `[vdso]`. Statically, munmap is reached only from
+      mimalloc's `mi_os_prim_free` on its own allocations, mremap has no direct call path, and there is
+      no MAP_FIXED.
   - *Descriptor classes.* Every descriptor the program holds refers to one of:
     - launch fds 0-2 (`LaunchConfig.openFds`): a tty, a pipe, a regular file or /dev/null;
     - a regular file on the v1 file systems: the glibc-startup files of target 5 (`/etc/ld.so.cache`, the libc,
