@@ -28,8 +28,8 @@ set_option autoImplicit false
 private def retOnly (u : UserSide) (ret : Ret) : UserSide := ⟨ret.regs u.regs, u.map, u.mem⟩
 
 private theorem retOnly_framed {K : Type} (u : UserSide) (ret : Ret) (k' : K) :
-    CallEffect.Framed ⟨ret, [], [], k'⟩ u (retOnly u ret) := by
-  refine ⟨rfl, fun va _ => Or.inl rfl, fun va _ => ?_⟩
+    CallEffect.Framed ⟨ret, [], [], k', none⟩ u (retOnly u ret) := by
+  refine ⟨rfl, rfl, fun va _ => Or.inl rfl, fun va _ => ?_⟩
   cases h : u.map va with
   | none => exact Or.inl rfl
   | some m => exact Or.inr (Or.inr ⟨m, m, rfl, h, rfl, rfl, rfl, rfl⟩)
@@ -42,7 +42,7 @@ theorem sigprocmask_setmask_admits (u : UserSide) (k : LinuxK) (tid : Nat) (set 
     (_hset : set ≠ 0#64) (rd : readLE (space.content k u) set 8 = some v) :
     ∃ e u', sigprocmaskRow ⟨args4 2#64 set 0#64 8#64, u, k, tid⟩ (.done e u') ∧
       e.k'.sig.blocked tid = BitVec.ofNat 64 v &&& ~~~unblockable := by
-  refine ⟨⟨.ok 0#64, [], [], setBlocked k tid (BitVec.ofNat 64 v &&& ~~~unblockable)⟩,
+  refine ⟨⟨.ok 0#64, [], [], setBlocked k tid (BitVec.ofNat 64 v &&& ~~~unblockable), none⟩,
     retOnly u (.ok 0#64), ⟨_, _, rfl, rfl, retOnly_framed _ _ _, ?_⟩, by simp [setBlocked, withSig]⟩
   right; right; right
   refine ⟨rfl, Or.inr ⟨v, _, rd, ?_, rfl⟩, Or.inl ⟨rfl, rfl, rfl⟩⟩
@@ -63,7 +63,7 @@ theorem sigaction_install_admits (u : UserSide) (k : LinuxK) (tid : Nat) (n : Na
   have hn : intArg (BitVec.ofNat 64 n) = n := by
     simp only [intArg, BitVec.extractLsb'_toNat, BitVec.toNat_ofNat]
     rw [Nat.mod_eq_of_lt (show n < 2 ^ 64 by omega), Nat.shiftRight_zero, Nat.mod_eq_of_lt small]
-  refine ⟨⟨.ok 0#64, [], [], installAction k n (dispOf h f r m)⟩, retOnly u (.ok 0#64),
+  refine ⟨⟨.ok 0#64, [], [], installAction k n (dispOf h f r m), none⟩, retOnly u (.ok 0#64),
     ⟨_, _, rfl, rfl, retOnly_framed _ _ _, ?_⟩, rfl⟩
   right; right; right
   simp only [args4_0, args4_1, args4_2, args4_3, hn]
@@ -79,11 +79,11 @@ theorem sigaltstack_admits (u : UserSide) (k : LinuxK) (tid : Nat) (ss : VA) (sp
     ∃ e u', sigaltstackRow ⟨args4 ss 0#64 0#64 0#64, u, k, tid⟩ (.done e u') := by
   cases hu : altStackUpdate (k.sig.altStack tid) u.regs.sp (BitVec.ofNat 64 sp) (BitVec.ofNat 32 fl) sz with
   | inl err =>
-    refine ⟨⟨.err err, [], [], k⟩, retOnly u (.err err), ⟨_, _, rfl, rfl, retOnly_framed _ _ _, ?_⟩⟩
+    refine ⟨⟨.err err, [], [], k, none⟩, retOnly u (.err err), ⟨_, _, rfl, rfl, retOnly_framed _ _ _, ?_⟩⟩
     right; left
     exact ⟨hss, r24, sp, fl, sz, err, rsp, rfl', rsz, hu, rfl, rfl, rfl⟩
   | inr a =>
-    refine ⟨⟨.ok 0#64, [], [], setAltStack k tid a⟩, retOnly u (.ok 0#64),
+    refine ⟨⟨.ok 0#64, [], [], setAltStack k tid a, none⟩, retOnly u (.ok 0#64),
       ⟨_, _, rfl, rfl, retOnly_framed _ _ _, ?_⟩⟩
     right; right
     exact ⟨a, Or.inr ⟨hss, r24, sp, fl, sz, rsp, rfl', rsz, hu⟩, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩
