@@ -1,38 +1,38 @@
 clause	kernel	mechanism	evidence	verdict
-OSWitness.Linux.space	7.0.0-1019-nvidia	mm/mmap.c:do_mmap (VMA tree); mm/memory.c:handle_mm_fault (lazy fault-in)	source	pending
-OSWitness.Linux.EPERM	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.EINTR	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.EIO	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.EBADF	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.EAGAIN	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.ENOMEM	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.EACCES	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.EFAULT	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.ENODEV	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.EINVAL	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.EFBIG	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.ENOSPC	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.EPIPE	7.0.0-1019-nvidia	include/uapi/asm-generic/errno-base.h	doc	pending
-OSWitness.Linux.EOVERFLOW	7.0.0-1019-nvidia	include/uapi/asm-generic/errno.h	doc	pending
-OSWitness.Linux.EDQUOT	7.0.0-1019-nvidia	include/uapi/asm-generic/errno.h	doc	pending
-OSWitness.Linux.nrWrite	7.0.0-1019-nvidia	include/uapi/asm-generic/unistd.h:__NR_write	doc	pending
-OSWitness.Linux.writeErrnos	7.0.0-1019-nvidia	fs/read_write.c:vfs_write; man 2 write ERRORS	source	pending
-OSWitness.Linux.writeRow	7.0.0-1019-nvidia	fs/read_write.c:ksys_write,vfs_write; lib/iov_iter.c (copy_from_user faults pages in)	source	pending
-OSWitness.Linux.nrMmap	7.0.0-1019-nvidia	include/uapi/asm-generic/unistd.h:__NR_mmap	doc	pending
-OSWitness.Linux.mmapErrnos	7.0.0-1019-nvidia	mm/mmap.c:do_mmap; man 2 mmap ERRORS	source	pending
-OSWitness.Linux.pageSize	7.0.0-1019-nvidia	arch/arm64/include/asm/page-def.h (4K granule, DESIGN §4)	source	pending
-OSWitness.Linux.pageRound	7.0.0-1019-nvidia	mm/mmap.c:do_mmap (PAGE_ALIGN(len))	source	pending
-OSWitness.Linux.protPerms	7.0.0-1019-nvidia	arch/arm64/mm/mmap.c:protection_map	source	pending
-OSWitness.Linux.privateBacking	7.0.0-1019-nvidia	mm/mmap.c:mmap_region; mm/memory.c:do_cow_fault,do_read_fault	source	pending
-OSWitness.Linux.mmapRow	7.0.0-1019-nvidia	arch/arm64/kernel/sys.c:__arm64_sys_mmap; mm/mmap.c:do_mmap,mmap_region; mm/memory.c:do_anonymous_page (zero page)	source	pending
-OSWitness.Linux.auxvTypes	7.0.0-1019-nvidia	Linux 7.0 fs/binfmt_elf.c:create_elf_tables NEW_AUX_ENT order (ARCH_DLINFO first); GB10 /proc/self/auxv 2026-12-15 same 24 entries in this order	measurement	pending
-OSWitness.Linux.auxvDefault	7.0.0-1019-nvidia	glibc misc/getauxval.c (absent type -> 0)	source	pending
-OSWitness.Linux.AuxvComplete	7.0.0-1019-nvidia	Linux 7.0 fs/binfmt_elf.c:create_elf_tables NEW_AUX_ENT sequence (type set and order)	source	pending
-OSWitness.Linux.startupCalls	7.0.0-1019-nvidia	docs/syscall-census.tsv phase=startup, evidence strace (31 distinct); include/uapi/asm-generic/unistd.h	measurement	pending
-OSWitness.Linux.park	7.0.0-1019-nvidia	kernel/futex/waitwake.c:futex_wait_setup; kernel/sched/core.c:schedule (wait state only)	source	pending
-OSWitness.Linux.readLE	7.0.0-1019-nvidia	arm64 little-endian user data	source	pending
-OSWitness.Linux.linuxRseq	7.0.0-1019-nvidia	include/uapi/linux/rseq.h struct rseq/rseq_cs offsets; kernel/rseq.c rseq_update_cpu_node_id, rseq_ip_fixup	source	pending
-OSWitness.Linux.writeReads	7.0.0-1019-nvidia	fs/read_write.c:ksys_write -> vfs_write reads count bytes at buf (copy_from_user)	source	pending
+OSWitness.Linux.space	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] mm/mmap.c:335 do_mmap; mm/vma.c:2729 __mmap_region; mm/memory.c:6619 handle_mm_fault, :5247 do_anonymous_page; arch/arm64/mm/fault.c:556 do_page_fault. GB10: anon lazy+zero (docs/ledger-research/measure/m1.out), in-call fault-in (docs/ledger-research/measure/m2.out)	source	pending
+OSWitness.Linux.EPERM	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.EINTR	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.EIO	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.EBADF	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.EAGAIN	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.ENOMEM	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.EACCES	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.EFAULT	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.ENODEV	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.EINVAL	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.EFBIG	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.ENOSPC	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.EPIPE	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h; value checked (15/15)	doc	pending
+OSWitness.Linux.EOVERFLOW	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno.h; value checked (15/15)	doc	pending
+OSWitness.Linux.EDQUOT	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno.h; value checked (15/15)	doc	pending
+OSWitness.Linux.nrWrite	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h __NR_write 64; fs/read_write.c:748 SYSCALL_DEFINE3(write); GB10 SYS_write=64 (docs/ledger-research/measure/m1.out)	doc	pending
+OSWitness.Linux.writeErrnos	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] fs/read_write.c:668 vfs_write; net/ipv4/udp.c:1340 returns -EDESTADDRREQ (not in the list: F3, docs/ledger-research/measure/m1.out)	measurement	pending
+OSWitness.Linux.writeRow	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] fs/read_write.c:748 write -> :729 ksys_write -> :668 vfs_write -> f_op->write_iter; fs/pipe.c:431 anon_pipe_write copies via copy_page_from_iter (:488/:522), a user-access fault resolved by arch/arm64/mm/fault.c:556 do_page_fault (F1, docs/ledger-research/measure/m2.out); drivers/char/mem.c:421 write_null returns count without reading buf (F2, docs/ledger-research/measure/m1.out)	measurement	pending
+OSWitness.Linux.nrMmap	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h __NR3264_mmap 222; arch/arm64/kernel/sys.c:21 SYSCALL_DEFINE6(mmap)	doc	pending
+OSWitness.Linux.mmapErrnos	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] mm/mmap.c:335 do_mmap; mm/mmap.c:413 -EEXIST for MAP_FIXED_NOREPLACE overlap (not in the list: F4, docs/ledger-research/measure/m1.out)	measurement	pending
+OSWitness.Linux.pageSize	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] arch/arm64/include/asm/page-def.h PAGE_SHIFT = CONFIG_PAGE_SHIFT; .config CONFIG_ARM64_4K_PAGES=y; GB10 sysconf 4096 (docs/ledger-research/measure/m1.out)	measurement	pending
+OSWitness.Linux.pageRound	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] mm/mmap.c:369 len = PAGE_ALIGN(len) in do_mmap; GB10 len 1/4095/4096 -> 4096, 4097/8191 -> 8192, len 0 -> EINVAL (docs/ledger-research/measure/m4.out)	measurement	pending
+OSWitness.Linux.protPerms	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] arch/arm64/mm/mmap.c:16 protection_map[16]; :74 protection_map[VM_EXEC] = PAGE_EXECONLY (EPAN); GB10: W-only readable, X-only/NONE fault on read (docs/ledger-research/measure/m1.out)	measurement	pending
+OSWitness.Linux.privateBacking	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] mm/vma.c:2826 mmap_region; mm/memory.c:5809 do_read_fault, :5841 do_cow_fault; flag bits include/uapi/asm-generic/mman-common.h	source	pending
+OSWitness.Linux.mmapRow	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] arch/arm64/kernel/sys.c:21 mmap -> mm/mmap.c:335 do_mmap (PAGE_ALIGN :369, EEXIST :413) -> mm/vma.c:2826 mmap_region; mm/memory.c:5247 do_anonymous_page (zero page on read). GB10 aligned, lazy, anon zero (docs/ledger-research/measure/m1.out); errnos F4	source	pending
+OSWitness.Linux.auxvTypes	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] fs/binfmt_elf.c:165 create_elf_tables, NEW_AUX_ENT :248-290 (ARCH_DLINFO first = arch/arm64/include/asm/elf.h:170 AT_SYSINFO_EHDR, :179 AT_MINSIGSTKSZ; AT_HWCAP4 only #ifdef ELF_HWCAP4; AT_BASE_PLATFORM/AT_EXECFD conditional). GB10 order docs/ledger-research/measure/m1.out matches	measurement	pending
+OSWitness.Linux.auxvDefault	7.0.0-1019-nvidia	glibc misc/getauxval.c (absent type -> 0); glibc 2.39 source not on GB10 (inferred)	source	pending
+OSWitness.Linux.AuxvComplete	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] fs/binfmt_elf.c:248-290 NEW_AUX_ENT sequence; GB10 type sequence (docs/ledger-research/measure/m1.out)	measurement	pending
+OSWitness.Linux.startupCalls	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h (31/31 numbers checked); set = docs/syscall-census.tsv phase=startup (strace)	measurement	pending
+OSWitness.Linux.park	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] kernel/futex/waitwake.c:591 futex_wait_setup (queues the waiter; returns -EWOULDBLOCK if *uaddr != val)	source	pending
+OSWitness.Linux.readLE	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] .config CONFIG_CPU_LITTLE_ENDIAN=y	doc	pending
+OSWitness.Linux.linuxRseq	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/linux/rseq.h struct rseq; include/linux/rseq_entry.h rseq_set_ids_get_csaddr writes cpu_id_start/cpu_id/node_id/mm_cid, :369 rseq_update_user_cs reads rseq_cs, clears it (inside: checks the signature at abort_ip-4 then sets PC=abort_ip; outside: clear only); slice_ctrl writes need CONFIG_RSEQ_SLICE_EXTENSION, absent in .config. Offsets compiled (docs/ledger-research/measure/m1.out)	source	pending
+OSWitness.Linux.writeReads	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] fs/read_write.c:668 vfs_write reads up to count bytes at buf; drivers/char/mem.c:421 write_null reads none (F2): over-approximate footprint	source	pending
 OSWitness.Linux.nrFutex	7.0.0-1019-nvidia	include/uapi/asm-generic/unistd.h __NR_futex 98	source	pending
 OSWitness.Linux.futexCmd	7.0.0-1019-nvidia	include/uapi/linux/futex.h FUTEX_CMD_MASK = ~(FUTEX_PRIVATE_FLAG|FUTEX_CLOCK_REALTIME)	source	pending
 OSWitness.Linux.futexHasUaddr2	7.0.0-1019-nvidia	kernel/futex/syscalls.c do_futex: REQUEUE/CMP_REQUEUE/WAKE_OP/WAIT_REQUEUE_PI/CMP_REQUEUE_PI use uaddr2	source	pending

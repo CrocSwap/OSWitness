@@ -1,0 +1,6 @@
+pipe_before 0
+pipe_write ret 100 resident_after 1
+pagemap_untouched present 0
+pagemap_after_pipe_write present 1
+file_map_before present 0
+file_map_after_write present 1
