@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.State
+public import OSWitness.Linux.Signals
 /-!
 # `kill` (arm64 nr 129), `tkill` (130), `tgkill` (131): sending signals (B5, A-F9)
 
@@ -15,7 +15,7 @@ ignored (`sig_ignored`, kernel/signal.c `prepare_signal`): whether it is queued 
 disposition (C4, B4). Real-time queue overflow is EAGAIN. Delivery is C4's, at the next return
 to user. Signals sent to other processes change nothing in this process's `K`.
 
-The pending sets are added here for B5 (B4 is idle); B4's `SignalSpec.pending` instance reads them.
+The pending sets are B4's (`LinuxK.sig`, Linux/SigState.lean): signal `n` is `sigBit n`.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -28,33 +28,32 @@ def nrTgkill : Nat := 131
 
 def killErrnos : List Nat := [EAGAIN, EINVAL, EPERM, ESRCH]
 
-/-- A C `int` argument. -/
-def intArg (x : BitVec 64) : Int := (x.setWidth 32).toInt
+/-- A C `int` argument, signed (`pid_t`, `int sig`). -/
+def sintArg (x : BitVec 64) : Int := (x.setWidth 32).toInt
 
-/-- `valid_signal`: the `int` read as `unsigned long` is at most 64. -/
-def validSig (x : BitVec 64) : Prop := 0 ≤ intArg x ∧ intArg x ≤ 64
+/-- `valid_signal`: the `int` read as `unsigned long` is at most 64 (0 allowed: check only). -/
+def killSigOk (x : BitVec 64) : Prop := 0 ≤ sintArg x ∧ sintArg x ≤ 64
 
-/-- `K` after `sig` is sent to this process: only the process-pending set may gain `sig`. -/
+/-- `K` after `sig` is sent to this process: the shared pending set may gain `sig` (or the
+kernel discards it as ignored); nothing else changes. -/
 def SentProc (k k' : LinuxK) (sig : Nat) : Prop :=
-  ∃ pp, k' = { k with sigPendingProc := pp } ∧ (∀ s, pp s → k.sigPendingProc s ∨ s = sig) ∧
-    (∀ s, k.sigPendingProc s → pp s)
+  k' = k ∨ k' = withSig k { k.sig with sharedPending := k.sig.sharedPending ||| sigBit sig }
 
-/-- `K` after `sig` is sent to thread `tid`: only that thread's pending set may gain `sig`. -/
+/-- `K` after `sig` is sent to thread `tid`: that thread's pending set may gain `sig`. -/
 def SentThr (k k' : LinuxK) (tid sig : Nat) : Prop :=
-  ∃ pt, k' = { k with sigPendingThr := pt } ∧
-    (∀ t s, pt t s → k.sigPendingThr t s ∨ (t = tid ∧ s = sig)) ∧
-    (∀ t s, k.sigPendingThr t s → pt t s)
+  k' = k ∨ k' = withSig k { k.sig with
+    pending := fun t => if t = tid then k.sig.pending t ||| sigBit sig else k.sig.pending t }
 
 /-- The common shape: framed, no writes, no map edits; errors keep `K`. -/
 def SignalCall (i : CallInput LinuxK Nat) (okK : LinuxK → Prop) (r : CallResult LinuxK) : Prop :=
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = [] ∧ e.mapEdits = [] ∧
     match e.ret with
-    | .ok v => v = 0#64 ∧ validSig (i.args 1) ∧ okK e.k'
+    | .ok v => v = 0#64 ∧ killSigOk (i.args 1) ∧ okK e.k'
     | .err n => n ∈ killErrnos ∧ e.k' = i.k
 
 def killRow : CallRow LinuxK Nat := fun i r =>
-  let pid := intArg (i.args 0)
-  let sig := intArg (i.args 1)
+  let pid := sintArg (i.args 0)
+  let sig := sintArg (i.args 1)
   SignalCall i (fun k' =>
     if sig = 0 ∨ pid = -1 ∨ (0 < pid ∧ pid ≠ (i.k.pid : Int)) then k' = i.k
     else SentProc i.k k' sig.toNat) r
@@ -64,17 +63,17 @@ def threadKill (i : CallInput LinuxK Nat) (tgid : Option Int) (tid sigArg : BitV
     (r : CallResult LinuxK) : Prop :=
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = [] ∧ e.mapEdits = [] ∧
     match e.ret with
-    | .ok v => v = 0#64 ∧ validSig sigArg ∧ 0 < intArg tid ∧
-        if intArg sigArg = 0 ∨ (intArg tid).toNat ∉ i.k.threads ∨
+    | .ok v => v = 0#64 ∧ killSigOk sigArg ∧ 0 < sintArg tid ∧
+        if sintArg sigArg = 0 ∨ (sintArg tid).toNat ∉ i.k.threads ∨
             (∃ g, tgid = some g ∧ g ≠ (i.k.pid : Int)) then e.k' = i.k
-        else SentThr i.k e.k' (intArg tid).toNat (intArg sigArg).toNat
+        else SentThr i.k e.k' (sintArg tid).toNat (sintArg sigArg).toNat
     | .err n => n ∈ killErrnos ∧ e.k' = i.k
 
 /-- `tkill(tid, sig)`: the thread group is not checked (`do_tkill(0, ...)`). -/
 def tkillRow : CallRow LinuxK Nat := fun i r => threadKill i none (i.args 0) (i.args 1) r
 
 def tgkillRow : CallRow LinuxK Nat := fun i r =>
-  0 < intArg (i.args 0) ∧ threadKill i (some (intArg (i.args 0))) (i.args 1) (i.args 2) r ∨
+  0 < sintArg (i.args 0) ∧ threadKill i (some (sintArg (i.args 0))) (i.args 1) (i.args 2) r ∨
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = [] ∧ e.mapEdits = [] ∧
     e.k' = i.k ∧ e.ret = .err EINVAL
 
