@@ -285,3 +285,31 @@ The interfaces (`Machine`, `Contract`, `Deploy`) hold definitions only, kept sep
 4. Get an independent adversarial review of the interface against this document and the census.
 
 A full-path estimate follows that inventory.
+
+## 13. Amendments from review (Doug D1547: "Accept F1-F11"; source: burn-3 FLAGS.md on 07d331d)
+
+These amend the sections named. Where an amendment conflicts with earlier text, the amendment wins.
+
+- **A-F1 (C1 ownership).** Ownership is the process's region set (VMAs), held in ghost `K` and changed only by launch and the map-edit rows. `UserMap` is the derived view of *present* mappings, and an invariant relates it to the region set. Non-resident bytes are ghost `stored : K → VA → Option Byte`, and content is `userMem <|> stored` (sve-v's D2, presented with F1). Residency is stated against `stored`. A resolved fault vs SIGSEGV is decided by region membership.
+- **A-F2 (frame rule, §7).** The frame rule covers `UserRegs`, `UserMem` **and `UserMap`**. External effects during EL0 execution are part of the contract. The standard deployment's `envEffects` names exactly these, each confined:
+  - (a) vvar/vDSO data-page updates, following the time contract;
+  - (b) hardware AF/DBM descriptor updates;
+  - (c) reclaim, migration, THP collapse and NUMA PTE edits, which preserve content through `stored`;
+  - (d) `MADV_FREE` lazy zeroing of the named range;
+  - plus the A-F4 rseq writes.
+- **A-F3 (§3 views, C7).** Additions:
+  - `UserRegs` gains PSTATE.DIT and PSTATE.SSBS;
+  - per-thread `K` holds the PAC keys (APIA/APIB/APDA/APDB/APGA), fresh per exec, which determine PAC/AUT results;
+  - TBI0 top-byte handling and the tagged-address control (`PR_{GET,SET}_TAGGED_ADDR_CTRL`) are part of the `UserMap` and `K` semantics;
+  - C7 states the launch PSTATE and the fresh keys.
+- **A-F4 (C3/C4/C5 rseq).** Once rseq is registered, preemption, migration and signal delivery update the rseq area (`cpu_id_start`, `cpu_id`, `node_id`, `mm_cid`). If the interrupted PC is inside the registered critical section, PC is redirected to its abort handler. The rseq area is a named kernel-written region (C5).
+- **A-F5 (§4 heterogeneous cores).** `ChipAssumptions` requires all cores in the deployment's CPU set to agree on every EL0-readable ID/cache register (CTR_EL0, DCZID_EL0, …) and on the Sail feature configuration, except MIDR, which is handled by the C3 emulation row. GB10 discharges this for X925/A725. A chip that fails it needs emulation rows instead.
+- **A-F6 (C2 templates).** `opaqueRead` may also advance the file offset. `getrandom` uses a no-descriptor variant.
+- **A-F7 (C6 threads).**
+  - `EventOutcome.resume` names the resuming `Tid`.
+  - The v0 parked-peer clause does not cover the signer: its helper thread runs user code before parking, and the main thread spins on `sched_yield` meanwhile.
+  - **Thread-model option: OPEN, to Doug.** (A) disjoint-footprint peers plus declared synchronization variables under a named DRF-SC premise; (B) change the target; (C) full concurrency.
+- **A-F8 (C7 auxv).** The launch clause gives the kernel's complete auxiliary vector, including PHENT, FLAGS, UID/EUID/GID/EGID, EXECFN, RSEQ_FEATURE_SIZE, RSEQ_ALIGN. Absent entries take the getauxval default (e.g. FPUCW).
+- **A-F9 (C8).** `Termination` admits external kills: the OOM killer's SIGKILL, and SIGXCPU/SIGXFSZ from rlimits. The standard deployment may exclude them only with ledger evidence. Program-level output statements after a seccomp seal use the seccomp row.
+- **A-F10 (C2).** The v1 startup list is the 31 distinct calls, named explicitly in the ledger.
+- **A-F11 (§5 design rule).** Every clause family ships with at least one non-vacuity negative: a user-visible outcome that no `K` admits. This is enforced in review.
