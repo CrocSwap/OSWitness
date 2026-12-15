@@ -60,6 +60,23 @@ theorem writeRow_admits (i : CallInput LinuxK Nat) (d : FileDesc)
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
   exact ⟨bytes, hlen, hc, rfl⟩
 
+/-- F1 (ledger research FINDINGS F1): a write whose buffer page was faulted in during the copy.
+The user map may gain a mapping (`none` to present) or change only in residency (`MapConfinedRes`),
+and the row still admits the outcome. -/
+theorem writeRow_admits_faultIn (i : CallInput LinuxK Nat) (d : FileDesc)
+    (hfd : i.k.fds (fdArg (i.args 0)) = some d) (hw : d.writable = true)
+    (hnd : i.k.discards d.obj = false) (bytes : List (BitVec 8))
+    (hlen : bytes.length = (i.args 2).toNat)
+    (hc : ∀ j (h : j < bytes.length),
+      space.content i.k i.user (i.args 1 + BitVec.ofNat 64 j) = some bytes[j])
+    (u' : UserSide) (hr : u'.regs = (Ret.ok (i.args 2)).regs i.user.regs)
+    (hm : MemConfinedRes [] i.user.mem u'.mem) (hmap : MapConfinedRes [] i.user.map u'.map) :
+    writeRow i (.done ⟨.ok (i.args 2), [], [], { i.k with written := fun o =>
+      (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }⟩ u') := by
+  refine Or.inl ⟨_, u', rfl, rfl, rfl, ⟨hr, hm, hmap⟩, d, hfd, hw, Nat.le_refl _, id, ?_⟩
+  simp only [hnd, Bool.false_eq_true, ↓reduceIte]
+  exact ⟨bytes, hlen, hc, rfl⟩
+
 /-- A short write: `n` bytes accepted (`0 < n ≤ count`) and those `n` bytes appended. The signer
 loops on short writes. -/
 theorem writeRow_admits_short (i : CallInput LinuxK Nat) (d : FileDesc)
