@@ -85,7 +85,7 @@ private theorem frameWritten_of (fv : FrameField → Nat) {fs : List FrameField}
 private def frameLayout (fs : List FrameField) : List (Nat × Nat) := fs.map (fun f => (f.off, f.width))
 
 /-- The concrete layout (siginfo present, ESR record present). -/
-private def layoutC (si esr : Bool) : List (Nat × Nat) :=
+private def layoutC (si esr sv : Bool) : List (Nat × Nat) :=
   (if si then [(0, 4), (4, 124)] else []) ++
   [(128, 8), (136, 8), (144, 8), (152, 4), (160, 8), (168, 8), (304, 8)] ++
   (List.finRange 31).map (fun j => (312 + 8 * j.val, 8)) ++
@@ -93,34 +93,38 @@ private def layoutC (si esr : Bool) : List (Nat × Nat) :=
   (List.finRange 32).map (fun j => (608 + 16 * j.val, 16)) ++
   (if esr then [(1120, 4), (1124, 4), (1128, 8)] else []) ++
   (let s := if esr then 1136 else 1120
-   [(s, 4), (s + 4, 4), (s + 8, 2), (s + 10, 2), (s + 12, 4), (s + 16, 8)]) ++
+   if sv then
+     [(s, 4), (s + 4, 4), (s + 8, 2), (s + 10, 2), (s + 12, 4)] ++
+     (List.finRange 32).map (fun j => (s + 16 + 16 * j.val, 16)) ++
+     [(s + 528, 32), (s + 560, 2), (s + sveLiveSize, 8)]
+   else [(s, 4), (s + 4, 4), (s + 8, 2), (s + 10, 2), (s + 12, 4), (s + 16, 8)]) ++
   [(frameBytes, 8), (frameBytes + 8, 8)]
 
 private theorem frameLayout_eq (sig : Nat) (d : Disposition) (r : UserRegs) (a : AltStack)
-    (old : BitVec 64) (esr : Bool) :
-    frameLayout (frameFields sig d r a old esr) = layoutC (hasFlag d saSiginfo) esr := by
-  cases h : hasFlag d saSiginfo <;> cases esr <;>
+    (old : BitVec 64) (esr sv : Bool) :
+    frameLayout (frameFields sig d r a old esr sv) = layoutC (hasFlag d saSiginfo) esr sv := by
+  cases h : hasFlag d saSiginfo <;> cases esr <;> cases sv <;>
     simp only [frameLayout, frameFields, layoutC, h, List.map_append, List.map_map, Function.comp_def,
       List.map_cons, List.map_nil, ite_true, ite_false, Bool.false_eq_true]
 
-private theorem layoutC_pairwise (si esr : Bool) :
-    (layoutC si esr).Pairwise (fun p q => p.1 + p.2 ≤ q.1) := by
-  cases si <;> cases esr <;> decide
+private theorem layoutC_pairwise (si esr sv : Bool) :
+    (layoutC si esr sv).Pairwise (fun p q => p.1 + p.2 ≤ q.1) := by
+  cases si <;> cases esr <;> cases sv <;> decide
 
-private theorem layoutC_bound (si esr : Bool) : ∀ p ∈ layoutC si esr, p.1 + p.2 ≤ 4704 := by
-  cases si <;> cases esr <;> decide
+private theorem layoutC_bound (si esr sv : Bool) : ∀ p ∈ layoutC si esr sv, p.1 + p.2 ≤ 4704 := by
+  cases si <;> cases esr <;> cases sv <;> decide
 
 private theorem frameFields_disjoint (sig : Nat) (d : Disposition) (r : UserRegs) (a : AltStack)
-    (old : BitVec 64) (esr : Bool) : FieldsDisjoint (frameFields sig d r a old esr) := by
-  have h := layoutC_pairwise (hasFlag d saSiginfo) esr
-  rw [← frameLayout_eq sig d r a old esr] at h
+    (old : BitVec 64) (esr sv : Bool) : FieldsDisjoint (frameFields sig d r a old esr sv) := by
+  have h := layoutC_pairwise (hasFlag d saSiginfo) esr sv
+  rw [← frameLayout_eq sig d r a old esr sv] at h
   exact List.pairwise_map.1 h
 
 private theorem frameFields_bound (sig : Nat) (d : Disposition) (r : UserRegs) (a : AltStack)
-    (old : BitVec 64) (esr : Bool) : ∀ f ∈ frameFields sig d r a old esr, f.off + f.width < 2 ^ 64 := by
+    (old : BitVec 64) (esr sv : Bool) : ∀ f ∈ frameFields sig d r a old esr sv, f.off + f.width < 2 ^ 64 := by
   intro f hf
-  have h := layoutC_bound (hasFlag d saSiginfo) esr (f.off, f.width)
-    (frameLayout_eq sig d r a old esr ▸ List.mem_map_of_mem hf)
+  have h := layoutC_bound (hasFlag d saSiginfo) esr sv (f.off, f.width)
+    (frameLayout_eq sig d r a old esr sv ▸ List.mem_map_of_mem hf)
   simp only at h
   omega
 
@@ -179,15 +183,15 @@ private def frameByteVal (r : UserRegs) (f : FrameField) : Nat :=
   | none => if f.off = 576 then pstateWord r else 0
 
 /-- Positive witness (E2 handler path): handler delivery of `n` to `tid` always has an outcome. -/
-theorem handlerEntry_admits (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat) (esr : Bool) :
+theorem handlerEntry_admits (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat) (esr sv : Bool) :
     ∃ u' k', HandlerEntry vdso u k tid n u' k' := by
   let d := k.sig.action n
   let a := k.sig.altStack tid
   let top := sigStackTop a d u.regs.sp
   let frame := frameAt top
-  let fs := frameFields n d u.regs a (k.sig.blocked tid) esr
-  have hd := frameFields_disjoint n d u.regs a (k.sig.blocked tid) esr
-  have hb := frameFields_bound n d u.regs a (k.sig.blocked tid) esr
+  let fs := frameFields n d u.regs a (k.sig.blocked tid) esr sv
+  have hd := frameFields_disjoint n d u.regs a (k.sig.blocked tid) esr sv
+  have hb := frameFields_bound n d u.regs a (k.sig.blocked tid) esr sv
   let mem' := writeFields (frameByteVal u.regs) fs frame u.mem
   have wf : ∀ f ∈ fs, WritesLE mem' (frame + BitVec.ofNat 64 f.off) f.width (frameByteVal u.regs f) :=
     fun f hf => writeFields_field _ hd hb frame u.mem hf
@@ -205,7 +209,7 @@ theorem handlerEntry_admits (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat
   have e30 : frame + BitVec.ofNat 64 (frameBytes + 8) = nextFrameAt top + 8#64 := by
     rw [← hnext]; bv_omega
   rw [e30] at w30
-  refine ⟨⟨_, u.map, mem'⟩, withSig k (handlerSig k tid n), esr,
+  refine ⟨⟨_, u.map, mem'⟩, withSig k (handlerSig k tid n), esr, sv,
     frameWritten_of _ hd hb (fun f _ v h => by simp [frameByteVal, h]) frame u.mem,
     w29, w30, pstateSaved_of u.regs w576, rfl, rfl, ⟨_, rfl⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · unfold Dequeued
@@ -231,16 +235,16 @@ theorem frameAt_aligned (top : BitVec 64) : (frameAt top).toNat % 16 = 0 := by
   bv_omega
 
 theorem gpr_field_mem (n : Nat) (d : Disposition) (r : UserRegs) (a : AltStack) (old : BitVec 64)
-    (e : Bool) (j : Fin 31) :
-    (⟨312 + 8 * j.val, 8, some (r.gpr j).toNat⟩ : FrameField) ∈ frameFields n d r a old e := by
+    (e sv : Bool) (j : Fin 31) :
+    (⟨312 + 8 * j.val, 8, some (r.gpr j).toNat⟩ : FrameField) ∈ frameFields n d r a old e sv := by
   unfold frameFields
   apply List.mem_append_left; apply List.mem_append_left; apply List.mem_append_left
   apply List.mem_append_left; apply List.mem_append_left; apply List.mem_append_right
   exact List.mem_map.2 ⟨j, List.mem_finRange j, rfl⟩
 
 theorem vlow_field_mem (n : Nat) (d : Disposition) (r : UserRegs) (a : AltStack) (old : BitVec 64)
-    (e : Bool) (j : Fin 32) :
-    (⟨608 + 16 * j.val, 16, some (r.vlow j).toNat⟩ : FrameField) ∈ frameFields n d r a old e := by
+    (e sv : Bool) (j : Fin 32) :
+    (⟨608 + 16 * j.val, 16, some (r.vlow j).toNat⟩ : FrameField) ∈ frameFields n d r a old e sv := by
   unfold frameFields
   apply List.mem_append_left; apply List.mem_append_left; apply List.mem_append_left
   apply List.mem_append_right
@@ -254,7 +258,7 @@ theorem sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n :
     {u' : UserSide} {k' : LinuxK} (he : HandlerEntry vdso u k tid n u' k') {ur : UserSide}
     (kr : LinuxK) (hsp : ur.regs.sp = u'.regs.sp) (hmem : ur.mem = u'.mem)
     (hsz : (k.sig.altStack tid).size < 2 ^ 64) : ∃ u'' k'', sigreturnWith ur kr tid u'' k'' := by
-  obtain ⟨e, fw, _, _, ps, _, hregs, _⟩ := he
+  obtain ⟨e, sv, fw, _, _, ps, _, hregs, _⟩ := he
   obtain ⟨p, hp, _, _, _, _, _, _, hvalid⟩ := ps
   have spEq : ur.regs.sp = frameAt (sigStackTop (k.sig.altStack tid) (k.sig.action n) u.regs.sp) := by
     rw [hsp, hregs]
@@ -263,7 +267,7 @@ theorem sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n :
   rw [← hmem] at fw hp
   subst spEq
   have rd : ∀ {off w v : Nat}, (⟨off, w, some v⟩ : FrameField) ∈
-      frameFields n (k.sig.action n) u.regs (k.sig.altStack tid) (k.sig.blocked tid) e → v < 256 ^ w →
+      frameFields n (k.sig.action n) u.regs (k.sig.altStack tid) (k.sig.blocked tid) e sv → v < 256 ^ w →
       readLE ur.mem (ur.regs.sp + BitVec.ofNat 64 off) w = some v := fun m lt => field_reads fw m lt
   let k'' := withSig kr { kr.sig with
     blocked := fun t => if t = tid then BitVec.ofNat 64 (k.sig.blocked tid).toNat &&& ~~~unblockable else kr.sig.blocked t
@@ -292,13 +296,13 @@ theorem sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n :
   refine ⟨al, ?_, (k.sig.blocked tid).toNat, u.regs.sp.toNat, u.regs.pc.toNat, p, u.regs.fpStatus.toNat % 2 ^ 32,
     u.regs.fpControl.toNat % 2 ^ 32, fun j => (u.regs.gpr j).toNat, fun j => (u.regs.vlow j).toNat,
     rd (by simp [frameFields]) (by simpa using (k.sig.blocked tid).isLt),
-    fun j => rd (gpr_field_mem _ _ _ _ _ _ j) (by simpa using (u.regs.gpr j).isLt),
+    fun j => rd (gpr_field_mem _ _ _ _ _ _ _ j) (by simpa using (u.regs.gpr j).isLt),
     rd (by simp [frameFields]) (by simpa using u.regs.sp.isLt),
     rd (by simp [frameFields]) (by simpa using u.regs.pc.isLt),
     hp, by simp [validPstate, hvalid],
     rd (by simp [frameFields]) (by simp; omega),
     rd (by simp [frameFields]) (by simp; omega),
-    fun j => rd (vlow_field_mem _ _ _ _ _ _ j) (by simpa using (u.regs.vlow j).isLt),
+    fun j => rd (vlow_field_mem _ _ _ _ _ _ _ j) (by simpa using (u.regs.vlow j).isLt),
     rfl, rfl, rfl, ⟨_, rfl⟩, rfl, rfl, rfl, by simp [k'', withSig], fun t ht => by simp [k'', withSig, ht],
     fun t ht => by simp [k'', withSig, ht], (k.sig.altStack tid).sp.toNat, (sasFlags (k.sig.altStack tid) u.regs.sp).toNat, (k.sig.altStack tid).size,
     rd (by simp [frameFields]) (by simpa using (k.sig.altStack tid).sp.isLt),
@@ -308,16 +312,13 @@ theorem sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n :
   have m592 := rd (off := 592) (w := 4) (v := fpsimdMagic) (by simp [frameFields]) (by decide)
   have m596 := rd (off := 596) (w := 4) (v := 528) (by simp [frameFields]) (by decide)
   refine ⟨m592, m596, ?_⟩
-  cases e
-  · right
-    refine ⟨rd (by simp [frameFields]) (by decide), ?_, ?_⟩
-    · simpa using rd (off := 1124) (w := 4) (v := 16) (by simp [frameFields]) (by decide)
-    · simpa using rd (off := 1136) (w := 8) (v := 0) (by simp [frameFields]) (by decide)
-  · left
-    refine ⟨rd (by simp [frameFields]) (by decide), rd (by simp [frameFields]) (by decide),
-      rd (by simp [frameFields]) (by decide), ?_, ?_⟩
-    · simpa using rd (off := 1140) (w := 4) (v := 16) (by simp [frameFields]) (by decide)
-    · simpa using rd (off := 1152) (w := 8) (v := 0) (by simp [frameFields]) (by decide)
+  cases e <;> cases sv
+  · exact Or.inr ⟨by simpa [sveLiveSize] using rd (off := 1120) (w := 4) (v := sveMagic) (by simp [frameFields, sveLiveSize]) (by decide), by simpa [sveLiveSize] using rd (off := 1128) (w := 2) (v := 16) (by simp [frameFields, sveLiveSize]) (by decide), Or.inl ⟨by simpa [sveLiveSize] using rd (off := 1124) (w := 4) (v := 16) (by simp [frameFields, sveLiveSize]) (by decide), by simpa [sveLiveSize] using rd (off := 1136) (w := 8) (v := 0) (by simp [frameFields, sveLiveSize]) (by decide)⟩⟩
+  · exact Or.inr ⟨by simpa [sveLiveSize] using rd (off := 1120) (w := 4) (v := sveMagic) (by simp [frameFields, sveLiveSize]) (by decide), by simpa [sveLiveSize] using rd (off := 1128) (w := 2) (v := 16) (by simp [frameFields, sveLiveSize]) (by decide), Or.inr ⟨by simpa [sveLiveSize] using rd (off := 1124) (w := 4) (v := 576) (by simp [frameFields, sveLiveSize]) (by decide), by simpa [sveLiveSize] using rd (off := 1696) (w := 8) (v := 0) (by simp [frameFields, sveLiveSize]) (by decide)⟩⟩
+  · exact Or.inl ⟨by simpa [sveLiveSize] using rd (off := 1120) (w := 4) (v := esrMagic) (by simp [frameFields, sveLiveSize]) (by decide), by simpa [sveLiveSize] using rd (off := 1124) (w := 4) (v := 16) (by simp [frameFields, sveLiveSize]) (by decide),
+      ⟨by simpa [sveLiveSize] using rd (off := 1136) (w := 4) (v := sveMagic) (by simp [frameFields, sveLiveSize]) (by decide), by simpa [sveLiveSize] using rd (off := 1144) (w := 2) (v := 16) (by simp [frameFields, sveLiveSize]) (by decide), Or.inl ⟨by simpa [sveLiveSize] using rd (off := 1140) (w := 4) (v := 16) (by simp [frameFields, sveLiveSize]) (by decide), by simpa [sveLiveSize] using rd (off := 1152) (w := 8) (v := 0) (by simp [frameFields, sveLiveSize]) (by decide)⟩⟩⟩
+  · exact Or.inl ⟨by simpa [sveLiveSize] using rd (off := 1120) (w := 4) (v := esrMagic) (by simp [frameFields, sveLiveSize]) (by decide), by simpa [sveLiveSize] using rd (off := 1124) (w := 4) (v := 16) (by simp [frameFields, sveLiveSize]) (by decide),
+      ⟨by simpa [sveLiveSize] using rd (off := 1136) (w := 4) (v := sveMagic) (by simp [frameFields, sveLiveSize]) (by decide), by simpa [sveLiveSize] using rd (off := 1144) (w := 2) (v := 16) (by simp [frameFields, sveLiveSize]) (by decide), Or.inr ⟨by simpa [sveLiveSize] using rd (off := 1140) (w := 4) (v := 576) (by simp [frameFields, sveLiveSize]) (by decide), by simpa [sveLiveSize] using rd (off := 1712) (w := 8) (v := 0) (by simp [frameFields, sveLiveSize]) (by decide)⟩⟩⟩
 
 /-- Positive witness: Linux delivery of any signal to any thread has an outcome (handler entry, or
 the no-handler drop). -/
@@ -340,7 +341,7 @@ theorem deliver_admits (vdso : VA) (u : UserSide) (k : LinuxK) (tid : Nat) (s : 
     · simp [withSig, hp]
       intro t ht; simp [ht]
   · simp only [hd, ite_false]
-    exact handlerEntry_admits vdso u k tid s.num false
+    exact handlerEntry_admits vdso u k tid s.num false false
 
 /-- Positive witness (E2 handler return) at the `SignalSpec` level. -/
 theorem linux_sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n : Nat}

@@ -80,8 +80,16 @@ structure FrameField where
   width : Nat
   val : Option Nat
 
+/-- The size of a live SVE record at VL 128 (vq = 1): `round_up(SVE_SIG_CONTEXT_SIZE(1), 16)` =
+`round_up(16 + 32·16 + 16·2 + 2, 16)` (`preserve_sve_context`, signal.c:414). -/
+def sveLiveSize : Nat := 576
+
+/-- The frame's fields. `esrRec`: a fault code is set, so an ESR record is written. `sveLive`: the
+thread's FP state is SVE (`fp_type = FP_STATE_SVE`: an SVE instruction ran since the last syscall),
+so the SVE record carries the payload: Z0..Z31 (at vq = 1, the V registers), P0..P15 and FFR
+(not stated); otherwise it is the 16-byte header. Both with `vl` 16 (B4-1, burn-3). -/
 def frameFields (sig : Nat) (d : Disposition) (r : UserRegs) (a : AltStack) (oldMask : BitVec 64)
-    (esrRec : Bool) : List FrameField :=
+    (esrRec sveLive : Bool) : List FrameField :=
   (if hasFlag d saSiginfo then [⟨0, 4, some sig⟩, ⟨4, 124, none⟩] else []) ++
   [⟨128, 8, some 0⟩, ⟨136, 8, some 0⟩, ⟨144, 8, some a.sp.toNat⟩,
     ⟨152, 4, some (sasFlags a r.sp).toNat⟩, ⟨160, 8, some a.size⟩, ⟨168, 8, some oldMask.toNat⟩,
@@ -93,8 +101,14 @@ def frameFields (sig : Nat) (d : Disposition) (r : UserRegs) (a : AltStack) (old
   (List.finRange 32).map (fun j => ⟨608 + 16 * j.val, 16, some (r.vlow j).toNat⟩) ++
   (if esrRec then [⟨1120, 4, some esrMagic⟩, ⟨1124, 4, some 16⟩, ⟨1128, 8, none⟩] else []) ++
   (let s := if esrRec then 1136 else 1120
-   [⟨s, 4, some sveMagic⟩, ⟨s + 4, 4, some 16⟩, ⟨s + 8, 2, some 16⟩, ⟨s + 10, 2, some 0⟩,
-    ⟨s + 12, 4, some 0⟩, ⟨s + 16, 8, some 0⟩]) ++
+   if sveLive then
+     [⟨s, 4, some sveMagic⟩, ⟨s + 4, 4, some sveLiveSize⟩, ⟨s + 8, 2, some 16⟩,
+       ⟨s + 10, 2, some 0⟩, ⟨s + 12, 4, some 0⟩] ++
+     (List.finRange 32).map (fun j => ⟨s + 16 + 16 * j.val, 16, some (r.vlow j).toNat⟩) ++
+     [⟨s + 528, 32, none⟩, ⟨s + 560, 2, none⟩, ⟨s + sveLiveSize, 8, some 0⟩]
+   else
+     [⟨s, 4, some sveMagic⟩, ⟨s + 4, 4, some 16⟩, ⟨s + 8, 2, some 16⟩, ⟨s + 10, 2, some 0⟩,
+       ⟨s + 12, 4, some 0⟩, ⟨s + 16, 8, some 0⟩]) ++
   -- the frame record (`x29`, `x30`) just above the frame, at `nextFrameAt top = frame + frameBytes`
   [⟨frameBytes, 8, some (r.gpr 29).toNat⟩, ⟨frameBytes + 8, 8, some (r.gpr 30).toNat⟩]
 
@@ -144,8 +158,8 @@ def HandlerEntry (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat) (u' : Use
   let next := nextFrameAt top
   let old := k.sig.blocked tid
   let tramp := if hasFlag d saRestorer then d.restorer else vdso + BitVec.ofNat 64 sigtrampOff
-  ∃ esrRec : Bool,
-    FrameWritten (frameFields n d u.regs a old esrRec) frame u.mem u'.mem ∧
+  ∃ esrRec sveLive : Bool,
+    FrameWritten (frameFields n d u.regs a old esrRec sveLive) frame u.mem u'.mem ∧
     WritesLE u'.mem next 8 (u.regs.gpr 29).toNat ∧ WritesLE u'.mem (next + 8#64) 8 (u.regs.gpr 30).toNat ∧
     PstateSaved u'.mem (frame + 576#64) u.regs ∧
     u'.map = u.map ∧

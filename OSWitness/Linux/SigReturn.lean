@@ -27,9 +27,14 @@ def validPstate (p : BitVec 64) : Bool := p &&& 0x3df#64 == 0#64
 /-- The records after FPSIMD are the GB10 kernel's: an optional ESR record, the 16-byte SVE header,
 the terminator. -/
 def RecordsAsWritten (m : VA → Option (BitVec 8)) (f : VA) : Prop :=
+  -- the SVE record: `vl` = the thread's (16), and either the header or the vq = 1 payload
+  -- (`restore_sve_fpsimd_context`, signal.c:464/476/481), then the terminator
   let sveAt := fun s => readLE m (f + BitVec.ofNat 64 s) 4 = some sveMagic ∧
-    readLE m (f + BitVec.ofNat 64 (s + 4)) 4 = some 16 ∧
-    readLE m (f + BitVec.ofNat 64 (s + 16)) 8 = some 0
+    readLE m (f + BitVec.ofNat 64 (s + 8)) 2 = some 16 ∧
+    ((readLE m (f + BitVec.ofNat 64 (s + 4)) 4 = some 16 ∧
+        readLE m (f + BitVec.ofNat 64 (s + 16)) 8 = some 0) ∨
+      (readLE m (f + BitVec.ofNat 64 (s + 4)) 4 = some sveLiveSize ∧
+        readLE m (f + BitVec.ofNat 64 (s + sveLiveSize)) 8 = some 0))
   readLE m (f + 592#64) 4 = some fpsimdMagic ∧ readLE m (f + 596#64) 4 = some 528 ∧
   ((readLE m (f + 1120#64) 4 = some esrMagic ∧ readLE m (f + 1124#64) 4 = some 16 ∧ sveAt 1136) ∨
     sveAt 1120)

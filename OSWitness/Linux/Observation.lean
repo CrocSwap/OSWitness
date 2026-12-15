@@ -52,7 +52,7 @@ theorem silent_keeps_dit_ssbs {rseqOf : LinuxK → Nat → Option RseqReg} {u : 
 theorem handlerEntry_keeps_dit_ssbs {vdso : VA} {u : UserSide} {k : LinuxK} {tid n : Nat}
     {u' : UserSide} {k' : LinuxK} (h : HandlerEntry vdso u k tid n u' k') :
     u'.regs.dit = u.regs.dit ∧ u'.regs.ssbs = u.regs.ssbs := by
-  obtain ⟨-, -, -, -, -, -, hregs, -⟩ := h
+  obtain ⟨-, -, -, -, -, -, -, hregs, -⟩ := h
   rw [hregs]; exact ⟨rfl, rfl⟩
 
 /-- `rt_sigreturn` sets DIT and SSBS from the frame's saved `pstate` (at SP + 576). If delivery
