@@ -36,7 +36,7 @@ ABIS = {"common", "64", "renameat", "rlimit", "memfd_secret"}  # arch/arm64/kern
 tbl = {}
 for i, l in enumerate(open(os.path.join(src, TBL)).read().splitlines(), 1):
     c = l.split()
-    if len(c) >= 3 and c[0].isdigit() and c[1] in ABIS: tbl.setdefault(c[2], (int(c[0]), f"{TBL}:{i}"))
+    if len(c) >= 3 and c[0].isdigit() and c[1] in ABIS: tbl.setdefault(c[2], (int(c[0]), f"{TBL}:{i}", c[3] if len(c) > 3 else ""))
 gen = {}
 G = sys.argv[3] if len(sys.argv) > 3 else None
 if G and os.path.exists(G):
@@ -47,7 +47,9 @@ alias = {"newfstatat": "newfstatat", "fstat": "newfstat", "pread64": "pread64", 
 print("syscall\tnr_arm64\tnr_source\tentry_point(SYSCALL_DEFINE)\tarm64_table\tinstalled_unistd_64.h\tagree")
 for n in names:
     k = nr.get({"newfstatat": "fstatat"}.get(n, n), ("?", "?"))
-    d = defs.get(alias.get(n, n), [])
-    t = tbl.get(n, ("?", "?")); gv = gen.get(n, "?")
+    ent = tbl.get(n, (0, "", ""))[2]  # the table's entry symbol is authoritative (uname -> sys_newuname)
+    key = ent[4:] if ent.startswith("sys_") else alias.get(n, n)
+    d = defs.get(key, [])
+    t = tbl.get(n, ("?", "?", "")); gv = gen.get(n, "?")
     agree = "yes" if str(k[0]) == str(t[0]) == str(gv) else "NO"
-    print(f"{n}\t{k[0]}\t[src 7.0.0-1019.19~24.04.2] {k[1]}\t" + ("; ".join(d) if d else "? (arch or macro-generated; see notes)") + f"\t{t[1]} ({t[0]})\t{gv}\t{agree}")
+    print(f"{n}\t{k[0]}\t[src 7.0.0-1019.19~24.04.2] {k[1]}\t" + ("; ".join(d) if d else "? (arch or macro-generated; see notes)") + f"\t{t[1]} ({t[0]}, {t[2] or '?'})\t{gv}\t{agree}")

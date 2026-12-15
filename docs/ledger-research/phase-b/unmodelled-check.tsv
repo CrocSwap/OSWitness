@@ -23,7 +23,7 @@ nr	name	output(lean)	nr_ok	entry_point	census_evidence	output_expected	verdict
 68	pwrite64	True	True	fs/read_write.c:800	static-linked	True	ok
 69	preadv	False	True	fs/read_write.c:1176	static-linked	False	ok
 70	pwritev	True	True	fs/read_write.c:1196	static-linked	True	ok
-71	sendfile	True	True	fs/read_write.c:1400	static-linked	True	ok
+71	sendfile	True	True	fs/read_write.c:1419	static-linked	True	ok
 73	ppoll	False	True	fs/select.c:1086	static-linked	False	ok
 82	fsync	False	True	fs/sync.c:214	static-linked	False	ok
 83	fdatasync	False	True	fs/sync.c:219	static-linked	False	ok
