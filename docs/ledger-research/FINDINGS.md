@@ -81,3 +81,7 @@ Options:
 - (c) Accept for v1, noting the race (signer: a frame failure needs a broken alternate stack, which the signer never unmaps).
 
 Ledger: `linuxSignals` stays pending, with proposed verdict accept-with-note under (c). (b) is the exact model.
+
+## F1 closed
+
+F1 (call rows forbade the fault-in of a buffer they read) is closed by D1568 (61eed9f): `CallEffect.Framed` uses `MapConfinedRes` and `MemConfinedRes` (`Contract/Effects.lean:78-85`). Outside `writes`/`mapEdits`, a VA may change from `none` to present or back. The measured fault-in in `measure/m2.out` is therefore admitted. `writeRow` proposes accept.
