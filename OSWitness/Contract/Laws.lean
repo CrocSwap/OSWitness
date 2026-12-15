@@ -193,7 +193,8 @@ def OSContract.StepsKeepFootprints : Prop :=
   (∀ k tid r, same k (O.threads.save k tid r)) ∧ (∀ k tid w, same k (O.threads.park k tid w)) ∧
   (∀ u k tid sig u' k', O.signals.deliver u k tid sig u' k' → same k k') ∧
   (∀ u k tid u' k', O.faults.silent u k tid u' k' → same k k') ∧
-  (∀ ent k tid k', O.faults.resolve ent k tid k' → same k k')
+  (∀ ent k tid k', O.faults.resolve ent k tid k' → same k k') ∧
+  (∀ u k tid u' k', O.signals.sigreturn u k tid u' k' → same k k')
 
 /-! ## Observable output (R3) -/
 
@@ -215,7 +216,8 @@ def OSContract.StepsKeepOutput : Prop :=
   (∀ k tid w, O.Output (O.threads.park k tid w) = O.Output k) ∧
   (∀ u k tid sig u' k', O.signals.deliver u k tid sig u' k' → O.Output k' = O.Output k) ∧
   (∀ u k tid u' k', O.faults.silent u k tid u' k' → O.Output k' = O.Output k) ∧
-  (∀ ent k tid k', O.faults.resolve ent k tid k' → O.Output k' = O.Output k)
+  (∀ ent k tid k', O.faults.resolve ent k tid k' → O.Output k' = O.Output k) ∧
+  (∀ u k tid u' k', O.signals.sigreturn u k tid u' k' → O.Output k' = O.Output k)
 
 structure OSContract.Laws : Prop where
   callsFramed : O.CallsFramed

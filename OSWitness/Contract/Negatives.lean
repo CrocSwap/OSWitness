@@ -134,5 +134,14 @@ theorem restart_regs_kept {u : UserSide} {k : O.K} {tid : O.Tid} {kind : Restart
     {ws : List Buffer} {u' : UserSide} {o : EventOutcome O.K O.Tid}
     (c : O.CallOutcome u k tid (.restart kind ws u') o) : u'.regs = u.regs := c.1
 
+/-- C4 (D1598): a signal return whose frame admits no restore ends in the forced `frameFailSig`
+delivery, never in a resume at a made-up user side. -/
+theorem sigreturn_bad_frame {u : UserSide} {k : O.K} {tid : O.Tid} {o : EventOutcome O.K O.Tid}
+    (hno : ¬ ∃ u' k', O.signals.sigreturn u k tid u' k') (ev : O.SigreturnEvent u k tid o) :
+    O.Deliver u k tid O.signals.frameFailSig true o := by
+  rcases ev with ⟨u', k', hs, -⟩ | ⟨-, d⟩
+  · exact (hno ⟨u', k', hs⟩).elim
+  · exact d
+
 end OSWitness.Contract
 end

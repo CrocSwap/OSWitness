@@ -110,11 +110,22 @@ def OSContract.CallOutcome (u : UserSide) (k : O.K) (tid : O.Tid) :
         O.ReturnToUser { u' with regs := (Ret.err O.calls.eintr).regs u'.regs } k tid o)
   | .terminal t, o => o = .terminal t
 
-/-- An SVC: the seccomp decision, then the row for the number (unknown numbers return `enosys`). -/
+/-- The signal return (D1598): the user side and `K` are restored from the frame
+(`signals.sigreturn`, with the kernel's checks) and the thread returns to user. If no restore is
+admitted (a bad frame), a forced `frameFailSig` (Linux: `arm64_notify_segfault`, SIGSEGV) is
+delivered at `u`. -/
+def OSContract.SigreturnEvent (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) :
+    Prop :=
+  (∃ u' k', O.signals.sigreturn u k tid u' k' ∧ O.ReturnToUser u' k' tid o) ∨
+  ((¬ ∃ u' k', O.signals.sigreturn u k tid u' k') ∧ O.Deliver u k tid O.signals.frameFailSig true o)
+
+/-- An SVC: the seccomp decision, then the signal return (D1598) or the row for the number (unknown
+numbers return `enosys`). -/
 def OSContract.SvcEvent (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) :
     Prop :=
   match O.calls.seccomp k (callNr u) (callArgs u) with
   | .allow | .log =>
+    if callNr u = O.calls.nrSigreturn then O.SigreturnEvent u k tid o else
     match O.calls.row (callNr u) with
     | some row => ∃ res, row ⟨callArgs u, u, k, tid⟩ res ∧ O.CallOutcome u k tid res o
     | none => ∃ u', O.CallOutcome u k tid (.done ⟨.err O.calls.enosys, [], [], k⟩ u') o
