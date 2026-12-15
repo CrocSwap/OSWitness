@@ -59,16 +59,32 @@ def OSContract.DefaultKills (k : O.K) (tid : O.Tid) (sig : Signal) (forced : Boo
 def OSContract.killedBy (sig : Signal) : Termination :=
   .killed sig (match O.signals.defaultAction sig with | .core => true | _ => false)
 
-/-- Delivering `sig` to `tid` at user side `u`, `forced` (a fault or seccomp trap) or not: the
-default kill; or the handler frame cannot be written, and the process is killed by
+/-- One delivery attempt of `sig` to `tid` at user side `u`, `forced` (a fault or seccomp trap) or
+not: the default kill; or the handler frame cannot be written, and the process is killed by
 `frameFailSig` (D1596); or the delivery step (handler entry, or no handler). -/
-def OSContract.Deliver (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal) (forced : Bool)
+def OSContract.DeliverCore (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal) (forced : Bool)
     (o : EventOutcome O.K O.Tid) : Prop :=
   (O.DefaultKills k tid sig forced ∧ o = .terminal (O.killedBy sig)) ∨
   (¬ O.DefaultKills k tid sig forced ∧ O.signals.frameFails u k tid sig ∧
     o = .terminal (O.killedBy O.signals.frameFailSig)) ∨
   (¬ O.DefaultKills k tid sig forced ∧
     ∃ t k', O.signals.deliver u k tid sig (userSide t) k' ∧ o = .resume t tid k')
+
+/-- F11: the handler frame for `sig`, a signal other than `frameFailSig` that does not kill by
+default, cannot be written. -/
+def OSContract.FrameFailForces (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal)
+    (forced : Bool) : Prop :=
+  sig ≠ O.signals.frameFailSig ∧ ¬ O.DefaultKills k tid sig forced ∧ O.signals.frameFails u k tid sig
+
+/-- Delivering `sig` (F11): when the handler frame for a signal other than `frameFailSig` cannot be
+written, `sig` is consumed and the OS forces `frameFailSig` (Linux: `signal_setup_done` ->
+`force_sigsegv` -> `force_sig(SIGSEGV)`, which the installed handler can catch); only a failed frame
+for `frameFailSig` itself kills (`force_fatal_sig`). Otherwise one attempt, `DeliverCore`. -/
+def OSContract.Deliver (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal) (forced : Bool)
+    (o : EventOutcome O.K O.Tid) : Prop :=
+  (O.FrameFailForces u k tid sig forced ∧ ∃ k₁, O.signals.dequeue k tid sig k₁ ∧
+    O.DeliverCore u k₁ tid O.signals.frameFailSig true o) ∨
+  (¬ O.FrameFailForces u k tid sig forced ∧ O.DeliverCore u k tid sig forced o)
 
 /-- Return to `tid` at `u`: a deliverable signal is delivered, otherwise `tid` resumes at exactly
 `u` with `k`. -/

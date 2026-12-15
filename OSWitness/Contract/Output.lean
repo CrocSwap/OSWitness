@@ -20,14 +20,22 @@ variable {O : OSContract}
 def OSContract.KeepsOutput (O : OSContract) (k : O.K) (o : EventOutcome O.K O.Tid) : Prop :=
   ∀ k', o.kOf = some k' → O.Output k' = O.Output k
 
-theorem deliver_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal}
-    {forced : Bool} {o : EventOutcome O.K O.Tid} (d : O.Deliver u k tid sig forced o) :
-    O.KeepsOutput k o := by
+theorem deliverCore_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid}
+    {sig : Signal} {forced : Bool} {o : EventOutcome O.K O.Tid}
+    (d : O.DeliverCore u k tid sig forced o) : O.KeepsOutput k o := by
   intro k' hk
   rcases d with ⟨-, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, t, k'', hd, rfl⟩
   · cases hk
   · cases hk
   · cases hk; exact h.2.2.1 _ _ _ _ _ _ hd
+
+theorem deliver_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal}
+    {forced : Bool} {o : EventOutcome O.K O.Tid} (d : O.Deliver u k tid sig forced o) :
+    O.KeepsOutput k o := by
+  rcases d with ⟨-, k₁, hq, d⟩ | ⟨-, d⟩
+  · intro k' hk
+    rw [deliverCore_keeps h d k' hk]; exact h.2.2.2.2.2.2 _ _ _ _ hq
+  · exact deliverCore_keeps h d
 
 theorem returnAs_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid}
     {o : EventOutcome O.K O.Tid} (r : O.ReturnAs u k tid o) : O.KeepsOutput k o := by
@@ -67,7 +75,7 @@ theorem callOutcome_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid 
 theorem sigreturnEvent_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid}
     {o : EventOutcome O.K O.Tid} (ev : O.SigreturnEvent u k tid o) : O.KeepsOutput k o := by
   rcases ev with ⟨u', k', hs, r⟩ | ⟨-, d⟩
-  · intro k'' hk; rw [returnToUser_keeps h r k'' hk]; exact h.2.2.2.2.2 _ _ _ _ _ hs
+  · intro k'' hk; rw [returnToUser_keeps h r k'' hk]; exact h.2.2.2.2.2.1 _ _ _ _ _ hs
   · exact deliver_keeps h d
 
 theorem svcEvent_keeps (h : O.StepsKeepOutput) (hr : O.RowsKeepOutput) {u : UserSide} {k : O.K}

@@ -82,9 +82,10 @@ def linuxSignals (vdso : VA) : SignalSpec LinuxK Nat where
   defaultAction := linuxDefault
   deliver := deliverWith vdso
   sigreturn := sigreturnWith
-  /- D1596: the frame copy-out fails and the forced SIGSEGV kills (`frameFailsWith`). -/
+  /- D1596 + F11: the frame copy-out fails (`frameFailsWith`); the spine forces SIGSEGV. -/
   frameFails := frameFailsWith
   frameFailSig := ⟨11⟩
+  dequeue := dequeueWith
 
 end OSWitness.Linux
 end

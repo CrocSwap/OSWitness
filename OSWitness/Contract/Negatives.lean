@@ -104,6 +104,8 @@ theorem deliver_forced_blocked_kills {u : UserSide} {k : O.K} {tid : O.Tid} {sig
     (ht : O.signals.defaultAction sig = .terminate) (d : O.Deliver u k tid sig true o) :
     o = .terminal (O.killedBy sig) := by
   have hk : O.DefaultKills k tid sig true := ⟨Or.inr ⟨rfl, Or.inl hb⟩, Or.inl ht⟩
+  rcases d with ⟨hc, -⟩ | ⟨-, d⟩
+  · exact (hc.2.1 hk).elim
   rcases d with ⟨-, rfl⟩ | ⟨hn, -⟩ | ⟨hn, -⟩
   · rfl
   · exact (hn hk).elim
@@ -142,6 +144,46 @@ theorem sigreturn_bad_frame {u : UserSide} {k : O.K} {tid : O.Tid} {o : EventOut
   rcases ev with ⟨u', k', hs, -⟩ | ⟨-, d⟩
   · exact (hno ⟨u', k', hs⟩).elim
   · exact d
+
+/-- C4 (F11): a failed handler frame for a signal other than `frameFailSig` does not kill at once:
+when the forced `frameFailSig` is not default-killing and its own frame fits, the outcome is that
+signal's handler entry, after `sig` is consumed (Linux: SIGBUS frame fails, the SIGSEGV handler
+runs, and SIGBUS is no longer pending). -/
+theorem deliver_frameFail_not_immediate {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal}
+    {forced : Bool} {o : EventOutcome O.K O.Tid} (hs : sig ≠ O.signals.frameFailSig)
+    (hnk : ¬ O.DefaultKills k tid sig forced) (hf : O.signals.frameFails u k tid sig)
+    (hnk2 : ∀ k₁, O.signals.dequeue k tid sig k₁ → ¬ O.DefaultKills k₁ tid O.signals.frameFailSig true)
+    (hfits : ∀ k₁, O.signals.dequeue k tid sig k₁ → ¬ O.signals.frameFails u k₁ tid O.signals.frameFailSig)
+    (d : O.Deliver u k tid sig forced o) :
+    ∃ k₁ t k', O.signals.dequeue k tid sig k₁ ∧
+      O.signals.deliver u k₁ tid O.signals.frameFailSig (userSide t) k' ∧ o = .resume t tid k' := by
+  rcases d with ⟨-, k₁, hq, d⟩ | ⟨hc, -⟩
+  · rcases d with ⟨h, -⟩ | ⟨-, h, -⟩ | ⟨-, t, k', r, ro⟩
+    · exact (hnk2 k₁ hq h).elim
+    · exact (hfits k₁ hq h).elim
+    · exact ⟨k₁, t, k', hq, r, ro⟩
+  · exact (hc ⟨hs, hnk, hf⟩).elim
+
+/-- C4 (F11), positive: that forced handler entry is an outcome `Deliver` admits. -/
+theorem deliver_frameFail_admits {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal}
+    {forced : Bool} {k₁ : O.K} {t : State} {k' : O.K} (hs : sig ≠ O.signals.frameFailSig)
+    (hnk : ¬ O.DefaultKills k tid sig forced) (hf : O.signals.frameFails u k tid sig)
+    (hq : O.signals.dequeue k tid sig k₁)
+    (hnk2 : ¬ O.DefaultKills k₁ tid O.signals.frameFailSig true)
+    (hd : O.signals.deliver u k₁ tid O.signals.frameFailSig (userSide t) k') :
+    O.Deliver u k tid sig forced (.resume t tid k') :=
+  Or.inl ⟨⟨hs, hnk, hf⟩, k₁, hq, Or.inr (Or.inr ⟨hnk2, t, k', hd, rfl⟩)⟩
+
+/-- F11: delivering `frameFailSig` itself is one attempt; a failed frame kills (`force_fatal_sig`). -/
+theorem deliver_frameFailSig (u : UserSide) (k : O.K) (tid : O.Tid) (forced : Bool)
+    (o : EventOutcome O.K O.Tid) :
+    O.Deliver u k tid O.signals.frameFailSig forced o ↔
+      O.DeliverCore u k tid O.signals.frameFailSig forced o := by
+  constructor
+  · rintro (⟨hc, -⟩ | ⟨-, d⟩)
+    · exact (hc.1 rfl).elim
+    · exact d
+  · intro d; exact Or.inr ⟨fun hc => hc.1 rfl, d⟩
 
 end OSWitness.Contract
 end
