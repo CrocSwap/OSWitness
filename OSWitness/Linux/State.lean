@@ -70,6 +70,16 @@ structure LinuxK where
   robustList : Nat → Option VA
   /-- The process id (thread-group id, `task_tgid_vnr`; B5 for kill/tgkill). -/
   pid : Nat
+  /-- C6 (B5): each thread's saved user registers, pointer-authentication keys and tagged-address
+  control. -/
+  saved : Nat → Option UserRegs
+  pacKeys : Nat → PacKeys
+  taggedAddrCtrl : Nat → BitVec 64
+  /-- A-F7 ghost (B5): the thread owning each location, the synchronization set, and who declared
+  each synchronization location. -/
+  owner : VA → Option Nat
+  syncSet : VA → Prop
+  declaredBy : VA → Option Nat
 
 /-- Thread `tid` waits on `key`: only `waiting` changes (R2). -/
 def park (k : LinuxK) (tid : Nat) (key : BitVec 64) : LinuxK :=
