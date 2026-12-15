@@ -267,6 +267,10 @@ structure DeploymentConstraints (O : OSContract) where
     - The condition therefore holds for every native v1 launch; it needs no launcher check. It is pinned as
       `v1Personality` in Deploy/V1.lean anyway (redundant, harmless). `LaunchConfig` has no personality
       field: adding one is a spine change.
+  - *SSBS on every CPU* (reviewer-3 B7 M3). Every CPU of the placement implements FEAT_SSBS, so the
+    kernel has `ARM64_SSBS` and a context switch keeps PSTATE.SSBS (process.c:547-563). This is
+    `V1CpusHaveSsbs` in Deploy/V1.lean, which records the evidence and the caveat: on X925/A725,
+    erratum 3194386 hides SSBS from EL0, so only the EL1 value or the kernel capability counts.
   - *Descriptor classes.* Every descriptor the program holds refers to one of:
     - launch fds 0-2 (`LaunchConfig.openFds`): a tty, a pipe, a regular file or /dev/null;
     - a regular file on the v1 file systems: the glibc-startup files of target 5 (`/etc/ld.so.cache`, the libc,
