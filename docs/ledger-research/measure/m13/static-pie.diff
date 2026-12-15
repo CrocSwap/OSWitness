@@ -1,0 +1,4 @@
+423c423
+<             wrapped.extend(("secp256k1_ecdsa_sign", "pthread_create"))
+---
+>             wrapped.extend(("secp256k1_ecdsa_sign", "pthread_create", "initialize_libuv"))

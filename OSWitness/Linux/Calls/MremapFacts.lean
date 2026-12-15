@@ -20,8 +20,23 @@ theorem mremapRow_moves (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' :
   obtain ⟨e', u'', hr, -, -, hc⟩ := hm
   cases hr
   rw [h] at hc
-  obtain ⟨-, -, -, -, -, -, -, rg, st, -, -, mv, -⟩ := hc
+  obtain ⟨-, -, -, -, -, -, -, -, rg, st, -, -, mv, -⟩ := hc
   exact differs (mv j jo jn).2
+
+/-- sve-c (B3 vvar): no successful mremap grows a `[vvar]` mapping (EFAULT, mm/mremap.c:1740). -/
+theorem mremapRow_vvar_grow (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' : UserSide)
+    (a : BitVec 64) (h : e.ret = .ok a)
+    (grow : pageRound (i.args 1).toNat < pageRound (i.args 2).toNat) (va : VA)
+    (hit : (⟨i.args 0, pageRound (i.args 1).toNat⟩ : Buffer).Contains va) (r : Region)
+    (hr : i.k.regions va = some r) (hv : r.backing = .vvar) :
+    ¬ mremapRow i (.done e u') := by
+  intro hm
+  obtain ⟨e', u'', hd, -, -, hc⟩ := hm
+  cases hd
+  rw [h] at hc
+  obtain ⟨-, -, -, -, -, -, -, hx, -⟩ := hc
+  exact (hx (Or.inl grow) va r hit hr).2.1 hv
+
 
 end OSWitness.Linux
 end
