@@ -35,6 +35,9 @@ structure LinuxK where
   pages marked here, so a fault there that `expand_stack` (mm/mmap.c) resolves is inside the region
   set (`FaultsByRegion`). A non-FIXED mmap may take such pages; munmap leaves them. -/
   stackReserve : VA → Prop
+  /-- The objects fd 1 and fd 2 named at launch: their bytes are the observable output (C8, B5). -/
+  stdoutObj : Nat
+  stderrObj : Nat
 
 /-- Thread `tid` waits on `key`: only `waiting` changes (R2). -/
 def park (k : LinuxK) (tid : Nat) (key : BitVec 64) : LinuxK :=
