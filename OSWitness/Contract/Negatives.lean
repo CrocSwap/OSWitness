@@ -88,10 +88,10 @@ theorem peerWrite_of_guarantee {k : O.K} {tid tid' : O.Tid}
   · exact Or.inl h
 
 /-- A-F7c: a thread never declares a location in another thread's footprint. -/
-theorem declare_not_peer (h : O.FootprintsDisjoint) {k : O.K} {tid tid' : O.Tid}
+theorem declare_not_peer (h : O.FootprintsDisjoint) {k : O.K} (hi : O.inv k) {tid tid' : O.Tid}
     {bs : List Buffer} (own : ∀ va, InBuffers bs va → O.threads.footprint k tid va)
     (hne : tid' ≠ tid) {va : VA} (hin : InBuffers bs va) : ¬ O.threads.footprint k tid' va :=
-  h.1 k tid tid' va (Ne.symm hne) (own va hin)
+  h.1 k hi tid tid' va (Ne.symm hne) (own va hin)
 
 
 /-! ## D1596 re-freeze -/
