@@ -91,7 +91,8 @@ Evidence on gb10 (kernel 7.0.0-1019-nvidia, 2026-12-15):
   (cpu_errata.c `erratum_spec_ssbs_list`), so the kernel masks SSBS out of the EL0 view
   (cpufeature.c:2418-2424). The EL0 read gives `0x101`, SSBS = 0, on every CPU, and HWCAP `ssbs` is
   absent; neither shows the hardware value;
-- behaviour: docs/B7-ditprobe.out sets SSBS = 0 at EL0 and reads it back as 0 after a 20 ms nanosleep
+- runtime-arch's observation table: docs/ledger-research/phase-b/b7-observation.tsv;
+- behaviour: docs/B7-ditprobe.out and docs/B7-ditprobe-repeat.out set SSBS = 0 at EL0 and read it back as 0 after a 20 ms nanosleep
   context switch. Without `ARM64_SSBS`, `spectre_v4_enable_task_mitigation` would have set it from the
   task's mitigation state (not requested under `prctl` mode, so SSBS = 1).
 
