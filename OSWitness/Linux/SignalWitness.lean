@@ -5,6 +5,7 @@ public import OSWitness.Linux.Calls.Sigprocmask
 public import OSWitness.Linux.Calls.Sigaltstack
 public import OSWitness.Linux.LifeWitness
 public import OSWitness.Linux.Emulated
+public import OSWitness.Linux.FaultsFacts
 /-!
 # B3/B4: positive (satisfiability) witnesses on the v1 census paths (boss freeze requirement)
 
@@ -92,16 +93,17 @@ theorem sigaltstack_admits (u : UserSide) (k : LinuxK) (tid : Nat) (ss : VA) (sp
 theorem guard_fault_segv (emulates : Entry → Prop) {ent : Entry} {k : LinuxK} {tid : Nat}
     {va : VA} {acc : AccessKind} (fa : faultAccess ent = some (va, acc))
     (nal : ¬ space.Allows k va acc) : classifyWith emulates ent k tid (.unresolved SIGSEGV) := by
-  simp only [classifyWith, fa]
+  simp only [classifyWith, fa, faultAccess_sync fa, ite_true]
   exact .inr ⟨nal, trivial⟩
 
 /-- E2 `MRS MIDR_EL1`: a trapped read of an emulated register is classified emulated, with a value. -/
 theorem midr_emulated (midrs : List (BitVec 64)) (idValue : SysRegId → BitVec 64) (ctr : BitVec 64)
-    {ent : Entry} {k : LinuxK} {tid : Nat} (ne : midrs ≠ []) (fa : faultAccess ent = none)
+    {ent : Entry} {k : LinuxK} {tid : Nat} (ne : midrs ≠ []) (sy : ent.kind = .sync)
+    (fa : faultAccess ent = none)
     (ec : ent.ec = 0x18#6) (em : emulates ent) :
     classifyWith emulates ent k tid .emulated ∧ ∃ v, emulatedValueWith midrs idValue ctr ent k v := by
   refine ⟨?_, ?_⟩
-  · simp only [classifyWith, fa, ec, ite_true]; exact .inl ⟨em, trivial⟩
+  · simp only [classifyWith, sy, fa, ec, ite_true]; exact .inl ⟨em, trivial⟩
   · unfold emulatedValueWith
     split
     · cases midrs with

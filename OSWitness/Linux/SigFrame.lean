@@ -35,7 +35,7 @@ real-time signal may stay pending when more instances are queued).
 An ignored signal (`SIG_IGN`, or `SIG_DFL` with an ignore or continue default) is discarded with no
 other effect; a `SIG_DFL` stop leaves the thread stopped until `SIGCONT`, then it resumes unchanged.
 
-Not stated: the frame write failing (`signal_setup_done` → `force_sigsegv`, spine flag) and a thread
+Frame-write failure is `frameFailsWith` (D1596). Not stated: a thread
 in SVE state (full SVE record; v1 user state has no Z registers).
 -/
 @[expose] public noncomputable section
@@ -169,6 +169,20 @@ continues; the user side is unchanged. -/
 def NoHandler (u : UserSide) (k : LinuxK) (tid n : Nat) (u' : UserSide) (k' : LinuxK) : Prop :=
   u' = u ∧ SigOnly k k' ∧ Dequeued k k' tid n ∧ k'.sig.action = k.sig.action ∧
     k'.sig.blocked = k.sig.blocked ∧ k'.sig.altStack = k.sig.altStack
+
+/-- The handler frame cannot be written (`setup_rt_frame` fails: `get_sigframe` `access_ok` or a
+`__put_user` fault), and the resulting `force_sigsegv(sig)` (`kernel/signal.c:1682`) kills: the
+failing signal is SIGSEGV itself (`HANDLER_SIG_DFL`), or SIGSEGV's own handler would not run
+(`SIG_DFL`, `SIG_IGN`, or blocked: the forced rule resets it). A failure for another signal while a
+SIGSEGV handler is live delivers SIGSEGV instead; that case is not admitted. -/
+def frameFailsWith (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) : Prop :=
+  let d := k.sig.action s.num
+  let top := sigStackTop (k.sig.altStack tid) d u.regs.sp
+  let frame := frameAt top
+  let segv := k.sig.action 11
+  d.handler ≠ sigDfl ∧ d.handler ≠ sigIgn ∧
+  (∃ j, j < (top - frame).toNat ∧ ¬ space.Allows k (frame + BitVec.ofNat 64 j) .write) ∧
+  (s.num = 11 ∨ segv.handler = sigDfl ∨ segv.handler = sigIgn ∨ k.sig.blocked tid &&& sigBit 11 ≠ 0#64)
 
 /-- Linux `deliver`, for a process whose vDSO is at `vdso`. -/
 def deliverWith (vdso : VA) (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) (u' : UserSide)

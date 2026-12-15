@@ -318,5 +318,36 @@ theorem sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n :
     · simpa using rd (off := 1140) (w := 4) (v := 16) (by simp [frameFields]) (by decide)
     · simpa using rd (off := 1152) (w := 8) (v := 0) (by simp [frameFields]) (by decide)
 
+/-- Positive witness: Linux delivery of any signal to any thread has an outcome (handler entry, or
+the no-handler drop). -/
+theorem deliver_admits (vdso : VA) (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) :
+    ∃ u' k', (linuxSignals vdso).deliver u k tid s u' k' := by
+  show ∃ u' k', deliverWith vdso u k tid s u' k'
+  unfold deliverWith
+  by_cases hd : (k.sig.action s.num).handler = sigDfl ∨ (k.sig.action s.num).handler = sigIgn
+  · simp only [hd, ite_true]
+    refine ⟨u, withSig k { k.sig with
+      pending := fun t => if t = tid then
+          (if k.sig.pending tid &&& sigBit s.num ≠ 0#64 then k.sig.pending tid &&& ~~~sigBit s.num
+           else k.sig.pending tid) else k.sig.pending t
+      sharedPending := if k.sig.pending tid &&& sigBit s.num ≠ 0#64 then k.sig.sharedPending
+        else k.sig.sharedPending &&& ~~~sigBit s.num }, rfl, ⟨_, rfl⟩, ?_, rfl, rfl, rfl⟩
+    unfold Dequeued
+    by_cases hp : k.sig.pending tid &&& sigBit s.num ≠ 0#64
+    · simp [withSig, hp]
+      intro t ht; simp [ht]
+    · simp [withSig, hp]
+      intro t ht; simp [ht]
+  · simp only [hd, ite_false]
+    exact handlerEntry_admits vdso u k tid s.num false
+
+/-- Positive witness (E2 handler return) at the `SignalSpec` level. -/
+theorem linux_sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n : Nat}
+    {u' : UserSide} {k' : LinuxK} (he : HandlerEntry vdso u k tid n u' k') {ur : UserSide}
+    (kr : LinuxK) (hsp : ur.regs.sp = u'.regs.sp) (hmem : ur.mem = u'.mem)
+    (hsz : (k.sig.altStack tid).size < 2 ^ 64) :
+    ∃ u'' k'', (linuxSignals vdso).sigreturn ur kr tid u'' k'' :=
+  sigreturn_after_handler he kr hsp hmem hsz
+
 end OSWitness.Linux
 end
