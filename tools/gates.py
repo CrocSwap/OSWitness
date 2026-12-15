@@ -233,8 +233,13 @@ directory, a file importing every built non-Drafts OSWitness module followed by 
 it with `lake env lean`.
 (a) For every OSWitness constant whose type, under its binders, is a `DeploymentConstraints _`, the
     whnf of `(c xs).Executes` must be, up to eta, a binder (or the `Executes` of a binder).
-(b) In the TYPE of every OSWitness constant (theorems included), every application of
-    `Deploy.Trust`, `Deploy.ExecSingleThread` or `Deploy.SeqAArch64` has each argument of type
+(b) Trust wrappers: the three premises and, to a fixpoint, every OSWitness def whose value mentions
+    a wrapper. In the TYPE of every OSWitness constant (theorems included) and the VALUE of every
+    def or opaque, after beta-reducing each subterm, every application of a wrapper is unfolded
+    (its value with the arguments, beta-reduced) and visited. A wrapper chain deeper than 8 is
+    rejected (fail-closed, even if harmless). Then
+    every application of a wrapper (not only
+    `Deploy.Trust`, `Deploy.ExecSingleThread` or `Deploy.SeqAArch64`) has each argument of type
     `DeploymentConstraints _` checked the same way, under the enclosing binders. This catches a
     deployment taken from a pair, an instance, a `let`, or any other term.
 A violation prints `G-exec-sem BAD <name>: <reason>` (names only); the run ends with
@@ -253,37 +258,46 @@ def oswExecOk (r : Expr) : MetaM Bool := do
   | _ => if r.isAppOf ex then isLocal r.appArg! else return false
 
 open Lean Meta in
-partial def oswVisit (e : Expr) : MetaM Bool := do
-  let targets := #[``OSWitness.Deploy.Trust, ``OSWitness.Deploy.ExecSingleThread,
-    ``OSWitness.Deploy.SeqAArch64]
+partial def oswVisit (depth : Nat) (targets : NameSet) (e0 : Expr) : MetaM Bool := do
+  let e := e0.headBeta
   let dc := ``OSWitness.Deploy.DeploymentConstraints
   let ex := ``OSWitness.Deploy.DeploymentConstraints.Executes
   match e with
   | .forallE n ty b bi =>
-    if ← oswVisit ty then return true
-    withLocalDecl n bi ty fun x => oswVisit (b.instantiate1 x)
+    if ← oswVisit depth targets ty then return true
+    withLocalDecl n bi ty fun x => oswVisit depth targets (b.instantiate1 x)
   | .lam n ty b bi =>
-    if ← oswVisit ty then return true
-    withLocalDecl n bi ty fun x => oswVisit (b.instantiate1 x)
+    if ← oswVisit depth targets ty then return true
+    withLocalDecl n bi ty fun x => oswVisit depth targets (b.instantiate1 x)
   | .letE n ty v b _ =>
-    if ← oswVisit ty then return true
-    if ← oswVisit v then return true
-    withLetDecl n ty v fun x => oswVisit (b.instantiate1 x)
-  | .mdata _ b => oswVisit b
-  | .proj _ _ b => oswVisit b
+    if ← oswVisit depth targets ty then return true
+    if ← oswVisit depth targets v then return true
+    withLetDecl n ty v fun x => oswVisit depth targets (b.instantiate1 x)
+  | .mdata _ b => oswVisit depth targets b
+  | .proj _ _ b => oswVisit depth targets b
   | .app .. =>
     let fn := e.getAppFn
     let args := e.getAppArgs
-    if let .const c _ := fn then
+    if let .const c lvls := fn then
       if targets.contains c then
         for a in args do
           let isD ← try pure ((← whnf (← inferType a)).isAppOf dc) catch _ => pure false
           if isD then
             let r ← whnf (← mkAppM ex #[a])
             unless ← oswExecOk r do return true
-    if ← oswVisit fn then return true
+        -- burn-3 G1x'': a wrapper may build the deployment from non-deployment arguments, so unfold
+        -- it at this application (its value with these arguments, beta-reduced) and visit that.
+        let base := c == ``OSWitness.Deploy.Trust || c == ``OSWitness.Deploy.ExecSingleThread ||
+          c == ``OSWitness.Deploy.SeqAArch64
+        if !base then
+          if depth == 0 then return true  -- too deep to check: refuse
+          if let some ci := (← getEnv).find? c then
+            if let some v := ci.value? (allowOpaque := true) then
+              let body := (mkAppN (v.instantiateLevelParams ci.levelParams lvls) args).headBeta
+              if ← oswVisit (depth - 1) targets body then return true
+    if ← oswVisit depth targets fn then return true
     for a in args do
-      if ← oswVisit a then return true
+      if ← oswVisit depth targets a then return true
     return false
   | _ => return false
 
@@ -292,16 +306,41 @@ elab "#oswitness_exec_check" : command => liftTermElabM do
   let dc := ``OSWitness.Deploy.DeploymentConstraints
   let ex := ``OSWitness.Deploy.DeploymentConstraints.Executes
   let env ← getEnv
+  -- Trust wrappers (burn-3 G1x'): the three premises, and every OSWitness def/opaque whose value
+  -- mentions one of them or another wrapper, to a fixpoint. Every application of a wrapper has its
+  -- deployment-typed arguments checked.
+  let osw := env.constants.toList.filter fun (n, _) =>
+    n.getRoot == `OSWitness && !(`OSWitness.Drafts).isPrefixOf n
+  let mut targets : NameSet := NameSet.empty
+    |>.insert ``OSWitness.Deploy.Trust |>.insert ``OSWitness.Deploy.ExecSingleThread
+    |>.insert ``OSWitness.Deploy.SeqAArch64
+  let mut changed := true
+  while changed do
+    changed := false
+    for (n, ci) in osw do
+      if targets.contains n then continue
+      let v? := match ci with
+        | .defnInfo d => some d.value
+        | .opaqueInfo d => some d.value
+        | _ => none
+      if let some v := v? then
+        if v.getUsedConstants.any targets.contains then
+          targets := targets.insert n
+          changed := true
   let mut na : Nat := 0
   let mut nb : Nat := 0
   for (name, ci) in env.constants.toList do
     unless name.getRoot == `OSWitness do continue
     if (`OSWitness.Drafts).isPrefixOf name then continue
     if name.isInternal then continue
-    -- (b) every type
-    let badB ← try oswVisit ci.type catch _ => pure true
-    if badB then
-      logInfo m!"G-exec-sem BAD {name}: Trust/ExecSingleThread/SeqAArch64 applied to a deployment whose Executes is not a parameter"
+    -- (b) every type, and every def/opaque value (burn-3 G1x: a Prop-valued def naming Trust)
+    let badB ← try oswVisit 8 targets ci.type catch _ => pure true
+    let badV ← match ci with
+      | .defnInfo d => try oswVisit 8 targets d.value catch _ => pure true
+      | .opaqueInfo d => try oswVisit 8 targets d.value catch _ => pure true
+      | _ => pure false
+    if badB || badV then
+      logInfo m!"G-exec-sem BAD {name}: Trust/ExecSingleThread/SeqAArch64 (or a def wrapping them) applied to a deployment whose Executes is not a parameter"
     else nb := nb + 1
     -- (a) deployments
     match ci with
@@ -333,7 +372,7 @@ def g_exec(root, files):
     `∀ xs, DeploymentConstraints _`, `(c xs).Executes` must whnf (up to eta) to a binder in xs or to
     the `Executes` of a binder. This closes untyped defs, aliases, shadowing and anonymous
     constructors. Also (burn-3 re 4f8679c) every application of Trust, ExecSingleThread or
-    SeqAArch64 in any constant's type has its deployment argument checked the same way, so a
+    SeqAArch64 in any constant's type or def value (beta-reduced) has its deployment argument checked the same way, so a
     deployment taken from a pair or an instance is caught where trust is applied. A module without an .olean is a FAIL ("build first"). Writes only a temp file."""
     import shutil, subprocess
     v = []
