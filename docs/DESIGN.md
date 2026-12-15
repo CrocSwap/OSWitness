@@ -267,6 +267,11 @@ structure DeploymentConstraints (O : OSContract) where
     - The condition therefore holds for every native v1 launch; it needs no launcher check. It is pinned as
       `v1Personality` in Deploy/V1.lean anyway (redundant, harmless). `LaunchConfig` has no personality
       field: adding one is a spine change.
+  - *PSTATE.SSBS = 1 at launch* (`linuxLaunch.init`, main 646dfd5; sve-byte). Two conditions:
+    - the kernel's Spectre-v4 policy is not forced on. gb10's `spec_store_bypass` reads "Mitigation:
+      Speculative Store Bypass disabled via prctl", which is the per-task `prctl` mode;
+    - the launcher does not hold PR_SPEC_DISABLE for PR_SPEC_STORE_BYPASS, because TIF_SSBD survives exec.
+    Recorded in the `linuxLaunch` ledger row.
   - *SSBS on every CPU* (reviewer-3 B7 M3). Every CPU of the placement implements FEAT_SSBS, so the
     kernel has `ARM64_SSBS` and a context switch keeps PSTATE.SSBS (process.c:547-563). This is
     `V1CpusHaveSsbs` in Deploy/V1.lean, which records the evidence and the caveat: on X925/A725,
