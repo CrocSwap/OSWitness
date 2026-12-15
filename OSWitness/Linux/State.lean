@@ -32,6 +32,16 @@ structure LinuxK where
   discards : Nat → Bool
   /-- The thread group id (`getpid`). -/
   tgid : Nat
+  /-- `PR_SET_DUMPABLE` state (`mm->flags` dumpable bits; core dumps and ptrace access). -/
+  dumpable : Bool
+  /-- `task->no_new_privs` (`PR_SET_NO_NEW_PRIVS`; sticky). -/
+  noNewPrivs : Bool
+  /-- Installed seccomp filter programs, newest first; each instruction is one 8-byte
+  `struct sock_filter` read little-endian. The call table's seccomp decision evaluates them
+  (B6). -/
+  seccompFilters : List (List Nat)
+  /-- `SECCOMP_MODE_STRICT` is on. -/
+  seccompStrict : Bool
   /-- The start of the heap and the current program break (`mm->start_brk`, `mm->brk`; B1). -/
   startBrk : Nat
   brk : Nat
