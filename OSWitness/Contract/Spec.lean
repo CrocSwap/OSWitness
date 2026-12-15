@@ -36,6 +36,11 @@ structure OSContract where
   Tid : Type
   launch : LaunchSpec K Tid
   resumeInv : State → K → Tid → Prop
+  /-- The instance's kernel-state invariant (Doug D1602). It holds at launch and is kept by every
+  event, ghost step and residency change (`InvLaunch`, `InvEvent`, `InvGhost`, `InvResidency`).
+  The laws that are really properties of reachable states (`KernelRegionsVvar`,
+  `FootprintsDisjoint`) are stated only for states satisfying it. -/
+  inv : K → Prop
   space : AddrSpaceSpec K
   calls : CallTable K Tid
   faults : FaultSpec K Tid

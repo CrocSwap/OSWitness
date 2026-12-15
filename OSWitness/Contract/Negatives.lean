@@ -88,10 +88,10 @@ theorem peerWrite_of_guarantee {k : O.K} {tid tid' : O.Tid}
   · exact Or.inl h
 
 /-- A-F7c: a thread never declares a location in another thread's footprint. -/
-theorem declare_not_peer (h : O.FootprintsDisjoint) {k : O.K} {tid tid' : O.Tid}
+theorem declare_not_peer (h : O.FootprintsDisjoint) {k : O.K} (hi : O.inv k) {tid tid' : O.Tid}
     {bs : List Buffer} (own : ∀ va, InBuffers bs va → O.threads.footprint k tid va)
     (hne : tid' ≠ tid) {va : VA} (hin : InBuffers bs va) : ¬ O.threads.footprint k tid' va :=
-  h.1 k tid tid' va (Ne.symm hne) (own va hin)
+  h.1 k hi tid tid' va (Ne.symm hne) (own va hin)
 
 
 /-! ## D1596 re-freeze -/
@@ -133,6 +133,15 @@ the restarted SVC sees the same arguments. -/
 theorem restart_regs_kept {u : UserSide} {k : O.K} {tid : O.Tid} {kind : RestartKind}
     {ws : List Buffer} {u' : UserSide} {o : EventOutcome O.K O.Tid}
     (c : O.CallOutcome u k tid (.restart kind ws u') o) : u'.regs = u.regs := c.1
+
+/-- C4 (D1598): a signal return whose frame admits no restore ends in the forced `frameFailSig`
+delivery, never in a resume at a made-up user side. -/
+theorem sigreturn_bad_frame {u : UserSide} {k : O.K} {tid : O.Tid} {o : EventOutcome O.K O.Tid}
+    (hno : ¬ ∃ u' k', O.signals.sigreturn u k tid u' k') (ev : O.SigreturnEvent u k tid o) :
+    O.Deliver u k tid O.signals.frameFailSig true o := by
+  rcases ev with ⟨u', k', hs, -⟩ | ⟨-, d⟩
+  · exact (hno ⟨u', k', hs⟩).elim
+  · exact d
 
 end OSWitness.Contract
 end

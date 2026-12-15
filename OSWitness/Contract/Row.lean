@@ -60,6 +60,9 @@ structure CallTable (K Tid : Type) where
   syncOf : Nat → (Fin 6 → BitVec 64) → List Buffer
   /-- The calls that may declare synchronization words (Linux: futex). -/
   syncCalls : List Nat
+  /-- The signal-return call (Linux arm64: 139, `rt_sigreturn`). It restores the user side from the
+  signal frame (`SignalSpec.sigreturn`), not through a row (Doug D1598). -/
+  nrSigreturn : Nat
   /-- The errno of an unknown call number, of an interrupted call, and the seccomp signal. -/
   enosys : Nat
   eintr : Nat

@@ -13,10 +13,10 @@ set_option autoImplicit false
 variable {O : OSContract}
 
 /-- C5/E-2: a vvar update never writes a user-writable byte. -/
-theorem vvar_not_writable (h : O.KernelRegionsVvar) {k : O.K} {va : VA}
+theorem vvar_not_writable (h : O.KernelRegionsVvar) {k : O.K} (hi : O.inv k) {va : VA}
     (hin : InBuffers (O.provided.kernelRegions k) va) :
     ∃ r, O.space.region k va = some r ∧ r.perms.write = false := by
-  obtain ⟨r, hr, -, hw⟩ := (h k va).1 hin
+  obtain ⟨r, hr, -, hw⟩ := (h k hi va).1 hin
   exact ⟨r, hr, hw⟩
 
 end OSWitness.Contract

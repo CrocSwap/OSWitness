@@ -31,13 +31,13 @@ theorem env_keeps_x0 {k k' : O.K} {tid : O.Tid} {u u' : UserSide} (h : EnvStep O
 
 /-- A-F7: a peer never writes a byte of this thread's own footprint that is not a sync location,
 when footprints are disjoint. -/
-theorem peer_not_in_own (h : O.FootprintsDisjoint) {k : O.K} {tid : O.Tid} {u u' : UserSide}
-    {va : VA} (p : O.PeerWrite k tid u u') (own : O.threads.footprint k tid va) :
+theorem peer_not_in_own (h : O.FootprintsDisjoint) {k : O.K} (hi : O.inv k) {tid : O.Tid}
+    {u u' : UserSide} {va : VA} (p : O.PeerWrite k tid u u') (own : O.threads.footprint k tid va) :
     u'.mem va = u.mem va := by
   apply Classical.byContradiction; intro ne
   rcases p.2.2 va ne with hs | ⟨tid', hne, hf⟩
-  · exact h.2 k tid va hs own
-  · exact h.1 k tid tid' va (Ne.symm hne) own hf
+  · exact h.2 k hi tid va hs own
+  · exact h.1 k hi tid tid' va (Ne.symm hne) own hf
 
 /-- V1: a translation-table walk read is never a data access, so walks never race. -/
 theorem walk_not_data {pa size : Nat} {va : Option Nat} {tag : Bool} {p : Nat} :

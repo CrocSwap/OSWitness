@@ -64,28 +64,37 @@ theorem callOutcome_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid 
   | terminal t =>
     intro k' hk; cases c; cases hk
 
+theorem sigreturnEvent_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid}
+    {o : EventOutcome O.K O.Tid} (ev : O.SigreturnEvent u k tid o) : O.KeepsOutput k o := by
+  rcases ev with ⟨u', k', hs, r⟩ | ⟨-, d⟩
+  · intro k'' hk; rw [returnToUser_keeps h r k'' hk]; exact h.2.2.2.2.2 _ _ _ _ _ hs
+  · exact deliver_keeps h d
+
 theorem svcEvent_keeps (h : O.StepsKeepOutput) (hr : O.RowsKeepOutput) {u : UserSide} {k : O.K}
     {tid : O.Tid} {o : EventOutcome O.K O.Tid} (hn : callNr u ∉ O.exits.outputCalls)
     (ev : O.SvcEvent u k tid o) : O.KeepsOutput k o := by
   have plain : ∀ (er : Ret) (u' : UserSide),
       O.CallOutcome u k tid (.done ⟨er, [], [], k⟩ u') o → O.KeepsOutput k o := fun er u' c =>
     callOutcome_keeps h (by intro e u'' he; cases he; rfl) c
+  have rows : (if callNr u = O.calls.nrSigreturn then O.SigreturnEvent u k tid o else
+      match O.calls.row (callNr u) with
+      | some row => ∃ res, row ⟨callArgs u, u, k, tid⟩ res ∧ O.CallOutcome u k tid res o
+      | none => ∃ u', O.CallOutcome u k tid (.done ⟨.err O.calls.enosys, [], [], k⟩ u') o) →
+      O.KeepsOutput k o := by
+    intro ev
+    split at ev
+    · exact sigreturnEvent_keeps h ev
+    · split at ev
+      · rename_i row hrow
+        obtain ⟨res, hrow', c⟩ := ev
+        refine callOutcome_keeps h ?_ c
+        intro e u' he; subst he
+        exact hr _ _ hrow hn _ _ _ hrow'
+      · obtain ⟨u', c⟩ := ev; exact plain _ _ c
   unfold OSContract.SvcEvent at ev
   split at ev
-  · split at ev
-    · rename_i row hrow
-      obtain ⟨res, hrow', c⟩ := ev
-      refine callOutcome_keeps h ?_ c
-      intro e u' he; subst he
-      exact hr _ _ hrow hn _ _ _ hrow'
-    · obtain ⟨u', c⟩ := ev; exact plain _ _ c
-  · split at ev
-    · rename_i row hrow
-      obtain ⟨res, hrow', c⟩ := ev
-      refine callOutcome_keeps h ?_ c
-      intro e u' he; subst he
-      exact hr _ _ hrow hn _ _ _ hrow'
-    · obtain ⟨u', c⟩ := ev; exact plain _ _ c
+  · exact rows ev
+  · exact rows ev
   · obtain ⟨u', c⟩ := ev; exact plain _ _ c
   · intro k' hk; subst ev; cases hk
   · intro k' hk; subst ev; cases hk
@@ -98,7 +107,7 @@ theorem faultEvent_keeps (h : O.StepsKeepOutput) {ent : Entry} {u : UserSide} {k
   cases cls with
   | resolved =>
     obtain ⟨k', u', hres, -, -, -, r⟩ := ev
-    intro k'' hk; rw [returnToUser_keeps h r k'' hk]; exact h.2.2.2.2 _ _ _ _ hres
+    intro k'' hk; rw [returnToUser_keeps h r k'' hk]; exact h.2.2.2.2.1 _ _ _ _ hres
   | emulated =>
     obtain ⟨v, -, r⟩ := ev; exact returnToUser_keeps h r
   | unresolved sig => exact deliver_keeps h ev

@@ -29,15 +29,18 @@ def AddrSpaceSpec.content {K : Type} (sp : AddrSpaceSpec K) (k : K) (u : UserSid
   u.mem va <|> sp.stored k va
 
 /-- The access a data or instruction abort from EL0 made, from its entry: the faulting address and
-whether it was a write (ESR.WnR) or an instruction fetch. -/
+whether it was a write (ESR.WnR) or an instruction fetch. Only a synchronous entry is an abort; an
+asynchronous entry's EC and FAR are stale (D1596, sve-c). -/
 inductive AccessKind where
   | read
   | write
   | exec
 
 def faultAccess (ent : Entry) : Option (VA × AccessKind) :=
-  if ent.ec = 0x24#6 then some (ent.far, if ent.esr.getLsbD 6 then .write else .read)
-  else if ent.ec = 0x20#6 then some (ent.far, .exec)
+  if ent.kind = .sync then
+    if ent.ec = 0x24#6 then some (ent.far, if ent.esr.getLsbD 6 then .write else .read)
+    else if ent.ec = 0x20#6 then some (ent.far, .exec)
+    else none
   else none
 
 /-- The region set allows the access. -/
