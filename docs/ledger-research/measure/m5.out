@@ -1,0 +1,46 @@
+## static
+glibc 2.39
+getauxval(1)=0 errno=2
+getauxval(2)=0 errno=2
+getauxval(10)=0 errno=2
+getauxval(18)=0 errno=2
+getauxval(19)=0 errno=2
+getauxval(20)=0 errno=2
+getauxval(21)=0 errno=2
+getauxval(22)=0 errno=2
+getauxval(24)=0 errno=2
+getauxval(30)=0 errno=2
+getauxval(32)=0 errno=2
+getauxval(40)=0 errno=2
+getauxval(47)=0 errno=2
+getauxval(50)=0 errno=2
+getauxval(52)=0 errno=2
+getauxval(60)=0 errno=2
+getauxval(99)=0 errno=2
+getauxval(1000)=0 errno=2
+getauxval(4294967295)=0 errno=2
+control getauxval(6)=4096 errno=0
+absent-nonzero=0
+## dynamic
+glibc 2.39
+getauxval(1)=0 errno=2
+getauxval(2)=0 errno=2
+getauxval(10)=0 errno=2
+getauxval(18)=0 errno=2
+getauxval(19)=0 errno=2
+getauxval(20)=0 errno=2
+getauxval(21)=0 errno=2
+getauxval(22)=0 errno=2
+getauxval(24)=0 errno=2
+getauxval(30)=0 errno=2
+getauxval(32)=0 errno=2
+getauxval(40)=0 errno=2
+getauxval(47)=0 errno=2
+getauxval(50)=0 errno=2
+getauxval(52)=0 errno=2
+getauxval(60)=0 errno=2
+getauxval(99)=0 errno=2
+getauxval(1000)=0 errno=2
+getauxval(4294967295)=0 errno=2
+control getauxval(6)=4096 errno=0
+absent-nonzero=0
