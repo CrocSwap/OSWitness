@@ -39,8 +39,8 @@ namespace B2Witness
 /-- The frame rule from its three parts, with mappings kept. -/
 theorem framed_of {e : CallEffect LinuxK} {u u' : UserSide}
     (hr : u'.regs = e.ret.regs u.regs) (hm : MemConfinedRes e.writes u.mem u'.mem)
-    (hmap : u'.map = u.map) : e.Framed u u' := by
-  refine ⟨hr, hm, fun va _ => ?_⟩
+    (hmap : u'.map = u.map) (hs : e.ssbs = none := by rfl) : e.Framed u u' := by
+  refine ⟨hs, by rw [hs]; exact hr, hm, fun va _ => ?_⟩
   rw [hmap]
   cases h : u.map va with
   | none => exact Or.inl rfl
@@ -73,7 +73,7 @@ theorem writeRow_admits_faultIn (i : CallInput LinuxK Nat) (d : FileDesc)
     (hm : MemConfinedRes [] i.user.mem u'.mem) (hmap : MapConfinedRes [] i.user.map u'.map) :
     writeRow i (.done ⟨.ok (i.args 2), [], [], { i.k with written := fun o =>
       (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }, none⟩ u') := by
-  refine Or.inl ⟨_, u', rfl, rfl, rfl, ⟨hr, hm, hmap⟩, d, hfd, hw, Nat.le_refl _, id, ?_⟩
+  refine Or.inl ⟨_, u', rfl, rfl, rfl, ⟨rfl, hr, hm, hmap⟩, d, hfd, hw, Nat.le_refl _, id, ?_⟩
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
   exact ⟨bytes, hlen, hc, rfl⟩
 
@@ -313,11 +313,46 @@ theorem writevRow_admits (i : CallInput LinuxK Nat) (d : FileDesc)
 
 /-! ### `prctl` and `seccomp` on the signer's path -/
 
+/-- Any option other than 53 keeps SSBS. -/
+theorem prctlSsbs_none {i : CallInput LinuxK Nat} {e : CallEffect LinuxK}
+    (hne : fdArg (i.args 0) ≠ prSetSpeculationCtrl) (hs : e.ssbs = none) : PrctlSsbs i e :=
+  ⟨fun h => absurd h hne, fun _ => hs⟩
+
+/-- F-B7-1: `prctl(PR_SET_SPECULATION_CTRL, PR_SPEC_STORE_BYPASS, ctrl)` succeeding with SSBS set to
+`ssbsAfter ctrl`: the row admits the SSBS edit. -/
+theorem prctlRow_specCtrl_admits (i : CallInput LinuxK Nat)
+    (hopt : fdArg (i.args 0) = prSetSpeculationCtrl) (h1 : (i.args 1).toNat = prSpecStoreBypass)
+    (b : BitVec 1) (hc : ssbsAfter (i.args 2).toNat = some b) (u' : UserSide)
+    (hr : u'.regs = { (Ret.ok 0).regs i.user.regs with ssbs := b })
+    (hm : MemConfinedRes [] i.user.mem u'.mem) (hmap : u'.map = i.user.map) (ks : LinuxK)
+    (hks : PrctlOther i ⟨.ok 0, [], [], ks, some b⟩) :
+    prctlRow i (.done ⟨.ok 0, [], [], ks, some b⟩ u') := by
+  refine ⟨_, u', rfl, ⟨hr, hm, fun va _ => ?_⟩, ⟨fun _ _ => ⟨h1, by rw [hc]; rfl, hc.symm⟩,
+    fun h => absurd ⟨hopt, rfl⟩ h⟩, ?_⟩
+  · rw [hmap]
+    cases h : i.user.map va with
+    | none => exact Or.inl rfl
+    | some x => exact Or.inr (Or.inr ⟨x, x, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+  · have h53 : ¬ fdArg (i.args 0) = prSetDumpable ∧ ¬ fdArg (i.args 0) = prSetNoNewPrivs ∧
+        ¬ fdArg (i.args 0) = prSetThpDisable ∧ ¬ fdArg (i.args 0) = prGetTaggedAddrCtrl := by
+      rw [hopt]; decide
+    simp only [h53.1, h53.2.1, h53.2.2.1, h53.2.2.2, ↓reduceIte]
+    exact hks
+
+/-- Negative: no other `prctl` option edits SSBS. -/
+theorem prctlRow_rejects_ssbs_edit (i : CallInput LinuxK Nat)
+    (hne : fdArg (i.args 0) ≠ prSetSpeculationCtrl) (e : CallEffect LinuxK) (u' : UserSide)
+    (hs : e.ssbs ≠ none) : ¬ prctlRow i (.done e u') := by
+  rintro ⟨e', u'', hd, -, ⟨-, h2⟩, -⟩
+  cases hd
+  exact hs (h2 fun h => hne h.1)
+
 theorem prctlRow_thp_admits (i : CallInput LinuxK Nat) (hopt : fdArg (i.args 0) = prSetThpDisable)
     (u' : UserSide) (hr : u'.regs = (Ret.ok 0).regs i.user.regs)
     (hm : MemConfinedRes [] i.user.mem u'.mem) (hmap : u'.map = i.user.map) :
     prctlRow i (.done ⟨.ok 0, [], [], i.k, none⟩ u') := by
-  refine ⟨_, u', rfl, framed_of hr hm hmap, ?_⟩
+  refine ⟨_, u', rfl, (framed_of hr hm hmap).2,
+    prctlSsbs_none (by rw [hopt]; decide) rfl, ?_⟩
   simp [hopt, prSetThpDisable, prSetDumpable, prSetNoNewPrivs]
 
 theorem prctlRow_dumpable_admits (i : CallInput LinuxK Nat)
@@ -325,7 +360,8 @@ theorem prctlRow_dumpable_admits (i : CallInput LinuxK Nat)
     (hr : u'.regs = (Ret.ok 0).regs i.user.regs)
     (hm : MemConfinedRes [] i.user.mem u'.mem) (hmap : u'.map = i.user.map) :
     prctlRow i (.done ⟨.ok 0, [], [], { i.k with dumpable := decide (i.args 1 = 1) }, none⟩ u') := by
-  refine ⟨_, u', rfl, framed_of hr hm hmap, ?_⟩
+  refine ⟨_, u', rfl, (framed_of hr hm hmap).2,
+    prctlSsbs_none (by rw [hopt]; decide) rfl, ?_⟩
   simp only [hopt, ↓reduceIte]
   refine ⟨?_, h1, ?_, ?_, ?_⟩ <;> first | rfl | trivial
 
@@ -335,7 +371,8 @@ theorem prctlRow_noNewPrivs_admits (i : CallInput LinuxK Nat)
     (hr : u'.regs = (Ret.ok 0).regs i.user.regs)
     (hm : MemConfinedRes [] i.user.mem u'.mem) (hmap : u'.map = i.user.map) :
     prctlRow i (.done ⟨.ok 0, [], [], { i.k with noNewPrivs := true }, none⟩ u') := by
-  refine ⟨_, u', rfl, framed_of hr hm hmap, ?_⟩
+  refine ⟨_, u', rfl, (framed_of hr hm hmap).2,
+    prctlSsbs_none (by rw [hopt]; decide) rfl, ?_⟩
   simp [hopt, prSetNoNewPrivs, prSetDumpable, h1, h2, h3, h4]
 
 /-- `seccomp(SECCOMP_SET_MODE_FILTER, TSYNC, &fprog)` installing the program read from memory. -/
