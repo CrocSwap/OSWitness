@@ -40,6 +40,8 @@ structure LinuxK where
   stderrObj : Nat
   /-- The ids of the threads of the process (C6; clone with CLONE_THREAD adds one, B5). -/
   threads : List Nat
+  /-- The auxiliary vector the kernel wrote at exec, as (type, value) pairs (A-F8, B5). -/
+  auxv : List (Nat × BitVec 64)
 
 /-- Thread `tid` waits on `key`: only `waiting` changes (R2). -/
 def park (k : LinuxK) (tid : Nat) (key : BitVec 64) : LinuxK :=
