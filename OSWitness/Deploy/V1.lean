@@ -78,6 +78,29 @@ def readImpliesExec : BitVec 32 := 0x0400000#32
 PROT_READ request. -/
 theorem v1Personality_no_rie : v1Personality &&& readImpliesExec = 0#32 := by decide
 
+/-- v1 placement condition (reviewer-3 B7 M3; surge): every CPU of `v1Placement` implements FEAT_SSBS,
+that is `ID_AA64PFR1_EL1.SSBS` (bits 7:4) is at least 1 as the kernel reads it at EL1. `pfr1El1 c` is that
+register on CPU `c`. The kernel then has the system capability `ARM64_SSBS`, and `ssbs_thread_switch`
+returns early (arch/arm64/kernel/process.c:547-563). Without it, a context switch rewrites PSTATE.SSBS
+from the task's spectre-v4 mitigation state, which breaks "a switch resumes the saved registers" for SSBS.
+
+Evidence on gb10 (kernel 7.0.0-1019-nvidia, 2026-12-15):
+- the 20 CPUs are 10 Cortex-X925 (MIDR 410fd851) and 10 Cortex-A725 (MIDR 410fd871), read by MRS pinned
+  to each CPU; both cores implement FEAT_SSBS (Arm TRMs);
+- the register can NOT be read from EL0: both cores are on the erratum-3194386 list
+  (cpu_errata.c `erratum_spec_ssbs_list`), so the kernel masks SSBS out of the EL0 view
+  (cpufeature.c:2418-2424). The EL0 read gives `0x101`, SSBS = 0, on every CPU, and HWCAP `ssbs` is
+  absent; neither shows the hardware value;
+- runtime-arch's observation table: docs/ledger-research/phase-b/b7-observation.tsv;
+- behaviour: docs/B7-ditprobe.out and docs/B7-ditprobe-repeat.out set SSBS = 0 at EL0 and read it back as 0 after a 20 ms nanosleep
+  context switch. Without `ARM64_SSBS`, `spectre_v4_enable_task_mitigation` would have set it from the
+  task's mitigation state (not requested under `prctl` mode, so SSBS = 1).
+
+The launcher check is therefore the kernel's capability, not an EL0 read. TODO(B6): read it at EL1 (a
+kernel log line or debugfs), to replace the behavioural evidence. -/
+def V1CpusHaveSsbs (pfr1El1 : Nat → BitVec 64) : Prop :=
+  ∀ c ∈ v1Placement.cpus, (pfr1El1 c).extractLsb' 4 4 ≠ 0#4
+
 variable (O : OSContract)
 
 /-- The v1 standard deployment. Its external effects are exactly `EnvStep` (A-F2), and it excludes no

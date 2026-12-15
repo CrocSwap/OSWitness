@@ -1,0 +1,371 @@
+# B7 ditprobe repeat runs (2026-12-15T23:07:12Z, 7.0.0-1019-nvidia). Each block: cpu, MIDR_EL1, run, then the probe output.
+== cpu 0 midr 0x00000000410fd871 run 1
+PR_GET_SPECULATION_CTRL(SSB)=0x3
+initial (after exec)                         DIT=0 SSBS=1
+--- set DIT=0 SSBS=0 at EL0
+  readback                                   DIT=0 SSBS=0
+  after syscall getpid                       DIT=0 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=0
+  in SIGUSR1 handler                         DIT=0 SSBS=0
+  after sigreturn                            DIT=0 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=0
+--- set DIT=0 SSBS=1 at EL0
+  readback                                   DIT=0 SSBS=1
+  after syscall getpid                       DIT=0 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=1
+  in SIGUSR1 handler                         DIT=0 SSBS=1
+  after sigreturn                            DIT=0 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=1
+--- set DIT=1 SSBS=0 at EL0
+  readback                                   DIT=1 SSBS=0
+  after syscall getpid                       DIT=1 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=0
+  in SIGUSR1 handler                         DIT=1 SSBS=0
+  after sigreturn                            DIT=1 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=0
+--- set DIT=1 SSBS=1 at EL0
+  readback                                   DIT=1 SSBS=1
+  after syscall getpid                       DIT=1 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=1
+  in SIGUSR1 handler                         DIT=1 SSBS=1
+  after sigreturn                            DIT=1 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=1
+--- DIT=SSBS=1, handler flips both; after sigreturn DIT=1 SSBS=1
+rc=0
+== cpu 0 midr 0x00000000410fd871 run 2
+PR_GET_SPECULATION_CTRL(SSB)=0x3
+initial (after exec)                         DIT=0 SSBS=1
+--- set DIT=0 SSBS=0 at EL0
+  readback                                   DIT=0 SSBS=0
+  after syscall getpid                       DIT=0 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=0
+  in SIGUSR1 handler                         DIT=0 SSBS=0
+  after sigreturn                            DIT=0 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=0
+--- set DIT=0 SSBS=1 at EL0
+  readback                                   DIT=0 SSBS=1
+  after syscall getpid                       DIT=0 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=1
+  in SIGUSR1 handler                         DIT=0 SSBS=1
+  after sigreturn                            DIT=0 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=1
+--- set DIT=1 SSBS=0 at EL0
+  readback                                   DIT=1 SSBS=0
+  after syscall getpid                       DIT=1 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=0
+  in SIGUSR1 handler                         DIT=1 SSBS=0
+  after sigreturn                            DIT=1 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=0
+--- set DIT=1 SSBS=1 at EL0
+  readback                                   DIT=1 SSBS=1
+  after syscall getpid                       DIT=1 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=1
+  in SIGUSR1 handler                         DIT=1 SSBS=1
+  after sigreturn                            DIT=1 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=1
+--- DIT=SSBS=1, handler flips both; after sigreturn DIT=1 SSBS=1
+rc=0
+== cpu 0 midr 0x00000000410fd871 run 3
+PR_GET_SPECULATION_CTRL(SSB)=0x3
+initial (after exec)                         DIT=0 SSBS=1
+--- set DIT=0 SSBS=0 at EL0
+  readback                                   DIT=0 SSBS=0
+  after syscall getpid                       DIT=0 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=0
+  in SIGUSR1 handler                         DIT=0 SSBS=0
+  after sigreturn                            DIT=0 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=0
+--- set DIT=0 SSBS=1 at EL0
+  readback                                   DIT=0 SSBS=1
+  after syscall getpid                       DIT=0 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=1
+  in SIGUSR1 handler                         DIT=0 SSBS=1
+  after sigreturn                            DIT=0 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=1
+--- set DIT=1 SSBS=0 at EL0
+  readback                                   DIT=1 SSBS=0
+  after syscall getpid                       DIT=1 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=0
+  in SIGUSR1 handler                         DIT=1 SSBS=0
+  after sigreturn                            DIT=1 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=0
+--- set DIT=1 SSBS=1 at EL0
+  readback                                   DIT=1 SSBS=1
+  after syscall getpid                       DIT=1 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=1
+  in SIGUSR1 handler                         DIT=1 SSBS=1
+  after sigreturn                            DIT=1 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=1
+--- DIT=SSBS=1, handler flips both; after sigreturn DIT=1 SSBS=1
+rc=0
+== cpu 0 midr 0x00000000410fd871 run 4
+PR_GET_SPECULATION_CTRL(SSB)=0x3
+initial (after exec)                         DIT=0 SSBS=1
+--- set DIT=0 SSBS=0 at EL0
+  readback                                   DIT=0 SSBS=0
+  after syscall getpid                       DIT=0 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=0
+  in SIGUSR1 handler                         DIT=0 SSBS=0
+  after sigreturn                            DIT=0 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=0
+--- set DIT=0 SSBS=1 at EL0
+  readback                                   DIT=0 SSBS=1
+  after syscall getpid                       DIT=0 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=1
+  in SIGUSR1 handler                         DIT=0 SSBS=1
+  after sigreturn                            DIT=0 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=1
+--- set DIT=1 SSBS=0 at EL0
+  readback                                   DIT=1 SSBS=0
+  after syscall getpid                       DIT=1 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=0
+  in SIGUSR1 handler                         DIT=1 SSBS=0
+  after sigreturn                            DIT=1 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=0
+--- set DIT=1 SSBS=1 at EL0
+  readback                                   DIT=1 SSBS=1
+  after syscall getpid                       DIT=1 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=1
+  in SIGUSR1 handler                         DIT=1 SSBS=1
+  after sigreturn                            DIT=1 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=1
+--- DIT=SSBS=1, handler flips both; after sigreturn DIT=1 SSBS=1
+rc=0
+== cpu 0 midr 0x00000000410fd871 run 5
+PR_GET_SPECULATION_CTRL(SSB)=0x3
+initial (after exec)                         DIT=0 SSBS=1
+--- set DIT=0 SSBS=0 at EL0
+  readback                                   DIT=0 SSBS=0
+  after syscall getpid                       DIT=0 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=0
+  in SIGUSR1 handler                         DIT=0 SSBS=0
+  after sigreturn                            DIT=0 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=0
+--- set DIT=0 SSBS=1 at EL0
+  readback                                   DIT=0 SSBS=1
+  after syscall getpid                       DIT=0 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=1
+  in SIGUSR1 handler                         DIT=0 SSBS=1
+  after sigreturn                            DIT=0 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=1
+--- set DIT=1 SSBS=0 at EL0
+  readback                                   DIT=1 SSBS=0
+  after syscall getpid                       DIT=1 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=0
+  in SIGUSR1 handler                         DIT=1 SSBS=0
+  after sigreturn                            DIT=1 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=0
+--- set DIT=1 SSBS=1 at EL0
+  readback                                   DIT=1 SSBS=1
+  after syscall getpid                       DIT=1 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=1
+  in SIGUSR1 handler                         DIT=1 SSBS=1
+  after sigreturn                            DIT=1 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=1
+--- DIT=SSBS=1, handler flips both; after sigreturn DIT=1 SSBS=1
+rc=0
+== cpu 18 midr 0x00000000410fd851 run 1
+PR_GET_SPECULATION_CTRL(SSB)=0x3
+initial (after exec)                         DIT=0 SSBS=1
+--- set DIT=0 SSBS=0 at EL0
+  readback                                   DIT=0 SSBS=0
+  after syscall getpid                       DIT=0 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=0
+  in SIGUSR1 handler                         DIT=0 SSBS=0
+  after sigreturn                            DIT=0 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=0
+--- set DIT=0 SSBS=1 at EL0
+  readback                                   DIT=0 SSBS=1
+  after syscall getpid                       DIT=0 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=1
+  in SIGUSR1 handler                         DIT=0 SSBS=1
+  after sigreturn                            DIT=0 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=1
+--- set DIT=1 SSBS=0 at EL0
+  readback                                   DIT=1 SSBS=0
+  after syscall getpid                       DIT=1 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=0
+  in SIGUSR1 handler                         DIT=1 SSBS=0
+  after sigreturn                            DIT=1 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=0
+--- set DIT=1 SSBS=1 at EL0
+  readback                                   DIT=1 SSBS=1
+  after syscall getpid                       DIT=1 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=1
+  in SIGUSR1 handler                         DIT=1 SSBS=1
+  after sigreturn                            DIT=1 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=1
+--- DIT=SSBS=1, handler flips both; after sigreturn DIT=1 SSBS=1
+rc=0
+== cpu 18 midr 0x00000000410fd851 run 2
+PR_GET_SPECULATION_CTRL(SSB)=0x3
+initial (after exec)                         DIT=0 SSBS=1
+--- set DIT=0 SSBS=0 at EL0
+  readback                                   DIT=0 SSBS=0
+  after syscall getpid                       DIT=0 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=0
+  in SIGUSR1 handler                         DIT=0 SSBS=0
+  after sigreturn                            DIT=0 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=0
+--- set DIT=0 SSBS=1 at EL0
+  readback                                   DIT=0 SSBS=1
+  after syscall getpid                       DIT=0 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=1
+  in SIGUSR1 handler                         DIT=0 SSBS=1
+  after sigreturn                            DIT=0 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=1
+--- set DIT=1 SSBS=0 at EL0
+  readback                                   DIT=1 SSBS=0
+  after syscall getpid                       DIT=1 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=0
+  in SIGUSR1 handler                         DIT=1 SSBS=0
+  after sigreturn                            DIT=1 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=0
+--- set DIT=1 SSBS=1 at EL0
+  readback                                   DIT=1 SSBS=1
+  after syscall getpid                       DIT=1 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=1
+  in SIGUSR1 handler                         DIT=1 SSBS=1
+  after sigreturn                            DIT=1 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=1
+--- DIT=SSBS=1, handler flips both; after sigreturn DIT=1 SSBS=1
+rc=0
+== cpu 18 midr 0x00000000410fd851 run 3
+PR_GET_SPECULATION_CTRL(SSB)=0x3
+initial (after exec)                         DIT=0 SSBS=1
+--- set DIT=0 SSBS=0 at EL0
+  readback                                   DIT=0 SSBS=0
+  after syscall getpid                       DIT=0 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=0
+  in SIGUSR1 handler                         DIT=0 SSBS=0
+  after sigreturn                            DIT=0 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=0
+--- set DIT=0 SSBS=1 at EL0
+  readback                                   DIT=0 SSBS=1
+  after syscall getpid                       DIT=0 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=1
+  in SIGUSR1 handler                         DIT=0 SSBS=1
+  after sigreturn                            DIT=0 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=1
+--- set DIT=1 SSBS=0 at EL0
+  readback                                   DIT=1 SSBS=0
+  after syscall getpid                       DIT=1 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=0
+  in SIGUSR1 handler                         DIT=1 SSBS=0
+  after sigreturn                            DIT=1 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=0
+--- set DIT=1 SSBS=1 at EL0
+  readback                                   DIT=1 SSBS=1
+  after syscall getpid                       DIT=1 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=1
+  in SIGUSR1 handler                         DIT=1 SSBS=1
+  after sigreturn                            DIT=1 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=1
+--- DIT=SSBS=1, handler flips both; after sigreturn DIT=1 SSBS=1
+rc=0
+== cpu 18 midr 0x00000000410fd851 run 4
+PR_GET_SPECULATION_CTRL(SSB)=0x3
+initial (after exec)                         DIT=0 SSBS=1
+--- set DIT=0 SSBS=0 at EL0
+  readback                                   DIT=0 SSBS=0
+  after syscall getpid                       DIT=0 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=0
+  in SIGUSR1 handler                         DIT=0 SSBS=0
+  after sigreturn                            DIT=0 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=0
+--- set DIT=0 SSBS=1 at EL0
+  readback                                   DIT=0 SSBS=1
+  after syscall getpid                       DIT=0 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=1
+  in SIGUSR1 handler                         DIT=0 SSBS=1
+  after sigreturn                            DIT=0 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=1
+--- set DIT=1 SSBS=0 at EL0
+  readback                                   DIT=1 SSBS=0
+  after syscall getpid                       DIT=1 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=0
+  in SIGUSR1 handler                         DIT=1 SSBS=0
+  after sigreturn                            DIT=1 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=0
+--- set DIT=1 SSBS=1 at EL0
+  readback                                   DIT=1 SSBS=1
+  after syscall getpid                       DIT=1 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=1
+  in SIGUSR1 handler                         DIT=1 SSBS=1
+  after sigreturn                            DIT=1 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=1
+--- DIT=SSBS=1, handler flips both; after sigreturn DIT=1 SSBS=1
+rc=0
+== cpu 18 midr 0x00000000410fd851 run 5
+PR_GET_SPECULATION_CTRL(SSB)=0x3
+initial (after exec)                         DIT=0 SSBS=1
+--- set DIT=0 SSBS=0 at EL0
+  readback                                   DIT=0 SSBS=0
+  after syscall getpid                       DIT=0 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=0
+  in SIGUSR1 handler                         DIT=0 SSBS=0
+  after sigreturn                            DIT=0 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=0
+--- set DIT=0 SSBS=1 at EL0
+  readback                                   DIT=0 SSBS=1
+  after syscall getpid                       DIT=0 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=0 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=0 SSBS=1
+  in SIGUSR1 handler                         DIT=0 SSBS=1
+  after sigreturn                            DIT=0 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=0 SSBS=1
+--- set DIT=1 SSBS=0 at EL0
+  readback                                   DIT=1 SSBS=0
+  after syscall getpid                       DIT=1 SSBS=0
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=0
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=0
+  in SIGUSR1 handler                         DIT=1 SSBS=0
+  after sigreturn                            DIT=1 SSBS=0
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=0
+--- set DIT=1 SSBS=1 at EL0
+  readback                                   DIT=1 SSBS=1
+  after syscall getpid                       DIT=1 SSBS=1
+  after ~0.3s busy loop (IRQs)               DIT=1 SSBS=1
+  after nanosleep 20ms (ctx switch)          DIT=1 SSBS=1
+  in SIGUSR1 handler                         DIT=1 SSBS=1
+  after sigreturn                            DIT=1 SSBS=1
+  in SIGSEGV (fault) handler                 DIT=1 SSBS=1
+--- DIT=SSBS=1, handler flips both; after sigreturn DIT=1 SSBS=1
+rc=0

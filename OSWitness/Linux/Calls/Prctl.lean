@@ -33,10 +33,12 @@ def prctlErrnos : List Nat := [EPERM, EBADF, EAGAIN, ENOMEM, EACCES, EFAULT, EBU
   ERANGE, EOPNOTSUPP]
 
 /-- The fields an unmodelled `prctl` option may change (`PR_SET_SECCOMP`, `PR_SET_MM`,
-`PR_SET_VMA`, ...). Output, `noNewPrivs` and every other field are kept. -/
+`PR_SET_VMA`, `PR_PAC_RESET_KEYS` (54) and `PR_SET_TAGGED_ADDR_CTRL` (55), ...). Output,
+`noNewPrivs` and every other field are kept. Not expressible here: `PR_SET_SPECULATION_CTRL` (53)
+rewrites the caller's PSTATE.SSBS, a register the frame keeps (F-B7-1, outside v1 by DESIGN §7). -/
 def PrctlOther (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) : Prop :=
   space.RegionsConfined i.k e ∧
-    ∃ fds regions stored lazyFree dumpable filters strict startBrk brk,
+    ∃ fds regions stored lazyFree dumpable filters strict startBrk brk pacKeys tagged,
       e.k' =
         { i.k with
           fds := fds
@@ -47,7 +49,9 @@ def PrctlOther (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) : Prop :=
           seccompFilters := filters
           seccompStrict := strict
           startBrk := startBrk
-          brk := brk }
+          brk := brk
+          pacKeys := pacKeys
+          taggedAddrCtrl := tagged }
 
 def prctlReads (args : Fin 6 → BitVec 64) : List Buffer := unmodelledReads args
 def prctlWrites (args : Fin 6 → BitVec 64) : List Buffer := unmodelledWrites args
