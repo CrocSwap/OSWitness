@@ -11,6 +11,7 @@ handler, the mask, action and alternate stack updated, the instance dequeued. Bu
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
+namespace B4Witness
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
@@ -349,5 +350,6 @@ theorem linux_sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {t
     ∃ u'' k'', (linuxSignals vdso).sigreturn ur kr tid u'' k'' :=
   sigreturn_after_handler he kr hsp hmem hsz
 
+end B4Witness
 end OSWitness.Linux
 end
