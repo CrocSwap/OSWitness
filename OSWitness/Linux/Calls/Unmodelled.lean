@@ -10,7 +10,8 @@ permissive row the frozen spine allows. It may complete with any return, write a
 (declared reads and writes are the whole address space) and edit any mapping inside its
 `mapEdits`. It may change in `K` only the descriptors, the regions inside `mapEdits` (A-F1),
 the stored bytes, `lazyFree`, `discards` and, for an output call, `written`. Every other part
-of `K` is kept, including any field added later. It may also block or restart.
+of `K` is kept, including any field added later. It may also block, or restart after writing any
+memory (`ppoll`/`pselect6` write the remaining timeout before `restart_block`; D1596 (6)).
 
 `output = true` marks calls that can write to a descriptor (they belong in `outputCalls`).
 -/
@@ -116,7 +117,7 @@ def unmodelledRow (output : Bool) : CallRow LinuxK Nat := fun i r =>
           lazyFree := lazyFree
           discards := discards } ∧
       (output = false → written = i.k.written)) ∨
-  (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind [] i.user)
+  (∃ key, r = .block key) ∨ (∃ kind ws u', r = .restart kind ws u')
 
 end OSWitness.Linux
 end

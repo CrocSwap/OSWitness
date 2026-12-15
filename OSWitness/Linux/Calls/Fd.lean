@@ -39,7 +39,7 @@ def FreshObj (k : LinuxK) (o : Nat) : Prop :=
 /-- `outRead`, which may also block or restart. -/
 def opaqueKeep (buf len : Fin 6) (errnos : List Nat) : CallRow LinuxK Nat := fun i r =>
   outRead buf len errnos i r ∨
-  (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind [] i.user)
+  (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 
 /-! ## New descriptors -/
 
@@ -101,7 +101,7 @@ def fcntlRow : CallRow LinuxK Nat := fun i r =>
   else
     (∃ e u', r = .done e u' ∧ e.k' = i.k ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
       (∀ b ∈ e.writes, b ∈ fcntlBuffers i.args) ∧ ErrIn fcntlErrnos r) ∨
-    (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind [] i.user)
+    (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 
 /-! ## Calls that keep `K` -/
 
@@ -154,7 +154,7 @@ def epollPwaitRow : CallRow LinuxK Nat := fun i r =>
     match e.ret with
     | .ok n => n.toNat ≤ (i.args 2).toNat
     | .err m => m ∈ [EBADF, EFAULT, EINTR, EINVAL]) ∨
-  (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind [] i.user)
+  (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 
 def nrShutdown : Nat := 210
 def shutdownRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v => v = 0)
@@ -185,7 +185,7 @@ def writevRow : CallRow LinuxK Nat := fun i r =>
             e.k' = { i.k with written := fun o =>
               if o = d.obj then i.k.written o ++ bytes else i.k.written o }
     | .err errno => errno ∈ ENOMEM :: writeErrnos ∧ WriteErrPost i errno e.k') ∨
-  (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind [] i.user)
+  (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 
 end OSWitness.Linux
 end
