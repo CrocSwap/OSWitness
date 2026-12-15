@@ -237,10 +237,18 @@ structure DeploymentConstraints (O : OSContract) where
     These are the options with exact B2 rows. Any other option falls to `PrctlOther`.
     - After the seal, prctl is outside the seccomp allowlist (signal-census §6), so any prctl kills the
       process through the seccomp row.
-    - Open, so `PrctlOther` stays the row for it: the direct `svc` path the census lists (row "prctl … svc
-      with immediate x8": `__set_vma_name`, `prctl`) has no established option register. glibc's
-      `__set_vma_name` would issue PR_SET_VMA, which no B2 row covers. Its use being off (glibc tunable
-      `glibc.mem.decorate_maps`, default off) is not yet evidenced.
+    - The direct `svc` path the census lists (row "prctl … svc with immediate x8": `__set_vma_name`,
+      `prctl`). glibc's `__set_vma_name` (signer build, `0x40ac60` in
+      `~/fleet/sprint/single-thread-1578/val/dis1578.txt`) issues PR_SET_VMA (`0x53564d41`, low half
+      `mov x0, #0x4d41` at `0x40ace8`) only after `__tunable_get_val(28, …)` returns nonzero
+      (`bl __tunable_get_val` at `0x40acdc`, then `cbz w0` at `0x40ace4` to the return path).
+      - Tunable 28 is `glibc.mem.decorate_maps` (default 0, glibc `elf/dl-tunables.list`).
+      - A static binary sets tunables only from `GLIBC_TUNABLES` in the environment (`__tunables_init(envp)`).
+      - The `standard` launch has `env = []` (`v1LaunchCfg`, Deploy/V1.lean), so the tunable keeps its
+        default and this path never runs prctl.
+      - The other functions on that path (`prepare_process`, `v1_seal`) use the constant options above.
+      - Remaining assumption, for the ledger: tunable 28 is `decorate_maps` with default 0 in this build. It is
+        read from glibc source and not yet measured on the binary's `tunable_list`.
   - *Descriptor classes.* Every descriptor the program holds refers to one of:
     - launch fds 0-2 (`LaunchConfig.openFds`): a tty, a pipe, a regular file or /dev/null;
     - a regular file on the v1 file systems: the glibc-startup files of target 5 (`/etc/ld.so.cache`, the libc,
