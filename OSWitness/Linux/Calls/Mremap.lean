@@ -25,6 +25,12 @@ mapping), EINTR (:1929 killable lock), EINVAL (alignment, flags, overlap :1764-1
 (no room, map count :1747, :1821), EPERM (sealed, :1667). -/
 def mremapErrnos : List Nat := [EAGAIN, EFAULT, EINTR, EINVAL, ENOMEM, EPERM]
 
+/-- The old mapping may grow or be kept by `MREMAP_DONTUNMAP`: not a special mapping
+(`__install_special_mapping` sets `VM_DONTEXPAND`, mm/mmap.c:1465: the vDSO and `[vvar]`, which is
+also `VM_PFNMAP`) and not kernel-written. Otherwise growing is EFAULT (mm/mremap.c:1740-1741) and
+`MREMAP_DONTUNMAP` is EINVAL (:1700-1702). sve-c, from the B3 vvar work. -/
+def mremapMayExpand (b : Backing) : Prop := b ≠ .vdso ∧ b ≠ .vvar ∧ ∀ n, b ≠ .kernelWritten n
+
 def mremapRow : CallRow LinuxK Nat := fun i r =>
   let old := i.args 0
   let po := pageRound (i.args 1).toNat
@@ -43,6 +49,8 @@ def mremapRow : CallRow LinuxK Nat := fun i r =>
         (mayMove = false → a = old) ∧ (fixed = true → a = new) ∧
         e.mapEdits = [oldRng, newRng] ∧
         (∀ va, oldRng.Contains va → i.k.regions va ≠ none) ∧
+        (po < pn ∨ dontUnmap = true → ∀ va r, oldRng.Contains va → i.k.regions va = some r →
+          mremapMayExpand r.backing) ∧
         ∃ rg st, e.k' = { i.k with regions := rg, stored := st } ∧
           (∀ va, ¬ oldRng.Contains va → ¬ newRng.Contains va →
             rg va = i.k.regions va ∧ st va = i.k.stored va) ∧
