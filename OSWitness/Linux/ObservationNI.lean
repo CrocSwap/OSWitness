@@ -11,10 +11,14 @@ If two inputs agree except in residency and in content outside the row's declare
 outcome of the row on the first has an observably equal outcome on the second (same return,
 writes, map edits and written bytes, with post-states differing in residency only).
 
-Proved for the B2 templates `keepRow`, `queryRow` and `outRead` (which cover fstat/newfstatat,
-faccessat, epoll_ctl, mlockall, lseek, shutdown, sched_*, clock_gettime/getres, uname, getrusage,
-getcpu, sysinfo, read, getrandom, getdents64, readlinkat and getcwd), and for `write`, whose
-success condition reads the buffer's content, which `writeReads` declares.
+Proved for the B2 templates `keepRow`, `queryRow` and `outRead`, and per row (section
+`Concrete`) for every B2 row built on them: lseek, faccessat, epoll_ctl, shutdown, mlockall,
+sched_{set,get}scheduler, sched_getparam, sched_setaffinity, sched_get_priority_{max,min}, fstat,
+newfstatat, clock_gettime/getres, uname, getrusage, getcpu, sysinfo, sched_getaffinity, getrandom,
+read, and the `opaqueKeep` rows (getdents64, readlinkat, getcwd); and for `write`, whose success
+condition reads the buffer's content, which `writeReads` declares. Rows outside this list (the other
+B2 Fd rows and other lanes' rows) have no NI theorem yet, and there is no Linux-wide theorem
+(that would need a per-call `readsOf` NI table).
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -54,19 +58,43 @@ theorem queryRow_ni (out : (Fin 6 → BitVec 64) → List Buffer) (errnos : List
   | ok v => exact ⟨hm.1, by rw [ha]; exact hm.2⟩
   | err n => exact hm
 
+/-- The second run's matching `outRead` result, explicitly. -/
+theorem outRead_step {buf len : Fin 6} {errnos : List Nat} {i i' : CallInput LinuxK Nat}
+    (ha : i'.args = i.args) {e : CallEffect LinuxK} {u : UserSide}
+    (h : outRead buf len errnos i (.done e u)) :
+    e.k' = i.k ∧ e.mapEdits = [] ∧
+      outRead buf len errnos i' (.done ⟨e.ret, e.writes, [], i'.k⟩
+        (transplant i'.user (e.ret.regs i'.user.regs) e.writes u)) := by
+  obtain ⟨⟨ret, ws, me, k'⟩, u', heq, hk, hme, -, hw, hm⟩ := h
+  cases heq
+  simp only at hk hme hw hm
+  refine ⟨hk, hme, ⟨_, _, rfl, rfl, rfl, transplant_framed _ _ _, by rw [ha]; exact hw, ?_⟩⟩
+  cases ret with
+  | ok n => rw [ha]; exact hm
+  | err m => exact hm
+
 theorem outRead_ni (buf len : Fin 6) (errnos : List Nat)
     (reads : (Fin 6 → BitVec 64) → List Buffer) : RowNIRes space (outRead buf len errnos) reads := by
   intro i i' hs r hr
   obtain ⟨ha, -, -, -, ⟨st, lz, hk'⟩, -⟩ := hs
-  obtain ⟨⟨ret, ws, me, k'⟩, u', rfl, hk, hme, -, hw, hm⟩ := hr
-  simp only at hk hme hw hm
-  subst hk hme
-  refine ⟨.done ⟨ret, ws, [], i'.k⟩ (transplant i'.user (ret.regs i'.user.regs) ws u'),
-    ⟨_, _, rfl, rfl, rfl, transplant_framed _ _ _, by rw [ha]; exact hw, ?_⟩,
-    rfl, rfl, rfl, ⟨st, lz, hk'⟩, fun va hva => transplant_mem_in hva⟩
-  cases ret with
-  | ok n => rw [ha]; exact hm
-  | err m => exact hm
+  have hr0 := hr
+  obtain ⟨e, u, rfl, -⟩ := hr0
+  obtain ⟨hk, hme, h'⟩ := outRead_step ha hr
+  refine ⟨_, h', rfl, rfl, hme.symm, ⟨st, lz, by rw [hk', hk]⟩,
+    fun va hva => transplant_mem_in hva⟩
+
+/-- A noninterfering row stays so when it may also block, or restart with no writes. -/
+theorem orBlockRestart_ni (row : CallRow LinuxK Nat) (reads : (Fin 6 → BitVec 64) → List Buffer)
+    (h : RowNIRes space row reads) :
+    RowNIRes space (fun i r => row i r ∨ (∃ key, r = .block key) ∨
+      (∃ kind u', r = .restart kind [] u')) reads := by
+  intro i i' hs r hr
+  rcases hr with hr | ⟨key, rfl⟩ | ⟨kind, u', rfl⟩
+  · obtain ⟨r', h1, h2⟩ := h i i' hs r hr
+    exact ⟨r', Or.inl h1, h2⟩
+  · exact ⟨.block key, Or.inr (Or.inl ⟨key, rfl⟩), rfl⟩
+  · exact ⟨.restart kind [] i'.user, Or.inr (Or.inr ⟨kind, _, rfl⟩), rfl, rfl,
+      fun _ h => nomatch h⟩
 
 /-- `write`: the appended bytes are the content of the declared read buffer, so they agree in both
 runs, and a residency-only difference in `K` carries through to the post-state. -/
@@ -122,6 +150,66 @@ theorem writeRow_ni : RowNIRes space writeRow writeReads := by
   · exact ⟨.block key, Or.inr (Or.inl ⟨key, rfl⟩), rfl⟩
   · exact ⟨.restart kind [] i'.user, Or.inr (Or.inr ⟨kind, _, rfl⟩), rfl, rfl,
       fun _ h => nomatch h⟩
+
+/-! ## Concrete rows (reviewer-3 M2): each B2 template user, for any declared reads -/
+
+section Concrete
+variable (reads : (Fin 6 → BitVec 64) → List Buffer)
+
+theorem lseekRow_ni : RowNIRes space lseekRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem faccessatRow_ni : RowNIRes space faccessatRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem epollCtlRow_ni : RowNIRes space epollCtlRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem shutdownRow_ni : RowNIRes space shutdownRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem mlockallRow_ni : RowNIRes space mlockallRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem schedSetschedulerRow_ni : RowNIRes space schedSetschedulerRow reads :=
+  keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem schedGetschedulerRow_ni : RowNIRes space schedGetschedulerRow reads :=
+  keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem schedGetparamRow_ni : RowNIRes space schedGetparamRow reads :=
+  keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem schedSetaffinityRow_ni : RowNIRes space schedSetaffinityRow reads :=
+  keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem schedGetPriorityMaxRow_ni : RowNIRes space schedGetPriorityMaxRow reads :=
+  keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem schedGetPriorityMinRow_ni : RowNIRes space schedGetPriorityMinRow reads :=
+  keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem newfstatatRow_ni : RowNIRes space newfstatatRow reads := by
+  unfold newfstatatRow statRow
+  exact keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem fstatRow_ni : RowNIRes space fstatRow reads := by
+  unfold fstatRow statRow
+  exact keepRow_ni _ _ _ _ fun i i' _ ha ⟨st, lz, hk⟩ h => by simp only at h ⊢; rw [hk, ha]; exact h
+theorem clockGettimeRow_ni : RowNIRes space clockGettimeRow reads := queryRow_ni _ _ _
+theorem clockGetresRow_ni : RowNIRes space clockGetresRow reads := queryRow_ni _ _ _
+theorem unameRow_ni : RowNIRes space unameRow reads := queryRow_ni _ _ _
+theorem getrusageRow_ni : RowNIRes space getrusageRow reads := queryRow_ni _ _ _
+theorem getcpuRow_ni : RowNIRes space getcpuRow reads := queryRow_ni _ _ _
+theorem sysinfoRow_ni : RowNIRes space sysinfoRow reads := queryRow_ni _ _ _
+theorem schedGetaffinityRow_ni : RowNIRes space schedGetaffinityRow reads := outRead_ni _ _ _ _
+theorem getrandomRow_ni : RowNIRes space getrandomRow reads :=
+  orBlockRestart_ni _ _ (outRead_ni _ _ _ _)
+theorem opaqueKeep_ni (buf len : Fin 6) (errnos : List Nat) :
+    RowNIRes space (opaqueKeep buf len errnos) reads :=
+  orBlockRestart_ni _ _ (outRead_ni _ _ _ _)
+
+/-- `read`: `outRead` plus a readable descriptor on success; residency leaves `fds` unchanged. -/
+theorem readRow_ni : RowNIRes space readRow reads := by
+  intro i i' hs r hr
+  obtain ⟨ha, -, -, -, ⟨st, lz, hk'⟩, -⟩ := hs
+  rcases hr with ⟨hr, hfd⟩ | ⟨key, rfl⟩ | ⟨kind, u', rfl⟩
+  · have hr0 := hr
+    obtain ⟨e, u, rfl, -⟩ := hr0
+    obtain ⟨hk, hme, h'⟩ := outRead_step ha hr
+    refine ⟨_, Or.inl ⟨h', fun e' u'' n heq hn => ?_⟩, rfl, rfl, hme.symm,
+      ⟨st, lz, by rw [hk', hk]⟩, fun va hva => transplant_mem_in hva⟩
+    cases heq
+    obtain ⟨d, h1, h2⟩ := hfd e u n rfl hn
+    exact ⟨d, by rw [hk', ha]; exact h1, h2⟩
+  · exact ⟨.block key, Or.inr (Or.inl ⟨key, rfl⟩), rfl⟩
+  · exact ⟨.restart kind [] i'.user, Or.inr (Or.inr ⟨kind, _, rfl⟩), rfl, rfl,
+      fun _ h => nomatch h⟩
+
+end Concrete
 
 end Observation
 end OSWitness.Linux

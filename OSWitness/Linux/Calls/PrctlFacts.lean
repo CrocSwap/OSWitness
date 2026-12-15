@@ -50,7 +50,7 @@ theorem prctlRow_keeps_output {i : CallInput LinuxK Nat} {e : CallEffect LinuxK}
     by_cases h4 : fdArg (i.args 0) = prGetTaggedAddrCtrl
     · simp only [h4, ↓reduceIte] at hm; rw [hm.2.2]
     simp only [h1, h2, h3, h4, ↓reduceIte] at hm
-    obtain ⟨-, fds, regions, stored, lazyFree, dumpable, filters, strict, startBrk, brk, hk⟩ := hm
+    obtain ⟨-, fds, regions, stored, lazyFree, dumpable, filters, strict, startBrk, brk, pk, tg, hk⟩ := hm
     rw [hk]
   · rw [hm.2.1]
 
