@@ -236,7 +236,8 @@ it with `lake env lean`.
 (b) Trust wrappers: the three premises and, to a fixpoint, every OSWitness def whose value mentions
     a wrapper. In the TYPE of every OSWitness constant (theorems included) and the VALUE of every
     def or opaque, after beta-reducing each subterm, every application of a wrapper is unfolded
-    (its value with the arguments, beta-reduced; up to depth 8, deeper is refused) and visited, and
+    (its value with the arguments, beta-reduced) and visited. A wrapper chain deeper than 8 is
+    rejected (fail-closed, even if harmless). Then
     every application of a wrapper (not only
     `Deploy.Trust`, `Deploy.ExecSingleThread` or `Deploy.SeqAArch64`) has each argument of type
     `DeploymentConstraints _` checked the same way, under the enclosing binders. This catches a
