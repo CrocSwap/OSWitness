@@ -21,14 +21,6 @@ theorem resume_not_el1 (h : O.ResumeShape) {s : State} {k : O.K} {tid : O.Tid}
     (r : O.resumeInv s k tid) : s.regs.PSTATE.EL ≠ 1#2 := by
   rw [(h s k tid r).1.1]; decide
 
-/-- C1/C3: a fault on an address outside every region is never resolved. -/
-theorem fault_outside_not_resolved (h : O.FaultsByRegion) {ent : Entry} {k : O.K} {tid : O.Tid}
-    {va : VA} {acc : AccessKind} (fa : faultAccess ent = some (va, acc))
-    (none : O.space.region k va = none) : ¬ O.faults.classify ent k tid .resolved := by
-  intro res
-  have hal := (h ent k tid va acc fa).1 res
-  cases acc <;> obtain ⟨r, hr, -⟩ := hal <;> simp [none] at hr
-
 /-- C2 frame: no framed call changes X1. -/
 theorem framed_keeps_x1 {K : Type} {e : CallEffect K} {u u' : UserSide} (h : e.Framed u u') :
     u'.regs.gpr 1 = u.regs.gpr 1 := by
@@ -80,23 +72,11 @@ theorem peerWrite_of_guarantee {real : Type} [SailReal real] {k : O.K} {tid tid'
   · exact Or.inr ⟨tid', hne, h⟩
   · exact Or.inl h
 
-/-- C5/E-2: a vvar update never writes a user-writable byte. -/
-theorem vvar_not_writable (h : O.KernelRegionsVvar) {k : O.K} {va : VA}
-    (hin : InBuffers (O.provided.kernelRegions k) va) :
-    ∃ r, O.space.region k va = some r ∧ r.perms.write = false := by
-  obtain ⟨r, hr, -, hw⟩ := (h k va).1 hin
-  exact ⟨r, hr, hw⟩
-
 /-- A-F7c: a thread never declares a location in another thread's footprint. -/
 theorem declare_not_peer (h : O.FootprintsDisjoint) {k : O.K} {tid tid' : O.Tid}
     {bs : List Buffer} (own : ∀ va, InBuffers bs va → O.threads.footprint k tid va)
     (hne : tid' ≠ tid) {va : VA} (hin : InBuffers bs va) : ¬ O.threads.footprint k tid' va :=
   h.1 k tid tid' va (Ne.symm hne) (own va hin)
-
-/-- C7: no launch state has BTYPE set. -/
-theorem launch_btype (h : O.LaunchShape) {s : State} {k : O.K} {tid : O.Tid}
-    (l : O.launch.init s k tid) : s.regs.PSTATE.BTYPE ≠ 1#2 := by
-  rw [(h s k tid l).2.1]; decide
 
 end OSWitness.Contract
 end

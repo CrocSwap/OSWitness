@@ -1,6 +1,10 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Contract.Event
+public import OSWitness.Contract.Family.FaultsLaws
+public import OSWitness.Contract.Family.ThreadsLaws
+public import OSWitness.Contract.Family.LaunchLaws
+public import OSWitness.Contract.Family.ProvidedLaws
 /-!
 # The contract's laws (DESIGN §5, §13). Definitions only: each is a Prop an OS instance proves.
 
@@ -23,30 +27,9 @@ def OSContract.RegionsFramed : Prop :=
   ∀ n row, O.calls.row n = some row → ∀ i e u', row i (.done e u') →
     O.space.RegionsConfined i.k e
 
-/-- A data or instruction abort is resolved only inside a region that allows the access, and an
-access the region set does not allow raises SIGSEGV (A-F1). -/
-def OSContract.FaultsByRegion : Prop :=
-  ∀ ent k tid va acc, faultAccess ent = some (va, acc) →
-    (O.faults.classify ent k tid .resolved → O.space.Allows k va acc) ∧
-    (¬ O.space.Allows k va acc → O.faults.classify ent k tid (.unresolved ⟨11⟩))
-
-/-- A silent event changes the user side only by the thread's rseq update (A-F4). -/
-def OSContract.SilentRseq : Prop :=
-  ∀ u k tid u' k', O.faults.silent u k tid u' k' → RseqUpdate (O.threads.rseq k tid) u u'
-
-/-- At every resume, the Sail key registers hold the resuming thread's keys (A-F3). -/
-def OSContract.ResumeKeys : Prop :=
-  ∀ s k tid, O.resumeInv s k tid → pacKeysOf s = O.threads.pacKeys k tid
-
 /-- C0 at every resume: the generic shape, and the present mappings inside the region set. -/
 def OSContract.ResumeShape : Prop :=
   ∀ s k tid, O.resumeInv s k tid → ResumeBase s ∧ MapWithin (O.space.region k) s
-
-/-- The launch state: EL0 C0 shape, BTYPE clear, the launch DIT/SSBS, the thread's keys (A-F3). -/
-def OSContract.LaunchShape : Prop :=
-  ∀ s k tid, O.launch.init s k tid →
-    ResumeBase s ∧ s.regs.PSTATE.BTYPE = 0#2 ∧ s.regs.PSTATE.DIT = O.launch.launchDit ∧
-    s.regs.PSTATE.SSBS = O.launch.launchSsbs ∧ pacKeysOf s = O.threads.pacKeys k tid
 
 /-- Every resume satisfies the resuming thread's C0 invariant (A-F7). -/
 def OSContract.ResumesNamed : Prop :=
@@ -82,13 +65,6 @@ def OSContract.ResidencyFrame : Prop :=
     (∀ tid sig, (O.signals.pending k' tid sig ↔ O.signals.pending k tid sig) ∧
       (O.signals.blocked k' tid sig ↔ O.signals.blocked k tid sig)) ∧
     O.provided.kernelRegions k' = O.provided.kernelRegions k
-
-/-- E-2: the kernel-updated regions are exactly the vvar- and kernel-written-backed regions, and
-none is user-writable. -/
-def OSContract.KernelRegionsVvar : Prop :=
-  ∀ k va, InBuffers (O.provided.kernelRegions k) va ↔
-    ∃ r, O.space.region k va = some r ∧ (r.backing = .vvar ∨ ∃ n, r.backing = .kernelWritten n) ∧
-      r.perms.write = false
 
 /-- A-F7b: a completed call writes only inside the buffers it declares. -/
 def OSContract.RowWritesDeclared : Prop :=

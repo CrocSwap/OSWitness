@@ -1,0 +1,43 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Contract.Row
+/-!
+# Clause family C4. Signals. Definitions only (spine split, D1563).
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Contract
+open OSWitness.Machine
+open IsaWitness.Std (State)
+set_option autoImplicit false
+
+/-! ## C4. Signals -/
+
+structure Disposition where
+  handler : BitVec 64
+  flags : BitVec 64
+  mask : BitVec 64
+  restorer : BitVec 64
+
+inductive DefaultAction where
+  | terminate
+  | core
+  | ignore
+  | stop
+  | cont
+
+/-- Phase A placeholder: `deliver` and `sigreturn` are free relations. TODO(C4, A-F4/A-F9): the
+rt_sigframe layout, the forced-fault rule, the vDSO restorer, the mask and the rseq abort on
+delivery. -/
+structure SignalSpec (K Tid : Type) where
+  action : K → Signal → Disposition
+  blocked : K → Tid → Signal → Prop
+  pending : K → Tid → Signal → Prop
+  altStack : K → Tid → Option Buffer
+  defaultAction : Signal → DefaultAction
+  /-- Delivery at a return to user: the frame written and the handler entry. -/
+  deliver : UserSide → K → Tid → Signal → UserSide → K → Prop
+  /-- `rt_sigreturn`: restore from the frame, with the kernel's checks. -/
+  sigreturn : UserSide → K → Tid → UserSide → K → Prop
+
+end OSWitness.Contract
+end
