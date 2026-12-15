@@ -23,6 +23,13 @@ MIDR per core (0x410fd871 = A725 on CPUs 0-4 and 10-14; 0x410fd851 = X925 on CPU
 `ID_AA64ISAR1_EL1` identical on all 20 CPUs (sanitized, 0x11101100211002), the forced-fault rule (a fault on a blocked
 or on an ignored SIGSEGV kills by SIGSEGV), MADV_DONTNEED zero-fill, and MADV_FREE keeping data until reclaim.
 
+## Findings on main c965d28 futex rows (source-checked, src 7.0.0-1019.19~24.04.2)
+
+| # | Clause | Source | Issue |
+|---|---|---|---|
+| F7 | `futexCmd` (`(args 1).toNat % 128`) | include/uapi/linux/futex.h:28 `FUTEX_CMD_MASK = ~(FUTEX_PRIVATE_FLAG \| FUTEX_CLOCK_REALTIME)`; kernel/futex/syscalls.c:116 `cmd = op & FUTEX_CMD_MASK` | The kernel keeps bits 9-31 of `op` in `cmd`, so any op with a bit at or above 9 matches no case and returns -ENOSYS. `% 128` drops them and decodes, e.g., `0x203` as REQUEUE, declaring a uaddr2 sync word for a call the kernel rejects. This over-approximates `linuxSyncOf` (one extra declared word), so it is probably harmless, but it is not the kernel decoding. Also, CLOCK_REALTIME with any cmd other than WAIT_BITSET, WAIT_REQUEUE_PI or LOCK_PI2 gives -ENOSYS (:118-122). |
+| F8 | `linuxSyncOf` ("only futex's") | kernel/fork.c:1478-1488 `mm_release`: on thread exit with `clear_child_tid` set and `mm_users > 1`, `put_user(0, clear_child_tid)` then `do_futex(..., FUTEX_WAKE)`; kernel/futex/core.c:1154 `exit_robust_list` -> :1015 `handle_futex_death`, cmpxchg at :1098 on each robust futex word | The kernel makes synchronization writes to user words outside any futex call. At thread exit (an `exit` row, and each non-last thread during `exit_group`) it writes the CHILD_CLEARTID word (the signer's clone3 sets CHILD_CLEARTID) and the robust-list futex words (glibc registers set_robust_list). A-F7b item 5 requires footprints for these kernel accesses, and `linuxSyncOf`, which is keyed on the call number only, omits them. |
+
 ## Questions for boss (design questions: not resolved here)
 
 - **Q1 (ledger format).** The directive asks for a justification column, but `gates.py` fixes the header to 5
