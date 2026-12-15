@@ -59,7 +59,6 @@ def mmapRow : CallRow LinuxK Nat := fun i r =>
   let fixed := flags.getLsbD 4
   let noReplace := flags.getLsbD mapFixedNoReplaceBit
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = e.mapEdits ∧
-    e.k'.fds = i.k.fds ∧ e.k'.written = i.k.written ∧
     match e.ret with
     | .ok a =>
         let rng : Buffer := ⟨a, pageRound len⟩
@@ -77,7 +76,8 @@ def mmapRow : CallRow LinuxK Nat := fun i r =>
             (anon = true → space.content e.k' u' va = some 0#8) ∧
             (u'.map va = none ∨ ∃ m, u'.map va = some m ∧
               (m.perms.read → (protPerms prot).read) ∧ (m.perms.write → (protPerms prot).write) ∧
-              (m.perms.exec → (protPerms prot).exec)))
+              (m.perms.exec → (protPerms prot).exec))) ∧
+        ∃ R S T, e.k' = { i.k with regions := R, stored := S, stackReserve := T }
     | .err errno => errno ∈ mmapErrnos ∧ e.mapEdits = [] ∧ e.k' = i.k ∧
         (errno = EEXIST → noReplace = true ∧
           ∃ va, (⟨addr, pageRound len⟩ : Buffer).Contains va ∧ i.k.regions va ≠ none)
