@@ -90,7 +90,8 @@ def prlimit64Row : CallRow LinuxK Nat := fun i r =>
 
 /-- `clock_nanosleep(clk, flags, req, rem)`: keeps `K` and returns 0 after the sleep (time is not
 modelled). An interrupted relative sleep returns `EINTR` and may write the remaining time to a
-non-NULL `rem`. Other errors write nothing. It may restart (`restart_block`).
+non-NULL `rem`; an `EFAULT` from that copy may leave a prefix of it (kernel/time/time.c). Other
+errors write nothing. It may restart (`restart_block`).
 An interrupted relative sleep that restarts first writes the remaining time to a non-NULL `rem`
 (kernel/time/hrtimer.c `nanosleep_copyout`, then `-ERESTART_RESTARTBLOCK`). Its restart carries
 that write (D1596 (6)); the event frames it. -/
@@ -102,7 +103,7 @@ def clockNanosleepRow : CallRow LinuxK Nat := fun i r =>
     match e.ret with
     | .ok v => v = 0 ∧ e.writes = []
     | .err n => n ∈ [EINTR, EINVAL, EFAULT, EOPNOTSUPP] ∧
-        (e.writes = [] ∨ (n = EINTR ∧ e.writes = clockNanosleepWrites i.args))) ∨
+        (e.writes = [] ∨ ((n = EINTR ∨ n = EFAULT) ∧ e.writes = clockNanosleepWrites i.args))) ∨
   (∃ kind ws u', r = .restart kind ws u' ∧ (ws = [] ∨ ws = clockNanosleepWrites i.args))
 
 /-- `getrandom(buf, count, flags)`: opaque bytes, no descriptor (A-F6). Without
