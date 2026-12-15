@@ -20,8 +20,9 @@ structure ProvidedCode (K : Type) where
   vdsoBase : K → VA
   /-- Kernel-written, user read-only regions (vvar, rseq, ...). -/
   kernelRegions : K → List Buffer
-  /-- The time contract on successive reads of the data pages. -/
-  timeOK : UserSide → UserSide → Prop
+  /-- The time contract on successive reads of the data pages, at kernel state `k` (D1654: the
+  data pages are found from `k`, so the contract follows them when they move). -/
+  timeOK : K → UserSide → UserSide → Prop
 
 end OSWitness.Contract
 end

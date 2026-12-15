@@ -82,12 +82,12 @@ theorem svcEvent_keeps (h : O.StepsKeepOutput) (hr : O.RowsKeepOutput) {u : User
     {tid : O.Tid} {o : EventOutcome O.K O.Tid} (hn : callNr u ∉ O.exits.outputCalls)
     (ev : O.SvcEvent u k tid o) : O.KeepsOutput k o := by
   have plain : ∀ (er : Ret) (u' : UserSide),
-      O.CallOutcome u k tid (.done ⟨er, [], [], k⟩ u') o → O.KeepsOutput k o := fun er u' c =>
+      O.CallOutcome u k tid (.done ⟨er, [], [], k, none⟩ u') o → O.KeepsOutput k o := fun er u' c =>
     callOutcome_keeps h (by intro e u'' he; cases he; rfl) c
   have rows : (if callNr u = O.calls.nrSigreturn then O.SigreturnEvent u k tid o else
       match O.calls.row (callNr u) with
       | some row => ∃ res, row ⟨callArgs u, u, k, tid⟩ res ∧ O.CallOutcome u k tid res o
-      | none => ∃ u', O.CallOutcome u k tid (.done ⟨.err O.calls.enosys, [], [], k⟩ u') o) →
+      | none => ∃ u', O.CallOutcome u k tid (.done ⟨.err O.calls.enosys, [], [], k, none⟩ u') o) →
       O.KeepsOutput k o := by
     intro ev
     split at ev

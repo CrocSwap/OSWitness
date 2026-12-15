@@ -50,7 +50,7 @@ example : List DefaultAction := [.terminate, .core]
 
 /-! ## C5 Provided -/
 example : ProvidedCode K → K → List Buffer := fun S => S.kernelRegions
-example : ProvidedCode K → UserSide → UserSide → Prop := fun S => S.timeOK
+example : ProvidedCode K → K → UserSide → UserSide → Prop := fun S => S.timeOK
 
 /-! ## C6 Threads -/
 example : ThreadSpec K Tid → K → List Tid := fun S => S.threads

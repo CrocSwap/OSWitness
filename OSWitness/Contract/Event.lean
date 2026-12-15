@@ -119,7 +119,7 @@ changed only in the writes, content kept outside them; D1596). TODO(C4): which o
 `RestartKind` and `SA_RESTART`; `restartBlock`'s `restart_syscall`. -/
 def OSContract.CallOutcome (u : UserSide) (k : O.K) (tid : O.Tid) :
     CallResult O.K → EventOutcome O.K O.Tid → Prop
-  | .done e u', o => e.Framed u u' ∧ O.space.RegionsConfined k e ∧
+  | .done e u', o => e.FramedSsbs u u' ∧ O.space.RegionsConfined k e ∧
       (∀ va, ¬ InBuffers e.writes va → ¬ InBuffers e.mapEdits va →
         O.space.content e.k' u' va = O.space.content k u va) ∧
       O.ReturnToUser u' e.k' tid o
@@ -149,8 +149,8 @@ def OSContract.SvcEvent (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome
     if callNr u = O.calls.nrSigreturn then O.SigreturnEvent u k tid o else
     match O.calls.row (callNr u) with
     | some row => ∃ res, row ⟨callArgs u, u, k, tid⟩ res ∧ O.CallOutcome u k tid res o
-    | none => ∃ u', O.CallOutcome u k tid (.done ⟨.err O.calls.enosys, [], [], k⟩ u') o
-  | .errno e => ∃ u', O.CallOutcome u k tid (.done ⟨.err e, [], [], k⟩ u') o
+    | none => ∃ u', O.CallOutcome u k tid (.done ⟨.err O.calls.enosys, [], [], k, none⟩ u') o
+  | .errno e => ∃ u', O.CallOutcome u k tid (.done ⟨.err e, [], [], k, none⟩ u') o
   | .killThread | .killProcess => o = .terminal (.killed O.calls.sigsys true)
   | .trap => O.Deliver u k tid O.calls.sigsys true o
 

@@ -20,7 +20,7 @@ variable (O : OSContract)
 
 def VvarUpdate (k : O.K) (u u' : UserSide) : Prop :=
   u'.regs = u.regs ∧ u'.map = u.map ∧ MemConfined (O.provided.kernelRegions k) u.mem u'.mem ∧
-    O.provided.timeOK u u'
+    O.provided.timeOK k u u'
 
 def HwFlagUpdate (u u' : UserSide) : Prop :=
   u'.regs = u.regs ∧ u'.mem = u.mem ∧ MapConfined [] u.map u'.map

@@ -24,7 +24,7 @@ theorem resume_not_el1 (h : O.ResumeShape) {s : State} {k : O.K} {tid : O.Tid}
 /-- C2 frame: no framed call changes X1. -/
 theorem framed_keeps_x1 {K : Type} {e : CallEffect K} {u u' : UserSide} (h : e.Framed u u') :
     u'.regs.gpr 1 = u.regs.gpr 1 := by
-  rw [h.1]; simp [Ret.regs]
+  rw [CallEffect.framed_regs h]; simp [Ret.regs]
 
 /-- C2 template: `opaqueRead` never reports more bytes than the length argument. -/
 theorem opaqueRead_not_over {K Tid : Type} {buf len : Fin 6} {fd : K → K → Prop}
@@ -59,7 +59,7 @@ permissions (or PA, attributes) of a page present before and after it outside it
 theorem framed_keeps_perms {K : Type} {e : CallEffect K} {u u' : UserSide} (h : e.Framed u u')
     {va : VA} (hva : ¬ InBuffers e.mapEdits va) {m m' : MapEntry} (hm : u.map va = some m)
     (hm' : u'.map va = some m') : m'.perms = m.perms ∧ m'.pa = m.pa := by
-  rcases h.2.2 va hva with h0 | h0 | ⟨e1, e2, h1, h2, hs⟩
+  rcases h.2.2.2 va hva with h0 | h0 | ⟨e1, e2, h1, h2, hs⟩
   · rw [hm] at h0; cases h0
   · rw [hm'] at h0; cases h0
   · rw [hm] at h1; rw [hm'] at h2; cases h1; cases h2; exact ⟨hs.2.1, hs.1⟩
