@@ -1,0 +1,63 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Linux.Calls.Mmap
+/-!
+# `mremap(old, oldLen, newLen, flags, new)` (arm64 nr 216)
+
+mm/mremap.c:1965. Flags `MREMAP_MAYMOVE` 1, `MREMAP_FIXED` 2, `MREMAP_DONTUNMAP` 4
+(include/uapi/linux/mman.h:9-11). On success the call returns a page-aligned address `a`: `old`
+unless `MAYMOVE`, and `new` under `FIXED`. Every page of the old range must be recorded (EFAULT,
+:1725/:1741). The first `min` pages move: the page at `a + j` carries the region and the content
+the page at `old + j` had. A grown tail takes the permissions of the old mapping, and an anonymous
+tail reads as zero. Pages of the old range outside the new one leave the record, except under
+`DONTUNMAP`, where they stay recorded and read as zero (private anonymous only). Nothing outside the
+two ranges changes. Errors change nothing.
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Linux
+open OSWitness.Machine OSWitness.Contract
+set_option autoImplicit false
+
+def nrMremap : Nat := 216
+
+/-- mm/mremap.c: EAGAIN (:1744 mlock limit), EFAULT (:1663, :1725, :1741 old range not one
+mapping), EINTR (:1929 killable lock), EINVAL (alignment, flags, overlap :1764-1804), ENOMEM
+(no room, map count :1747, :1821), EPERM (sealed, :1667). -/
+def mremapErrnos : List Nat := [EAGAIN, EFAULT, EINTR, EINVAL, ENOMEM, EPERM]
+
+def mremapRow : CallRow LinuxK Nat := fun i r =>
+  let old := i.args 0
+  let po := pageRound (i.args 1).toNat
+  let pn := pageRound (i.args 2).toNat
+  let flags := i.args 3
+  let new := i.args 4
+  let mayMove := flags.getLsbD 0
+  let fixed := flags.getLsbD 1
+  let dontUnmap := flags.getLsbD 2
+  let oldRng : Buffer := ⟨old, po⟩
+  ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = e.mapEdits ∧
+    match e.ret with
+    | .ok a =>
+        let newRng : Buffer := ⟨a, pn⟩
+        a.toNat % pageSize = 0 ∧ old.toNat % pageSize = 0 ∧ 0 < pn ∧
+        (mayMove = false → a = old) ∧ (fixed = true → a = new) ∧
+        e.mapEdits = [oldRng, newRng] ∧
+        (∀ va, oldRng.Contains va → i.k.regions va ≠ none) ∧
+        ∃ rg st, e.k' = { i.k with regions := rg, stored := st } ∧
+          (∀ va, ¬ oldRng.Contains va → ¬ newRng.Contains va →
+            rg va = i.k.regions va ∧ st va = i.k.stored va) ∧
+          (∀ j, j < po → j < pn →
+            rg (a + BitVec.ofNat 64 j) = i.k.regions (old + BitVec.ofNat 64 j) ∧
+            space.content e.k' u' (a + BitVec.ofNat 64 j) =
+              space.content i.k i.user (old + BitVec.ofNat 64 j)) ∧
+          (∀ j, po ≤ j → j < pn → ∃ r0 b, i.k.regions old = some r0 ∧
+            rg (a + BitVec.ofNat 64 j) = some ⟨r0.perms, b⟩ ∧
+            (r0.backing = .anon → b = .anon ∧
+              space.content e.k' u' (a + BitVec.ofNat 64 j) = some 0#8)) ∧
+          (∀ va, oldRng.Contains va → ¬ newRng.Contains va →
+            (dontUnmap = true → rg va = i.k.regions va ∧ space.content e.k' u' va = some 0#8) ∧
+            (dontUnmap = false → rg va = none ∧ st va = none ∧ u'.map va = none))
+    | .err errno => errno ∈ mremapErrnos ∧ e.mapEdits = [] ∧ e.k' = i.k
+
+end OSWitness.Linux
+end
