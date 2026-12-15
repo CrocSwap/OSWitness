@@ -179,3 +179,21 @@ Other auxv readers:
   are not fully decoded.
 - Each failure-path syscall row is static only; none was provoked.
 - glibc sources are not on GB10. glibc semantic claims marked (inferred) rely on upstream 2.39 behaviour.
+
+## B4 coverage (sve-c-37a3, 2026-12-15): what the Linux C4 instance states
+
+Files: `OSWitness/Linux/{SigState,Signals,SigFrame,SigReturn,Restart,SignalsFacts,SigFacts}.lean`,
+`OSWitness/Linux/Calls/{Sigaction,Sigprocmask,Sigaltstack}.lean`; rows in `Linux/Ledger/signals.tsv`;
+measurements `docs/ledger-research/measure/b4-frame.c`, `b4-lr.c`, `b4-frame.out`.
+
+| Census item | Stated by | Notes |
+|---|---|---|
+| §4 masks (`SETMASK` all but KILL/STOP = 0xfffffffffffbfeff) | `sigprocmaskRow`, `census_full_mask` | KILL/STOP never blockable (`dispOf_mask`, `newMask`) |
+| §2 handlers (`SA_ONSTACK|SA_SIGINFO`, `SIG_IGN|SA_RESTART`, no `SA_RESTORER`) | `sigactionRow`, `census_segv_flags` | flags cut to `UAPI_SA_FLAGS`; `SIG_IGN` flushes pending |
+| §3 `sigaltstack` 16 KiB | `sigaltstackRow`, `census_altstack_ok` | `MINSIGSTKSZ` 5120 on arm64 |
+| §1 E2 SIGSEGV handler parsing FPSIMD/ESR records | `HandlerEntry` (`SigFrame.lean`) | frame layout measured on GB10: records at 592 (FPSIMD 528), 1120 (ESR 16, when a fault code is set), SVE header 16 (VL 16), terminator; x30 = vDSO + 0xa60 |
+| §1 E2 `rt_sigreturn` via the vDSO | `sigreturnWith`, `roundtrip` | **spine gap**: SvcEvent cannot route nr 139 (flag #2) |
+| §1 signer faults with everything blocked | — | **spine gap**: forced delivery resets to `SIG_DFL` (flag #1; D1596 item 5 accepted) |
+| restarts (`SA_RESTART` on SIGPIPE) | `restartUser` | spec for D1596 item 6; current spine allows both outcomes |
+| SIGSYS from seccomp, kill/tgkill | spine `SvcEvent`; B5 `Linux/Kill.lean` | |
+| Not stated | | thread in SVE state at delivery (full SVE record), frame write failure, async entries (D1596 item 2) |

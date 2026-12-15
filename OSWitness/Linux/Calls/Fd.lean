@@ -184,9 +184,7 @@ def writevRow : CallRow LinuxK Nat := fun i r =>
           ∃ bytes : List (BitVec 8), bytes.length = n.toNat ∧
             e.k' = { i.k with written := fun o =>
               if o = d.obj then i.k.written o ++ bytes else i.k.written o }
-    | .err errno => errno ∈ ENOMEM :: writeErrnos ∧ (errno ≠ EPIPE → e.k' = i.k) ∧
-        e.k'.fds = i.k.fds ∧ e.k'.written = i.k.written ∧ e.k'.regions = i.k.regions ∧
-        e.k'.stored = i.k.stored) ∨
+    | .err errno => errno ∈ ENOMEM :: writeErrnos ∧ WriteErrPost i errno e.k') ∨
   (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind [] i.user)
 
 end OSWitness.Linux
