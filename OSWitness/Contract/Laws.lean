@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Contract.Spec
+public import OSWitness.Contract.Event
 /-!
 # The contract's laws (DESIGN §5, §13). Definitions only: each is a Prop an OS instance proves.
 
@@ -38,9 +38,9 @@ def OSContract.SilentRseq : Prop :=
 def OSContract.ResumeKeys : Prop :=
   ∀ s k tid, O.resumeInv s k tid → pacKeysOf s = O.threads.pacKeys k tid
 
-/-- C0 at every resume. -/
+/-- C0 at every resume: the generic shape, and the present mappings inside the region set. -/
 def OSContract.ResumeShape : Prop :=
-  ∀ s k tid, O.resumeInv s k tid → ResumeBase s
+  ∀ s k tid, O.resumeInv s k tid → ResumeBase s ∧ MapWithin (O.space.region k) s
 
 /-- The launch state: EL0 C0 shape, BTYPE clear, the launch DIT/SSBS, the thread's keys (A-F3). -/
 def OSContract.LaunchShape : Prop :=
@@ -48,9 +48,42 @@ def OSContract.LaunchShape : Prop :=
     ResumeBase s ∧ s.regs.PSTATE.BTYPE = 0#2 ∧ s.regs.PSTATE.DIT = O.launch.launchDit ∧
     s.regs.PSTATE.SSBS = O.launch.launchSsbs ∧ pacKeysOf s = O.threads.pacKeys k tid
 
-/-- A resume names its thread, and that thread's C0 invariant holds at the resume state (A-F7). -/
+/-- Every resume satisfies the resuming thread's C0 invariant (A-F7). -/
 def OSContract.ResumesNamed : Prop :=
-  ∀ s k tid t tid' k', O.event s k tid (.resume t tid' k') → O.resumeInv t k' tid'
+  ∀ s t k tid r tid' k', O.Event s t k tid (.resume r tid' k') → O.resumeInv r k' tid'
+
+/-- A-F7 (D1548): footprints of distinct threads are disjoint, and synchronization locations lie
+outside every footprint. -/
+def OSContract.FootprintsDisjoint : Prop :=
+  (∀ k tid tid' va, tid ≠ tid' → O.threads.footprint k tid va → ¬ O.threads.footprint k tid' va) ∧
+  (∀ k tid va, O.threads.syncLocs k va → ¬ O.threads.footprint k tid va)
+
+/-- R2: parking changes only the thread's wait state: regions and stored bytes are kept. -/
+def OSContract.ParkFrame : Prop :=
+  ∀ k tid w va, O.space.region (O.threads.park k tid w) va = O.space.region k va ∧
+    O.space.stored (O.threads.park k tid w) va = O.space.stored k va
+
+/-! ## Observable output (R3) -/
+
+def OSContract.Output (k : O.K) : List (BitVec 8) × List (BitVec 8) :=
+  (O.exits.stdout k, O.exits.stderr k)
+
+/-- C7: the process starts with no output. -/
+def OSContract.LaunchOutputEmpty : Prop :=
+  ∀ s k tid, O.launch.init s k tid → O.exits.stdout k = [] ∧ O.exits.stderr k = []
+
+/-- Rows of calls outside `outputCalls` keep the output. -/
+def OSContract.RowsKeepOutput : Prop :=
+  ∀ n row, O.calls.row n = some row → n ∉ O.exits.outputCalls →
+    ∀ i e u', row i (.done e u') → O.Output e.k' = O.Output i.k
+
+/-- The kernel steps that are not calls keep the output. -/
+def OSContract.StepsKeepOutput : Prop :=
+  (∀ k tid r, O.Output (O.threads.save k tid r) = O.Output k) ∧
+  (∀ k tid w, O.Output (O.threads.park k tid w) = O.Output k) ∧
+  (∀ u k tid sig u' k', O.signals.deliver u k tid sig u' k' → O.Output k' = O.Output k) ∧
+  (∀ u k tid u' k', O.faults.silent u k tid u' k' → O.Output k' = O.Output k) ∧
+  (∀ ent k tid k', O.faults.resolve ent k tid k' → O.Output k' = O.Output k)
 
 structure OSContract.Laws : Prop where
   callsFramed : O.CallsFramed
@@ -61,6 +94,11 @@ structure OSContract.Laws : Prop where
   resumeShape : O.ResumeShape
   launchShape : O.LaunchShape
   resumesNamed : O.ResumesNamed
+  footprintsDisjoint : O.FootprintsDisjoint
+  parkFrame : O.ParkFrame
+  launchOutputEmpty : O.LaunchOutputEmpty
+  rowsKeepOutput : O.RowsKeepOutput
+  stepsKeepOutput : O.StepsKeepOutput
 
 /-- An OS instance: a contract and its laws. -/
 structure OSInstance where

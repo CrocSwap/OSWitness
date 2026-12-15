@@ -36,7 +36,7 @@ def writeRow : CallRow LinuxK Nat := fun i r =>
     | .err errno => errno ∈ writeErrnos ∧ (errno ≠ EPIPE → e.k' = i.k) ∧
         e.k'.fds = i.k.fds ∧ e.k'.written = i.k.written ∧ e.k'.regions = i.k.regions ∧
         e.k'.stored = i.k.stored) ∨
-  (∃ k', r = .block k') ∨ (∃ kind k', r = .restart kind k')
+  (∃ key, r = .block key) ∨ (∃ kind, r = .restart kind)
 
 end OSWitness.Linux
 end

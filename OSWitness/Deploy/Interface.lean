@@ -2,6 +2,7 @@
 module
 public import OSWitness.Deploy.Env
 public import IsaWitness.Cycle.Interface.L6Premises
+public import OSWitness.Chip.Interface
 /-!
 # Deployment constraints (DESIGN §7). Definitions only; `standard` is one instance (later).
 -/
@@ -28,6 +29,14 @@ structure ObserverPolicy where
   spe : Bool
   brbe : Bool
 
+/-- R4: the machine-state constraints an observer policy imposes at a resume. With no tracer, no
+single step; with no tracer and no debug hardware, debug is off; with no user perf access, the PMU
+user enables are off. SPE and BRBE have no Sail-state predicate at the pin. TODO(D-1). -/
+def ObserverPolicy.Quiet (p : ObserverPolicy) (s : State) : Prop :=
+  (p.tracer = false → s.regs.PSTATE.SS = 0#1) ∧
+  (p.tracer = false → p.debugHardware = false → IsaWitness.Std.Debug.Off s) ∧
+  (p.perfUserAccess = false → IsaWitness.Std.PerfUserAccessOff s)
+
 structure PlacementPolicy where
   /-- CPU numbers the process may run on; may span core types. -/
   cpus : List Nat
@@ -50,9 +59,12 @@ structure DeploymentConstraints (O : OSContract) where
   envNamed : ∀ k tid u k' u', envEffects k tid u k' u' → EnvStep O k tid u k' u'
   /-- External kills the deployment excludes; each exclusion needs a ledger row (A-F9). -/
   excludedKills : List Signal
-  /-- The machine-state constraints the deployment imposes at a resume. -/
-  admits : State → Prop
-  maintains : ∀ s k tid, O.resumeInv s k tid → admits s →
+  /-- The chip, and A-F5: every core of the CPU set agrees on the EL0 view. -/
+  chip : OSWitness.Chip.ChipAssumptions
+  agree : chip.AgreeOn placement.cpus
+  /-- R4: the cycle-start premises hold at every resume, from C0 and the observer policy (the
+  admitted states are `observers.Quiet`, not a free predicate). -/
+  maintains : ∀ s k tid, O.resumeInv s k tid → observers.Quiet s →
     IsaWitness.Std.Release.OsMaintainedPremises s
 
 end OSWitness.Deploy

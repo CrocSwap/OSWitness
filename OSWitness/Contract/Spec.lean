@@ -96,10 +96,15 @@ inductive FaultClass where
   /-- Interrupt or preemption: silent; may migrate cores. -/
   | silent
 
+/-- Phase A placeholder: `classify` and `emulatedValue` are free relations. TODO(C3-1, A-F1):
+classification by region membership is the law `FaultsByRegion`; TODO(C3-2, A-F5): `MIDR` from the
+CPU set and the sanitized `ID_AA64*` values are not yet stated. -/
 structure FaultSpec (K Tid : Type) where
   classify : Entry → K → Tid → FaultClass → Prop
   /-- The value an emulated read gives; `MIDR` may be that of any core in the CPU set. -/
   emulatedValue : Entry → K → BitVec 64 → Prop
+  /-- The kernel-state step of a resolved fault (residency only; see `ResolveKeepsOutput`). -/
+  resolve : Entry → K → Tid → K → Prop
   /-- The effect of a silent event (interrupt, preemption, migration) on the user side and `K`. -/
   silent : UserSide → K → Tid → UserSide → K → Prop
 
@@ -118,6 +123,9 @@ inductive DefaultAction where
   | stop
   | cont
 
+/-- Phase A placeholder: `deliver` and `sigreturn` are free relations. TODO(C4, A-F4/A-F9): the
+rt_sigframe layout, the forced-fault rule, the vDSO restorer, the mask and the rseq abort on
+delivery. -/
 structure SignalSpec (K Tid : Type) where
   action : K → Signal → Disposition
   blocked : K → Tid → Signal → Prop
@@ -131,6 +139,8 @@ structure SignalSpec (K Tid : Type) where
 
 /-! ## C5. Kernel-provided user code and data -/
 
+/-- Phase A placeholder: `timeOK` and `kernelRegions` are free, and the image is not yet tied to
+the mapping. TODO(C5, A-F2a/A-F4). -/
 structure ProvidedCode (K : Type) where
   /-- The vDSO image, fixed per kernel build, and where it is mapped. -/
   vdsoImage : List (BitVec 8)
@@ -142,6 +152,7 @@ structure ProvidedCode (K : Type) where
 
 /-! ## C6. Threads -/
 
+/-- C6 (A-F7, D1548: disjoint-footprint peers). TODO(C6): clone3/futex/exit rows. -/
 structure ThreadSpec (K Tid : Type) where
   threads : K → List Tid
   saved : K → Tid → Option UserRegs
@@ -151,13 +162,20 @@ structure ThreadSpec (K Tid : Type) where
   taggedAddrCtrl : K → Tid → BitVec 64
   /-- The registered rseq area, a named kernel-written region (A-F4, C5). -/
   rseq : K → Tid → Option RseqReg
-  /-- Parked: blocked in a kernel wait; runs no user code and writes no user memory. -/
-  parked : K → Tid → Prop
-  /-- Memory other threads may write (rely-guarantee). -/
-  shared : K → VA → Prop
+  /-- Record thread `tid`'s user registers when it stops running (switch, park). -/
+  save : K → Tid → UserRegs → K
+  /-- Thread `tid` waits on a key: changes only the thread's wait state (`ParkFrame`). -/
+  park : K → Tid → BitVec 64 → K
+  /-- A-F7 (D1548): the thread's declared footprint (stack, TLS, private structures). Footprints of
+  distinct threads are disjoint (`FootprintsDisjoint`). -/
+  footprint : K → Tid → VA → Prop
+  /-- A-F7 (D1548): the declared synchronization locations, outside every footprint. -/
+  syncLocs : K → VA → Prop
 
 /-! ## C7. Launch -/
 
+/-- Phase A placeholder: `init` is free beyond `LaunchShape` and `LaunchOutputEmpty`. TODO(C7,
+A-F3/A-F8): the auxv content (`Linux.AuxvComplete`), the initial mappings and register content. -/
 structure LaunchSpec (K Tid : Type) where
   /-- The state after `execve`, with the initial kernel state and thread. -/
   init : State → K → Tid → Prop
@@ -176,6 +194,9 @@ structure ExitSpec (K : Type) where
   /-- Observable output (D1542): the ordered bytes written to stdout and stderr. -/
   stdout : K → List (BitVec 8)
   stderr : K → List (BitVec 8)
+  /-- The call numbers that may append output (`write`, `writev`, ...): every other event keeps
+  it (`Contract.event_output_kept`). -/
+  outputCalls : List Nat
 
 /-! ## The contract -/
 
@@ -191,8 +212,6 @@ structure OSContract where
   provided : ProvidedCode K
   threads : ThreadSpec K Tid
   exits : ExitSpec K
-  /-- The whole kernel event from the entry state, classified by its `Entry`. -/
-  event : State → K → Tid → EventOutcome K Tid → Prop
 
 end OSWitness.Contract
 end

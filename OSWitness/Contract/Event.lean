@@ -1,0 +1,134 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Contract.Spec
+/-!
+# The kernel event, from the clause families (DESIGN §5; burn-3 R1). Definitions only.
+
+`O.Event s t k tid o`: the exception entry `s → t` of thread `tid` (an `EntryStep`) with kernel
+state `k` ends in outcome `o`. The event is classified by its `Entry`: an SVC (EC 0x15) goes through
+the seccomp decision and then the call row for the number in X8, with the arguments in X0-X5. Any
+other entry goes through the fault classes (C3). An external kill (A-F9) may end any event. A
+completed call must obey the frame rule and edit regions only in its `mapEdits`. The return to user
+delivers a deliverable signal (C4), or resumes the thread at exactly its user side, or switches to a
+peer (C6). The user side is `userSide t`, read at the entry state (PC = ELR, flags = SPSR).
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Contract
+open OSWitness.Machine
+open IsaWitness.Std (State)
+set_option autoImplicit false
+
+/-- The kernel state an outcome carries. -/
+def EventOutcome.kOf {K Tid : Type} : EventOutcome K Tid → Option K
+  | .resume _ _ k' => some k'
+  | .block k' => some k'
+  | .terminal _ => none
+
+/-- The call number (X8) and arguments (X0-X5) at an SVC entry. -/
+def callNr (u : UserSide) : Nat := (u.regs.gpr 8).toNat
+
+def callArgs (u : UserSide) : Fin 6 → BitVec 64 := fun j => u.regs.gpr ⟨j.val, by omega⟩
+
+/-- Registers after an emulated `MRS`: the target `Xt` (ESR ISS bits 9:5; 31 is XZR) gets `v`,
+and PC moves past the instruction. -/
+def emulatedRegs (ent : Entry) (v : BitVec 64) (r : UserRegs) : UserRegs :=
+  let rt := (ent.esr.extractLsb' 5 5).toNat
+  { r with gpr := fun j => if j.val = rt then v else r.gpr j, pc := r.pc + 4#64 }
+
+/-- Registers at a restarted call: PC back on the `SVC`, all else (X0 = first argument) kept. -/
+def rewound (u : UserSide) : UserSide := { u with regs := { u.regs with pc := u.regs.pc - 4#64 } }
+
+variable (O : OSContract)
+
+def OSContract.Deliverable (k : O.K) (tid : O.Tid) (sig : Signal) : Prop :=
+  O.signals.pending k tid sig ∧ ¬ O.signals.blocked k tid sig
+
+/-- No handler is installed and the default action ends the process. -/
+def OSContract.DefaultKills (k : O.K) (sig : Signal) : Prop :=
+  (O.signals.action k sig).handler = 0 ∧
+    (O.signals.defaultAction sig = .terminate ∨ O.signals.defaultAction sig = .core)
+
+def OSContract.killedBy (sig : Signal) : Termination :=
+  .killed sig (match O.signals.defaultAction sig with | .core => true | _ => false)
+
+/-- Delivering `sig` to `tid` at user side `u`: the default kill, or the handler entry. -/
+def OSContract.Deliver (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal)
+    (o : EventOutcome O.K O.Tid) : Prop :=
+  (O.DefaultKills k sig ∧ o = .terminal (O.killedBy sig)) ∨
+  (¬ O.DefaultKills k sig ∧
+    ∃ t k', O.signals.deliver u k tid sig (userSide t) k' ∧ o = .resume t tid k')
+
+/-- Return to `tid` at `u`: a deliverable signal is delivered, otherwise `tid` resumes at exactly
+`u` with `k`. -/
+def OSContract.ReturnAs (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) :
+    Prop :=
+  ((∀ sig, ¬ O.Deliverable k tid sig) ∧ ∃ t, userSide t = u ∧ o = .resume t tid k) ∨
+  (∃ sig, O.Deliverable k tid sig ∧ O.Deliver u k tid sig o)
+
+/-- `tid` stops running (its registers saved): the kernel idles, or returns to a peer at its saved
+registers (memory and mappings are shared). -/
+def OSContract.SwitchFrom (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) :
+    Prop :=
+  o = .block (O.threads.save k tid u.regs) ∨
+  ∃ tid' r, tid' ≠ tid ∧ tid' ∈ O.threads.threads (O.threads.save k tid u.regs) ∧
+    O.threads.saved (O.threads.save k tid u.regs) tid' = some r ∧
+    O.ReturnAs ⟨r, u.map, u.mem⟩ (O.threads.save k tid u.regs) tid' o
+
+def OSContract.ReturnToUser (u : UserSide) (k : O.K) (tid : O.Tid)
+    (o : EventOutcome O.K O.Tid) : Prop :=
+  O.ReturnAs u k tid o ∨ O.SwitchFrom u k tid o
+
+/-- How a call result ends the event. A completed call is framed and edits regions only in its
+`mapEdits`; a blocked call parks the thread; an interrupted call is re-issued (PC on the `SVC`)
+or returns the interrupted-call errno. TODO(C4): which of the two, by `RestartKind` and
+`SA_RESTART`; `restartBlock`'s `restart_syscall`. -/
+def OSContract.CallOutcome (u : UserSide) (k : O.K) (tid : O.Tid) :
+    CallResult O.K → EventOutcome O.K O.Tid → Prop
+  | .done e u', o => e.Framed u u' ∧ O.space.RegionsConfined k e ∧ O.ReturnToUser u' e.k' tid o
+  | .block key, o => O.SwitchFrom u (O.threads.park k tid key) tid o
+  | .restart _, o => O.ReturnToUser (rewound u) k tid o ∨
+      O.ReturnToUser { u with regs := (Ret.err O.calls.eintr).regs u.regs } k tid o
+  | .terminal t, o => o = .terminal t
+
+/-- An SVC: the seccomp decision, then the row for the number (unknown numbers return `enosys`). -/
+def OSContract.SvcEvent (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) :
+    Prop :=
+  match O.calls.seccomp k (callNr u) (callArgs u) with
+  | .allow | .log =>
+    match O.calls.row (callNr u) with
+    | some row => ∃ res, row ⟨callArgs u, u, k, tid⟩ res ∧ O.CallOutcome u k tid res o
+    | none => ∃ u', O.CallOutcome u k tid (.done ⟨.err O.calls.enosys, [], [], k⟩ u') o
+  | .errno e => ∃ u', O.CallOutcome u k tid (.done ⟨.err e, [], [], k⟩ u') o
+  | .killThread | .killProcess => o = .terminal (.killed O.calls.sigsys true)
+  | .trap => O.Deliver u k tid O.calls.sigsys o
+
+/-- Any other entry, by its fault class (C3). -/
+def OSContract.FaultEvent (ent : Entry) (u : UserSide) (k : O.K) (tid : O.Tid)
+    (o : EventOutcome O.K O.Tid) : Prop :=
+  ∃ cls, O.faults.classify ent k tid cls ∧
+    match cls with
+    | .resolved => ∃ k' u', O.faults.resolve ent k tid k' ∧ u'.regs = u.regs ∧
+        (∀ va, O.space.region k' va = O.space.region k va) ∧
+        (∀ va, O.space.content k' u' va = O.space.content k u va) ∧ O.ReturnToUser u' k' tid o
+    | .emulated => ∃ v, O.faults.emulatedValue ent k v ∧
+        O.ReturnToUser { u with regs := emulatedRegs ent v u.regs } k tid o
+    | .unresolved sig => O.Deliver u k tid sig o
+    | .silent => ∃ u' k', O.faults.silent u k tid u' k' ∧ O.ReturnToUser u' k' tid o
+
+/-- The kernel event from the exception entry `s → t` of thread `tid`. -/
+def OSContract.Event (s t : State) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) : Prop :=
+  (∃ sig, O.exits.externalKill k sig ∧ o = .terminal (.killed sig false)) ∨
+  (if (entryOf s t).ec = 0x15#6 then O.SvcEvent (userSide t) k tid o
+   else O.FaultEvent (entryOf s t) (userSide t) k tid o)
+
+/-- A-F7 (D1548): what peers of `tid` do to its user side while it runs at EL0. They write only
+their own footprints and the synchronization locations; `tid`'s registers and mappings are kept.
+Per thread, this view rests on the trusted premise `Chip.DrfScAArch64`. A peer's kernel calls are
+its own events (`resume` names the `Tid`). TODO(C6): a peer's mapping edits while `tid` runs. -/
+def OSContract.PeerWrite (k : O.K) (tid : O.Tid) (u u' : UserSide) : Prop :=
+  u'.regs = u.regs ∧ u'.map = u.map ∧
+    ∀ va, u'.mem va ≠ u.mem va →
+      O.threads.syncLocs k va ∨ ∃ tid', tid' ≠ tid ∧ O.threads.footprint k tid' va
+
+end OSWitness.Contract
+end

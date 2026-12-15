@@ -29,3 +29,4 @@ OSWitness.Linux.auxvTypes	7.0.0-1019-nvidia	fs/binfmt_elf.c:create_elf_tables; a
 OSWitness.Linux.auxvDefault	7.0.0-1019-nvidia	glibc misc/getauxval.c (absent type -> 0)	source	pending
 OSWitness.Linux.AuxvComplete	7.0.0-1019-nvidia	fs/binfmt_elf.c:create_elf_tables (NEW_AUX_ENT sequence)	source	pending
 OSWitness.Linux.startupCalls	7.0.0-1019-nvidia	docs/syscall-census.tsv phase=startup, evidence strace (31 distinct); include/uapi/asm-generic/unistd.h	measurement	pending
+OSWitness.Linux.park	7.0.0-1019-nvidia	kernel/futex/waitwake.c:futex_wait_setup; kernel/sched/core.c:schedule (wait state only)	source	pending

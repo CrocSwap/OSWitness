@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Contract.Laws
+public import OSWitness.Contract.Output
 /-!
 # Non-vacuity of the generic clauses (DESIGN §13 A-F11)
 
@@ -19,7 +19,7 @@ variable {O : OSContract}
 /-- C0: no resume lands outside EL0. -/
 theorem resume_not_el1 (h : O.ResumeShape) {s : State} {k : O.K} {tid : O.Tid}
     (r : O.resumeInv s k tid) : s.regs.PSTATE.EL ≠ 1#2 := by
-  rw [(h s k tid r).1]; decide
+  rw [(h s k tid r).1.1]; decide
 
 /-- C1/C3: a fault on an address outside every region is never resolved. -/
 theorem fault_outside_not_resolved (h : O.FaultsByRegion) {ent : Entry} {k : O.K} {tid : O.Tid}
@@ -55,6 +55,18 @@ theorem rseq_keeps_x0 {reg : Option RseqReg} {u u' : UserSide} (h : RseqUpdate r
     split at hr
     · split at hr <;> rw [hr]
     · rw [hr]
+
+/-- R2: a blocked call that is not an output call never changes the output. -/
+theorem block_keeps_output (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid}
+    {key : BitVec 64} {o : EventOutcome O.K O.Tid} (c : O.CallOutcome u k tid (.block key) o) :
+    O.KeepsOutput k o :=
+  callOutcome_keeps h (by intro e u' he; cases he) c
+
+/-- C2/R1: a seccomp kill never resumes. -/
+theorem seccompKill_no_resume {u : UserSide} {k : O.K} {tid : O.Tid} {t : State} {tid' : O.Tid}
+    {k' : O.K} (hk : O.calls.seccomp k (callNr u) (callArgs u) = .killProcess) :
+    ¬ O.SvcEvent u k tid (.resume t tid' k') := by
+  unfold OSContract.SvcEvent; rw [hk]; intro h; cases h
 
 /-- C7: no launch state has BTYPE set. -/
 theorem launch_btype (h : O.LaunchShape) {s : State} {k : O.K} {tid : O.Tid}

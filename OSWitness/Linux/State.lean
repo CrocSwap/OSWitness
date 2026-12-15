@@ -25,6 +25,12 @@ structure LinuxK where
   regions : VA → Option Region
   stored : VA → Option (BitVec 8)
   lazyFree : VA → Prop
+  /-- The key each waiting thread waits on. -/
+  waiting : Nat → Option (BitVec 64)
+
+/-- Thread `tid` waits on `key`: only `waiting` changes (R2). -/
+def park (k : LinuxK) (tid : Nat) (key : BitVec 64) : LinuxK :=
+  { k with waiting := fun t => if t = tid then some key else k.waiting t }
 
 /-- C1 for Linux: the record is the VMA set; executable bytes are those of executable regions. -/
 def space : AddrSpaceSpec LinuxK where

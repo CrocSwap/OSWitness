@@ -18,12 +18,16 @@ structure CallInput (K Tid : Type) where
   k : K
   tid : Tid
 
+/-- A call's result. `block` and `restart` carry no kernel state: the generic event applies the
+thread's park step (`ThreadSpec.park`) or leaves `K` unchanged, so a blocking or interrupted call
+cannot change output, descriptors, regions or stored bytes (burn-3 R2). -/
 inductive CallResult (K : Type) where
   /-- The call completes: named effects, and the user side after it. -/
   | done (e : CallEffect K) (user' : UserSide)
-  | block (k' : K)
+  /-- The thread waits on `key` (a futex word, a descriptor, ...). -/
+  | block (key : BitVec 64)
   /-- Interrupted; continues per `RestartKind`. -/
-  | restart (kind : RestartKind) (k' : K)
+  | restart (kind : RestartKind)
   | terminal (o : Termination)
 
 abbrev CallRow (K Tid : Type) := CallInput K Tid → CallResult K → Prop
@@ -45,6 +49,10 @@ inductive SeccompAction where
 structure CallTable (K Tid : Type) where
   row : Nat → Option (CallRow K Tid)
   seccomp : K → Nat → (Fin 6 → BitVec 64) → SeccompAction
+  /-- The errno of an unknown call number, of an interrupted call, and the seccomp signal. -/
+  enosys : Nat
+  eintr : Nat
+  sigsys : Signal
 
 /-! ## Row templates -/
 

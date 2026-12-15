@@ -29,9 +29,13 @@ BANNED_NAMES = {
     "Program", "ProgramInstance", "program", "Recording", "recording", "Tape", "Trace",
     # free choice of ownership (D1543: views are derived)
     "absOf", "Ownership",
+    # archive abstraction names (burn-3 review of 2c119b9)
+    "contentOf", "KAbs",
 }
 BANNED_NS = {"CertiFFI", "IM", "Refinement", "Simulation", "Program"}
-BANNED_KEYWORDS = {"axiom"}  # no axiom without Doug
+BANNED_KEYWORDS = {"axiom", "opaque"}  # no axiom or opaque without Doug
+# Trusted premises (named Props an instance must assume): each needs a ledger row. Doug D1548.
+PREMISES = {"OSWitness.Chip.DrfScAArch64"}
 EVIDENCE = {"source", "selftest", "measurement", "doc"}
 VERDICTS = {"pending", "accepted", "rejected"}
 
@@ -137,6 +141,9 @@ def g_ledger(root, files):
     v = []
     clauses = {full for rel, _, decls in files if layer_of(rel) == "Linux"
                for kind, name, full, private, _ in decls if not private and kind in ("def", "abbrev", "instance", "opaque")}
+    defined = {full for _, _, decls in files for _, _, full, _, _ in decls}
+    for p in sorted(PREMISES - defined): v.append(f"premise {p} is not defined")
+    clauses |= PREMISES
     rows = {}
     ldir = os.path.join(root, "OSWitness", "Linux", "Ledger")
     for f in sorted(os.listdir(ldir)) if os.path.isdir(ldir) else []:
@@ -154,7 +161,7 @@ def g_ledger(root, files):
             if c[4] not in VERDICTS: v.append(f"Ledger/{f}:{n}: verdict {c[4]} not in {sorted(VERDICTS)}")
             rows[c[0]] = f"Ledger/{f}:{n}"
     for c in sorted(clauses - rows.keys()): v.append(f"clause {c} has no ledger row")
-    for r in sorted(rows.keys() - clauses): v.append(f"{rows[r]}: row {r} names no Linux clause")
+    for r in sorted(rows.keys() - clauses): v.append(f"{rows[r]}: row {r} names no Linux clause or premise")
     return v
 
 GATES = [("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger)]
