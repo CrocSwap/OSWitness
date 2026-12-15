@@ -30,6 +30,11 @@ structure LinuxK where
   /-- The start of the heap and the current program break (`mm->start_brk`, `mm->brk`; B1). -/
   startBrk : Nat
   brk : Nat
+  /-- Recorded pages that are the stack's growth area, not yet a VMA (B1, re sve-c B3): the launch
+  records the area below the stack down to its RLIMIT_STACK extent as private anonymous read-write
+  pages marked here, so a fault there that `expand_stack` (mm/mmap.c) resolves is inside the region
+  set (`FaultsByRegion`). A non-FIXED mmap may take such pages; munmap leaves them. -/
+  stackReserve : VA → Prop
 
 /-- Thread `tid` waits on `key`: only `waiting` changes (R2). -/
 def park (k : LinuxK) (tid : Nat) (key : BitVec 64) : LinuxK :=

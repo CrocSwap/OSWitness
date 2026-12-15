@@ -7,7 +7,8 @@ public import OSWitness.Linux.State
 v1 (D1542) specifies private mappings fully: anonymous, file read-only and file copy-on-write.
 A shared mapping keeps only the generic frame (its range is the only edit). On success the call
 returns a page-aligned address (`addr` itself under `MAP_FIXED` or `MAP_FIXED_NOREPLACE`;
-otherwise a range the record did not hold), records the new pages with the permissions `prot`
+otherwise a range the record did not hold, or stack
+growth pages `stackReserve`), records the new pages with the permissions `prot`
 gives, and changes memory and mappings only in that range. Pages are faulted in lazily: a page in
 the range is either absent from `userMap` or mapped within its recorded permissions. Anonymous
 pages read as zero. Errors change nothing. `MAP_FIXED_NOREPLACE` over a recorded page fails with
@@ -64,9 +65,11 @@ def mmapRow : CallRow LinuxK Nat := fun i r =>
         let rng : Buffer := ⟨a, pageRound len⟩
         a.toNat % pageSize = 0 ∧ 0 < len ∧ (fixed = true → a = addr) ∧
         (noReplace = true → a = addr) ∧ e.mapEdits = [rng] ∧
-        (fixed = false ∨ noReplace = true → ∀ va, rng.Contains va → i.k.regions va = none) ∧
+        (fixed = false → ∀ va, rng.Contains va → i.k.regions va = none ∨ i.k.stackReserve va) ∧
+        (noReplace = true → ∀ va, rng.Contains va → i.k.regions va = none) ∧
+        (∀ va, rng.Contains va → ¬ e.k'.stackReserve va) ∧
         (∀ va, ¬ rng.Contains va → e.k'.regions va = i.k.regions va ∧
-          e.k'.stored va = i.k.stored va) ∧
+          e.k'.stored va = i.k.stored va ∧ (e.k'.stackReserve va ↔ i.k.stackReserve va)) ∧
         (priv = true →
           ∀ va, rng.Contains va →
             (∃ b, privateBacking i.k anon prot fd off a va = some b ∧

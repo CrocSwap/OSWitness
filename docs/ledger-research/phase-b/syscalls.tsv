@@ -1,138 +1,138 @@
-syscall	nr_arm64	nr_source	entry_point(SYSCALL_DEFINE)
-accept4	242	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:616	net/socket.c:2049
-bind	200	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:526	net/socket.c:1909
-brk	214	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:554	mm/mmap.c:116; mm/nommu.c:380
-chdir	49	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:144	fs/open.c:552
-clock_getres	114	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:320	kernel/time/posix-timers.c:1247; kernel/time/posix-stubs.c:75
-clock_gettime	113	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:318	kernel/time/posix-timers.c:1127; kernel/time/posix-stubs.c:60
-clock_nanosleep	115	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:322	kernel/time/posix-timers.c:1368; kernel/time/posix-stubs.c:94
-clone	220	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:566	kernel/fork.c:2771; kernel/fork.c:2776; kernel/fork.c:2781; kernel/fork.c:2787
-clone3	435	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:779	kernel/fork.c:2943
-close	57	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:160	fs/open.c:1494
-close_range	436	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:781	fs/file.c:819
-connect	203	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:532	net/socket.c:2112
-copy_file_range	285	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:687	fs/read_write.c:1650
-dup	23	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:83	fs/file.c:1484
-dup3	24	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:85	fs/file.c:1460
-epoll_create1	20	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:77	fs/eventpoll.c:2218
-epoll_ctl	21	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:79	fs/eventpoll.c:2403
-epoll_pwait	22	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:81	fs/eventpoll.c:2519
-eventfd2	19	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:75	fs/eventfd.c:414
-execve	221	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:568	fs/exec.c:1924
-exit	93	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:258	kernel/exit.c:1085
-exit_group	94	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:260	kernel/exit.c:1129
-faccessat	48	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:142	fs/open.c:536
-faccessat2	439	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:787	fs/open.c:541
-fchdir	50	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:146	fs/open.c:573
-fchmod	52	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:150	fs/open.c:659
-fchmodat	53	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:152	fs/open.c:700
-fchown	55	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:156	fs/open.c:858
-fchownat	54	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:154	fs/open.c:818
-fcntl	25	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:87	fs/fcntl.c:587
-fdatasync	83	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:220	fs/sync.c:219
-flock	32	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:101	fs/locks.c:2198
-fstat	80	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:212	fs/stat.c:546
-fstatfs	44	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:131	fs/statfs.c:212
-fsync	82	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:218	fs/sync.c:214
-ftruncate	46	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:137	fs/open.c:211
-futex	98	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:270	kernel/futex/syscalls.c:188
-getcpu	168	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:449	kernel/sys.c:2933
-getcwd	17	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:71	fs/d_path.c:413
-getdents64	61	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:168	fs/readdir.c:397
-getegid	177	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:471	kernel/sys.c:1045
-geteuid	175	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:467	kernel/sys.c:1033
-getgid	176	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:469	kernel/sys.c:1039
-getgroups	158	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:424	kernel/groups.c:161
-getpeername	205	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:536	net/socket.c:2161
-getpgid	155	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:418	kernel/sys.c:1215
-getpid	172	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:461	kernel/sys.c:999
-getppid	173	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:463	kernel/sys.c:1016
-getpriority	141	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:390	kernel/sys.c:329
-getrandom	278	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:673	drivers/char/random.c:1384
-getrusage	165	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:443	kernel/sys.c:1949
-getsockname	204	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:534	net/socket.c:2155
-getsockopt	209	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:544	net/socket.c:2417
-gettid	178	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:473	kernel/sys.c:1005
-gettimeofday	169	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:453	kernel/time/time.c:140
-getuid	174	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:465	kernel/sys.c:1027
-inotify_add_watch	27	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:91	fs/notify/inotify/inotify_user.c:730
-inotify_init1	26	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:89	fs/notify/inotify/inotify_user.c:720
-inotify_rm_watch	28	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:93	fs/notify/inotify/inotify_user.c:787
-io_uring_enter	426	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:761	io_uring/io_uring.c:2545
-io_uring_register	427	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:763	io_uring/register.c:1040
-io_uring_setup	425	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:759	io_uring/io_uring.c:3107
-ioctl	29	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:95	fs/ioctl.c:583
-kill	129	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:360	kernel/signal.c:3948
-linkat	37	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:111	fs/namei.c:5851
-listen	201	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:528	net/socket.c:1947
-lseek	62	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:170	fs/read_write.c:412
-madvise	233	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:595	mm/madvise.c:2034
-mbind	235	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:599	mm/mempolicy.c:1827
-mkdirat	34	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:105	fs/namei.c:5300
-mlockall	230	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:589	mm/mlock.c:747
-mmap	222	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:570	arch/arm64/kernel/sys.c:21
-mprotect	226	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:581	mm/mprotect.c:948
-mremap	216	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:558	mm/nommu.c:1578; mm/mremap.c:1965
-munmap	215	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:556	mm/mmap.c:1075; mm/nommu.c:1500
-newfstatat	79	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:210	fs/stat.c:532
-openat	56	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:158	fs/open.c:1383
-pipe2	59	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:164	fs/pipe.c:1054
-ppoll	73	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:194	fs/select.c:1086
-prctl	167	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:447	kernel/sys.c:2549
-pread64	67	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:180	fs/read_write.c:770
-preadv	69	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:184	fs/read_write.c:1176
-prlimit64	261	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:635	kernel/sys.c:1744
-pwrite64	68	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:182	fs/read_write.c:800
-pwritev	70	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:186	fs/read_write.c:1196
-read	63	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:172	fs/read_write.c:724
-readlinkat	78	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:206	fs/stat.c:596
-readv	65	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:176	fs/read_write.c:1164
-recvfrom	207	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:540	net/socket.c:2268
-recvmmsg	243	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:620	net/socket.c:3040
-recvmsg	212	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:550	net/socket.c:2891
-renameat	38	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:116	fs/namei.c:6192
-rseq	293	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:707	kernel/rseq.c:547
-rt_sigaction	134	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:370	kernel/signal.c:4628
-rt_sigprocmask	135	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:372	kernel/signal.c:3317
-rt_sigreturn	139	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:386	arch/arm64/kernel/signal.c:1126
-sched_get_priority_max	125	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:347	kernel/sched/syscalls.c:1464
-sched_get_priority_min	126	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:349	kernel/sched/syscalls.c:1492
-sched_getaffinity	123	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:342	kernel/sched/syscalls.c:1302
-sched_getparam	121	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:337	kernel/sched/syscalls.c:1026
-sched_getscheduler	120	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:335	kernel/sched/syscalls.c:996
-sched_setaffinity	122	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:339	kernel/sched/syscalls.c:1257
-sched_setparam	118	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:331	kernel/sched/syscalls.c:950
-sched_setscheduler	119	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:333	kernel/sched/syscalls.c:935
-sched_yield	124	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:345	kernel/sched/syscalls.c:1355
-seccomp	277	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:671	kernel/seccomp.c:2126
-sendfile	71	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:188	fs/read_write.c:1400
-sendmmsg	269	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:655	net/socket.c:2760
-sendmsg	211	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:548	net/socket.c:2682
-sendto	206	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:538	net/socket.c:2210
-set_robust_list	99	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:274	kernel/futex/syscalls.c:28
-set_tid_address	96	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:264	kernel/fork.c:1788
-setgid	144	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:396	kernel/sys.c:515
-setgroups	159	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:426	kernel/groups.c:198
-setpgid	154	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:416	kernel/sys.c:1114
-setpriority	140	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:388	kernel/sys.c:259
-setresgid	149	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:406	kernel/sys.c:872
-setresuid	147	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:402	kernel/sys.c:783
-setsid	157	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:422	kernel/sys.c:1303
-setsockopt	208	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:542	net/socket.c:2351
-setuid	146	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:400	kernel/sys.c:698
-shutdown	210	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:546	net/socket.c:2452
-sigaltstack	132	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:366	kernel/signal.c:4445
-socket	198	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:522	net/socket.c:1760
-socketpair	199	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:524	net/socket.c:1861
-statfs	43	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:128	fs/statfs.c:191
-statx	291	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:699	fs/stat.c:804
-symlinkat	36	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:109	fs/namei.c:5671
-sysinfo	179	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:475	kernel/sys.c:3012
-tgkill	131	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:364	kernel/signal.c:4166
-uname	160	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:428	kernel/sys.c:1387
-unlinkat	35	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:107	fs/namei.c:5577
-utimensat	88	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:246	fs/utimes.c:142
-wait4	260	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:631	kernel/exit.c:1907
-waitid	95	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:262	kernel/exit.c:1815
-write	64	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:174	fs/read_write.c:748
-writev	66	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:178	fs/read_write.c:1170
+syscall	nr_arm64	nr_source	entry_point(SYSCALL_DEFINE)	arm64_table	installed_unistd_64.h	agree
+accept4	242	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:616	net/socket.c:2049	arch/arm64/tools/syscall_64.tbl:288 (242)	242	yes
+bind	200	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:526	net/socket.c:1909	arch/arm64/tools/syscall_64.tbl:244 (200)	200	yes
+brk	214	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:554	mm/mmap.c:116; mm/nommu.c:380	arch/arm64/tools/syscall_64.tbl:258 (214)	214	yes
+chdir	49	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:144	fs/open.c:552	arch/arm64/tools/syscall_64.tbl:67 (49)	49	yes
+clock_getres	114	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:320	kernel/time/posix-timers.c:1247; kernel/time/posix-stubs.c:75	arch/arm64/tools/syscall_64.tbl:148 (114)	114	yes
+clock_gettime	113	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:318	kernel/time/posix-timers.c:1127; kernel/time/posix-stubs.c:60	arch/arm64/tools/syscall_64.tbl:146 (113)	113	yes
+clock_nanosleep	115	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:322	kernel/time/posix-timers.c:1368; kernel/time/posix-stubs.c:94	arch/arm64/tools/syscall_64.tbl:150 (115)	115	yes
+clone	220	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:566	kernel/fork.c:2771; kernel/fork.c:2776; kernel/fork.c:2781; kernel/fork.c:2787	arch/arm64/tools/syscall_64.tbl:264 (220)	220	yes
+clone3	435	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:779	kernel/fork.c:2943	arch/arm64/tools/syscall_64.tbl:378 (435)	435	yes
+close	57	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:160	fs/open.c:1494	arch/arm64/tools/syscall_64.tbl:75 (57)	57	yes
+close_range	436	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:781	fs/file.c:819	arch/arm64/tools/syscall_64.tbl:379 (436)	436	yes
+connect	203	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:532	net/socket.c:2112	arch/arm64/tools/syscall_64.tbl:247 (203)	203	yes
+copy_file_range	285	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:687	fs/read_write.c:1650	arch/arm64/tools/syscall_64.tbl:335 (285)	285	yes
+dup	23	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:83	fs/file.c:1484	arch/arm64/tools/syscall_64.tbl:35 (23)	23	yes
+dup3	24	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:85	fs/file.c:1460	arch/arm64/tools/syscall_64.tbl:36 (24)	24	yes
+epoll_create1	20	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:77	fs/eventpoll.c:2218	arch/arm64/tools/syscall_64.tbl:32 (20)	20	yes
+epoll_ctl	21	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:79	fs/eventpoll.c:2403	arch/arm64/tools/syscall_64.tbl:33 (21)	21	yes
+epoll_pwait	22	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:81	fs/eventpoll.c:2519	arch/arm64/tools/syscall_64.tbl:34 (22)	22	yes
+eventfd2	19	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:75	fs/eventfd.c:414	arch/arm64/tools/syscall_64.tbl:31 (19)	19	yes
+execve	221	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:568	fs/exec.c:1924	arch/arm64/tools/syscall_64.tbl:265 (221)	221	yes
+exit	93	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:258	kernel/exit.c:1085	arch/arm64/tools/syscall_64.tbl:120 (93)	93	yes
+exit_group	94	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:260	kernel/exit.c:1129	arch/arm64/tools/syscall_64.tbl:121 (94)	94	yes
+faccessat	48	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:142	fs/open.c:536	arch/arm64/tools/syscall_64.tbl:66 (48)	48	yes
+faccessat2	439	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:787	fs/open.c:541	arch/arm64/tools/syscall_64.tbl:382 (439)	439	yes
+fchdir	50	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:146	fs/open.c:573	arch/arm64/tools/syscall_64.tbl:68 (50)	50	yes
+fchmod	52	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:150	fs/open.c:659	arch/arm64/tools/syscall_64.tbl:70 (52)	52	yes
+fchmodat	53	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:152	fs/open.c:700	arch/arm64/tools/syscall_64.tbl:71 (53)	53	yes
+fchown	55	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:156	fs/open.c:858	arch/arm64/tools/syscall_64.tbl:73 (55)	55	yes
+fchownat	54	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:154	fs/open.c:818	arch/arm64/tools/syscall_64.tbl:72 (54)	54	yes
+fcntl	25	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:87	fs/fcntl.c:587	arch/arm64/tools/syscall_64.tbl:38 (25)	25	yes
+fdatasync	83	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:220	fs/sync.c:219	arch/arm64/tools/syscall_64.tbl:107 (83)	83	yes
+flock	32	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:101	fs/locks.c:2198	arch/arm64/tools/syscall_64.tbl:45 (32)	32	yes
+fstat	80	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:212	fs/stat.c:546	arch/arm64/tools/syscall_64.tbl:104 (80)	80	yes
+fstatfs	44	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:131	fs/statfs.c:212	arch/arm64/tools/syscall_64.tbl:60 (44)	44	yes
+fsync	82	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:218	fs/sync.c:214	arch/arm64/tools/syscall_64.tbl:106 (82)	82	yes
+ftruncate	46	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:137	fs/open.c:211	arch/arm64/tools/syscall_64.tbl:64 (46)	46	yes
+futex	98	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:270	kernel/futex/syscalls.c:188	arch/arm64/tools/syscall_64.tbl:126 (98)	98	yes
+getcpu	168	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:449	kernel/sys.c:2933	arch/arm64/tools/syscall_64.tbl:206 (168)	168	yes
+getcwd	17	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:71	fs/d_path.c:413	arch/arm64/tools/syscall_64.tbl:29 (17)	17	yes
+getdents64	61	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:168	fs/readdir.c:397	arch/arm64/tools/syscall_64.tbl:79 (61)	61	yes
+getegid	177	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:471	kernel/sys.c:1045	arch/arm64/tools/syscall_64.tbl:218 (177)	177	yes
+geteuid	175	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:467	kernel/sys.c:1033	arch/arm64/tools/syscall_64.tbl:216 (175)	175	yes
+getgid	176	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:469	kernel/sys.c:1039	arch/arm64/tools/syscall_64.tbl:217 (176)	176	yes
+getgroups	158	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:424	kernel/groups.c:161	arch/arm64/tools/syscall_64.tbl:195 (158)	158	yes
+getpeername	205	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:536	net/socket.c:2161	arch/arm64/tools/syscall_64.tbl:249 (205)	205	yes
+getpgid	155	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:418	kernel/sys.c:1215	arch/arm64/tools/syscall_64.tbl:192 (155)	155	yes
+getpid	172	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:461	kernel/sys.c:999	arch/arm64/tools/syscall_64.tbl:213 (172)	172	yes
+getppid	173	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:463	kernel/sys.c:1016	arch/arm64/tools/syscall_64.tbl:214 (173)	173	yes
+getpriority	141	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:390	kernel/sys.c:329	arch/arm64/tools/syscall_64.tbl:178 (141)	141	yes
+getrandom	278	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:673	drivers/char/random.c:1384	arch/arm64/tools/syscall_64.tbl:328 (278)	278	yes
+getrusage	165	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:443	kernel/sys.c:1949	arch/arm64/tools/syscall_64.tbl:203 (165)	165	yes
+getsockname	204	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:534	net/socket.c:2155	arch/arm64/tools/syscall_64.tbl:248 (204)	204	yes
+getsockopt	209	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:544	net/socket.c:2417	arch/arm64/tools/syscall_64.tbl:253 (209)	209	yes
+gettid	178	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:473	kernel/sys.c:1005	arch/arm64/tools/syscall_64.tbl:219 (178)	178	yes
+gettimeofday	169	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:453	kernel/time/time.c:140	arch/arm64/tools/syscall_64.tbl:208 (169)	169	yes
+getuid	174	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:465	kernel/sys.c:1027	arch/arm64/tools/syscall_64.tbl:215 (174)	174	yes
+inotify_add_watch	27	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:91	fs/notify/inotify/inotify_user.c:730	arch/arm64/tools/syscall_64.tbl:40 (27)	27	yes
+inotify_init1	26	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:89	fs/notify/inotify/inotify_user.c:720	arch/arm64/tools/syscall_64.tbl:39 (26)	26	yes
+inotify_rm_watch	28	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:93	fs/notify/inotify/inotify_user.c:787	arch/arm64/tools/syscall_64.tbl:41 (28)	28	yes
+io_uring_enter	426	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:761	io_uring/io_uring.c:2545	arch/arm64/tools/syscall_64.tbl:369 (426)	426	yes
+io_uring_register	427	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:763	io_uring/register.c:1040	arch/arm64/tools/syscall_64.tbl:370 (427)	427	yes
+io_uring_setup	425	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:759	io_uring/io_uring.c:3107	arch/arm64/tools/syscall_64.tbl:368 (425)	425	yes
+ioctl	29	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:95	fs/ioctl.c:583	arch/arm64/tools/syscall_64.tbl:42 (29)	29	yes
+kill	129	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:360	kernel/signal.c:3948	arch/arm64/tools/syscall_64.tbl:165 (129)	129	yes
+linkat	37	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:111	fs/namei.c:5851	arch/arm64/tools/syscall_64.tbl:50 (37)	37	yes
+listen	201	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:528	net/socket.c:1947	arch/arm64/tools/syscall_64.tbl:245 (201)	201	yes
+lseek	62	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:170	fs/read_write.c:412	arch/arm64/tools/syscall_64.tbl:81 (62)	62	yes
+madvise	233	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:595	mm/madvise.c:2034	arch/arm64/tools/syscall_64.tbl:279 (233)	233	yes
+mbind	235	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:599	mm/mempolicy.c:1827	arch/arm64/tools/syscall_64.tbl:281 (235)	235	yes
+mkdirat	34	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:105	fs/namei.c:5300	arch/arm64/tools/syscall_64.tbl:47 (34)	34	yes
+mlockall	230	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:589	mm/mlock.c:747	arch/arm64/tools/syscall_64.tbl:276 (230)	230	yes
+mmap	222	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:570	arch/arm64/kernel/sys.c:21	arch/arm64/tools/syscall_64.tbl:267 (222)	222	yes
+mprotect	226	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:581	mm/mprotect.c:948	arch/arm64/tools/syscall_64.tbl:272 (226)	226	yes
+mremap	216	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:558	mm/nommu.c:1578; mm/mremap.c:1965	arch/arm64/tools/syscall_64.tbl:260 (216)	216	yes
+munmap	215	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:556	mm/mmap.c:1075; mm/nommu.c:1500	arch/arm64/tools/syscall_64.tbl:259 (215)	215	yes
+newfstatat	79	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:210	fs/stat.c:532	arch/arm64/tools/syscall_64.tbl:102 (79)	79	yes
+openat	56	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:158	fs/open.c:1383	arch/arm64/tools/syscall_64.tbl:74 (56)	56	yes
+pipe2	59	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:164	fs/pipe.c:1054	arch/arm64/tools/syscall_64.tbl:77 (59)	59	yes
+ppoll	73	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:194	fs/select.c:1086	arch/arm64/tools/syscall_64.tbl:95 (73)	73	yes
+prctl	167	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:447	kernel/sys.c:2549	arch/arm64/tools/syscall_64.tbl:205 (167)	167	yes
+pread64	67	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:180	fs/read_write.c:770	arch/arm64/tools/syscall_64.tbl:86 (67)	67	yes
+preadv	69	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:184	fs/read_write.c:1176	arch/arm64/tools/syscall_64.tbl:88 (69)	69	yes
+prlimit64	261	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:635	kernel/sys.c:1744	arch/arm64/tools/syscall_64.tbl:310 (261)	261	yes
+pwrite64	68	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:182	fs/read_write.c:800	arch/arm64/tools/syscall_64.tbl:87 (68)	68	yes
+pwritev	70	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:186	fs/read_write.c:1196	arch/arm64/tools/syscall_64.tbl:89 (70)	70	yes
+read	63	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:172	fs/read_write.c:724	arch/arm64/tools/syscall_64.tbl:82 (63)	63	yes
+readlinkat	78	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:206	fs/stat.c:596	arch/arm64/tools/syscall_64.tbl:100 (78)	78	yes
+readv	65	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:176	fs/read_write.c:1164	arch/arm64/tools/syscall_64.tbl:84 (65)	65	yes
+recvfrom	207	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:540	net/socket.c:2268	arch/arm64/tools/syscall_64.tbl:251 (207)	207	yes
+recvmmsg	243	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:620	net/socket.c:3040	arch/arm64/tools/syscall_64.tbl:290 (243)	243	yes
+recvmsg	212	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:550	net/socket.c:2891	arch/arm64/tools/syscall_64.tbl:256 (212)	212	yes
+renameat	38	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:116	fs/namei.c:6192	arch/arm64/tools/syscall_64.tbl:52 (38)	38	yes
+rseq	293	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:707	kernel/rseq.c:547	arch/arm64/tools/syscall_64.tbl:344 (293)	293	yes
+rt_sigaction	134	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:370	kernel/signal.c:4628	arch/arm64/tools/syscall_64.tbl:170 (134)	134	yes
+rt_sigprocmask	135	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:372	kernel/signal.c:3317	arch/arm64/tools/syscall_64.tbl:171 (135)	135	yes
+rt_sigreturn	139	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:386	arch/arm64/kernel/signal.c:1126	arch/arm64/tools/syscall_64.tbl:176 (139)	139	yes
+sched_get_priority_max	125	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:347	kernel/sched/syscalls.c:1464	arch/arm64/tools/syscall_64.tbl:160 (125)	125	yes
+sched_get_priority_min	126	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:349	kernel/sched/syscalls.c:1492	arch/arm64/tools/syscall_64.tbl:161 (126)	126	yes
+sched_getaffinity	123	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:342	kernel/sched/syscalls.c:1302	arch/arm64/tools/syscall_64.tbl:158 (123)	123	yes
+sched_getparam	121	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:337	kernel/sched/syscalls.c:1026	arch/arm64/tools/syscall_64.tbl:156 (121)	121	yes
+sched_getscheduler	120	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:335	kernel/sched/syscalls.c:996	arch/arm64/tools/syscall_64.tbl:155 (120)	120	yes
+sched_setaffinity	122	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:339	kernel/sched/syscalls.c:1257	arch/arm64/tools/syscall_64.tbl:157 (122)	122	yes
+sched_setparam	118	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:331	kernel/sched/syscalls.c:950	arch/arm64/tools/syscall_64.tbl:153 (118)	118	yes
+sched_setscheduler	119	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:333	kernel/sched/syscalls.c:935	arch/arm64/tools/syscall_64.tbl:154 (119)	119	yes
+sched_yield	124	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:345	kernel/sched/syscalls.c:1355	arch/arm64/tools/syscall_64.tbl:159 (124)	124	yes
+seccomp	277	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:671	kernel/seccomp.c:2126	arch/arm64/tools/syscall_64.tbl:327 (277)	277	yes
+sendfile	71	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:188	fs/read_write.c:1400	arch/arm64/tools/syscall_64.tbl:91 (71)	71	yes
+sendmmsg	269	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:655	net/socket.c:2760	arch/arm64/tools/syscall_64.tbl:319 (269)	269	yes
+sendmsg	211	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:548	net/socket.c:2682	arch/arm64/tools/syscall_64.tbl:255 (211)	211	yes
+sendto	206	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:538	net/socket.c:2210	arch/arm64/tools/syscall_64.tbl:250 (206)	206	yes
+set_robust_list	99	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:274	kernel/futex/syscalls.c:28	arch/arm64/tools/syscall_64.tbl:127 (99)	99	yes
+set_tid_address	96	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:264	kernel/fork.c:1788	arch/arm64/tools/syscall_64.tbl:123 (96)	96	yes
+setgid	144	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:396	kernel/sys.c:515	arch/arm64/tools/syscall_64.tbl:181 (144)	144	yes
+setgroups	159	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:426	kernel/groups.c:198	arch/arm64/tools/syscall_64.tbl:196 (159)	159	yes
+setpgid	154	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:416	kernel/sys.c:1114	arch/arm64/tools/syscall_64.tbl:191 (154)	154	yes
+setpriority	140	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:388	kernel/sys.c:259	arch/arm64/tools/syscall_64.tbl:177 (140)	140	yes
+setresgid	149	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:406	kernel/sys.c:872	arch/arm64/tools/syscall_64.tbl:186 (149)	149	yes
+setresuid	147	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:402	kernel/sys.c:783	arch/arm64/tools/syscall_64.tbl:184 (147)	147	yes
+setsid	157	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:422	kernel/sys.c:1303	arch/arm64/tools/syscall_64.tbl:194 (157)	157	yes
+setsockopt	208	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:542	net/socket.c:2351	arch/arm64/tools/syscall_64.tbl:252 (208)	208	yes
+setuid	146	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:400	kernel/sys.c:698	arch/arm64/tools/syscall_64.tbl:183 (146)	146	yes
+shutdown	210	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:546	net/socket.c:2452	arch/arm64/tools/syscall_64.tbl:254 (210)	210	yes
+sigaltstack	132	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:366	kernel/signal.c:4445	arch/arm64/tools/syscall_64.tbl:168 (132)	132	yes
+socket	198	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:522	net/socket.c:1760	arch/arm64/tools/syscall_64.tbl:242 (198)	198	yes
+socketpair	199	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:524	net/socket.c:1861	arch/arm64/tools/syscall_64.tbl:243 (199)	199	yes
+statfs	43	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:128	fs/statfs.c:191	arch/arm64/tools/syscall_64.tbl:58 (43)	43	yes
+statx	291	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:699	fs/stat.c:804	arch/arm64/tools/syscall_64.tbl:341 (291)	291	yes
+symlinkat	36	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:109	fs/namei.c:5671	arch/arm64/tools/syscall_64.tbl:49 (36)	36	yes
+sysinfo	179	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:475	kernel/sys.c:3012	arch/arm64/tools/syscall_64.tbl:220 (179)	179	yes
+tgkill	131	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:364	kernel/signal.c:4166	arch/arm64/tools/syscall_64.tbl:167 (131)	131	yes
+uname	160	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:428	kernel/sys.c:1387	arch/arm64/tools/syscall_64.tbl:197 (160)	160	yes
+unlinkat	35	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:107	fs/namei.c:5577	arch/arm64/tools/syscall_64.tbl:48 (35)	35	yes
+utimensat	88	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:246	fs/utimes.c:142	arch/arm64/tools/syscall_64.tbl:115 (88)	88	yes
+wait4	260	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:631	kernel/exit.c:1907	arch/arm64/tools/syscall_64.tbl:309 (260)	260	yes
+waitid	95	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:262	kernel/exit.c:1815	arch/arm64/tools/syscall_64.tbl:122 (95)	95	yes
+write	64	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:174	fs/read_write.c:748	arch/arm64/tools/syscall_64.tbl:83 (64)	64	yes
+writev	66	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/unistd.h:178	fs/read_write.c:1170	arch/arm64/tools/syscall_64.tbl:85 (66)	66	yes
