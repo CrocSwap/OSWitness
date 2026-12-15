@@ -30,6 +30,12 @@ namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
+/-- The modelled B2 calls whose rows may change `written`. -/
+def b2OutputCalls : List Nat := [nrWrite, nrWritev]
+
+/-! Witnesses and helpers live in `OSWitness.Linux.B2Witness` (G-exec: no public name clashes). -/
+namespace B2Witness
+
 /-- The frame rule from its three parts, with mappings kept. -/
 theorem framed_of {e : CallEffect LinuxK} {u u' : UserSide}
     (hr : u'.regs = e.ret.regs u.regs) (hm : MemConfinedRes e.writes u.mem u'.mem)
@@ -329,13 +335,13 @@ theorem seccompRow_filter_admits (i : CallInput LinuxK Nat)
 
 /-! ## F-B2-1: output flags agree with `linuxOutputCalls` -/
 
-/-- The modelled B2 calls whose rows may change `written`. -/
-def b2OutputCalls : List Nat := [nrWrite, nrWritev]
 
 theorem unmodelled_output_listed :
     ∀ c ∈ unmodelledCalls, c.output = true → c.nr ∈ linuxOutputCalls := by decide
 
 theorem b2_output_listed : ∀ n ∈ b2OutputCalls, n ∈ linuxOutputCalls := by decide
+
+end B2Witness
 
 end OSWitness.Linux
 end
