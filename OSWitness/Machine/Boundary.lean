@@ -6,7 +6,7 @@ public import IsaWitness.Cycle.Interface.CycleStmt
 /-!
 # Boundaries (DESIGN §3)
 
-* `SailCycle real s t`: one Sail top-level cycle, with the decoder latch cleared first (V4.2).
+* `SailCycleV42 real s t`: one Sail top-level cycle, with the decoder latch cleared first (V4.2).
 * `Entry`: an exception taken from EL0: class, ESR, FAR, SVC word, return PC.
 * `Resume real u t`: `t` is the exact successful Sail result of an A64 `ERET` from `u`, and `t` is
   at EL0. The `ERET` replay is the content of accepted premise 19 (archive
@@ -20,11 +20,11 @@ open IsaWitness.Std.UserView (userPrefix userFetchAddr userMid elrAt)
 open IsaWitness.Std (State)
 set_option autoImplicit false
 
-def resetSee (s : State) : State :=
+def resetSeeV42 (s : State) : State :=
   { s with regs := Register.SEE.set (-1) s.regs }
 
-def SailCycle (real : Type) [SailReal real] (s t : State) : Prop :=
-  (__TopLevel (real := real) () : SailM Unit) (resetSee s) = .ok () t
+def SailCycleV42 (real : Type) [SailReal real] (s t : State) : Prop :=
+  (__TopLevel (real := real) () : SailM Unit) (resetSeeV42 s) = .ok () t
 
 /-- An exception taken from EL0, read from the entry state. -/
 structure Entry where
@@ -42,7 +42,7 @@ def entryOf (s t : State) : Entry :=
 
 /-- A cycle from EL0 that takes an exception to a higher level. -/
 def EntryStep (real : Type) [SailReal real] (s t : State) : Prop :=
-  SailCycle real s t ∧ s.regs.PSTATE.EL = 0#2 ∧ t.regs.PSTATE.EL ≠ 0#2
+  SailCycleV42 real s t ∧ s.regs.PSTATE.EL = 0#2 ∧ t.regs.PSTATE.EL ≠ 0#2
 
 def eretWord : BitVec 32 := 0xd69f03e0#32
 
