@@ -308,7 +308,13 @@ These amend the sections named. Where an amendment conflicts with earlier text, 
 - **A-F7 (C6 threads).**
   - `EventOutcome.resume` names the resuming `Tid`.
   - The v0 parked-peer clause does not cover the signer: its helper thread runs user code before parking, and the main thread spins on `sched_yield` meanwhile.
-  - **Thread-model option: OPEN, to Doug.** (A) disjoint-footprint peers plus declared synchronization variables under a named DRF-SC premise; (B) change the target; (C) full concurrency.
+  - **Thread model (DECIDED D1548: disjoint-footprint peers).** v1 covers processes in which any thread other than the active one is a *disjoint-footprint peer*:
+    - a peer may run user code at any time, including before and between parks;
+    - its user-memory writes are confined to its declared footprint (its stack, TLS and private structures), which is disjoint from every other thread's footprint;
+    - threads communicate only through kernel calls and a declared set of synchronization locations;
+    - accesses to those locations are reasoned about sequentially under one named trusted premise: DRF-SC for AArch64, Arm's published result that data-race-free programs have sequentially consistent behaviour. That premise is ledgered like a Linux clause.
+  - Each thread's view treats peers' effects as environment effects confined to the synchronization locations. Interleavings across threads are expressed by `resume` naming the `Tid`.
+  - Full concurrency (shared data outside the synchronization set) is a later instance.
 - **A-F8 (C7 auxv).** The launch clause gives the kernel's complete auxiliary vector, including PHENT, FLAGS, UID/EUID/GID/EGID, EXECFN, RSEQ_FEATURE_SIZE, RSEQ_ALIGN. Absent entries take the getauxval default (e.g. FPUCW).
 - **A-F9 (C8).** `Termination` admits external kills: the OOM killer's SIGKILL, and SIGXCPU/SIGXFSZ from rlimits. The standard deployment may exclude them only with ledger evidence. Program-level output statements after a seccomp seal use the seccomp row.
 - **A-F10 (C2).** The v1 startup list is the 31 distinct calls, named explicitly in the ledger.
