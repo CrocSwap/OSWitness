@@ -123,7 +123,7 @@ def OSContract.Event (s t : State) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K
 
 /-- A-F7 (D1548): what peers of `tid` do to its user side while it runs at EL0. They write only
 their own footprints and the synchronization locations; `tid`'s registers and mappings are kept.
-Per thread, this view rests on the trusted premise `Chip.DrfScAArch64`. A peer's kernel calls are
+Per thread, this view rests on the trusted premise `Deploy.DrfScAArch64`. A peer's kernel calls are
 its own events (`resume` names the `Tid`). TODO(C6): a peer's mapping edits while `tid` runs. -/
 def OSContract.PeerWrite (k : O.K) (tid : O.Tid) (u u' : UserSide) : Prop :=
   u'.regs = u.regs ∧ u'.map = u.map ∧
