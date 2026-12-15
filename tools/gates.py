@@ -35,7 +35,7 @@ BANNED_NAMES = {
 BANNED_NS = {"CertiFFI", "IM", "Refinement", "Simulation", "Program"}
 BANNED_KEYWORDS = {"axiom", "opaque"}  # no axiom or opaque without Doug
 # Trusted premises (named Props an instance must assume): each needs a ledger row. Doug D1548.
-PREMISES = {"OSWitness.Chip.DrfScAArch64"}
+PREMISES = {"OSWitness.Deploy.DrfScAArch64"}
 EVIDENCE = {"source", "selftest", "measurement", "doc"}
 VERDICTS = {"pending", "accepted", "rejected"}
 

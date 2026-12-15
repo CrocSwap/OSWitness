@@ -19,6 +19,9 @@ def nrWrite : Nat := 64
 def writeErrnos : List Nat := [EPERM, EINTR, EIO, EBADF, EAGAIN, EFAULT, EINVAL, EFBIG, ENOSPC,
   EPIPE, EDQUOT]
 
+/-- A-F7b: `write` reads `count` bytes at `buf` and writes no user memory. -/
+def writeReads (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, (args 2).toNat⟩]
+
 def writeRow : CallRow LinuxK Nat := fun i r =>
   let fd := (i.args 0).toNat
   let buf := i.args 1

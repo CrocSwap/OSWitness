@@ -32,3 +32,4 @@ OSWitness.Linux.startupCalls	7.0.0-1019-nvidia	docs/syscall-census.tsv phase=sta
 OSWitness.Linux.park	7.0.0-1019-nvidia	kernel/futex/waitwake.c:futex_wait_setup; kernel/sched/core.c:schedule (wait state only)	source	pending
 OSWitness.Linux.readLE	7.0.0-1019-nvidia	arm64 little-endian user data	source	pending
 OSWitness.Linux.linuxRseq	7.0.0-1019-nvidia	include/uapi/linux/rseq.h struct rseq/rseq_cs offsets; kernel/rseq.c rseq_update_cpu_node_id, rseq_ip_fixup	source	pending
+OSWitness.Linux.writeReads	7.0.0-1019-nvidia	fs/read_write.c:ksys_write -> vfs_write reads count bytes at buf (copy_from_user)	source	pending

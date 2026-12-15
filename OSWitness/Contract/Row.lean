@@ -50,6 +50,12 @@ inductive SeccompAction where
 structure CallTable (K Tid : Type) where
   row : Nat → Option (CallRow K Tid)
   seccomp : K → Nat → (Fin 6 → BitVec 64) → SeccompAction
+  /-- A-F7b: the user buffers a call declares it reads, writes and synchronizes on (futex words),
+  from its number and arguments. A completed call writes only inside its declared writes
+  (`RowWritesDeclared`). -/
+  readsOf : Nat → (Fin 6 → BitVec 64) → List Buffer
+  writesOf : Nat → (Fin 6 → BitVec 64) → List Buffer
+  syncOf : Nat → (Fin 6 → BitVec 64) → List Buffer
   /-- The errno of an unknown call number, of an interrupted call, and the seccomp signal. -/
   enosys : Nat
   eintr : Nat

@@ -1,0 +1,76 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Deploy.Interface
+public import OSWitness.Machine.MultiCore
+/-!
+# The DRF-SC premise (DESIGN §13 A-F7b, Doug D1555). The ONE trusted premise.
+
+`DrfScAArch64 O real D tidOf main x` is stated about one real run `x` of the deployment. The trust
+is that the real GB10 hardware makes it true for every run (there is no "allowed executions"
+field). Ledger: `Linux/Ledger/premises.tsv`.
+
+Hypothesis: every SC run from `x`'s initial memory and thread starts, with kernel events and
+environment effects as atomic steps, is race-free. Conclusion: one such SC run reproduces each
+thread's state sequence and the observable output of `x`.
+
+A kernel event is an atomic step of the thread that took it: an `EntryStep` and an `Event` that
+resumes the same thread or parks it. Its footprint is the PA image, at the entry state, of the
+call's declared read/write/sync buffers, plus every byte the event changed. An environment effect
+is an atomic step with the deployment's `envEffects`; its footprint is the bytes it changed.
+TODO(C6): events that switch to another thread are split at the switch (Phase B).
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Deploy
+open Sail OSWitness.Machine OSWitness.Contract
+open IsaWitness.Std (State)
+set_option autoImplicit false
+
+/-- The PA bytes of user buffers `bs` through the mappings at `s`. -/
+def BufPA (s : State) (bs : List Buffer) (p : Nat) : Prop :=
+  ∃ va e, InBuffers bs va ∧ userMap s va = some e ∧ e.pa = p
+
+def Changed (st : RunStep) (p : Nat) : Prop := st.post.mem[p]? ≠ st.pre.mem[p]?
+
+variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstraints O)
+  (tidOf : Nat → O.Tid)
+
+/-- A kernel event as one atomic step of thread `st.n`, from kernel state `k` to `k'`. -/
+def KernelStep (k k' : O.K) (st : RunStep) : Prop :=
+  ∃ reads writes sync spawns, st.kind = .atomic reads writes sync spawns ∧
+  ∃ t, EntryStep real st.pre t ∧
+    (O.Event st.pre t k (tidOf st.n) (.resume st.post (tidOf st.n) k') ∨
+      (O.Event st.pre t k (tidOf st.n) (.block k') ∧ st.post = t)) ∧
+    let svc := (entryOf st.pre t).ec = 0x15#6
+    let nr := callNr (userSide t)
+    let args := callArgs (userSide t)
+    (∀ p, reads p ↔ (svc ∧ BufPA st.pre (O.calls.readsOf nr args) p) ∨ Changed st p) ∧
+    (∀ p, writes p ↔ (svc ∧ BufPA st.pre (O.calls.writesOf nr args) p) ∨ Changed st p) ∧
+    (∀ p, sync p ↔ svc ∧ BufPA st.pre (O.calls.syncOf nr args) p) ∧
+    (∀ m, spawns = some m → tidOf m ∈ O.threads.threads k' ∧ tidOf m ∉ O.threads.threads k)
+
+/-- An environment effect as one atomic step of thread `st.n`. -/
+def EnvAtomicStep (k k' : O.K) (st : RunStep) : Prop :=
+  ∃ reads writes sync, st.kind = .atomic reads writes sync none ∧
+    D.envEffects k (tidOf st.n) (userSide st.pre) k' (userSide st.post) ∧
+    (∀ p, reads p ↔ Changed st p) ∧ (∀ p, writes p ↔ Changed st p) ∧ (∀ p, ¬ sync p)
+
+/-- An SC run with the kernel state threaded through its atomic steps (`ks[i]` before step `i`). -/
+def SCRunK (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : List O.K) : Prop :=
+  ks.length = seq.length + 1 ∧ ks[0]? = some k0 ∧
+  SCRun real (fun i st => ∃ k k', ks[i]? = some k ∧ ks[i + 1]? = some k' ∧
+    (KernelStep O real tidOf k k' st ∨ EnvAtomicStep O D tidOf k k' st)) x.init seq ∧
+  StartsAt x.start seq ∧
+  (∀ (i : Nat) (st : RunStep) (k : O.K), seq[i]? = some st → st.kind = .cycle → ks[i]? = some k → ks[i + 1]? = some k)
+
+/-- The launch kernel state of `x`'s main thread. -/
+def LaunchK (main : Nat) (x : RealRun) (k0 : O.K) : Prop :=
+  ∃ s, x.start main = some s ∧ O.launch.init s k0 (tidOf main)
+
+/-- THE trusted premise (D1555): DRF-SC for AArch64 on one real run `x` of the deployment. -/
+def DrfScAArch64 (main : Nat) (x : RealRun) : Prop :=
+  (∀ k0 seq ks, LaunchK O tidOf main x k0 → SCRunK O real D tidOf x k0 seq ks → ¬ Race seq) →
+  ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ SCRunK O real D tidOf x k0 seq ks ∧
+    (∀ n, threadStates seq n = x.states n) ∧ ks.getLast? = some kf ∧ O.Output kf = x.output
+
+end OSWitness.Deploy
+end

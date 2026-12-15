@@ -90,6 +90,11 @@ def OSContract.KernelRegionsVvar : Prop :=
     ∃ r, O.space.region k va = some r ∧ (r.backing = .vvar ∨ ∃ n, r.backing = .kernelWritten n) ∧
       r.perms.write = false
 
+/-- A-F7b: a completed call writes only inside the buffers it declares. -/
+def OSContract.RowWritesDeclared : Prop :=
+  ∀ n row, O.calls.row n = some row → ∀ i e u', row i (.done e u') →
+    ∀ va, InBuffers e.writes va → InBuffers (O.calls.writesOf n i.args) va
+
 /-- A-F7 grounding: rows of calls outside `footprintCalls` keep every footprint and the
 synchronization locations. -/
 def OSContract.FootprintsByCalls : Prop :=
@@ -146,6 +151,7 @@ structure OSContract.Laws : Prop where
   residencyFrame : O.ResidencyFrame
   kernelRegionsVvar : O.KernelRegionsVvar
   footprintsByCalls : O.FootprintsByCalls
+  rowWritesDeclared : O.RowWritesDeclared
   stepsKeepFootprints : O.StepsKeepFootprints
 
 /-- An OS instance: a contract and its laws. -/
