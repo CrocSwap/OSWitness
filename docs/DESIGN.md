@@ -1,0 +1,287 @@
+# OSWitness design, v0 (draft for Doug's review; boss, 2026-12-15)
+
+Status: DRAFT. No Lean exists yet. Under rule 7, nothing is implemented until Doug reviews this.
+Inputs:
+- Doug's decisions D1536, D1538 and D1540;
+- the census (`syscall-census.tsv`, `signal-census.md`);
+- the CertiFFI archive survey (`docs/armcert/certiffi-architecture-2026-12-15.md`).
+
+## 1. Purpose and non-goals
+
+**Purpose.** OSWitness is a general-purpose specification of what an operating-system kernel guarantees to a userland process on an AArch64 machine. It is stated over the IsaWitness machine (Sail `State`). It is generic over the chip and over the OS:
+- Linux is one instance of the interface, in the same way GB10 is one instance of Arm.
+- Stock Linux is the first and required instance.
+
+**Trust model.** The contract owns an abstract kernel state `K`. That an OS instance satisfies its clauses is the trusted part, with these properties:
+- each clause is an evidence-based statement about kernel behaviour, judged by review;
+- kernel code is not verified; that may come later.
+
+**Non-goals.** OSWitness never mentions:
+- an idealized machine, flat memory, ownership "chosen" by a deployment, refinement or simulation;
+- programs, or recordings of runs.
+
+What CertiFFI needs is built on top of OSWitness, in CertiFFI.
+
+## 2. Repository and dependency rules
+
+- **Repo.** `OSWitness` is its own git repository. It depends only on IsaWitness, at a pinned commit. CertiFFI will depend on OSWitness, never the reverse.
+- **Proposed checks** (rule 4: each needs Doug's yes, its cost measured and recorded in `docs/gates.tsv`; all enforcing, never advisory):
+  - **G-dep:** `lake-manifest` has exactly one dependency, IsaWitness, plus its own transitive dependencies. Cost: about 0.1 s.
+  - **G-vocab:** no import from `CertiFFI`; no declaration in a banned namespace or on an exact banned-identifier list (idealized-machine, flat-memory, refinement, simulation names). Exact names, not substrings: ELF *program headers* must stay legal. Cost: about 0.2 s.
+  - **G-layer:** the import direction inside the repo follows the package graph of §9. Cost: about 0.2 s.
+  - **G-ledger:** every clause of an OS instance has an evidence-ledger row (§8). Cost: about 0.2 s.
+- **Inversion.** Inversion across the L4/L6 boundary is impossible here, because there is no L6 to import.
+
+## 3. The machine view (adapters over IsaWitness only)
+
+OSWitness reasons about the full Sail `State`. Every clause, though, is phrased through a few views that are derived from that state, never chosen:
+
+| View | Definition (derived from `State`) | IsaWitness source |
+|---|---|---|
+| `UserRegs s` | X0–X30, SP_EL0, PC, NZCV, FP/SIMD V0–V31, FPCR/FPSR, TPIDR_EL0, TPIDRRO_EL0 | `projRegs`/UserView |
+| `UserMap s` | EL0 stage-1 translation: VA ↦ (PA, EL0 perms R/W/X, memory type, AF/DBM) obtained by walking the live tables | `Translate` |
+| `UserMem s va` | the byte at `va`, through `UserMap` | `Translate` + memory |
+| `Entry s` | an exception taken from EL0: class, ESR, FAR, return PC | L1 exception library (`Boundary.entryReceipt`) |
+| `Resume s t` | `t` is the exact successful Sail result of an `ERET` to EL0 | Sail `ERET` (from accepted premise 19) |
+
+A **kernel event** is everything between an `Entry` and the next `Resume`, or a terminal outcome. The kernel's interior is atomic (the 12-11 decision): the contract relates the state at entry to the state at resume and never models EL1 execution.
+
+## 4. Chip assumptions (generic interface; GB10 is one instance)
+
+`ChipAssumptions` is a Prop interface over `State`, discharged per chip from IsaWitness L2:
+- AArch64-only EL0; 4K granule; MTE, SME and SVE user state absent (v1);
+- the host regime (VHE or nVHE) is a parameter;
+- **heterogeneous cores.** GB10 has 10 Cortex-X925 cores (part `0xd85`) and 10 Cortex-A725 cores (part `0xd87`). A thread can migrate between core types between any two instructions. This forces the MIDR clause in C3.
+
+## 5. The generic contract `OSContract`
+
+```
+structure OSContract where
+  K        : Type                         -- abstract kernel state, owned by the contract
+  Tid      : Type                         -- thread ids (thread-aware from day one)
+  launch   : LaunchSpec K                 -- C7
+  resumeInv: State → K → Tid → Prop       -- C0: standing invariant at every EL0 resume
+  space    : AddrSpaceSpec K              -- C1
+  calls    : CallTable K                  -- C2: registry of per-call rows (OS-specific numbering)
+  faults   : FaultSpec K                  -- C3
+  signals  : SignalSpec K                 -- C4
+  provided : ProvidedCode K               -- C5: vDSO + kernel-written user pages
+  threads  : ThreadSpec K Tid             -- C6
+  exits    : ExitSpec K                   -- C8
+  event    : State → K → Tid → EventOutcome K → Prop
+     -- the whole kernel event, as the union of the clause families, classified by Entry
+```
+
+`EventOutcome K` is one of:
+- `resume t k'`;
+- `block k'`: the thread parks inside the kernel;
+- `terminal (o : Termination)`.
+
+**Run-level reading.** A process run alternates IsaWitness EL0 cycles with kernel events. For every run the deployment admits, there is a `K`-trajectory, starting from `launch`, under which:
+- every event satisfies `event`;
+- every resume satisfies `resumeInv`.
+
+`K` is ghost state threaded through the run, not an abstraction function of `State`. This is the trusted part (atomic events).
+
+**Frame rule (built into every clause).** A kernel event leaves unchanged every part of `UserRegs` and `UserMem` that its clause does not name.
+
+The clause families follow, with each census finding mapped to where it lands.
+
+### C0. Standing invariant at every EL0 resume
+- PSTATE: EL = 0, SS = 0, and the BTYPE rule.
+- The EL0 translation regime is well formed: TCR/SCTLR/MAIR bits relevant to EL0, E0PD1, the TLB-maintenance discipline (which justifies Sail's TLB-off model).
+- Debug, PMU, SPE and BRBE are quiet **as far as the deployment requires** (§7).
+- **Key derived theorem:** `resumeInv ∧ D.constraints → IsaWitness.OsMaintainedPremises`. This is the deliverable that L5 never had.
+
+### C1. Address space
+- **Derived, not chosen.** Ownership is `UserMap`: readable, writable and executable EL0 mappings, plus memory type. User RAM is Normal write-back.
+- **Stable between events.** Up to hardware AF/DBM updates, `UserMap` changes only through call rows (`mmap`, `munmap`, `mprotect`, `madvise`, `brk`, `mremap`) or the launch.
+- **Residency.** A resolved page fault restores the same bytes. Bytes of private anonymous memory survive swap, migration and THP collapse. `MADV_DONTNEED` zero-fills.
+- **Exec integrity.** EL0-executable bytes are exactly the loaded segments, plus the vDSO, plus pages the process itself made executable through a call row.
+
+### C2. Calls (the syscall table): modular registry
+- **Generic layer.** `CallTable K` maps a call key to a `CallRow K`. A row is a relation from (args in X0–X5, `UserRegs`, `UserMap`, `UserMem`, `K`, tid) to an event outcome. It is built from a shared effect vocabulary:
+  - return value in X0, or a negative errno;
+  - writes confined to named user buffers;
+  - `UserMap` edits;
+  - `K` updates;
+  - blocking or parking;
+  - restart (`ERESTART*` and signal interaction).
+- **Generic row templates** (so that rows are cheap to add):
+  - **`opaqueRead`:** any result or error; writes only into the caller's buffer, up to the returned length; `K` gets only a fresh-descriptor update. Covers the `/proc` and `/sys` reads, `readlinkat`, `getrandom` and `/dev/urandom`.
+  - **`fdCreate`:** `pipe2`, `eventfd2`, `epoll_create1`, `openat`.
+  - **`identity`:** `gettid`, `getpid`, `getcpu`.
+  - **`queryOnly`:** `prlimit64` get, `sysinfo`, `faccessat`, `fstat`.
+  - **`mapEdit`:** `mmap`, `munmap`, `mprotect`, `madvise`, `brk`.
+  - **`sigState`:** `rt_sigaction`, `rt_sigprocmask`, `sigaltstack`.
+- **Linux numbering and per-call rows** live in the Linux instance. Adding a call is one module plus one ledger row, never a foundation change (D1540).
+- **v1 rows, from the census:**
+  - all 32 startup syscalls (D1540 item 5);
+  - the steady-state and exit forms the signer uses;
+  - the E2 calls.
+- **Seccomp (general, not required).** `K` holds an optional filter stack. A call the filter rejects yields that filter's action (kill thread/process, errno, trap, …). Programs without seccomp are fully supported (D1540 item 2).
+
+### C3. Faults and emulated instructions
+Each entry is classified through the L1 exception library:
+- **Resolved fault.** The event resumes at the same PC with user-visible state unchanged (C1 residency).
+- **Emulated system-register read** (D1540 item 4). For `MRS` of `MIDR_EL1` and the `ID_AA64*` registers, the target register gets the kernel's sanitized view and PC advances by 4.
+  - Because cores are heterogeneous, the `MIDR` value is the MIDR of *some* core in the deployment's CPU set, not a fixed value.
+  - The `ID_*` values are system-wide sanitized constants.
+- **Unresolvable fault.** It generates a synchronous signal (C4), with the signal number determined by ESR class and FSC.
+- **Interrupts and preemption.** These are silent events: same PC, user-visible state preserved, possible core migration.
+
+### C4. Signals (general, D1540 item 3)
+- **`K` holds:** the disposition table (handler, flags, mask), per-thread blocked and pending sets, and per-thread alternate-stack state.
+- **Generation:**
+  - synchronous faults (SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGTRAP);
+  - `kill`, `tgkill` and `raise` (including `abort`'s SIGABRT);
+  - SIGPIPE on a write to a broken pipe;
+  - SIGSYS from seccomp.
+  - **Forced-fault rule:** a synchronous fault on a blocked or ignored signal resets it to the default action. This is the census's "faults are terminal in the signer" behaviour.
+- **Delivery** happens at a return to user, when a deliverable signal is pending. The arm64 `rt_sigframe` is fully specified:
+  - `siginfo`;
+  - `ucontext`, with `uc_mcontext` (`fault_address`, X0–X30, SP, PC, PSTATE) and the `__reserved` records `fpsimd_context` and `esr_context`. SVE and ZA records are excluded in v1, matching §4.
+  - Flags: `SA_SIGINFO`, `SA_ONSTACK` (alternate stack), `SA_RESTART`, `SA_NODEFER`, `SA_RESETHAND`, `SA_RESTORER`.
+  - The return path goes through the restorer or the vDSO `sigreturn` trampoline.
+- **`rt_sigreturn`** restores the user-visible state from the frame (with the kernel's sanity checks) and restores the mask.
+- **Default actions:** terminate, terminate with core, ignore, stop, continue (D1542). Stop: `K` marks the process stopped; the event is silent (user-visible state preserved, time passes); SIGCONT resumes; an interrupted blocking call returns `EINTR` or restarts per `SA_RESTART`. ptrace stops stay excluded.
+
+### C5. Kernel-provided user code and data (D1540 item 4)
+- **The vDSO is a fixed byte image, pinned per kernel build.** It is mapped read-execute at `AT_SYSINFO_EHDR` and executed by IsaWitness as ordinary EL0 code: it is not a kernel event.
+- **The vvar/data pages** are kernel-written, read-only to the user. Their contents follow a time contract:
+  - a seqcount protocol;
+  - `CLOCK_MONOTONIC` never decreases;
+  - realtime is unspecified.
+
+  The vDSO's fallback to a real syscall is a C2 row.
+- **Other kernel-written user memory** (for example the `rseq` area) is declared as named regions with their own clauses.
+
+### C6. Threads (thread-aware; v1 = one active thread + parked peers, D1538 and D1540 item 1)
+- **General interface:**
+  - each thread has its own saved `UserRegs`, signal state and TLS (TPIDR_EL0);
+  - all threads share one address space;
+  - `clone3` and `clone` create threads (stack, TLS, `CLONE_*` flags);
+  - `exit` ends a thread; `futex` and `set_tid_address`/`set_robust_list` are rows.
+- **Rely–guarantee.** From one thread's view, other threads are environment effects confined to declared-shared memory.
+- **v1 parked-peer clause.** A peer thread is *parked* while it is blocked inside a kernel wait (for example `epoll_pwait`). While parked:
+  - it executes no user code;
+  - it writes no user memory;
+  - its kernel-side effects on shared `K` are limited to its own wait state.
+
+  A wake ends the parked status. v1 instances cover runs where every non-active thread stays parked from its creation until process exit; a wake is outside v1. This matches the signer's libuv thread. A program whose peer wakes needs the general concurrency instance (later).
+
+### C7. Launch (exec)
+The initial state after `execve` of a loaded image:
+- **Mappings** from the ELF program headers (static, static-pie, and dynamic via `PT_INTERP`), plus the vDSO, the stack and the vvar pages.
+- **The stack layout:** argc, argv, envp and auxv. The census lists the auxv entries glibc reads: PHDR, PHNUM, PAGESZ, PLATFORM, HWCAP, HWCAP2–4, CLKTCK, SECURE, RANDOM, SYSINFO_EHDR, MINSIGSTKSZ, ENTRY, BASE.
+- **Registers:** PC = entry or the interpreter entry, SP = stack, the rest zero, TPIDR_EL0 = 0.
+- **Inherited state, from the deployment:** signal mask and ignore set, rlimits, and fds 0/1/2.
+
+**Dynamic loading.** For dynamic binaries, `ld.so`'s file reads are `opaqueRead` rows, plus a clause that the mapped library bytes are the bytes of the named files. Which files those are is a deployment input.
+
+### C8. Exits (fully general, D1540 item 6)
+```
+Termination := exited (code : UInt8)                    -- exit_group / last-thread exit
+             | killed (sig : Signal) (core : Bool)      -- fatal default action, incl. seccomp kill
+```
+The rows cover every common userland path:
+- `exit_group(n)` and `exit(n)` (last thread);
+- the C library's `exit` (user code, then `exit_group`) and `_exit`;
+- `abort` (SIGABRT via `tgkill`, the forced default action, then `killed SIGABRT core`);
+- fatal synchronous faults;
+- stack-protector failure (`writev` then `abort`);
+- Lean `panic` and out-of-memory (a stderr write then `exit(1)`);
+- seccomp kill;
+- SIGPIPE.
+
+**Observable output (D1542)** = the `Termination` plus the ordered `write`/`writev` bytes to stdout and to stderr. Every other external effect (other fds, files, signals to others, children, network) is still specified, as a `K` effect, but is not observable in v1.
+
+## 6. What OSWitness exports upward
+
+- The generic interface; the Linux instance; the standard deployment instance.
+- Derived theorems:
+  - `resumeInv ∧ constraints → OsMaintainedPremises`;
+  - address-space stability between events;
+  - the event-shape lemmas per clause.
+
+CertiFFI later maps these boundary relations into its own machine. That mapping is CertiFFI's visit-simulation theorem, not OSWitness's.
+
+## 7. Deployment constraints (generic interface; "standard" is one instance; D1536c)
+
+```
+structure DeploymentConstraints (O : OSContract) where
+  launchCfg   : LaunchConfig            -- argv/env/fd/rlimit/inherited-signal constraints, files for ld.so
+  observers   : ObserverPolicy          -- tracer, perf user access, debug HW, SPE/BRBE
+  placement   : PlacementPolicy         -- CPU set (may span heterogeneous cores), isolation
+  memory      : MemoryPolicy            -- THP, overcommit, swap, hugepages
+  envEffects  : State → State → Prop    -- external effects allowed on user-visible state (none in standard)
+  maintains   : ∀ s k tid, O.resumeInv s k tid → constraints… → IsaWitness.OsMaintainedPremises s
+```
+
+- **`standard` instance:**
+  - no ptrace or tracer;
+  - perf user access off;
+  - debug hardware, SPE and BRBE off;
+  - any CPU in the declared set;
+  - stock memory policy;
+  - `envEffects` = none;
+  - launch from a clean exec, with `env -i`-style inputs as the program declares.
+- **Future instances need no change to the contract:**
+  - tracing-on (`envEffects` admits tracer writes);
+  - isolated-core;
+  - alternative memory setups.
+
+## 8. Evidence ledger (the trusted part)
+
+Each Linux clause or row has a ledger entry with these fields:
+- the clause id;
+- the kernel version: GB10 runs `7.0.0-1019-nvidia`, and it is pinned;
+- the mechanism (`file:function` in that kernel's source);
+- the evidence kind: source reading, kernel selftest, targeted measurement, or Arm/ABI documentation;
+- the reviewer verdict.
+
+G-ledger enforces "no clause without an entry". Evidence never becomes a Lean premise about a recording: claims stay over executions.
+
+## 9. Package structure (import direction strictly downward)
+
+```
+OSWitness/
+  Machine/     views + boundaries over IsaWitness (UserRegs, UserMap, Entry, Resume)   ← IsaWitness only
+  Chip/        ChipAssumptions interface; GB10 instance                                ← Machine
+  Contract/    generic OSContract, effect vocabulary, row templates, Termination        ← Machine, Chip
+  Deploy/      DeploymentConstraints interface; maintains theorem shape                ← Contract
+  Linux/       K, Tid, LaunchSpec, Calls/<name>.lean (one per call), Signals, Faults,  ← Contract
+               VDSO, Threads(parked-peer), Exits; Ledger/*.tsv
+  Standard/    the standard deployment instance + `maintains` proof                    ← Deploy, Linux
+```
+
+The interfaces (`Machine`, `Contract`, `Deploy`) hold definitions only, kept separate from proofs (rule 7 thin interfaces).
+
+## 10. Pieces to pull from the CertiFFI archive (bottom-up, by copy)
+
+| Archive piece | Destination | Note |
+|---|---|---|
+| `Signals` structure + `linuxSignals` lens (`Release/DeploymentPremises12.lean`) | Linux/Signals | content of accepted premise 16 |
+| `decoded`/`ERET` defs (same file) | Machine/Resume | content of premise 19 |
+| `PhysicalPE`/`SavedControls` content | Chip/GB10, Deploy | premises 1, 3 |
+| `CodePermissions` content | C1 exec integrity | premise 12 |
+| L4-STATEMENTS row texts (52) + `Model.lean` Sail-State rows (`LinuxEl0PAInj`, `LinuxDescDisjoint`, `LinuxEl0LE`, …) | ledger seeds + C0/C1 | **rephrased**, never copied as IM-typed |
+| `*14` cycle-prelude kits | **IsaWitness** (L1), not here | dedup first |
+
+## 11. Open questions for Doug
+
+- **Q1 (DECIDED D1541: ghost state).** `K` as ghost state. §5 proposes `K` as ghost state with "∃ `K`-trajectory" at run level. The alternative is an abstraction function `State → K` over kernel memory, which would require modelling kernel data structures. Ghost state is recommended.
+- **Q2 (DECIDED D1542).** v1 covers all private mappings (anonymous, file-backed read-only, file-backed copy-on-write) plus the vDSO and its data page. `MAP_SHARED` file mappings, shm/memfd and device mappings come later; the mapping-kind field keeps that an extension.
+- **Q3 (DECIDED D1542).** Stop/continue is in v1 (see C4).
+- **Q4 (DECIDED D1542).** Observable = termination + stdout bytes + stderr bytes (see C8).
+- **Q5 (DECIDED D1542).** The kernel version is a parameter of the Linux instance; version-dependent facts (vDSO bytes as a launch input, signal-frame records, emulated ID values, rseq/madvise details) are fields. The v1 ledger pins `7.0.0-1019-nvidia`; further versions are added as ledger diffs.
+- **Checks (DECIDED D1542).** The four checks of §2 are approved. Each cost is measured when built and recorded in `docs/gates.tsv`, and the per-land total reported to Doug.
+
+## 12. First increment (per rule 6, ≤ 6 h; estimates come from an interface inventory, not projection)
+
+1. Create the repo skeleton with the IsaWitness pin and the four checks, measured and added to `gates.tsv` (after Doug's yes).
+2. Write the `Machine` views and boundaries, as definitions only.
+3. Write the `Contract` interface types and the effect vocabulary, as definitions only, and compile them against two real rows (`write`, `mmap`) as an interface-first check.
+4. Get an independent adversarial review of the interface against this document and the census.
+
+A full-path estimate follows that inventory.
