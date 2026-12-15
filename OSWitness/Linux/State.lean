@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Linux.SigState
 public import OSWitness.Contract.Spec
 /-!
 # Linux kernel ghost state (Phase A: the fields the `write` and `mmap` rows use)
@@ -57,6 +58,8 @@ structure LinuxK where
   stderrObj : Nat
   /-- The ids of the threads of the process (C6; clone with CLONE_THREAD adds one, B5). -/
   threads : List Nat
+  /-- Signal actions, masks, pending sets and alternate stacks (C4, B4). -/
+  sig : SigState
   /-- The auxiliary vector the kernel wrote at exec, as (type, value) pairs (A-F8, B5). -/
   auxv : List (Nat × BitVec 64)
   /-- Per thread: the registered rseq area, its length and signature (A-F4, B5). -/
