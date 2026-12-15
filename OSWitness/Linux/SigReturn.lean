@@ -86,6 +86,7 @@ def linuxSignals (vdso : VA) : SignalSpec LinuxK Nat where
   frameFails := frameFailsWith
   frameFailSig := ⟨11⟩
   dequeue := dequeueWith
+  frameFailWrites := frameFailWritesWith
 
 end OSWitness.Linux
 end

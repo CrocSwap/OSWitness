@@ -32,7 +32,7 @@ theorem deliverCore_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid 
 theorem deliver_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal}
     {forced : Bool} {o : EventOutcome O.K O.Tid} (d : O.Deliver u k tid sig forced o) :
     O.KeepsOutput k o := by
-  rcases d with ⟨-, k₁, hq, d⟩ | ⟨-, d⟩
+  rcases d with ⟨-, k₁, u₁, hq, -, d⟩ | ⟨-, d⟩
   · intro k' hk
     rw [deliverCore_keeps h d k' hk]; exact h.2.2.2.2.2.2 _ _ _ _ hq
   · exact deliverCore_keeps h d
