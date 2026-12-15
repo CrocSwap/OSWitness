@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger, G-spine (D1570).
+"""OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger, G-spine (D1570), G-lock (D1588).
 Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation. Prints the cost of each."""
 import argparse, json, os, re, sys, time
 
@@ -197,8 +197,33 @@ def g_spine(root, files):
                 v.append(f"{rel} names {t}: {full} is defined outside the spine ({where})")
     return v
 
+SPINE_LOCK = os.path.join("tools", "spine.lock")
+LOCKED_EXTRA = (os.path.join("tools", "gates.py"),)
+
+def spine_hashes(root, files):
+    import hashlib
+    rels = sorted([rel for rel, _, _ in files if is_spine(rel)] + list(LOCKED_EXTRA))
+    return {rel: hashlib.sha256(open(os.path.join(root, rel), "rb").read()).hexdigest() for rel in rels}
+
+def g_lock(root, files):
+    """Spine hash-lock (D1558 freeze check; frozen 2026-12-15, D1588). Every spine file and this
+    script must match tools/spine.lock byte for byte, and the spine file set must equal the lock's.
+    Changing the lock is a re-freeze and needs Doug (there is no bypass flag)."""
+    path = os.path.join(root, SPINE_LOCK)
+    if not os.path.exists(path): return [f"{SPINE_LOCK} missing"]
+    want = {}
+    for line in open(path, encoding="utf-8"):
+        line = line.strip()
+        if not line or line.startswith("#"): continue
+        h, rel = line.split(None, 1); want[rel] = h
+    have = spine_hashes(root, files)
+    v = [f"{rel}: not in lock (spine file added)" for rel in sorted(have.keys() - want.keys())]
+    v += [f"{rel}: in lock but missing (spine file removed)" for rel in sorted(want.keys() - have.keys())]
+    v += [f"{rel}: hash differs from lock" for rel in sorted(have.keys() & want.keys()) if have[rel] != want[rel]]
+    return v
+
 GATES = [("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger),
-         ("G-spine", g_spine)]
+         ("G-spine", g_spine), ("G-lock", g_lock)]
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--root", default="."); ap.add_argument("--only")
