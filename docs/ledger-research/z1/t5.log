@@ -1,0 +1,9 @@
+base fffff7a00000
+clone 201226 -> 201227; stepping both
+worker STLR at worker step 910
+main past LDAR at main step 924
+worker enters epoll_pwait at step 42052
+main exit_group at step 7884888
+tid 201227 exit st=0
+tid 201226 exit st=0
+main steps 7884888 memops 2418080 | worker steps 42052 memops 18389 | sve 0 | secs 59
