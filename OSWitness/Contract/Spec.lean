@@ -174,8 +174,15 @@ structure ThreadSpec (K Tid : Type) where
   footprint : K → Tid → VA → Prop
   /-- A-F7 (D1548): the declared synchronization locations, outside every footprint. -/
   syncLocs : K → VA → Prop
-  /-- The calls that may change footprints (mmap, munmap, clone3); synchronization locations are
-  launch-only, TODO(D-sync-declare).
+  /-- A-F7c (D1558): ghost declare/retire. `declare k tid bs` moves `bs` from `tid`'s own
+  footprint into `syncLocs`; `retire k tid bs` moves locations `tid` declared back into its
+  footprint. Nothing else changes (`SyncGhostFrame`). -/
+  declare : K → Tid → List Buffer → K
+  retire : K → Tid → List Buffer → K
+  /-- The thread that declared a synchronization location (none for launch-declared ones). -/
+  declaredBy : K → VA → Option Tid
+  /-- The calls that may change footprints (mmap, munmap, clone3). Synchronization locations
+  change only by launch and the ghost steps.
   No other event changes them (`FootprintsByCalls`, `StepsKeepFootprints`). -/
   footprintCalls : List Nat
 

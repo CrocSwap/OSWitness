@@ -39,6 +39,7 @@ def ThreadView (x : RealRun) (n : Nat) : Prop :=
 def PerThreadViewSound (main : Nat) : Prop :=
   ∀ x : RealRun, DrfScAArch64 O real D tidOf main x →
     (∀ k n, O.Guarantee real k (tidOf n) ∧ O.CallGuarantee k (tidOf n)) →
+    (∀ k, O.SyncDiscipline real k) →
     ∀ n, ThreadView O real D tidOf x n
 
 end OSWitness.Standard

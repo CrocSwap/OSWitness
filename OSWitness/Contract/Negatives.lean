@@ -87,6 +87,12 @@ theorem vvar_not_writable (h : O.KernelRegionsVvar) {k : O.K} {va : VA}
   obtain ⟨r, hr, -, hw⟩ := (h k va).1 hin
   exact ⟨r, hr, hw⟩
 
+/-- A-F7c: a thread never declares a location in another thread's footprint. -/
+theorem declare_not_peer (h : O.FootprintsDisjoint) {k : O.K} {tid tid' : O.Tid}
+    {bs : List Buffer} (own : ∀ va, InBuffers bs va → O.threads.footprint k tid va)
+    (hne : tid' ≠ tid) {va : VA} (hin : InBuffers bs va) : ¬ O.threads.footprint k tid' va :=
+  h.1 k tid tid' va (Ne.symm hne) (own va hin)
+
 /-- C7: no launch state has BTYPE set. -/
 theorem launch_btype (h : O.LaunchShape) {s : State} {k : O.K} {tid : O.Tid}
     (l : O.launch.init s k tid) : s.regs.PSTATE.BTYPE ≠ 1#2 := by

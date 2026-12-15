@@ -96,13 +96,62 @@ def OSContract.RowWritesDeclared : Prop :=
     ∀ va, InBuffers e.writes va → InBuffers (O.calls.writesOf n i.args) va
 
 /-- A-F7 grounding: rows of calls outside `footprintCalls` keep every footprint, and no row changes
-the synchronization locations (launch-only for now. TODO(D-sync-declare): Doug decides how a
-sync word such as the signer's handshake flag on main's stack is declared). -/
+the synchronization locations (they change only at launch and by the A-F7c ghost steps). -/
 def OSContract.FootprintsByCalls : Prop :=
   ∀ n row, O.calls.row n = some row → ∀ i e u', row i (.done e u') →
     (n ∉ O.threads.footprintCalls →
       ∀ tid va, O.threads.footprint e.k' tid va ↔ O.threads.footprint i.k tid va) ∧
     (∀ va, O.threads.syncLocs e.k' va ↔ O.threads.syncLocs i.k va)
+
+/-- A-F7c: everything the contract reads of `K`, other than footprints, `syncLocs` and
+`declaredBy`, is the same in `k` and `k'`. -/
+def OSContract.SameButSync (k k' : O.K) : Prop :=
+  (∀ va, O.space.region k' va = O.space.region k va) ∧
+  (∀ va, O.space.stored k' va = O.space.stored k va) ∧
+  (∀ va, O.space.lazyFree k' va ↔ O.space.lazyFree k va) ∧
+  (∀ va, O.space.execAllowed k' va ↔ O.space.execAllowed k va) ∧
+  O.exits.stdout k' = O.exits.stdout k ∧ O.exits.stderr k' = O.exits.stderr k ∧
+  O.threads.threads k' = O.threads.threads k ∧
+  (∀ tid, O.threads.saved k' tid = O.threads.saved k tid ∧
+    O.threads.pacKeys k' tid = O.threads.pacKeys k tid ∧
+    O.threads.taggedAddrCtrl k' tid = O.threads.taggedAddrCtrl k tid ∧
+    O.threads.rseq k' tid = O.threads.rseq k tid) ∧
+  (∀ sig, O.signals.action k' sig = O.signals.action k sig) ∧
+  (∀ tid sig, (O.signals.pending k' tid sig ↔ O.signals.pending k tid sig) ∧
+    (O.signals.blocked k' tid sig ↔ O.signals.blocked k tid sig)) ∧
+  O.provided.kernelRegions k' = O.provided.kernelRegions k
+
+/-- A-F7c: declare moves `bs` (inside `tid`'s own footprint) to `syncLocs`, recorded as `tid`'s;
+retire moves `tid`'s own declared locations back. Other threads' footprints are kept. -/
+def OSContract.SyncGhostFrame : Prop :=
+  (∀ k tid bs, (∀ va, InBuffers bs va → O.threads.footprint k tid va) →
+    let k' := O.threads.declare k tid bs
+    O.SameButSync k k' ∧
+    (∀ va, O.threads.footprint k' tid va ↔ O.threads.footprint k tid va ∧ ¬ InBuffers bs va) ∧
+    (∀ va, O.threads.syncLocs k' va ↔ O.threads.syncLocs k va ∨ InBuffers bs va) ∧
+    (∀ va, (InBuffers bs va → O.threads.declaredBy k' va = some tid) ∧
+      (¬ InBuffers bs va → O.threads.declaredBy k' va = O.threads.declaredBy k va)) ∧
+    (∀ tid' va, tid' ≠ tid → (O.threads.footprint k' tid' va ↔ O.threads.footprint k tid' va))) ∧
+  (∀ k tid bs, (∀ va, InBuffers bs va → O.threads.syncLocs k va ∧ O.threads.declaredBy k va = some tid) →
+    let k' := O.threads.retire k tid bs
+    O.SameButSync k k' ∧
+    (∀ va, O.threads.footprint k' tid va ↔ O.threads.footprint k tid va ∨ InBuffers bs va) ∧
+    (∀ va, O.threads.syncLocs k' va ↔ O.threads.syncLocs k va ∧ ¬ InBuffers bs va) ∧
+    (∀ va, (InBuffers bs va → O.threads.declaredBy k' va = none) ∧
+      (¬ InBuffers bs va → O.threads.declaredBy k' va = O.threads.declaredBy k va)) ∧
+    (∀ tid' va, tid' ≠ tid → (O.threads.footprint k' tid' va ↔ O.threads.footprint k tid' va)))
+
+/-- One ghost step of thread `tid` (A-F7c), with its precondition. -/
+def OSContract.GhostSync (tid : O.Tid) (k k' : O.K) : Prop :=
+  (∃ bs, (∀ va, InBuffers bs va → O.threads.footprint k tid va) ∧ k' = O.threads.declare k tid bs) ∨
+  (∃ bs, (∀ va, InBuffers bs va → O.threads.syncLocs k va ∧ O.threads.declaredBy k va = some tid) ∧
+    k' = O.threads.retire k tid bs)
+
+/-- Any number of `tid`'s ghost steps. -/
+inductive OSContract.GhostStar (tid : O.Tid) : O.K → O.K → Prop
+  | refl {k : O.K} : OSContract.GhostStar tid k k
+  | step {k k' k'' : O.K} : O.GhostSync tid k k' → OSContract.GhostStar tid k' k'' →
+      OSContract.GhostStar tid k k''
 
 /-- The kernel steps that are not calls keep footprints and synchronization locations. -/
 def OSContract.StepsKeepFootprints : Prop :=
@@ -153,6 +202,7 @@ structure OSContract.Laws : Prop where
   kernelRegionsVvar : O.KernelRegionsVvar
   footprintsByCalls : O.FootprintsByCalls
   rowWritesDeclared : O.RowWritesDeclared
+  syncGhostFrame : O.SyncGhostFrame
   stepsKeepFootprints : O.StepsKeepFootprints
 
 /-- An OS instance: a contract and its laws. -/

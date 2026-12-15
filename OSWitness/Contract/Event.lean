@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Contract.Spec
+public import OSWitness.Machine.MultiCore
 /-!
 # The kernel event, from the clause families (DESIGN §5; burn-3 R1). Definitions only.
 
@@ -137,6 +138,14 @@ OS. -/
 def OSContract.Guarantee (real : Type) [SailReal real] (k : O.K) (tid : O.Tid) : Prop :=
   ∀ s s', SailCycleV42 real s s' → ∀ va, userMem s' va ≠ userMem s va →
     O.threads.footprint k tid va ∨ O.threads.syncLocs k va
+
+/-- A-F7c: every access an EL0 cycle of `tid` makes to a declared synchronization location (by
+PA, through the mappings at the cycle's start) is in the sync set. An obligation on the code. -/
+def OSContract.SyncDiscipline (real : Type) [SailReal real] (k : O.K) : Prop :=
+  ∀ s s', SailCycleV42 real s s' →
+    ∀ e ∈ s'.events.toList.drop s.events.size, ∀ p va me,
+      (readsPA e p ∨ writesPA e p) → O.threads.syncLocs k va → userMap s va = some me →
+      me.pa = p → isSyncAccess e
 
 /-- A-F7 guarantee for calls: the buffers a call of `tid` has the kernel write lie in `tid`'s
 footprint or the synchronization locations (after the call, so a call that grows the footprint,

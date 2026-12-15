@@ -2,6 +2,7 @@
 module
 public import OSWitness.Deploy.Interface
 public import OSWitness.Machine.MultiCore
+public import OSWitness.Contract.Laws
 /-!
 # The DRF-SC premise (DESIGN §13 A-F7b, Doug D1555). The ONE trusted premise.
 
@@ -17,6 +18,7 @@ A kernel event is an atomic step of the thread that took it: an `EntryStep` and 
 resumes the same thread or parks it. Its footprint is the PA image, at the entry state, of the
 call's declared read/write/sync buffers, plus every byte the event changed. An environment effect
 is an atomic step with the deployment's `envEffects`; its footprint is the bytes it changed.
+At a cycle the kernel state changes only by the thread's A-F7c ghost declare/retire steps.
 TODO(C6): events that switch to another thread are split at the switch (Phase B).
 -/
 @[expose] public noncomputable section
@@ -60,7 +62,8 @@ def SCRunK (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : List O.K) : Prop 
   SCRun real (fun i st => ∃ k k', ks[i]? = some k ∧ ks[i + 1]? = some k' ∧
     (KernelStep O real tidOf k k' st ∨ EnvAtomicStep O D tidOf k k' st)) x.init seq ∧
   StartsAt x.start seq ∧
-  (∀ (i : Nat) (st : RunStep) (k : O.K), seq[i]? = some st → st.kind = .cycle → ks[i]? = some k → ks[i + 1]? = some k)
+  (∀ (i : Nat) (st : RunStep) (k k' : O.K), seq[i]? = some st → st.kind = .cycle →
+    ks[i]? = some k → ks[i + 1]? = some k' → O.GhostStar (tidOf st.n) k k')
 
 /-- The launch kernel state of `x`'s main thread. -/
 def LaunchK (main : Nat) (x : RealRun) (k0 : O.K) : Prop :=
