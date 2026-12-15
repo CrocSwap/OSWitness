@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger, G-spine (D1570), G-lock (D1588).
+"""OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger, G-spine (D1570), G-lock (D1588), G-exec (E1, D1589).
 Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation. Prints the cost of each."""
 import argparse, json, os, re, sys, time
 
@@ -222,8 +222,91 @@ def g_lock(root, files):
     v += [f"{rel}: hash differs from lock" for rel in sorted(have.keys() & want.keys()) if have[rel] != want[rel]]
     return v
 
+EXEC_OK = re.compile(r"(?<![\w.'])Executes\s*:=\s*Executes(?![\w'])")
+EXEC_ANY = re.compile(r"(?<![\w.'])Executes\s*:=")
+EXEC_CHECK_LEAN = r"""/-
+G-exec, semantic part (E1; burn-3 review of 79c69fe, option (a)). tools/gates.py writes a file that
+imports every built OSWitness module (Drafts excluded), followed by this text, and runs it with
+`lake env lean`. For every OSWitness constant whose type, under its binders, is a
+`DeploymentConstraints _`, it whnf-reduces `(c xs).Executes` and requires the result to be, up to eta,
+one of the binders `xs`, or the `Executes` field of a binder of type `DeploymentConstraints _`.
+It prints one line `G-exec-sem BAD <name>: <result>` for each violation, then `G-exec-sem checked <n>` (the number of deployments that passed).
+-/
+open Lean Meta Elab Command in
+elab "#oswitness_exec_check" : command => liftTermElabM do
+  let dc := ``OSWitness.Deploy.DeploymentConstraints
+  let ex := ``OSWitness.Deploy.DeploymentConstraints.Executes
+  let env ← getEnv
+  let mut n := 0
+  for (name, ci) in env.constants.toList do
+    unless name.getRoot == `OSWitness do continue
+    if (`OSWitness.Drafts).isPrefixOf name then continue
+    if name.isInternal then continue
+    match ci with
+    | .defnInfo _ | .opaqueInfo _ => pure ()
+    | _ => continue
+    let bad? ← forallTelescopeReducing ci.type fun xs ty => do
+      let ty ← whnf ty
+      unless ty.isAppOf dc do return (none : Option (Option MessageData))
+      let c := mkAppN (mkConst name (ci.levelParams.map mkLevelParam)) xs
+      let r ← whnf (← mkAppM ex #[c])
+      let r := (← instantiateMVars r).eta
+      let isBinder (e : Expr) := e.isFVar && xs.contains e
+      let ok := isBinder r ||
+        (match r with
+         | .proj _ _ s => isBinder s
+         | _ => r.isAppOf ex && isBinder r.appArg!)
+      return some (if ok then none else some m!"{r}")
+    match bad? with
+    | some (some m) => logInfo m!"G-exec-sem BAD {name}: {m}"
+    | some none => n := n + 1
+    | none => pure ()
+  logInfo m!"G-exec-sem checked {n}"
+
+#oswitness_exec_check
+"""
+
+def g_exec(root, files):
+    """E1 (burn-3; Doug D1589): nothing gives `DeploymentConstraints.Executes` content; a concrete
+    deployment takes `Executes` as a parameter.
+    Textual tripwire (works before a build):
+      (1) every `Executes :=` is exactly `Executes := Executes`;
+      (2) `DeploymentConstraints.mk` is never used.
+    Semantic check (burn-3 review of 79c69fe, option (a); needs `lake build` first): EXEC_CHECK_LEAN
+    runs over every built non-Drafts OSWitness module. For each constant of type
+    `∀ xs, DeploymentConstraints _`, `(c xs).Executes` must whnf (up to eta) to a binder in xs or to
+    the `Executes` of a binder. This closes untyped defs, aliases, shadowing and anonymous
+    constructors. A module without an .olean is a FAIL ("build first")."""
+    import shutil, subprocess
+    v = []
+    for rel, _, _ in files:
+        src = strip_comments(open(os.path.join(root, rel), encoding="utf-8").read())
+        for m in EXEC_ANY.finditer(src):
+            if not EXEC_OK.match(src, m.start()):
+                v.append(f"{rel}:{src.count(chr(10), 0, m.start()) + 1}: `Executes :=` other than `Executes := Executes`")
+        for m in re.finditer(r"DeploymentConstraints\.mk\b", src):
+            v.append(f"{rel}:{src.count(chr(10), 0, m.start()) + 1}: DeploymentConstraints.mk (use named fields)")
+    mods = sorted(rel[:-5].replace(os.sep, ".") for rel, _, _ in files if layer_of(rel) != "Drafts")
+    olean = lambda m: os.path.join(root, ".lake", "build", "lib", "lean", *m.split(".")) + ".olean"
+    missing = [m for m in mods if not os.path.exists(olean(m))]
+    if missing:
+        return v + [f"semantic check: no .olean for {m} (run `lake build` first)" for m in missing]
+    gen = os.path.join(root, ".lake", "ExecCheck.gen.lean")
+    with open(gen, "w", encoding="utf-8") as f:
+        f.write("import Lean\n" + "".join(f"import {m}\n" for m in mods) + EXEC_CHECK_LEAN)
+    lake = shutil.which("lake") or os.path.expanduser("~/.elan/bin/lake")
+    try:
+        r = subprocess.run([lake, "env", "lean", gen], cwd=root, capture_output=True, text=True, timeout=170)
+    except subprocess.TimeoutExpired:
+        return v + ["semantic check: timed out (170 s)"]
+    out = r.stdout + r.stderr
+    v += [l.split("G-exec-sem BAD ", 1)[1] for l in out.splitlines() if "G-exec-sem BAD " in l]
+    if r.returncode != 0 or "G-exec-sem checked" not in out:
+        v.append("semantic check did not complete: " + " | ".join(out.strip().splitlines()[-3:]))
+    return v
+
 GATES = [("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger),
-         ("G-spine", g_spine), ("G-lock", g_lock)]
+         ("G-spine", g_spine), ("G-lock", g_lock), ("G-exec", g_exec)]
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--root", default="."); ap.add_argument("--only")
