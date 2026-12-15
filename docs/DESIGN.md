@@ -330,3 +330,19 @@ These amend the sections named. Where an amendment conflicts with earlier text, 
   7. The consuming theorem (per-thread view plus PeerWrite are sound under DRF-SC) lives in Standard, in Phase B. Its STATEMENT must exist before the interface freeze.
 
   The ledger cites the published Arm DRF-SC result and the exact sync instruction set.
+
+## 14. Planned upgrade path (Doug D1556)
+**Goal: prove DRF-SC from the Arm memory model, in IsaWitness, not OSWitness.**
+
+Steps:
+1. Formalize Arm's architectural (axiomatic) memory model in Lean over IsaWitness's Sail memory events.
+2. Prove "race-free ⇒ SC explanation" as a theorem.
+3. Replace OSWitness's `DrfScAArch64` premise with that theorem.
+
+**What remains trusted after the swap:** only that GB10 implements Arm's architectural memory model, the same category as trusting that the hardware implements the Sail ISA.
+
+**Why nothing downstream changes:** the A-F7b premise shape is chosen to match that theorem's statement.
+
+**What it is also the base for:** a later full-concurrency (racy-program) instance.
+
+**Status:** future workstream; research-scale; blocks nothing in v1.
