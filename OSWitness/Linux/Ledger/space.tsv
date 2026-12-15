@@ -1,0 +1,5 @@
+clause	kernel	mechanism	evidence	verdict	justification	proposed
+OSWitness.Linux.EEXIST	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h:21	doc	pending	EEXIST = 17 in the pinned uapi header (sve-byte B1 draft; runtime-arch to own).	accept
+OSWitness.Linux.ETXTBSY	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno-base.h:30	doc	pending	ETXTBSY = 26 in the pinned uapi header (sve-byte B1 draft).	accept
+OSWitness.Linux.EOPNOTSUPP	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/errno.h:79	doc	pending	EOPNOTSUPP = 95 in the pinned uapi header (sve-byte B1 draft).	accept
+OSWitness.Linux.mapFixedNoReplaceBit	7.0.0-1019-nvidia	[src 7.0.0-1019.19~24.04.2] include/uapi/asm-generic/mman-common.h:31 MAP_FIXED_NOREPLACE 0x100000; mm/mmap.c:362 sets MAP_FIXED, :411 find_vma_intersection -> -EEXIST	source	pending	Bit 20. Under NOREPLACE do_mmap maps exactly at addr and fails with EEXIST if [addr,addr+PAGE_ALIGN(len)) intersects a VMA; mmapRow states both (sve-byte B1 draft).	accept
