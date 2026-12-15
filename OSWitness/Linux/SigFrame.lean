@@ -1,0 +1,177 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Linux.Calls.Sigaltstack
+/-!
+# Linux signal delivery on arm64 (C4, B4; ledger F5)
+
+`arch/arm64/kernel/signal.c` for the pinned build; layout measured on GB10
+(`docs/ledger-research/measure/b4-frame.c`, `b4-lr.c`, `b4-frame.out`).
+
+**Placement** (`get_sigframe`, `:1404`): the top is `sigsp(sp)` (the alternate stack top when the
+action has `SA_ONSTACK`, an alternate stack is set and the thread is not on it), the frame record
+(`fp`, `lr`, 16 bytes) at `round_down(top - 16, 16)`, the `struct rt_sigframe` (4688 bytes) right
+below it.
+
+**Contents** (`setup_rt_frame` `:1537`, `setup_sigframe` `:1271`): `siginfo` (128 bytes, only with
+`SA_SIGINFO`; `si_signo` stated, the rest the kernel's), then `ucontext` at 128: `uc_flags` 0,
+`uc_link` 0, `uc_stack` (`__save_altstack`), `uc_sigmask` = the blocked set before delivery,
+`uc_mcontext` at 304: `fault_address` (the kernel's), `regs[31]`, `sp`, `pc`, `pstate` (NZCV, DIT,
+SSBS as the thread had them; other bits the kernel's), then the records at 592 (`setup_sigframe_layout`
+`:1172`): FPSIMD (528 bytes: FPSR, FPCR, V0-V31), ESR (16 bytes) when the thread has a fault code,
+SVE (16 bytes: header only, VL 16, flags 0; F5: GB10 has SVE, and a thread not in SVE state gets
+`vq` = 0), and the terminator. GB10 has no GCS, SME, TPIDR2, FPMR or POE records. Bytes the kernel
+does not write keep their content.
+
+**Entry** (`setup_return` `:1475`): X0 = the signal, with `SA_SIGINFO` X1 = `&info` and X2 = `&uc`,
+SP = the frame, X29 = the frame record, X30 = `sa_restorer` with `SA_RESTORER`, else the vDSO
+`__kernel_rt_sigreturn` (vDSO + 0xa60 in the pinned image), PC = the handler. BTYPE and TCO are not
+part of the user view.
+
+**After** (`signal_delivered`, `kernel/signal.c`): blocked |= `sa_mask`, plus the signal unless
+`SA_NODEFER`; `SA_RESETHAND` resets the handler to `SIG_DFL` (`get_signal`, `:2938`); an
+`SS_AUTODISARM` alternate stack is reset; the delivered instance leaves the pending sets (a
+real-time signal may stay pending when more instances are queued).
+
+An ignored signal (`SIG_IGN`, or `SIG_DFL` with an ignore or continue default) is discarded with no
+other effect; a `SIG_DFL` stop leaves the thread stopped until `SIGCONT`, then it resumes unchanged.
+
+Not stated: the frame write failing (`signal_setup_done` → `force_sigsegv`, spine flag) and a thread
+in SVE state (full SVE record; v1 user state has no Z registers).
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Linux
+open OSWitness.Machine OSWitness.Contract
+set_option autoImplicit false
+
+def saSiginfo : BitVec 64 := 0x4#64
+def saOnstack : BitVec 64 := 0x08000000#64
+def saRestorer : BitVec 64 := 0x04000000#64
+def saNodefer : BitVec 64 := 0x40000000#64
+def saResethand : BitVec 64 := 0x80000000#64
+
+def hasFlag (d : Disposition) (f : BitVec 64) : Bool := d.flags &&& f != 0#64
+
+/-- `sizeof(struct rt_sigframe)` and the offsets in it (measured, `b4-frame.out`). -/
+def frameBytes : Nat := 4688
+def ucOff : Nat := 128
+def mcOff : Nat := 304
+def recordsOff : Nat := 592
+def fpsimdMagic : Nat := 0x46508001
+def esrMagic : Nat := 0x45535201
+def sveMagic : Nat := 0x53564501
+/-- Offset of `__kernel_rt_sigreturn` in the pinned vDSO image (`readelf -Ws`). -/
+def sigtrampOff : Nat := 0xa60
+
+/-- `sigsp`. -/
+def sigStackTop (a : AltStack) (d : Disposition) (sp : BitVec 64) : BitVec 64 :=
+  if hasFlag d saOnstack = true ∧ a.size ≠ 0 ∧ onSigStack a sp = false
+  then a.sp + BitVec.ofNat 64 a.size else sp
+
+def nextFrameAt (top : BitVec 64) : BitVec 64 := (top - 16#64) &&& ~~~0xf#64
+def frameAt (top : BitVec 64) : BitVec 64 := nextFrameAt top - BitVec.ofNat 64 frameBytes
+
+/-- `sas_ss_flags(sp)`. -/
+def sasFlags (a : AltStack) (sp : BitVec 64) : BitVec 32 :=
+  if a.size = 0 then ssDisable else if onSigStack a sp then ssOnstack else 0#32
+
+/-- One field of the frame: offset, width, and value (`none`: the kernel's, not stated). -/
+structure FrameField where
+  off : Nat
+  width : Nat
+  val : Option Nat
+
+def frameFields (sig : Nat) (d : Disposition) (r : UserRegs) (a : AltStack) (oldMask : BitVec 64)
+    (esrRec : Bool) : List FrameField :=
+  (if hasFlag d saSiginfo then [⟨0, 4, some sig⟩, ⟨4, 124, none⟩] else []) ++
+  [⟨128, 8, some 0⟩, ⟨136, 8, some 0⟩, ⟨144, 8, some a.sp.toNat⟩,
+    ⟨152, 4, some (sasFlags a r.sp).toNat⟩, ⟨160, 8, some a.size⟩, ⟨168, 8, some oldMask.toNat⟩,
+    ⟨304, 8, none⟩] ++
+  (List.finRange 31).map (fun j => ⟨312 + 8 * j.val, 8, some (r.gpr j).toNat⟩) ++
+  [⟨560, 8, some r.sp.toNat⟩, ⟨568, 8, some r.pc.toNat⟩, ⟨576, 8, none⟩,
+    ⟨592, 4, some fpsimdMagic⟩, ⟨596, 4, some 528⟩, ⟨600, 4, some (r.fpStatus.toNat % 2 ^ 32)⟩,
+    ⟨604, 4, some (r.fpControl.toNat % 2 ^ 32)⟩] ++
+  (List.finRange 32).map (fun j => ⟨608 + 16 * j.val, 16, some (r.vlow j).toNat⟩) ++
+  (if esrRec then [⟨1120, 4, some esrMagic⟩, ⟨1124, 4, some 16⟩, ⟨1128, 8, none⟩] else []) ++
+  (let s := if esrRec then 1136 else 1120
+   [⟨s, 4, some sveMagic⟩, ⟨s + 4, 4, some 16⟩, ⟨s + 8, 2, some 16⟩, ⟨s + 10, 2, some 0⟩,
+    ⟨s + 12, 4, some 0⟩, ⟨s + 16, 8, some 0⟩])
+
+def FrameField.Covers (f : FrameField) (base va : VA) : Prop :=
+  ∃ j, j < f.width ∧ va = base + BitVec.ofNat 64 (f.off + j)
+
+/-- The memory after the frame writes: every stated field has its value, every written byte is
+present, and a byte outside the fields keeps its content. -/
+def FrameWritten (fs : List FrameField) (base : VA) (m m' : VA → Option (BitVec 8)) : Prop :=
+  (∀ f ∈ fs, ∀ v, f.val = some v → WritesLE m' (base + BitVec.ofNat 64 f.off) f.width v) ∧
+  (∀ f ∈ fs, ∀ j, j < f.width → m' (base + BitVec.ofNat 64 (f.off + j)) ≠ none) ∧
+  (∀ va, (∀ f ∈ fs, ¬ f.Covers base va) → m' va = m va)
+
+/-- The saved `pstate` word carries the thread's NZCV, DIT and SSBS. -/
+def PstateSaved (m' : VA → Option (BitVec 8)) (at_ : VA) (r : UserRegs) : Prop :=
+  ∃ p, readLE m' at_ 8 = some p ∧
+    (BitVec.ofNat 64 p).extractLsb' 31 1 = r.n ∧ (BitVec.ofNat 64 p).extractLsb' 30 1 = r.z ∧
+    (BitVec.ofNat 64 p).extractLsb' 29 1 = r.c ∧ (BitVec.ofNat 64 p).extractLsb' 28 1 = r.v ∧
+    (BitVec.ofNat 64 p).extractLsb' 24 1 = r.dit ∧ (BitVec.ofNat 64 p).extractLsb' 12 1 = r.ssbs
+
+/-- The pending sets after the instance of signal `n` is taken from thread `tid`: from the private
+set first, else the shared set; a real-time signal may stay pending. -/
+def Dequeued (k k' : LinuxK) (tid n : Nat) : Prop :=
+  let b := sigBit n
+  let priv := k.sig.pending tid
+  (if priv &&& b ≠ 0#64 then
+    (k'.sig.pending tid = priv &&& ~~~b ∨ (32 ≤ n ∧ k'.sig.pending tid = priv)) ∧
+      k'.sig.sharedPending = k.sig.sharedPending
+   else
+    k'.sig.pending tid = priv ∧
+      (k'.sig.sharedPending = k.sig.sharedPending &&& ~~~b ∨
+        (32 ≤ n ∧ k'.sig.sharedPending = k.sig.sharedPending))) ∧
+  ∀ t, t ≠ tid → k'.sig.pending t = k.sig.pending t
+
+/-- Everything but the signal state is unchanged. -/
+def SigOnly (k k' : LinuxK) : Prop := ∃ s, k' = withSig k s
+
+/-- Delivery of signal `n` to thread `tid` whose handler is a function: frame, entry, state. -/
+def HandlerEntry (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat) (u' : UserSide)
+    (k' : LinuxK) : Prop :=
+  let d := k.sig.action n
+  let a := k.sig.altStack tid
+  let top := sigStackTop a d u.regs.sp
+  let frame := frameAt top
+  let next := nextFrameAt top
+  let old := k.sig.blocked tid
+  let tramp := if hasFlag d saRestorer then d.restorer else vdso + BitVec.ofNat 64 sigtrampOff
+  ∃ esrRec : Bool,
+    FrameWritten (frameFields n d u.regs a old esrRec) frame u.mem u'.mem ∧
+    WritesLE u'.mem next 8 (u.regs.gpr 29).toNat ∧ WritesLE u'.mem (next + 8#64) 8 (u.regs.gpr 30).toNat ∧
+    PstateSaved u'.mem (frame + 576#64) u.regs ∧
+    u'.map = u.map ∧
+    u'.regs = { u.regs with
+      gpr := fun j => if j.val = 0 then BitVec.ofNat 64 n
+        else if j.val = 1 ∧ hasFlag d saSiginfo then frame
+        else if j.val = 2 ∧ hasFlag d saSiginfo then frame + BitVec.ofNat 64 ucOff
+        else if j.val = 29 then next else if j.val = 30 then tramp else u.regs.gpr j
+      sp := frame
+      pc := d.handler } ∧
+    SigOnly k k' ∧ Dequeued k k' tid n ∧
+    k'.sig.blocked tid = old ||| d.mask ||| (if hasFlag d saNodefer then 0#64 else sigBit n) ∧
+    (∀ t, t ≠ tid → k'.sig.blocked t = k.sig.blocked t) ∧
+    k'.sig.action n = (if hasFlag d saResethand then { d with handler := sigDfl } else d) ∧
+    (∀ m, m ≠ n → k'.sig.action m = k.sig.action m) ∧
+    k'.sig.altStack tid = (if a.flags &&& ssAutodisarm ≠ 0#32 then ⟨0#64, 0, ssDisable⟩ else a) ∧
+    (∀ t, t ≠ tid → k'.sig.altStack t = k.sig.altStack t)
+
+/-- Delivery that runs no handler: the instance is dropped (ignore), or the thread stops and later
+continues; the user side is unchanged. -/
+def NoHandler (u : UserSide) (k : LinuxK) (tid n : Nat) (u' : UserSide) (k' : LinuxK) : Prop :=
+  u' = u ∧ SigOnly k k' ∧ Dequeued k k' tid n ∧ k'.sig.action = k.sig.action ∧
+    k'.sig.blocked = k.sig.blocked ∧ k'.sig.altStack = k.sig.altStack
+
+/-- Linux `deliver`, for a process whose vDSO is at `vdso`. -/
+def deliverWith (vdso : VA) (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) (u' : UserSide)
+    (k' : LinuxK) : Prop :=
+  let d := k.sig.action s.num
+  if d.handler = sigDfl ∨ d.handler = sigIgn then NoHandler u k tid s.num u' k'
+  else HandlerEntry vdso u k tid s.num u' k'
+
+end OSWitness.Linux
+end
