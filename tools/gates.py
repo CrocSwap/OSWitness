@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger.
+"""OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger, G-spine (D1570).
 Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation. Prints the cost of each."""
 import argparse, json, os, re, sys, time
 
@@ -167,7 +167,36 @@ def g_ledger(root, files):
     for r in sorted(rows.keys() - clauses): v.append(f"{rows[r]}: row {r} names no Linux clause or premise")
     return v
 
-GATES = [("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger)]
+SPINE_DIRS = ("Machine", "Chip", "Contract", "Deploy", "Standard")
+
+def is_spine(rel):
+    parts = rel.split(os.sep)
+    return len(parts) > 2 and parts[1] in SPINE_DIRS and not (parts[1] == "Contract" and parts[2] == "Family")
+
+def g_spine(root, files):
+    """Body lock (burn-3 S1, D1570): every def/abbrev a spine file names is defined in a spine file, so
+    its body is under the spine hash-lock. Family files may hold structures/inductives (field types
+    locked by Contract/SpineFields) and additional family laws the spine does not name."""
+    v = []
+    outside = {}
+    for rel, _, decls in files:
+        # Only the family files can be imported by the spine (G-layer keeps the instances out).
+        parts = rel.split(os.sep)
+        if is_spine(rel) or parts[1] not in SPINE_DIRS: continue
+        for kind, name, full, private, _ in decls:
+            if kind in ("def", "abbrev") and not private:
+                outside.setdefault(full.split(".")[-1], []).append((full, rel))
+    for rel, _, _ in files:
+        if not is_spine(rel) or rel.endswith(os.path.join("Contract", "SpineFields.lean")): continue
+        src = strip_comments(open(os.path.join(root, rel), encoding="utf-8").read())
+        toks = set(re.findall(r"(?<![\w'])([A-Za-z_][\w']*)(?![\w'])", src))
+        for t in sorted(toks & outside.keys()):
+            for full, where in outside[t]:
+                v.append(f"{rel} names {t}: {full} is defined outside the spine ({where})")
+    return v
+
+GATES = [("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger),
+         ("G-spine", g_spine)]
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--root", default="."); ap.add_argument("--only")

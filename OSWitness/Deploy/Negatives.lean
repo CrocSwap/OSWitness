@@ -85,5 +85,29 @@ theorem contentWrite_not_exempt {seq : List RunStep} {ks : List O.K} {i p : Nat}
   · rw [hs] at hs'; rw [hk] at hk1; cases hs'; cases hk1; exact hr h
   · rw [hs] at hs'; rw [hk] at hk1; rw [hk'] at hk2; cases hs'; cases hk1; cases hk2; exact hn hw
 
+/-- burn-3 V5', D1570: two-or-more-thread non-vacuity. Each thread's footprint is its own stack, the
+stacks are disjoint and there are no synchronization locations. Then `FootprintsDisjoint` holds
+(a legal multi-thread contract), and the run guarantees hold for any program whose cycles write only
+the running thread's stack and whose calls declare writes only there (stack-only writes). -/
+theorem runGuarantees_of_stacks {real : Type} [SailReal real] {D : DeploymentConstraints O}
+    {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun} {g : GhostPlan O} (stack : O.Tid → Buffer)
+    (hf : ∀ k tid va, O.threads.footprint k tid va ↔ InBuffers [stack tid] va)
+    (hs : ∀ k va, ¬ O.threads.syncLocs k va)
+    (hd : ∀ tid tid' va, tid ≠ tid' → InBuffers [stack tid] va → ¬ InBuffers [stack tid'] va)
+    (hc : ∀ k0 seq ks (i : Nat) (st : RunStep), SCRunK O real D tidOf g x k0 seq ks → seq[i]? = some st →
+      st.kind = .cycle → ∀ va, userMem st.post va ≠ userMem st.pre va →
+        InBuffers [stack (tidOf st.n)] va)
+    (hw : ∀ k0 seq ks (i : Nat) (st : RunStep) t, SCRunK O real D tidOf g x k0 seq ks → seq[i]? = some st →
+      EntryStep real st.pre t → ∀ va, InBuffers (O.calls.writesOf (callNr (userSide t))
+        (callArgs (userSide t))) va → InBuffers [stack (tidOf st.n)] va) :
+    O.FootprintsDisjoint ∧ RunGuarantees O real D tidOf g main x := by
+  refine ⟨⟨fun k tid tid' va hne h1 h2 => hd tid tid' va hne ((hf k tid va).1 h1) ((hf k tid' va).1 h2),
+    fun k _ va h => absurd h (hs k va)⟩, ?_⟩
+  intro k0 seq ks _ hr i st k k' hi _ _
+  refine ⟨fun hcy => ⟨fun va hva => Or.inl ((hf k _ va).2 (hc k0 seq ks i st hr hi hcy va hva)), ?_⟩,
+    fun _ t ht _ va hva => Or.inl ((hf k' _ va).2 (hw k0 seq ks i st t hr hi ht va hva))⟩
+  intro e _ p va me _ hsync
+  exact absurd hsync (hs _ _)
+
 end OSWitness.Deploy
 end

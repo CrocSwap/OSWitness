@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Contract.Family.FaultsLaws
+public import OSWitness.Contract.Laws
 /-!
 # Non-vacuity negatives of clause family Faults (A-F11, D1563)
 -/

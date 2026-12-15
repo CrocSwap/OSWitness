@@ -18,7 +18,9 @@ A kernel event is an atomic step of the thread that took it: an `EntryStep` and 
 resumes the same thread or parks it. Its footprint is the PA image, at the entry state, of the
 call's declared read/write/sync buffers, plus every byte the event changed. An environment effect
 is an atomic step with the deployment's `envEffects`; its footprint is the bytes it changed.
-At a cycle the kernel state changes only by the thread's A-F7c ghost declare/retire steps.
+At a cycle the kernel state changes only by the thread's A-F7c ghost declare/retire steps, chosen by the signer's
+ghost plan `g` (burn-3 V5', D1570). An environment step's conflicts count only where it changes
+user-visible content outside the kernel-written regions (A-F7d, burn-3 W1, D1570).
 TODO(C6): events that switch to another thread are split at the switch (Phase B).
 -/
 @[expose] public noncomputable section

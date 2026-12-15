@@ -4,8 +4,9 @@ public import OSWitness.Contract.Event
 /-!
 # The contract's laws (DESIGN §5, §13). Definitions only: each is a Prop an OS instance proves.
 
-Data (`OSContract`) and laws are separate. These are the spine's laws (`OSContract.SpineLaws`);
-`Contract/AllLaws` adds the family laws and defines `OSInstance`.
+Data (`OSContract`) and laws are separate. `OSInstance` pairs a contract with proofs of its laws.
+Every law `OSContract.Laws` names is defined in this spine file (burn-3 S1, D1570); family files
+hold only structures and additional family laws.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Contract
@@ -69,6 +70,35 @@ def OSContract.KernelRegionsVvar : Prop :=
   ∀ k va, InBuffers (O.provided.kernelRegions k) va ↔
     ∃ r, O.space.region k va = some r ∧ (r.backing = .vvar ∨ ∃ n, r.backing = .kernelWritten n) ∧
       r.perms.write = false
+
+/-- A data or instruction abort is resolved only inside a region that allows the access, and an
+access the region set does not allow raises SIGSEGV (A-F1). -/
+def OSContract.FaultsByRegion : Prop :=
+  ∀ ent k tid va acc, faultAccess ent = some (va, acc) →
+    (O.faults.classify ent k tid .resolved → O.space.Allows k va acc) ∧
+    (¬ O.space.Allows k va acc → O.faults.classify ent k tid (.unresolved ⟨11⟩))
+
+/-- A silent event changes the user side only by the thread's rseq update (A-F4). -/
+def OSContract.SilentRseq : Prop :=
+  ∀ u k tid u' k', O.faults.silent u k tid u' k' → RseqUpdate (O.threads.rseq k tid) u u'
+
+/-- At every resume, the Sail key registers hold the resuming thread's keys (A-F3). -/
+def OSContract.ResumeKeys : Prop :=
+  ∀ s k tid, O.resumeInv s k tid → pacKeysOf s = O.threads.pacKeys k tid
+
+/-- The launch state: EL0 C0 shape, BTYPE clear, the launch DIT/SSBS, the thread's keys (A-F3). -/
+def OSContract.LaunchShape : Prop :=
+  ∀ s k tid, O.launch.init s k tid →
+    ResumeBase s ∧ s.regs.PSTATE.BTYPE = 0#2 ∧ s.regs.PSTATE.DIT = O.launch.launchDit ∧
+    s.regs.PSTATE.SSBS = O.launch.launchSsbs ∧ pacKeysOf s = O.threads.pacKeys k tid
+
+/-- burn-3 V5'(ii), D1570: a call that sets footprints (`footprintCalls`, e.g. `mmap`) sets them as a
+function of its input and its user-visible result, so the footprint choice is not demonic. -/
+def OSContract.FootprintCallsDetermined : Prop :=
+  ∀ n row, O.calls.row n = some row → n ∈ O.threads.footprintCalls →
+    ∀ i e₁ e₂ u₁ u₂, row i (.done e₁ u₁) → row i (.done e₂ u₂) → u₁ = u₂ →
+      (∀ tid va, O.threads.footprint e₁.k' tid va ↔ O.threads.footprint e₂.k' tid va) ∧
+      (∀ va, O.threads.syncLocs e₁.k' va ↔ O.threads.syncLocs e₂.k' va)
 
 /-- A-F7b: a completed call writes only inside the buffers it declares. -/
 def OSContract.RowWritesDeclared : Prop :=
@@ -186,12 +216,14 @@ def OSContract.StepsKeepOutput : Prop :=
   (∀ u k tid u' k', O.faults.silent u k tid u' k' → O.Output k' = O.Output k) ∧
   (∀ ent k tid k', O.faults.resolve ent k tid k' → O.Output k' = O.Output k)
 
-/-- The spine's laws (burn-3 S1: every law here is defined in a spine file). The family laws are
-added in `Contract/AllLaws` (`OSContract.Laws`). -/
-structure OSContract.SpineLaws : Prop where
+structure OSContract.Laws : Prop where
   callsFramed : O.CallsFramed
   regionsFramed : O.RegionsFramed
+  faultsByRegion : O.FaultsByRegion
+  silentRseq : O.SilentRseq
+  resumeKeys : O.ResumeKeys
   resumeShape : O.ResumeShape
+  launchShape : O.LaunchShape
   resumesNamed : O.ResumesNamed
   footprintsDisjoint : O.FootprintsDisjoint
   parkFrame : O.ParkFrame
@@ -206,6 +238,12 @@ structure OSContract.SpineLaws : Prop where
   syncOfWords : O.SyncOfWords
   syncGhostFrame : O.SyncGhostFrame
   stepsKeepFootprints : O.StepsKeepFootprints
+  footprintCallsDetermined : O.FootprintCallsDetermined
+
+/-- An OS instance: a contract and its laws. -/
+structure OSInstance where
+  contract : OSContract
+  laws : contract.Laws
 
 end OSWitness.Contract
 end

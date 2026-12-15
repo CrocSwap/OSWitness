@@ -28,5 +28,23 @@ def AddrSpaceSpec.content {K : Type} (sp : AddrSpaceSpec K) (k : K) (u : UserSid
     Option (BitVec 8) :=
   u.mem va <|> sp.stored k va
 
+/-- The access a data or instruction abort from EL0 made, from its entry: the faulting address and
+whether it was a write (ESR.WnR) or an instruction fetch. -/
+inductive AccessKind where
+  | read
+  | write
+  | exec
+
+def faultAccess (ent : Entry) : Option (VA × AccessKind) :=
+  if ent.ec = 0x24#6 then some (ent.far, if ent.esr.getLsbD 6 then .write else .read)
+  else if ent.ec = 0x20#6 then some (ent.far, .exec)
+  else none
+
+/-- The region set allows the access. -/
+def AddrSpaceSpec.Allows {K : Type} (sp : AddrSpaceSpec K) (k : K) (va : VA) : AccessKind → Prop
+  | .read => ∃ r, sp.region k va = some r ∧ r.perms.read = true
+  | .write => ∃ r, sp.region k va = some r ∧ r.perms.write = true
+  | .exec => ∃ r, sp.region k va = some r ∧ r.perms.exec = true
+
 end OSWitness.Contract
 end
