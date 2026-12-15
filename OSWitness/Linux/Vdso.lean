@@ -81,15 +81,30 @@ def vvarWordStep (vvar : VA) (u u' : UserSide) : Prop :=
     (∀ va, u'.mem va ≠ u.mem va → ∃ i, i < 8 ∧ va = vvar + BitVec.ofNat 64 (w + i)) ∧
     wordRule vvar w u u'
 
+/-- A byte the kernel keeps up to date: its region is vvar- or kernel-written-backed and read-only. -/
+def VvarByte (k : LinuxK) (va : VA) : Prop :=
+  ∃ r, k.regions va = some r ∧ (r.backing = .vvar ∨ ∃ n, r.backing = .kernelWritten n) ∧
+    r.perms.write = false
+
+/-- The kernel-updated regions of `k`: its `VvarByte`s, one byte each (a specification, never
+evaluated). Linux updates the vvar pages wherever they are mapped: the `[vvar]` VMA is not sealed
+here (`VM_SEALED_SYSMAP` = `VM_NONE`, `CONFIG_MSEAL_SYSTEM_MAPPINGS` unset), so a process may
+`munmap`, `mremap` or `MAP_FIXED`-replace it, and a fixed range would stop being exact. -/
+noncomputable def vvarBytes (k : LinuxK) : List Buffer :=
+  open Classical in
+  (List.range (2 ^ 64)).filterMap fun n =>
+    if VvarByte k (BitVec.ofNat 64 n) then some ⟨BitVec.ofNat 64 n, 1⟩ else none
+
 /-- C5 for Linux, for a process whose vvar pages are at `vvar` (chosen at exec). -/
-def provided (vvar : VA) : ProvidedCode LinuxK where
+noncomputable def provided (vvar : VA) : ProvidedCode LinuxK where
   vdsoImage := vdsoImage
   vdsoBase := fun _ => vvar + BitVec.ofNat 64 vvarLen
-  kernelRegions := fun _ => [⟨vvar, vvarLen⟩]
+  kernelRegions := vvarBytes
   timeOK := vvarWordStep vvar
 
-/-- The region set holds the vvar pages at `vvar` read-only, and no other kernel-updated region:
-the invariant under which `KernelRegionsVvar` holds (established by exec, kept by every row; B6). -/
+/-- The region set holds the vvar pages at `vvar` read-only, and no other kernel-updated region: the
+state exec leaves. Not an invariant (`munmap`/`mremap`/`MAP_FIXED` may move or drop `[vvar]`);
+`KernelRegionsVvar` does not need it (`vvarBytes`). -/
 def VvarMapped (vvar : VA) (k : LinuxK) : Prop :=
   ∀ va, (∃ r, k.regions va = some r ∧ (r.backing = .vvar ∨ ∃ n, r.backing = .kernelWritten n) ∧
     r.perms.write = false) ↔ InBuffers [⟨vvar, vvarLen⟩] va

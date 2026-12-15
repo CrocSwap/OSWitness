@@ -4,36 +4,57 @@ public import OSWitness.Linux.Vdso
 public import OSWitness.Linux.State
 public import OSWitness.Contract.Laws
 /-!
-# C5 for Linux: `KernelRegionsVvar` under `VvarMapped`, the pinned image, seqlock negatives
+# C5 for Linux: `KernelRegionsVvar` (for every state), the pinned image, seqlock negatives
 -/
 @[expose] public section
 namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
-/-- E-2 (A-F2a), per state: at a kernel state where the vvar pages are mapped as `VvarMapped`
-says, the kernel-updated regions of `provided vvar` are exactly the vvar- and kernel-written-backed
-read-only regions of `Linux.space`. `VvarMapped` is an invariant of reachable states (exec maps the
-vvar pages; no row creates or changes such regions), not of every `LinuxK`; the spine law
-`KernelRegionsVvar` quantifies over every `k` and is discharged once it is relativized to reachable
-states (burn-3 F-B3-1, re-freeze). -/
-theorem kernelRegionsVvar_at {vvar : VA} {k : LinuxK} (inv : VvarMapped vvar k) (va : VA) :
+/-- Stated by `simp` (unfolding `provided` by `rfl` recurses through the pinned image). -/
+theorem provided_kernelRegions (vvar : VA) : (provided vvar).kernelRegions = vvarBytes := by
+  simp only [provided]
+
+theorem inBuffers_vvarBytes (k : LinuxK) (va : VA) : InBuffers (vvarBytes k) va ↔ VvarByte k va := by
+  constructor
+  · rintro ⟨b, hb, i, hi, rfl⟩
+    simp only [vvarBytes, List.mem_filterMap, List.mem_range] at hb
+    obtain ⟨n, _, hn⟩ := hb
+    split at hn
+    · cases hn
+      have : i = 0 := by simp at hi; omega
+      subst this; simpa using ‹VvarByte k _›
+    · cases hn
+  · intro h
+    refine ⟨⟨va, 1⟩, ?_, 0, Nat.one_pos, by simp⟩
+    simp only [vvarBytes, List.mem_filterMap, List.mem_range]
+    refine ⟨va.toNat, va.isLt, ?_⟩
+    simp [h]
+
+/-- E-2 (A-F2a), per state: the kernel-updated regions of `provided vvar` are exactly the vvar- and
+kernel-written-backed read-only regions of `Linux.space`, at every `k` (F-B3-1 closed on the instance
+side: no invariant needed). -/
+theorem kernelRegionsVvar_at (vvar : VA) (k : LinuxK) (va : VA) :
     InBuffers ((provided vvar).kernelRegions k) va ↔
       ∃ r, space.region k va = some r ∧ (r.backing = .vvar ∨ ∃ n, r.backing = .kernelWritten n) ∧
-        r.perms.write = false :=
-  (inv va).symm
+        r.perms.write = false := by
+  rw [provided_kernelRegions]; exact inBuffers_vvarBytes k va
 
-/-- E-2 (A-F2a), the spine law (D1602 relativizes it to `O.inv`): a Linux contract whose
-invariant includes `VvarMapped vvar` discharges `KernelRegionsVvar`. -/
+/-- At an exec-time state (`VvarMapped`), those bytes are exactly the vvar range. -/
+theorem vvarBytes_of_mapped {vvar : VA} {k : LinuxK} (h : VvarMapped vvar k) (va : VA) :
+    InBuffers ((provided vvar).kernelRegions k) va ↔ InBuffers [⟨vvar, vvarLen⟩] va := by
+  rw [provided_kernelRegions]; exact (inBuffers_vvarBytes k va).trans (h va)
+
+/-- E-2 (A-F2a), the spine law: a Linux contract with `provided vvar` discharges `KernelRegionsVvar`
+for any `inv`. -/
 theorem kernelRegionsVvar {O : OSContract} {vvar : VA} (hK : O.K = LinuxK)
-    (hs : HEq O.space space) (hp : HEq O.provided (provided vvar))
-    (hinv : ∀ k : O.K, O.inv k → VvarMapped vvar (cast hK k)) : O.KernelRegionsVvar := by
+    (hs : HEq O.space space) (hp : HEq O.provided (provided vvar)) : O.KernelRegionsVvar := by
   cases O
-  simp only at hK hs hp hinv ⊢
+  simp only at hK hs hp ⊢
   subst hK
   cases hs; cases hp
-  intro k hk va
-  exact kernelRegionsVvar_at (hinv k hk) va
+  intro k _ va
+  exact kernelRegionsVvar_at vvar k va
 
 private theorem off_eq {vvar : VA} {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64)
     (h : vvar + BitVec.ofNat 64 a = vvar + BitVec.ofNat 64 b) : a = b := by
