@@ -6,8 +6,7 @@ public import OSWitness.Linux.Calls.TableLawsLift
 /-!
 # `Laws` for `linuxOS` (B6 integrator, D1654)
 
-This file wires the laws proved in OS.lean and in the family law files into `Laws`. Each law still
-owed is an explicit hypothesis (no `sorry`); the table below names its owner.
+This file wires the laws proved in OS.lean and in the family law files into `Laws`.
 -/
 @[expose] public section
 namespace OSWitness.Linux
@@ -16,33 +15,26 @@ set_option autoImplicit false
 
 variable (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction)
 
-/-! ## `Laws` (skeleton)
+/-! ## `Laws`
 
-Each hypothesis is a law the families still owe for `linuxOS`. Its owner, as of D1654:
-
-| law | owner |
-|---|---|
-| `SilentRseq`, `StepsKeepFootprints`, `ParkFrame` | B5 sve-byte (from pipeline, stopped) |
-
-Discharged: `FaultsByRegion`, `StepsKeepOutput`, `ResidencyFrame` (B3, LawsB3.lean); `FootprintsDisjoint`,
-`SyncOfWords`, `SyncGhostFrame`, `FootprintsByCalls`, `FootprintCallsDetermined` (B5, LawsB5.lean); `CallsFramed`, `RegionsFramed`, `RowsKeepOutput`
-(B2, Calls/TableLawsLift.lean).
+Every law holds for `linuxOS`, unconditionally (D1654; reviewer-3 MED-1 closed):
+- B6, OS.lean: resume laws, launch, rows read/written, `KernelRegionsVvar`, `Inv*`;
+- B3, LawsB3.lean: `FaultsByRegion`, `StepsKeepOutput`, `ResidencyFrame` (sve-c);
+- B2, Calls/TableLawsLift.lean: `CallsFramed`, `RegionsFramed`, `RowsKeepOutput` (surge);
+- B5, LawsB5.lean: `FootprintsDisjoint`, `SyncOfWords`, `SyncGhostFrame`, `FootprintsByCalls`,
+  `FootprintCallsDetermined`, `SilentRseq`, `ParkFrame`, `StepsKeepFootprints` (sve-byte).
 -/
-theorem linuxOS_laws
-    (silentRseq : (linuxOS vvar vdso fa).SilentRseq)
-    (parkFrame : (linuxOS vvar vdso fa).ParkFrame)
-    (stepsKeepFootprints : (linuxOS vvar vdso fa).StepsKeepFootprints) :
-    (linuxOS vvar vdso fa).Laws where
+theorem linuxOS_laws : (linuxOS vvar vdso fa).Laws where
   callsFramed := TableLaws.linuxOS_callsFramed vvar vdso fa
   regionsFramed := TableLaws.linuxOS_regionsFramed vvar vdso fa
   faultsByRegion := linuxOS_faultsByRegion vvar vdso fa
-  silentRseq := silentRseq
+  silentRseq := linuxOS_silentRseq vvar vdso fa
   resumeKeys := linuxOS_resumeKeys vvar vdso fa
   resumeShape := linuxOS_resumeShape vvar vdso fa
   launchShape := linuxOS_launchShape vvar vdso fa
   resumesNamed := linuxOS_resumesNamed vvar vdso fa
   footprintsDisjoint := linuxOS_footprintsDisjoint vvar vdso fa
-  parkFrame := parkFrame
+  parkFrame := linuxOS_parkFrame vvar vdso fa
   launchOutputEmpty := linuxOS_launchOutputEmpty vvar vdso fa
   rowsKeepOutput := TableLaws.linuxOS_rowsKeepOutput vvar vdso fa
   stepsKeepOutput := linuxOS_stepsKeepOutput vvar vdso fa
@@ -53,7 +45,7 @@ theorem linuxOS_laws
   rowReadsDeclared := linuxOS_rowReadsDeclared vvar vdso fa
   syncOfWords := linuxOS_syncOfWords vvar vdso fa
   syncGhostFrame := linuxOS_syncGhostFrame vvar vdso fa
-  stepsKeepFootprints := stepsKeepFootprints
+  stepsKeepFootprints := linuxOS_stepsKeepFootprints vvar vdso fa
   footprintCallsDetermined := linuxOS_footprintCallsDetermined vvar vdso fa
   invLaunch := linuxOS_invLaunch vvar vdso fa
   invEvent := linuxOS_invEvent vvar vdso fa
