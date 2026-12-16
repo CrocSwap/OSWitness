@@ -6,10 +6,12 @@ public import OSWitness.Deploy.Negatives
 /-!
 # J4, option B: the restricted Linux contract `linuxOSR` (boss 07:24Z; reviewer-3's shape)
 
-The spine's `silentWith` and `resolve` (Linux/Faults.lean) leave the residency change's `stored`
-and `lazyFree` unconstrained, so any hypothesis bounding every model transition, such as
-`ResidencyRefined`, is refuted by the current model (reviewer-3's plants). Option B restricts the
-transitions instead. `linuxOSR` is `linuxOS` with:
+Superseded by option A (Doug D-SPINE-A): the spine's `silentWith` and `resolve`
+(Linux/Faults.lean) now carry these clauses, so `linuxOSR` coincides with `linuxOS`, and
+`ResidencyRefined` is a theorem (`V1CallLinuxA.residencyRefined`); the D-LINUXOSR row is
+withdrawn. This file is kept for its users. History: before option A, the spine left the residency
+change's `stored` and `lazyFree` unconstrained, so a hypothesis bounding every model transition was
+refuted (reviewer-3's plants), and option B restricted the transitions instead. `linuxOSR` is `linuxOS` with:
 - `silent` restricted to `SilentClause`: outside the rseq kernel fields the content is kept or a
   lazy-free byte reads `0`; `rseq_cs` is unchanged or `0`; no lazy-free page is added;
 - `resolve` restricted to `ResolveClause`: no lazy-free page is added.
