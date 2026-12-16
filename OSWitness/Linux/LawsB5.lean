@@ -3,6 +3,7 @@ module
 public import OSWitness.Linux.OS
 public import OSWitness.Linux.ThreadsFacts
 public import OSWitness.Linux.Calls.Table
+public import OSWitness.Linux.Calls.TableLawsLift
 /-!
 # B5's laws for `linuxOS`: threads, futex, sync (sve-byte share of the B5 split)
 
@@ -95,6 +96,14 @@ theorem linuxOS_footprintCallsDetermined_of (h : ∀ n row, (linuxCalls fa).row 
     rw [ho₁, hs₁, ho₂, hs₂]
   · show e₁.k'.syncSet va ↔ e₂.k'.syncSet va
     rw [hs₁, hs₂]
+
+/-- A-F7 grounding for `linuxOS`: no row changes the footprint registry. -/
+theorem linuxOS_footprintsByCalls : (linuxOS vvar vdso fa).FootprintsByCalls :=
+  linuxOS_footprintsByCalls_of vvar vdso fa TableLaws.linuxCalls_ownerKept
+
+/-- A-F7 determinacy for `linuxOS`. -/
+theorem linuxOS_footprintCallsDetermined : (linuxOS vvar vdso fa).FootprintCallsDetermined :=
+  linuxOS_footprintCallsDetermined_of vvar vdso fa TableLaws.linuxCalls_ownerKept
 
 end OSWitness.Linux
 end
