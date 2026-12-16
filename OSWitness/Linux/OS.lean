@@ -9,6 +9,7 @@ public import OSWitness.Linux.Exit
 public import OSWitness.Linux.RseqRow
 public import OSWitness.Linux.Calls.Table
 public import OSWitness.Contract.Resume
+public import OSWitness.Machine.CycleCfg
 /-!
 # The Linux contract `linuxOS` (lane B6, integrator; boss 2026-12-15, D1654)
 
@@ -39,6 +40,26 @@ open OSWitness.Machine OSWitness.Contract
 open IsaWitness.Std (State)
 set_option autoImplicit false
 
+/-- The kernel-maintained system configuration at every EL0 resume (Doug D1702; DESIGN §7). These are
+the `KernelMaintainedCfg`, `CatchQuiet` and `MemPremises.noAlignCheck` facts that Linux sets and keeps
+whatever the observers are. The observer-dependent ones (MDSCR SS/MDE, SPE, BRBE, PMUSERENR) are the
+deployment's `ObserverPolicy.Quiet`. Evidence per field is in `Ledger/premises.tsv`
+(`OSWitness.Linux.LinuxCfg.*`) and `docs/phase-c/M0P-CFG-CLAUSES.md`:
+- `extDebug`, `edscrNonDebug`: the first nine `kernelMaintainedCfgAtoms` (EDSCR.HDE/TDA, EDESR, EDECCR,
+  OSECCR, EDECR.{RCE,OSUCE,SS,PME}) are zero and the PE is not in Debug state. The kernel has no
+  writer for them (no-writer greps), OSECCR is never written and the OS lock is cleared at boot
+  (`debug-monitors.c:132`), and no external debugger is attached to GB10 (Doug D1702 attestation);
+- `mair`: the kernel loads the constant `MAIR_EL1_SET` (`arch/arm64/mm/proc.S:74`);
+- `e0pd1`: `CONFIG_ARM64_E0PD=y`, `cpu_enable_e0pd` (`cpufeature.c:2256`), boot log "detected: E0PD";
+- `noAlignCheck`: `INIT_SCTLR_EL1_MMU_ON` (`asm/sysreg.h:863`) has no `SCTLR_ELx_A`. -/
+structure LinuxCfg (s : State) : Prop where
+  extDebug : ∀ a ∈ IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms.take 9, a.holds s.regs = true
+  edscrNonDebug : (IsaWitness.Std.Atom.sys32 ._EDSCR 0 6 1#6).holds s.regs = true ∨
+    (IsaWitness.Std.Atom.sys32 ._EDSCR 0 6 2#6).holds s.regs = true
+  mair : IsaWitness.Std.MairEncodingsWellFormed s.regs
+  e0pd1 : IsaWitness.Std.Cycle.EL0E0pd1 s.regs
+  noAlignCheck : IsaWitness.Std.Translate.runVal (ArmFull.Functions.AlignmentEnforced ()) s = some false
+
 /-- The Linux resume invariant (R1, D1654). When the kernel returns to a thread at EL0, it has
 restored:
 - EL0, AArch64, single-step clear (`ResumeBase`; arch/arm64/kernel/entry.S `kernel_exit 0`);
@@ -48,7 +69,7 @@ restored:
 These are exactly what `ResumeShape` and `ResumeKeys` read. The rest of the system state the kernel
 maintains (`KernelMaintainedCfg`, `CatchQuiet`, ...) is the deployment's (`Deploy.maintains`). -/
 def linuxResumeInv (s : State) (k : LinuxK) (tid : Nat) : Prop :=
-  ResumeBase s ∧ MapWithin (space.region k) s ∧ pacKeysOf s = linuxThreads.pacKeys k tid
+  ResumeBase s ∧ MapWithin (space.region k) s ∧ pacKeysOf s = linuxThreads.pacKeys k tid ∧ LinuxCfg s
 
 /-- The Linux contract on GB10, for a process whose vvar and vDSO are at `vvar` and `vdso`. -/
 def linuxOS (vvar vdso : VA)
@@ -91,7 +112,7 @@ theorem linuxOS_resumeShape : (linuxOS vvar vdso fa).ResumeShape :=
   fun _ _ _ h => ⟨h.1, h.2.1⟩
 
 theorem linuxOS_resumeKeys : (linuxOS vvar vdso fa).ResumeKeys :=
-  fun _ _ _ h => h.2.2
+  fun _ _ _ h => h.2.2.1
 
 theorem linuxOS_resumesNamed : (linuxOS vvar vdso fa).ResumesNamed :=
   OSContract.resumesNamed_holds _

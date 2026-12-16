@@ -36,11 +36,18 @@ structure ObserverPolicy where
 
 /-- R4: the machine-state constraints an observer policy imposes at a resume. With no tracer, no
 single step; with no tracer and no debug hardware, debug is off; with no user perf access, the PMU
-user enables are off. SPE and BRBE have no Sail-state predicate at the pin. TODO(D-1). -/
+user enables are off. With SPE off, the profiling buffer and sampling are disabled and no sample is in
+flight; with BRBE off, branch recording is disabled. These are the SPE and BRBE atoms of IsaWitness
+`kernelMaintainedCfgAtoms` (D1702, R-1 (ii)). -/
 def ObserverPolicy.Quiet (p : ObserverPolicy) (s : State) : Prop :=
   (p.tracer = false → s.regs.PSTATE.SS = 0#1) ∧
   (p.tracer = false → p.debugHardware = false → IsaWitness.Std.Debug.Off s) ∧
-  (p.perfUserAccess = false → IsaWitness.Std.PerfUserAccessOff s)
+  (p.perfUserAccess = false → IsaWitness.Std.PerfUserAccessOff s) ∧
+  (p.spe = false → ∀ a ∈ ([.sys64 .PMBLIMITR_EL1 0 1 0#1, .sys64 .PMSCR_EL1 0 1 0#1,
+      .sys64 .PMSCR_EL2 0 1 0#1, .sysBool .SPESampleInFlight false] : IsaWitness.Std.Ctx),
+      a.holds s.regs = true) ∧
+  (p.brbe = false → ∀ a ∈ ([.sys64 .BRBCR_EL1 0 1 0#1, .sys64 .BRBCR_EL2 0 1 0#1] :
+      IsaWitness.Std.Ctx), a.holds s.regs = true)
 
 structure PlacementPolicy where
   /-- CPU numbers the process may run on; may span core types. -/
