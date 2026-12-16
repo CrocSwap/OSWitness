@@ -16,29 +16,29 @@ open OSWitness.Machine OSWitness.Contract
 open IsaWitness.Std (State)
 set_option autoImplicit false
 
-variable (vvar vdso : VA) (calls : CallTable LinuxK Nat) (resumeInv : State → LinuxK → Nat → Prop)
+variable (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction)
 
 /-- A-F7 (D1548) for `linuxOS`: no invariant needed. -/
-theorem linuxOS_footprintsDisjoint : (linuxOS vvar vdso calls resumeInv).FootprintsDisjoint :=
+theorem linuxOS_footprintsDisjoint : (linuxOS vvar vdso fa).FootprintsDisjoint :=
   ⟨fun k _ tid tid' va ne h => linuxThreads_disjoint k tid tid' va ne h,
    fun k _ tid va h => linuxThreads_syncOutside k tid va h⟩
 
 /-- `SameButSync` for a step that changes only the ghost thread fields. -/
 theorem linuxOS_sameButSync_of {k k' : LinuxK}
     (h : k' = { k with owner := k'.owner, syncSet := k'.syncSet, declaredBy := k'.declaredBy }) :
-    (linuxOS vvar vdso calls resumeInv).SameButSync k k' := by
+    (linuxOS vvar vdso fa).SameButSync k k' := by
   rw [h]
   exact ⟨fun _ => rfl, fun _ => rfl, fun _ => Iff.rfl, fun _ => Iff.rfl, rfl, rfl, rfl,
     fun _ => ⟨rfl, rfl, rfl, rfl⟩, fun _ => rfl, fun _ _ => ⟨Iff.rfl, Iff.rfl⟩, rfl⟩
 
 /-- A-F7c for `linuxOS`. -/
-theorem linuxOS_syncGhostFrame : (linuxOS vvar vdso calls resumeInv).SyncGhostFrame := by
-  refine ⟨fun k tid bs hpre => ⟨linuxOS_sameButSync_of vvar vdso calls resumeInv rfl,
+theorem linuxOS_syncGhostFrame : (linuxOS vvar vdso fa).SyncGhostFrame := by
+  refine ⟨fun k tid bs hpre => ⟨linuxOS_sameButSync_of vvar vdso fa rfl,
       fun va => linuxDeclare_footprint k tid tid bs va, fun va => Iff.rfl,
       fun va => ⟨fun h => by simp [linuxOS, linuxThreads, linuxDeclare, h],
         fun h => by simp [linuxOS, linuxThreads, linuxDeclare, h]⟩,
       fun t va ne => ?_⟩,
-    fun k tid bs hs => ⟨linuxOS_sameButSync_of vvar vdso calls resumeInv rfl,
+    fun k tid bs hs => ⟨linuxOS_sameButSync_of vvar vdso fa rfl,
       fun va => linuxRetire_footprint k tid bs va, fun va => Iff.rfl,
       fun va => ⟨fun h => by simp [linuxOS, linuxThreads, linuxRetire, h],
         fun h => by simp [linuxOS, linuxThreads, linuxRetire, h]⟩,
@@ -48,8 +48,7 @@ theorem linuxOS_syncGhostFrame : (linuxOS vvar vdso calls resumeInv).SyncGhostFr
 
 /-- A-F7b/V4 for `linuxOS` with the Linux call table: only futex declares sync words, each an
 aligned 32-bit word. -/
-theorem linuxOS_syncOfWords (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction) :
-    (linuxOS vvar vdso (linuxCalls fa) resumeInv).SyncOfWords := by
+theorem linuxOS_syncOfWords : (linuxOS vvar vdso fa).SyncOfWords := by
   intro n args
   have hw : ∀ a b, b ∈ futexSyncWord a → b.len = 4 ∧ b.base.toNat % 4 = 0 := by
     intro a b hb
