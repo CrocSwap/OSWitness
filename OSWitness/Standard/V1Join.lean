@@ -149,4 +149,56 @@ theorem seqView_inv {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun}
     rw [hk0] at hk; cases hk
     exact h0 k0 s hL hs
 
+/-! ## A straight-line card over the view (J5', the card shape) -/
+
+/-- **J5' for a card.** A card gives, for its body states `B` (a user-level `step` relation), a step
+fact: from `B p`, a `step` ends in `B` or in the card's final state (`ret`, `Fin`). Over a v1 view,
+for a quiet thread, `Quiet ∧ B` holds at every own-step boundary before the first block and the
+first stop, where the stop is the card's return (`pc = ret ∧ Fin`) or an EL ≠ 0 state. The inputs
+besides the step fact are the per-card obligations: a model cycle from `B` that stays at EL0 is a
+`step` (`hUser`), user steps and the entry keep `Quiet`, the body has no SVC and no emulated fault,
+a resume with the view kept on `F` keeps `B` (`hRes`), and environment steps keep `Quiet ∧ B`. -/
+theorem line_join {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun}
+    {F : VA → Prop} {Quiet : O.K → UserSide → Prop} (L : QuietLaws O (tidOf main) F Quiet)
+    (B Fin : State → Prop) (step : State → State → Prop) (ret : BitVec 64)
+    (hStep : ∀ p s', B p → step p s' → B s' ∨ (s'.regs._PC = ret ∧ Fin s'))
+    (hUser : ∀ p s', B p → SailCycleV42 real p s' → s'.regs.PSTATE.EL = 0#2 → step p s')
+    (hQuietCyc : ∀ k p s', Quiet k (userSide p) → B p → step p s' → Quiet k (userSide s'))
+    (hEntryQ : ∀ k p t, Quiet k (userSide p) → B p → EntryStep real p t → Quiet k (userSide t))
+    (hNoSvc : ∀ p t, B p → EntryStep real p t → (entryOf p t).kind = .sync →
+      (entryOf p t).ec ≠ 0x15#6)
+    (hNoEmu : ∀ k p t, B p → EntryStep real p t →
+      ¬ O.faults.classify (entryOf p t) k (tidOf main) .emulated)
+    (hRes : ∀ k p t s' k', B p → EntryStep real p t →
+      O.Event p t k (tidOf main) (.resume s' (tidOf main) k') →
+      ViewKept O F k (userSide t) k' (userSide s') → B s')
+    (hEnv : ∀ {k s k' p}, Quiet k (userSide s) ∧ B s → EnvChain O D (tidOf main) k s k' p →
+      Quiet k' (userSide p) ∧ B p)
+    (hst : (x.start main).isSome)
+    (h0 : ∀ k0 s, LaunchK O tidOf main x k0 → prevState x main [] 0 = some s →
+      Quiet k0 (userSide s) ∧ B s)
+    (hv : SeqViewV1 O real D tidOf main x) :
+    ∃ (k0 : O.K) (ys : List State) (ks : List O.K),
+      LaunchK O tidOf main x k0 ∧ ys.map userSide = (x.states main).map userSide ∧
+      ks.length = ys.length + 1 ∧ ks[0]? = some k0 ∧
+      ∀ i, i ≤ ys.length → (∀ j, j < i → NoBlockAt O real D (tidOf main) x main ys ks j) →
+        (∀ j, j < i → NoStopAt (fun _ s => (s.regs._PC = ret ∧ Fin s) ∨
+          s.regs.PSTATE.EL ≠ 0#2) x main ys ks j) →
+        ∀ s k, prevState x main ys i = some s → ks[i]? = some k →
+          (Quiet k (userSide s) ∧ B s) ∨ ((s.regs._PC = ret ∧ Fin s) ∨ s.regs.PSTATE.EL ≠ 0#2) := by
+  refine seqView_inv (fun k s => Quiet k (userSide s) ∧ B s)
+    (fun _ s => (s.regs._PC = ret ∧ Fin s) ∨ s.regs.PSTATE.EL ≠ 0#2) hEnv ?_ ?_ hst
+    (fun k0 s hL hs => .inl (h0 k0 s hL hs)) hv
+  · intro k p s' ⟨hq, hB⟩ hc
+    by_cases hel : s'.regs.PSTATE.EL = 0#2
+    · have hs := hUser p s' hB hc hel
+      rcases hStep p s' hB hs with hB' | hf
+      · exact .inl ⟨hQuietCyc k p s' hq hB hs, hB'⟩
+      · exact .inr (.inl hf)
+    · exact .inr (.inr hel)
+  · intro k p t s' k' ⟨hq, hB⟩ he hev
+    obtain ⟨hv', hq'⟩ := resume_quiet L (hEntryQ k p t hq hB he) (hNoSvc p t hB he)
+      (hNoEmu k p t hB he) hev
+    exact .inl ⟨hq', hRes k p t s' k' hB he hev hv'⟩
+
 end OSWitness.Standard.V1Join
