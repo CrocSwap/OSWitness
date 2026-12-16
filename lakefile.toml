@@ -11,7 +11,7 @@ moreLeanArgs = ["-j1", "-M12288", "-EhasSorry"]
 [[require]]
 name = "IsaWitness"
 git = "/home/doug/fleet/repos/IsaWitness"
-rev = "d57de7bd1e4cca1c92094f5cb5b791da17f51a46"
+rev = "7cefc16528af2db66da06d4f0581c98c9f73f72f"
 
 [[lean_lib]]
 name = "OSWitness.Machine"
