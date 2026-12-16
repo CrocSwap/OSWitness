@@ -66,14 +66,18 @@ the last own step, a kernel state whose output is `x.output` (burn-3 W1).
 A blocked step (`.block`, `s'` the entry state at EL1) is followed by the next own step from that
 entry state: its event (a kernel resume) carries the wake-up (burn-3 W2). In v1 there is no other
 thread, so a block is final or the kernel resumes it. -/
-def SeqViewV1 (main : Nat) (x : RealRun) : Prop :=
-  ∃ (k0 : O.K) (ys : List State) (ks : List O.K),
+abbrev SeqViewV1Data (main : Nat) (x : RealRun) (k0 : O.K) (ys : List State) (ks : List O.K) :
+    Prop :=
     LaunchK O tidOf main x k0 ∧ ys.map userSide = (x.states main).map userSide ∧
     ks.length = ys.length + 1 ∧ ks[0]? = some k0 ∧
     (∀ i s s' k k', prevState x main ys i = some s → ys[i]? = some s' → ks[i]? = some k →
       ks[i + 1]? = some k' → OwnStep O real D (tidOf main) k s k' s') ∧
     (∃ kl sl kf p, ks[ys.length]? = some kl ∧ prevState x main ys ys.length = some sl ∧
       EnvChain O D (tidOf main) kl sl kf p ∧ O.Output kf = x.output)
+
+/-- v1 sequential view of `x` (see `SeqViewV1Data`). -/
+def SeqViewV1 (main : Nat) (x : RealRun) : Prop :=
+  ∃ (k0 : O.K) (ys : List State) (ks : List O.K), SeqViewV1Data O real D tidOf main x k0 ys ks
 
 
 /-- Phase B obligation (v1; Doug D1678, replacing the earlier `ThreadView` shape): under the two
@@ -82,6 +86,12 @@ Statement only. -/
 def SeqViewSound (main : Nat) : Prop :=
   ExecSingleThread O D main → Trust O real D tidOf main →
     ∀ x : RealRun, D.Executes x → SeqViewV1 O real D tidOf main x
+
+/-- `SeqViewV1Data` gives the v1 sequential view (for a trusted view strengthening stated on its
+data, e.g. the card's `TrustV`, Doug 16:28Z). -/
+theorem seqViewV1_of_data {main : Nat} {x : RealRun} {k0 : O.K} {ys : List State} {ks : List O.K}
+    (h : SeqViewV1Data O real D tidOf main x k0 ys ks) : SeqViewV1 O real D tidOf main x :=
+  ⟨k0, ys, ks, h⟩
 
 end OSWitness.Standard
 end
