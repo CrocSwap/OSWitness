@@ -12,7 +12,7 @@
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1822; burn-3 PASS 655fb4a): ISAWITNESS_PIN -> 1438f5df8cf (immutable package isaw-pkg-1438f5df8cf); gates.py pin row only.
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1839; burn-3 PASS 4cbd0c7): ISAWITNESS_PIN -> fc9838bb5e7 (immutable package isaw-pkg-fc9838bb5e7); gates.py pin row only.
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1847; burn-3 PASS c2550c5): ISAWITNESS_PIN -> d57de7bd1e4 (immutable package isaw-pkg-d57de7bd1e4); gates.py pin row only.
-# Re-frozen PENDING (Doug D-SPINE-A option A, boss 13:08Z; burn-3 + reviewer-3 pending): Linux/Faults silentWith/resolve keep content outside rseq except lazy-free zero, no new lazy-free; Linux/Rseq RseqCsOnlyZero; proof-pattern updates in FaultsFacts, LawsB3, LawsB5, SignalWitness.
+# Re-frozen 2026-12-16 (Doug D-SPINE-A option A D1859; boss D1872; burn-3 PASS 69fe0ad 13:45Z, reviewer-3 PASS 13:22Z): Linux/Faults silentWith/resolve keep content outside rseq except lazy-free zero, no new lazy-free; Linux/Rseq RseqCsOnlyZero; proof-pattern updates in FaultsFacts, LawsB3, LawsB5, SignalWitness.
 4d62efc9fc5ce9f7b0567587ac8a1355938e799813f37ceee13df067f330969e  OSWitness/Chip/Interface.lean
 d279698a989d20c5c632e4b78a60ea01bfcb6131bf64ce9c3add719af7bef947  OSWitness/Contract/Effects.lean
 f02ddbeb75b8cfe3ad1eb6aa0a9769bb018e844069fe02eb61b1ac62f519698a  OSWitness/Contract/Event.lean
