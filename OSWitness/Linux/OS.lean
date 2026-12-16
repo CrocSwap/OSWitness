@@ -60,6 +60,13 @@ structure LinuxCfg (s : State) : Prop where
   e0pd1 : IsaWitness.Std.Cycle.EL0E0pd1 s.regs
   noAlignCheck : IsaWitness.Std.Translate.runVal (ArmFull.Functions.AlignmentEnforced ()) s = some false
 
+/-- Data memory at every EL0 resume is backed RAM and the page tables are protected (Doug D1709):
+IsaWitness `DataMemoryBacked`. Linux maps page-table pages only in the kernel's linear map, never at
+EL0, and E0E = 0 (`INIT_SCTLR_EL1_MMU_ON`, `CONFIG_CPU_LITTLE_ENDIAN=y`); the v1 signer maps no
+device memory. That every mapped RAM byte is in the model's memory is a model premise. Evidence per
+field: the `linuxResumeInv` row of `Ledger/provided.tsv`. -/
+def LinuxMemBacked (s : State) : Prop := IsaWitness.Std.Cycle.DataMemoryBacked s
+
 /-- The Linux resume invariant (R1, D1654). When the kernel returns to a thread at EL0, it has
 restored:
 - EL0, AArch64, single-step clear (`ResumeBase`; arch/arm64/kernel/entry.S `kernel_exit 0`);
@@ -69,7 +76,8 @@ restored:
 These are exactly what `ResumeShape` and `ResumeKeys` read. The rest of the system state the kernel
 maintains (`KernelMaintainedCfg`, `CatchQuiet`, ...) is the deployment's (`Deploy.maintains`). -/
 def linuxResumeInv (s : State) (k : LinuxK) (tid : Nat) : Prop :=
-  ResumeBase s ∧ MapWithin (space.region k) s ∧ pacKeysOf s = linuxThreads.pacKeys k tid ∧ LinuxCfg s
+  ResumeBase s ∧ MapWithin (space.region k) s ∧ pacKeysOf s = linuxThreads.pacKeys k tid ∧ LinuxCfg s ∧
+    LinuxMemBacked s
 
 /-- The Linux contract on GB10, for a process whose vvar and vDSO are at `vvar` and `vdso`. -/
 def linuxOS (vvar vdso : VA)

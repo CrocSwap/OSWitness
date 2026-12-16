@@ -9,8 +9,8 @@ public import IsaWitness.Chip.Interface.Discharge
 
 `OsMaintainedPremises` at a v1 resume, from the Linux resume invariant (`LinuxCfg`), the v1
 observer policy (`Quiet`), the chip (the resuming core matches the GB10 profile) and the model's
-emulator-termination switch. Every field comes from those four inputs except `dataBacked`: it is
-an explicit hypothesis of `osMaintained_of_backed` until its source is decided.
+emulator-termination switch. `dataBacked` is the invariant's `LinuxMemBacked` conjunct (D1709).
+`v1Maintains` is the `maintains` field of the v1 deployment at `linuxOS`, no longer a parameter.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Standard.V1Cfg
@@ -92,16 +92,14 @@ theorem linuxCfg_software {s : State} (h : LinuxCfg s) (q : v1Observers.Quiet s)
   · exact brbe _ (by simp)
 
 /-- The v1 cycle-start premises at a resume, from the Linux resume invariant, the v1 observer
-policy, the chip and the model's emulator switch. `dataBacked` is the one field not yet derived: it
-is a hypothesis here until its source is decided (boss, 2026-12-16). -/
-theorem osMaintained_of_backed {vvar vdso : OSWitness.Machine.VA} {fa} {s : State} {k : LinuxK} {tid : Nat}
+policy, the chip and the model's emulator switch (Doug D1702, D1707, D1709). -/
+theorem v1Maintains {vvar vdso : OSWitness.Machine.VA} {fa} {s : State} {k : LinuxK} {tid : Nat}
     (hR : (linuxOS vvar vdso fa).resumeInv s k tid) (hQ : v1Observers.Quiet s)
     (hC : ∃ c ∈ v1Placement.cpus, gb10Chip.onCore c s)
-    (hE : IsaWitness.Std.Cycle.ModelEmulatorOff s)
-    (hD : IsaWitness.Std.Cycle.DataMemoryBacked s) :
+    (hE : IsaWitness.Std.Cycle.ModelEmulatorOff s) :
     IsaWitness.Std.Release.OsMaintainedPremises s := by
   obtain ⟨_, _, m⟩ := hC
-  have cfg : LinuxCfg s := hR.2.2.2
+  have cfg : LinuxCfg s := hR.2.2.2.1
   have soft := linuxCfg_software cfg hQ
   have atom : ∀ a ∈ IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms, a.holds s.regs = true :=
     soft.atoms
@@ -120,7 +118,7 @@ theorem osMaintained_of_backed {vvar vdso : OSWitness.Machine.VA} {fa} {s : Stat
         gb10Feat m .FEAT_MTE2 false (fun i => by unfold core; split <;> rfl), cfg.noAlignCheck⟩
       pmuUserOff := hQ.2.2.1 rfl
       noStep := hQ.1 rfl
-      dataBacked := hD }
+      dataBacked := hR.2.2.2.2 }
 
 end OSWitness.Standard.V1Cfg
 end
