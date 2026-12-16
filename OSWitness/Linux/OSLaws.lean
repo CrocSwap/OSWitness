@@ -22,19 +22,16 @@ Each hypothesis is a law the families still owe for `linuxOS`. Its owner, as of 
 
 | law | owner |
 |---|---|
-| `SilentRseq`, `StepsKeepFootprints`, `ParkFrame` | B5 pipeline |
-| `FootprintsByCalls`, `FootprintCallsDetermined` | B5 sve-byte |
+| `SilentRseq`, `StepsKeepFootprints`, `ParkFrame` | B5 sve-byte (from pipeline, stopped) |
 
 Discharged: `FaultsByRegion`, `StepsKeepOutput`, `ResidencyFrame` (B3, LawsB3.lean); `FootprintsDisjoint`,
-`SyncOfWords`, `SyncGhostFrame` (B5, LawsB5.lean); `CallsFramed`, `RegionsFramed`, `RowsKeepOutput`
+`SyncOfWords`, `SyncGhostFrame`, `FootprintsByCalls`, `FootprintCallsDetermined` (B5, LawsB5.lean); `CallsFramed`, `RegionsFramed`, `RowsKeepOutput`
 (B2, Calls/TableLawsLift.lean).
 -/
 theorem linuxOS_laws
     (silentRseq : (linuxOS vvar vdso fa).SilentRseq)
     (parkFrame : (linuxOS vvar vdso fa).ParkFrame)
-    (footprintsByCalls : (linuxOS vvar vdso fa).FootprintsByCalls)
-    (stepsKeepFootprints : (linuxOS vvar vdso fa).StepsKeepFootprints)
-    (footprintCallsDetermined : (linuxOS vvar vdso fa).FootprintCallsDetermined) :
+    (stepsKeepFootprints : (linuxOS vvar vdso fa).StepsKeepFootprints) :
     (linuxOS vvar vdso fa).Laws where
   callsFramed := TableLaws.linuxOS_callsFramed vvar vdso fa
   regionsFramed := TableLaws.linuxOS_regionsFramed vvar vdso fa
@@ -51,13 +48,13 @@ theorem linuxOS_laws
   stepsKeepOutput := linuxOS_stepsKeepOutput vvar vdso fa
   residencyFrame := linuxOS_residencyFrame vvar vdso fa
   kernelRegionsVvar := linuxOS_kernelRegionsVvar vvar vdso fa
-  footprintsByCalls := footprintsByCalls
+  footprintsByCalls := linuxOS_footprintsByCalls vvar vdso fa
   rowWritesDeclared := linuxOS_rowWritesDeclared vvar vdso fa
   rowReadsDeclared := linuxOS_rowReadsDeclared vvar vdso fa
   syncOfWords := linuxOS_syncOfWords vvar vdso fa
   syncGhostFrame := linuxOS_syncGhostFrame vvar vdso fa
   stepsKeepFootprints := stepsKeepFootprints
-  footprintCallsDetermined := footprintCallsDetermined
+  footprintCallsDetermined := linuxOS_footprintCallsDetermined vvar vdso fa
   invLaunch := linuxOS_invLaunch vvar vdso fa
   invEvent := linuxOS_invEvent vvar vdso fa
   invGhost := linuxOS_invGhost vvar vdso fa
