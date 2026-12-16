@@ -229,6 +229,14 @@ structure DeploymentConstraints (O : OSContract) where
 - **v1 program-side conditions of `standard`** (B2 ledger notes, burn-3 dc3da89; evidence in
   `docs/syscall-census.tsv` and `docs/signal-census.md`). These are documentation the ledger cites.
   They are not Lean fields: no `DeploymentConstraints` field encodes them.
+  - *The binary* (D1662). `signerSha256` pins `signer-1657-p2` (`07fea54d…bbadf`; runtime-arch m13).
+    `ExecSingleThread` holds by construction for it, not by measurement:
+    - libuv's initializer is a no-op through `-Wl,--wrap=initialize_libuv`, so no event loop or loop
+      thread exists;
+    - no Task/Promise creator is reachable in the static call graph;
+    - m13 found 1 task and 0 clone/clone3 in 10 `strace -f` runs.
+    The census evidence below was measured on the previous pin `872a…3d3e`, the same recipe with the
+    libuv thread. It is to be re-confirmed by runtime-arch's re-census of P2.
   - *prctl options.* Before the seal, the program calls prctl only with:
     - PR_SET_THP_DISABLE (41) or PR_SET_DUMPABLE (4): signer `prepare_process`;
     - PR_SET_NO_NEW_PRIVS (38): signer `v1_seal`;
