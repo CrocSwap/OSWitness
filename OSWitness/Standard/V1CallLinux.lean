@@ -14,14 +14,25 @@ public import OSWitness.Linux.V1Rseq
   default (spine `DefaultApplies`, Linux `force_sig_info_to_task`), so no handler runs;
 - `tid` is the only thread;
 - if rseq is registered, `rseq_cs` reads `0` in the thread's content, and `F` avoids the rseq
-  kernel fields (burn-3: explicit).
+  kernel fields (burn-3: explicit);
+- `F` avoids the lazy-free pages. For v1 the lazy-free set is empty after the seal: mimalloc's
+  purge is off and `madvise` is not on the post-seal filter (runtime-arch, m14).
 
-One hypothesis, `SilentRefined tid`, is the model refinement queued for Doug (with `RseqCsCleared`,
-runtime-arch's source list): a silent event keeps the content outside the rseq kernel fields
-(`silentWith`'s residency change is unconstrained in the spine-locked `Linux/Faults.lean`, while
-Linux reclaim and migration keep the bytes; v1 has no lazy-free pages after the seal), and leaves
-`rseq_cs` unchanged or `0`. It is a hypothesis of the theorem, not a premise, and it is on the first
-card's OPEN list until Doug decides.
+One hypothesis, `ResidencyRefined tid`, is the model refinement queued for Doug (one re-freeze of
+`Linux/Faults.lean`, with `RseqCsCleared`; burn-3 and runtime-arch confirmed the finding). Its
+clauses are exactly that refinement, so they become a theorem once the spine is re-frozen:
+- a silent event keeps the content outside the rseq kernel fields, except that a lazy-free byte
+  may read `0` (`silentWith`'s residency change is unconstrained in the spine; Linux reclaim and
+  migration keep the bytes, and only an `MADV_FREE` page is discarded and faults back as zero:
+  Deploy/Env's `LazyZero` shape);
+- a silent event leaves `rseq_cs` unchanged or `0` (`RseqCsCleared`);
+- silent events and resolved faults add no lazy-free page (only `madvise(MADV_FREE)` does).
+It is a hypothesis of the theorem, not a premise; it is on the first card's OPEN list until Doug
+decides. **The current model refutes it** (reviewer-3's plants `rev3_not_residencyRefined`, and
+`rev3_not_silentRefined` for the earlier `SilentRefined`: a silent step may rewrite `stored` at a
+non-resident, non-lazy-free byte), so `linuxQuietLaws` is vacuous until the
+re-freeze, and no claim may cite it before then. `linuxQuiet_nonvacuous` gives a v1-shaped state
+meeting `LinuxQuiet` (the quiet predicate is satisfiable; the hypothesis is not, yet).
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Standard
@@ -45,16 +56,21 @@ structure LinuxQuiet (tid : Nat) (F : VA → Prop) (k : LinuxK) (u : UserSide) :
   rseq : ∀ a, k.rseqReg tid = some a →
     readLE (space.content k u) (a.1 + 8#64) 8 = some 0 ∧
       ∀ va, F va → ¬ InBuffers (linuxRseq a.1).kernelFields va
+  lazy : ∀ va, F va → ¬ k.lazyFree va
 
-/-- The refinement of the silent event queued for Doug: content outside the rseq kernel fields is
-kept, and `rseq_cs` is unchanged or `0`. -/
-def SilentRefined (tid : Nat) : Prop :=
-  ∀ u k u' k', (gb10Faults linuxRseqOf).silent u k tid u' k' →
+/-- The refinement of the silent event and the resolved fault queued for Doug: outside the rseq
+kernel fields the content is kept or a lazy-free byte reads `0`; `rseq_cs` is unchanged or `0`;
+no lazy-free page is added. -/
+def ResidencyRefined (tid : Nat) : Prop :=
+  (∀ u k u' k', (gb10Faults linuxRseqOf).silent u k tid u' k' →
     (∀ va, (∀ a, k.rseqReg tid = some a → ¬ InBuffers (linuxRseq a.1).kernelFields va) →
-      space.content k' u' va = space.content k u va) ∧
+      space.content k' u' va = space.content k u va ∨
+        (k.lazyFree va ∧ space.content k' u' va = some 0#8)) ∧
     (∀ a, k.rseqReg tid = some a →
       readLE (space.content k' u') (a.1 + 8#64) 8 = readLE (space.content k u) (a.1 + 8#64) 8 ∨
-        readLE (space.content k' u') (a.1 + 8#64) 8 = some 0)
+        readLE (space.content k' u') (a.1 + 8#64) 8 = some 0) ∧
+    ∀ va, k'.lazyFree va → k.lazyFree va) ∧
+  ∀ ent k k', (gb10Faults linuxRseqOf).resolve ent k tid k' → ∀ va, k'.lazyFree va → k.lazyFree va
 
 /-- Bytes a memory has are the bytes the content has. -/
 theorem readLE_mono {m m' : VA → Option (BitVec 8)} (h : ∀ va b, m va = some b → m' va = some b) :
@@ -131,7 +147,7 @@ theorem linux_deliver {k : LinuxK} {tid : Nat} {u : UserSide} {sig : Signal} {fo
   · exact linux_deliverCore hk h
 
 /-- **J4.** The Linux v1 instance of `QuietLaws`. -/
-theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : SilentRefined tid) :
+theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : ResidencyRefined tid) :
     QuietLaws (linuxOS vvar vdso fa) tid F (LinuxQuiet tid F) where
   deliver := by
     intro k u sig forced o hq hf h
@@ -140,17 +156,18 @@ theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : SilentRefined tid) :
     · refine .inr ⟨t, withSig k s', ho, ?_, ?_⟩
       · rw [hu]; exact ⟨rfl, fun _ => rfl, fun _ _ => rfl⟩
       · rw [hu]
-        refine ⟨?_, hq.single, hq.rseq⟩
+        refine ⟨?_, hq.single, hq.rseq, hq.lazy⟩
         intro n h1 h2
         simp only [withSig] at ha hb h1 h2 ⊢
         rw [ha] at h1 h2; rw [hb]
         exact hq.handled n h1 h2
   silent := by
     intro k u u' k' hq h
-    have hS' := hS u k u' k' h
+    have hS' := hS.1 u k u' k' h
     obtain ⟨hr, st, lz, rfl⟩ := h
-    refine ⟨⟨?_, fun _ => rfl, fun va hF => hS'.1 va fun a ha => (hq.rseq a ha).2 va hF⟩,
-      hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩⟩
+    refine ⟨⟨?_, fun _ => rfl, fun va hF => ?_⟩,
+      hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩,
+      fun va hF hl => hq.lazy va hF (hS'.2.2 va hl)⟩
     · change RseqUpdate (linuxRseqOf k tid) u u' at hr
       unfold linuxRseqOf at hr
       cases hreg : k.rseqReg tid with
@@ -160,7 +177,10 @@ theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : SilentRefined tid) :
         obtain ⟨_, _, hc⟩ := hr
         rw [critical_none_of_content (hq.rseq a hreg).1] at hc
         exact hc
-    · rcases hS'.2 a ha with e | e
+    · rcases hS'.1 va (fun a ha => (hq.rseq a ha).2 va hF) with e | ⟨hl, _⟩
+      · exact e
+      · exact absurd hl (hq.lazy va hF)
+    · rcases hS'.2.1 a ha with e | e
       · exact e.trans (hq.rseq a ha).1
       · exact e
   noPeer := by
@@ -168,13 +188,85 @@ theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : SilentRefined tid) :
     change tid' ∈ k.threads at hm
     rw [hq.single] at hm
     exact List.mem_singleton.mp hm
-  save := fun k u hq => ⟨hq.handled, hq.single, hq.rseq⟩
+  save := fun k u hq => ⟨hq.handled, hq.single, hq.rseq, hq.lazy⟩
   resolve := by
     intro ent k u k' u' hq hr _ _ hc
+    have hlz := hS.2 ent k k' hr
     obtain ⟨st, lz, sr, _, rfl⟩ := hr
-    refine ⟨hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩⟩
+    refine ⟨hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩,
+      fun va hF hl => hq.lazy va hF (hlz va hl)⟩
     have : space.content _ u' = space.content k u := funext hc
     rw [this]; exact (hq.rseq a ha).1
+
+/-! ## Non-vacuity (D1772): a v1-shaped state is quiet -/
+
+/-- The v1 dispositions: SIGBUS (7) and SIGSEGV (11) have a handler, every other signal is
+`SIG_DFL` (runtime-arch m14: SigCgt = {7, 11}). -/
+def v1Action (n : Nat) : Disposition :=
+  if n = 7 ∨ n = 11 then ⟨0x1000#64, 0#64, 0#64, 0#64⟩ else ⟨0#64, 0#64, 0#64, 0#64⟩
+
+/-- A v1-shaped kernel state: thread `tid` alone, every blockable signal blocked, the v1
+dispositions, rseq registered at `area`, no lazy-free page. -/
+def v1QuietK (tid : Nat) (area : VA) : LinuxK where
+  fds := fun _ => none
+  written := fun _ => []
+  regions := fun _ => none
+  stored := fun _ => none
+  lazyFree := fun _ => False
+  waiting := fun _ => none
+  discards := fun _ => false
+  tgid := tid
+  rlimits := fun _ => (0, 0)
+  dumpable := false
+  noNewPrivs := true
+  seccompFilters := []
+  seccompStrict := false
+  startBrk := 0
+  brk := 0
+  stackReserve := fun _ => False
+  stdoutObj := 1
+  stderrObj := 2
+  threads := [tid]
+  sig := ⟨v1Action, fun _ => ~~~unblockable, fun _ => 0#64, 0#64, fun _ => ⟨0#64, 0, 0#32⟩⟩
+  auxv := []
+  rseqReg := fun t => if t = tid then some (area, 32, 0#32) else none
+  clearChildTid := fun _ => none
+  robustList := fun _ => none
+  pid := tid
+  children := []
+  saved := fun _ => none
+  pacKeys := fun _ => pacKeysOf (default : State)
+  taggedAddrCtrl := fun _ => 0#64
+  owner := fun _ => none
+  syncSet := fun _ => False
+  declaredBy := fun _ => none
+
+theorem readLE_zero : ∀ (p : VA) (n : Nat), readLE (fun _ => some 0#8) p n = some 0
+  | _, 0 => rfl
+  | p, n + 1 => by simp [readLE, readLE_zero _ n]
+
+/-- **Non-vacuity of `LinuxQuiet`.** At the v1-shaped state, with zeroed user memory (so
+`rseq_cs = 0`), `LinuxQuiet` holds for the footprint of every byte outside the rseq kernel
+fields. -/
+theorem linuxQuiet_nonvacuous (tid : Nat) (area : VA) (r : UserRegs) (m : VA → Option MapEntry) :
+    LinuxQuiet tid (fun va => ¬ InBuffers (linuxRseq area).kernelFields va) (v1QuietK tid area)
+      ⟨r, m, fun _ => some 0#8⟩ where
+  handled := by
+    intro n h1 _
+    simp only [v1QuietK, v1Action] at h1 ⊢
+    by_cases hn : n = 7 ∨ n = 11
+    · rcases hn with rfl | rfl <;> refine ⟨by decide, .inr (by simp [linuxDefault])⟩
+    · simp [hn, sigDfl] at h1
+  single := rfl
+  rseq := by
+    intro a ha
+    simp only [v1QuietK, if_true, Option.some.injEq] at ha
+    subst ha
+    refine ⟨?_, fun _ h => h⟩
+    have : space.content (v1QuietK tid area) ⟨r, m, fun _ => some 0#8⟩ = fun _ => some 0#8 := by
+      funext va; simp [AddrSpaceSpec.content, space]
+    rw [this]; exact readLE_zero _ 8
+  lazy := fun _ _ h => h
 
 end OSWitness.Standard
 end
