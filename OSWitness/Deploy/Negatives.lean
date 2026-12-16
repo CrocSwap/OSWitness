@@ -90,11 +90,12 @@ theorem seqAArch64_one_cycle {real : Type} [SailReal real] {D : DeploymentConstr
     {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun} {s s' : State} {k0 : O.K}
     (hstart : x.start main = some s) (hinit : O.launch.init s k0 (tidOf main))
     (hmem : s.mem = x.init) (hcyc : SailCycleV42 real s s')
+    (hel : s.regs.PSTATE.EL = 0#2 ∧ s'.regs.PSTATE.EL = 0#2)
     (hstates : (x.states main).map userSide = [userSide s']) (hout : O.Output k0 = x.output) :
     SeqAArch64 O real D tidOf main x := by
   intro _
   refine ⟨k0, [⟨main, false, .cycle, s, s'⟩], [k0, k0], k0, ⟨s, hstart, hinit⟩, ?_, ?_, rfl, hout⟩
-  · refine ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ?_⟩
+  · refine ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ?_, ?_⟩
     · intro i st hi
       match i, hi with
       | 0, hi => cases hi; exact ⟨rfl, hcyc⟩
@@ -121,6 +122,9 @@ theorem seqAArch64_one_cycle {real : Type} [SailReal real] {D : DeploymentConstr
     · intro i st k hi _ hk
       match i, hi with
       | 0, hi => simp at hk ⊢; exact hk
+    · intro i st hi _
+      match i, hi with
+      | 0, hi => cases hi; exact hel
   · simp [threadStates, hstates]
 
 /-- D1583 sanity bound: `Trust` is satisfiable. For a deployment with no executions (e.g.

@@ -43,10 +43,12 @@ theorem envChain_toOS {D : DeploymentConstraints (linuxOSR vvar vdso fa)}
 theorem ownStep_toOS {D : DeploymentConstraints (linuxOSR vvar vdso fa)} {tid : Nat}
     {k k' : LinuxK} {s s' : State} (h : OwnStep (linuxOSR vvar vdso fa) real D tid k s k' s') :
     OwnStep (linuxOS vvar vdso fa) real (toOS D) tid k s k' s' := by
-  obtain ⟨kp, p, henv, hc | ⟨t, he, hev⟩ | ⟨t, he, hev, hst⟩⟩ := h
+  obtain ⟨kp, p, henv, hc | ⟨t, he, hev⟩ | ⟨t, he, hev, hst⟩ | hw⟩ := h
   · exact ⟨kp, p, envChain_toOS henv, .inl hc⟩
   · exact ⟨kp, p, envChain_toOS henv, .inr (.inl ⟨t, he, linuxOSR_event vvar vdso fa hev⟩)⟩
-  · exact ⟨kp, p, envChain_toOS henv, .inr (.inr ⟨t, he, linuxOSR_event vvar vdso fa hev, hst⟩)⟩
+  · exact ⟨kp, p, envChain_toOS henv,
+      .inr (.inr (.inl ⟨t, he, linuxOSR_event vvar vdso fa hev, hst⟩))⟩
+  · exact ⟨kp, p, envChain_toOS henv, .inr (.inr (.inr hw))⟩
 
 /-- **Run level.** A v1 view at `linuxOSR` is a v1 view at `linuxOS`. -/
 theorem seqView_toOS {D : DeploymentConstraints (linuxOSR vvar vdso fa)} {tidOf : Nat → Nat}

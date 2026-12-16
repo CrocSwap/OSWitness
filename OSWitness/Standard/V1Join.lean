@@ -55,12 +55,16 @@ theorem ownStep_inv (J Stop : O.K → State → Prop)
     (hCyc : ∀ {k p s'}, J k p → SailCycleV42 real p s' → J k s' ∨ Stop k s')
     (hRes : ∀ {k p t s' k'}, J k p → EntryStep real p t → O.Event p t k tid (.resume s' tid k') →
       J k' s' ∨ Stop k' s')
+    (hWake : ∀ {k p s' k'}, J k p → p.regs.PSTATE.EL ≠ 0#2 → (∃ r, O.threads.saved k tid = some r ∧
+      ((∃ r', WakeRegs r r' ∧ O.ReturnAs ⟨r', (userSide p).map, (userSide p).mem⟩ k tid
+        (.resume s' tid k')) ∨ (s' = p ∧ k' = k))) → J k' s' ∨ Stop k' s')
     {k k' : O.K} {s s' : State} (hJ : J k s) (h : OwnStep O real D tid k s k' s') :
     (J k' s' ∨ Stop k' s') ∨ BlockStep O real D tid k s k' s' := by
-  obtain ⟨kp, p, henv, hcyc | ⟨t, he, hev⟩ | ⟨t, he, hev, hst⟩⟩ := h
-  · exact .inl (hcyc.2 ▸ hCyc (hEnv hJ henv) hcyc.1)
+  obtain ⟨kp, p, henv, hcyc | ⟨t, he, hev⟩ | ⟨t, he, hev, hst⟩ | ⟨hel, hw⟩⟩ := h
+  · exact .inl (hcyc.2.2.2 ▸ hCyc (hEnv hJ henv) hcyc.1)
   · exact .inl (hRes (hEnv hJ henv) he hev)
   · exact .inr ⟨kp, p, t, henv, he, hev, hst⟩
+  · exact .inl (hWake (hEnv hJ henv) hel hw)
 
 /-- Own step `j` of the view `(ys, ks)` is not a block. -/
 def NoBlockAt (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstraints O)
@@ -81,6 +85,9 @@ theorem steps_inv (J Stop : O.K → State → Prop)
     (hCyc : ∀ {k p s'}, J k p → SailCycleV42 real p s' → J k s' ∨ Stop k s')
     (hRes : ∀ {k p t s' k'}, J k p → EntryStep real p t → O.Event p t k tid (.resume s' tid k') →
       J k' s' ∨ Stop k' s')
+    (hWake : ∀ {k p s' k'}, J k p → p.regs.PSTATE.EL ≠ 0#2 → (∃ r, O.threads.saved k tid = some r ∧
+      ((∃ r', WakeRegs r r' ∧ O.ReturnAs ⟨r', (userSide p).map, (userSide p).mem⟩ k tid
+        (.resume s' tid k')) ∨ (s' = p ∧ k' = k))) → J k' s' ∨ Stop k' s')
     {x : RealRun} {main : Nat} {ys : List State} {ks : List O.K}
     (hlen : ks.length = ys.length + 1)
     (hstep : ∀ i s s' k k', prevState x main ys i = some s → ys[i]? = some s' →
@@ -104,7 +111,7 @@ theorem steps_inv (J Stop : O.K → State → Prop)
     have hJS := ih (by omega) (fun j hj => hnb j (by omega)) (fun j hj => hns j (by omega))
       s k hs hk
     have hJ : J k s := hJS.resolve_right (hns i (by omega) s k hs hk)
-    rcases ownStep_inv J Stop hEnv hCyc hRes hJ (hstep i s s' k k' hs hy hk hk') with h | h
+    rcases ownStep_inv J Stop hEnv hCyc hRes hWake hJ (hstep i s s' k k' hs hy hk hk') with h | h
     · exact h
     · exact absurd h (hnb i (by omega) s s' k k' hs hy hk hk')
 
@@ -130,6 +137,9 @@ theorem seqView_inv {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun}
     (hCyc : ∀ {k p s'}, J k p → SailCycleV42 real p s' → J k s' ∨ Stop k s')
     (hRes : ∀ {k p t s' k'}, J k p → EntryStep real p t →
       O.Event p t k (tidOf main) (.resume s' (tidOf main) k') → J k' s' ∨ Stop k' s')
+    (hWake : ∀ {k p s' k'}, J k p → p.regs.PSTATE.EL ≠ 0#2 → (∃ r, O.threads.saved k (tidOf main) = some r ∧
+      ((∃ r', WakeRegs r r' ∧ O.ReturnAs ⟨r', (userSide p).map, (userSide p).mem⟩ k (tidOf main)
+        (.resume s' (tidOf main) k')) ∨ (s' = p ∧ k' = k))) → J k' s' ∨ Stop k' s')
     (hst : (x.start main).isSome)
     (h0 : ∀ k0 s, LaunchK O tidOf main x k0 → prevState x main [] 0 = some s →
       J k0 s ∨ Stop k0 s)
@@ -141,7 +151,7 @@ theorem seqView_inv {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun}
         (∀ j, j < i → NoStopAt Stop x main ys ks j) →
         ∀ s k, prevState x main ys i = some s → ks[i]? = some k → J k s ∨ Stop k s := by
   obtain ⟨k0, ys, ks, hL, hys, hlen, hk0, hstep, -⟩ := hv
-  refine ⟨k0, ys, ks, hL, hys, hlen, hk0, steps_inv J Stop hEnv hCyc hRes hlen hstep ?_ ?_⟩
+  refine ⟨k0, ys, ks, hL, hys, hlen, hk0, steps_inv J Stop hEnv hCyc hRes hWake hlen hstep ?_ ?_⟩
   · cases h : x.start main with
     | none => rw [h] at hst; cases hst
     | some s0 => exact ⟨{ s0 with mem := x.init }, by simp [prevState, h]⟩
@@ -163,6 +173,7 @@ theorem line_join {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun}
     (B Fin : State → Prop) (step : State → State → Prop) (ret : BitVec 64)
     (hStep : ∀ p s', B p → step p s' → B s' ∨ (s'.regs._PC = ret ∧ Fin s'))
     (hUser : ∀ p s', B p → SailCycleV42 real p s' → s'.regs.PSTATE.EL = 0#2 → step p s')
+    (hBel0 : ∀ p, B p → p.regs.PSTATE.EL = 0#2)
     (hQuietCyc : ∀ k p s', Quiet k (userSide p) → B p → step p s' → Quiet k (userSide s'))
     (hEntryQ : ∀ k p t, Quiet k (userSide p) → B p → EntryStep real p t → Quiet k (userSide t))
     (hNoSvc : ∀ p t, B p → EntryStep real p t → (entryOf p t).kind = .sync →
@@ -187,7 +198,8 @@ theorem line_join {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun}
         ∀ s k, prevState x main ys i = some s → ks[i]? = some k →
           (Quiet k (userSide s) ∧ B s) ∨ ((s.regs._PC = ret ∧ Fin s) ∨ s.regs.PSTATE.EL ≠ 0#2) := by
   refine seqView_inv (fun k s => Quiet k (userSide s) ∧ B s)
-    (fun _ s => (s.regs._PC = ret ∧ Fin s) ∨ s.regs.PSTATE.EL ≠ 0#2) hEnv ?_ ?_ hst
+    (fun _ s => (s.regs._PC = ret ∧ Fin s) ∨ s.regs.PSTATE.EL ≠ 0#2) hEnv ?_ ?_
+    (fun ⟨_, hB⟩ hel _ => absurd (hBel0 _ hB) hel) hst
     (fun k0 s hL hs => .inl (h0 k0 s hL hs)) hv
   · intro k p s' ⟨hq, hB⟩ hc
     by_cases hel : s'.regs.PSTATE.EL = 0#2

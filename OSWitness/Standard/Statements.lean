@@ -32,13 +32,24 @@ inductive EnvChain (tid : O.Tid) : O.K → State → O.K → State → Prop
       q'.regs = q.regs → EnvChain tid k₁ q' k' p → EnvChain tid k s k' p
 
 /-- One own step of thread `tid`, from state `s` (after its previous own step, or its start) with
-kernel state `k`, to state `s'` with `k'`. First environment steps, then a whole Sail cycle (kernel
-state kept), or a kernel event that resumes the thread at `s'` or blocks it (`s'` the entry state). -/
+kernel state `k`, to state `s'` with `k'`. First environment steps, then one of:
+- a whole Sail cycle from EL0 to EL0 (kernel state kept); a cycle that takes an exception is an
+  `EntryStep` and its event (Doug spine change 2, item 4);
+- a kernel event that resumes the thread at `s'`, or blocks it (`s'` the entry state);
+- a wake: the thread is blocked (at EL ≠ 0, its registers saved in the kernel state after the
+  environment steps; environment steps keep registers, so it was at EL ≠ 0 at the start); the kernel
+  returns to it at `WakeRegs` of the saved registers, with the current mappings and memory, or it
+  stays blocked (a wake that re-parks) (item 4). In a view, the only state at EL ≠ 0 that starts an
+  own step is the entry state a block left. -/
 def OwnStep (tid : O.Tid) (k : O.K) (s : State) (k' : O.K) (s' : State) : Prop :=
   ∃ kp p, EnvChain O D tid k s kp p ∧
-    ((SailCycleV42 real p s' ∧ k' = kp) ∨
+    ((SailCycleV42 real p s' ∧ p.regs.PSTATE.EL = 0#2 ∧ s'.regs.PSTATE.EL = 0#2 ∧ k' = kp) ∨
      (∃ t, EntryStep real p t ∧ O.Event p t kp tid (.resume s' tid k')) ∨
-     (∃ t, EntryStep real p t ∧ O.Event p t kp tid (.block k') ∧ s' = t))
+     (∃ t, EntryStep real p t ∧ O.Event p t kp tid (.block k') ∧ s' = t) ∨
+     (p.regs.PSTATE.EL ≠ 0#2 ∧ ∃ r, O.threads.saved kp tid = some r ∧
+       ((∃ r', WakeRegs r r' ∧
+          O.ReturnAs ⟨r', (userSide p).map, (userSide p).mem⟩ kp tid (.resume s' tid k')) ∨
+        (s' = p ∧ k' = kp))))
 
 /-- The state before own step `i`: the start state with the run's initial physical memory (`SCRun`
 starts from `x.init`; the start state fixes only the registers), then the state after step `i - 1`. -/

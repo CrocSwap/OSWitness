@@ -62,6 +62,10 @@ def sigreturnWith (u : UserSide) (k : LinuxK) (tid : Nat) (u' : UserSide) (k' : 
       v := p.extractLsb' 28 1
       dit := p.extractLsb' 24 1
       ssbs := p.extractLsb' 12 1
+      -- `valid_native_regs` (arch/arm64/kernel/ptrace.c:2500) clears SPSR_EL1_AARCH64_RES0_BITS
+      -- (:2460-2462, bits 20:13 included: the kernel reserves IL); BTYPE (11:10) is kept
+      btype := p.extractLsb' 10 2
+      il := 0#1
       vlow := fun j => BitVec.ofNat 128 (v j)
       fpStatus := BitVec.ofNat 64 fpsr
       fpControl := BitVec.ofNat 64 fpcr } ∧

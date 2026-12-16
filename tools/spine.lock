@@ -13,6 +13,7 @@
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1839; burn-3 PASS 4cbd0c7): ISAWITNESS_PIN -> fc9838bb5e7 (immutable package isaw-pkg-fc9838bb5e7); gates.py pin row only.
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1847; burn-3 PASS c2550c5): ISAWITNESS_PIN -> d57de7bd1e4 (immutable package isaw-pkg-d57de7bd1e4); gates.py pin row only.
 # Re-frozen 2026-12-16 (Doug D-SPINE-A option A D1859; boss D1872; burn-3 PASS 69fe0ad 13:45Z, reviewer-3 PASS 13:22Z): Linux/Faults silentWith/resolve keep content outside rseq except lazy-free zero, no new lazy-free; Linux/Rseq RseqCsOnlyZero; proof-pattern updates in FaultsFacts, LawsB3, LawsB5, SignalWitness.
+# Re-frozen PENDING (Doug spine change 2, boss 13:37Z; reviewer-2 re-check + burn-3 pending): UserRegs btype/il (SPSR view); Linux HandlerEntry BTYPE := 0b10, sigreturn IL := 0, frame saves BTYPE/IL; OwnStep cycle EL0->EL0 + wake arm (WakeRegs: saved or X0 changed); SeqRunK cycles EL0->EL0 + WakeStep; Negatives one-cycle witness takes EL0.
 4d62efc9fc5ce9f7b0567587ac8a1355938e799813f37ceee13df067f330969e  OSWitness/Chip/Interface.lean
 d279698a989d20c5c632e4b78a60ea01bfcb6131bf64ce9c3add719af7bef947  OSWitness/Contract/Effects.lean
 f02ddbeb75b8cfe3ad1eb6aa0a9769bb018e844069fe02eb61b1ac62f519698a  OSWitness/Contract/Event.lean
@@ -40,8 +41,8 @@ e70766b92ae445ab9a33e3f59021614951f7c08988369dac309af6bcc07a34e1  OSWitness/Cont
 dc76c60e8c5a3a6a1e9bd4f8510256ed5388ea69be05141f9a5e3a5eb9d36c82  OSWitness/Contract/SpineFields.lean
 a3e13a1e417e6001e971baa86487f627eaabdd06627c3a98fdab1ce944bdf6c2  OSWitness/Deploy/Env.lean
 1108f1239b958f5b8da1df430f0c8856a4072232ab5a09f97c4fe23154768d5b  OSWitness/Deploy/Interface.lean
-bdda3b952d78e080f9b0bc7c2e332b4243e4bdaf75dfbc709f9fb4e7c4343e3a  OSWitness/Deploy/Negatives.lean
-78c8fe5e6cff536e0bf6f6579e7765c135f522faaaddcfe6b04161652613bfd1  OSWitness/Deploy/Premise.lean
+356cd454c1fcf5d547dc8b05ffaaf5bd57fb77d81a27398be8b1511f08864b2d  OSWitness/Deploy/Negatives.lean
+a31427bc24c888a914af41410ada22d2167cc329c7fdcb7cd45ed65beded31e4  OSWitness/Deploy/Premise.lean
 1cb33bba0e313aa38ad4431b7717489526244fa9ec5b436cf4f04829fa97415f  OSWitness/Linux/Auxv.lean
 ec30d15e9dafea2d4b6c37e3d5dfd74bec5eca08851e04a427feb6b90dc508dd  OSWitness/Linux/AuxvLaunch.lean
 081a6b3e48668047a45105974f01f05eb54c0c8ceb44c17edfe4e599d3bfa6c8  OSWitness/Linux/AuxvLaunchFacts.lean
@@ -115,9 +116,9 @@ a3ca491af3156f6a815658a726b5ce5eec2fa30d0f4a80110707b3e3b956dd24  OSWitness/Linu
 42c43b650c40297057c999210304df990bc0a2a1aa71af05bd063b599c77e826  OSWitness/Linux/RseqRow.lean
 bfe6fc0715ae5b67edcca6969480d2fb126134f72da2373a2dc53a6fc49d23b8  OSWitness/Linux/RseqRowFacts.lean
 e4147c80a9c23c024ebbf77b9592d5f5708d36f5df81e935c07f1950b041bc32  OSWitness/Linux/SigFacts.lean
-b1d8478dd31cccc060663f6b246ef8458eae7f7d4cb55aa8671228ca0e55bbe7  OSWitness/Linux/SigFrame.lean
-58e00d4c061a9a4241a335510a87e85dd423f3ccce3f99c592dc38368974e54f  OSWitness/Linux/SigFrameWitness.lean
-56f932fcdc899d5f6c8b8f5799e921d63c08674ebc7410f34ed630ad7d7b8c97  OSWitness/Linux/SigReturn.lean
+11ec52cf49f8eae39b073736bc2dfdfd583302c42289184c89aacc0ab939ab6b  OSWitness/Linux/SigFrame.lean
+c3b09b95fc305703350468f99b19c7aeecda100805c61a9f43240536a51a3d61  OSWitness/Linux/SigFrameWitness.lean
+67f6b42b6ac2b6a26e6e5a0af882a589b4f510e409e984552feeee369b2d0aa9  OSWitness/Linux/SigReturn.lean
 7785728f3dbecd7f9bb3530eceea250992ca10debf3323f2399fa3c1084cff3a  OSWitness/Linux/SigState.lean
 7e7460389b5d9eb2c5408237b420fb864f22cfb9c70b5eaa66364ce47fb6d943  OSWitness/Linux/SignalWitness.lean
 8aac500eba9685b2d14c81e150b191488b508345444e5eb7b07ebaa1a86f0b1d  OSWitness/Linux/Signals.lean
@@ -134,6 +135,6 @@ a2788eda8ae0e354dfe86336a0ae94a734c749a47f1340b8a740889c4a8986ff  OSWitness/Linu
 3d0bdf0c4045ae96fdef4cec7262717c2cd4544030ab11afb5c6efb8c3bcb57b  OSWitness/Machine/Boundary.lean
 4e23016d0241d2d156c5ee99ba1d105b9439ec3e33e3dc855c527cf86211ade0  OSWitness/Machine/CycleCfg.lean
 da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Machine/MultiCore.lean
-72a0673bd4a1d59fc1019893de926d8bdedb8b5baa112f212f1ab2408b93420a  OSWitness/Machine/Views.lean
-00845f0906705ffe0c97397616d8c50804a1e974fd33efb3f131e7f0ed491c24  OSWitness/Standard/Statements.lean
+0435f2223a7ca9c5316b3b0a4e151c0f8f0da133c89ac7723320659eb0b58264  OSWitness/Machine/Views.lean
+946dc43e308223a96f17b1d21caba682a840665b8cdca86ccfc08c34ec388f9c  OSWitness/Standard/Statements.lean
 952f1caf63ff449990ad5e83c5ccb2005c4fd27dcc3f69bd2f5058d2bd35d099  tools/gates.py

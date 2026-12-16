@@ -174,7 +174,7 @@ private theorem frameFields_bound (sig : Nat) (d : Disposition) (r : UserRegs) (
 /-- A saved `pstate` word with the thread's NZCV, DIT and SSBS (other bits 0). -/
 private def pstateWord (r : UserRegs) : Nat :=
   r.n.toNat * 2 ^ 31 + r.z.toNat * 2 ^ 30 + r.c.toNat * 2 ^ 29 + r.v.toNat * 2 ^ 28 +
-    r.dit.toNat * 2 ^ 24 + r.ssbs.toNat * 2 ^ 12
+    r.dit.toNat * 2 ^ 24 + r.ssbs.toNat * 2 ^ 12 + r.btype.toNat * 2 ^ 10 + r.il.toNat * 2 ^ 20
 
 private theorem bit_of (p i : Nat) (x : BitVec 1) (h : p / 2 ^ i % 2 = x.toNat) (hp : p < 2 ^ 64) :
     (BitVec.ofNat 64 p).extractLsb' i 1 = x := by
@@ -183,13 +183,20 @@ private theorem bit_of (p i : Nat) (x : BitVec 1) (h : p / 2 ^ i % 2 = x.toNat) 
     Nat.mod_eq_of_lt hp]
   simpa using h
 
+private theorem bits2_of (p i : Nat) (x : BitVec 2) (h : p / 2 ^ i % 4 = x.toNat)
+    (hp : p < 2 ^ 64) : (BitVec.ofNat 64 p).extractLsb' i 2 = x := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.extractLsb'_toNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow,
+    Nat.mod_eq_of_lt hp]
+  simpa using h
+
 private theorem pstateSaved_of {m : VA → Option (BitVec 8)} {at_ : VA} (r : UserRegs)
     (w : WritesLE m at_ 8 (pstateWord r)) : PstateSaved m at_ r := by
   have hn := r.n.isLt; have hz := r.z.isLt; have hc := r.c.isLt; have hv := r.v.isLt
-  have hd := r.dit.isLt; have hs := r.ssbs.isLt
+  have hd := r.dit.isLt; have hs := r.ssbs.isLt; have hb := r.btype.isLt; have hi := r.il.isLt
   have lt : pstateWord r < 2 ^ 64 := by unfold pstateWord; omega
-  refine ⟨_, readLE_of_writesLE 8 _ _ (by simpa using lt) w, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  rotate_left 6
+  refine ⟨_, readLE_of_writesLE 8 _ _ (by simpa using lt) w, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  rotate_left 8
   · apply BitVec.eq_of_toNat_eq
     have h0 : pstateWord r % 1024 = 0 := by unfold pstateWord; omega
     have h1 : pstateWord r &&& 991 < 1024 := Nat.lt_of_le_of_lt Nat.and_le_right (by decide)
@@ -198,7 +205,9 @@ private theorem pstateSaved_of {m : VA → Option (BitVec 8)} {at_ : VA} (r : Us
     rw [← Nat.mod_eq_of_lt h1, show (1024 : Nat) = 2 ^ 10 by rfl, Nat.and_mod_two_pow,
       ← show (1024 : Nat) = 2 ^ 10 by rfl, h0]
     simp
-  all_goals (apply bit_of _ _ _ _ lt; unfold pstateWord; omega)
+  all_goals first
+    | (apply bit_of _ _ _ _ lt; unfold pstateWord; omega)
+    | (apply bits2_of _ _ _ _ lt; unfold pstateWord; omega)
 
 /-- The signal state after handler entry for `n` on `tid` (dequeued from the private set first). -/
 private def handlerSig (k : LinuxK) (tid n : Nat) : SigState :=
@@ -373,6 +382,8 @@ theorem sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n :
       v := pv.extractLsb' 28 1
       dit := pv.extractLsb' 24 1
       ssbs := pv.extractLsb' 12 1
+      btype := pv.extractLsb' 10 2
+      il := 0#1
       vlow := fun j => BitVec.ofNat 128 (u.regs.vlow j).toNat
       fpStatus := BitVec.ofNat 64 (u.regs.fpStatus.toNat % 2 ^ 32)
       fpControl := BitVec.ofNat 64 (u.regs.fpControl.toNat % 2 ^ 32) }

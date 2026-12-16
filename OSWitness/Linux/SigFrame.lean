@@ -129,6 +129,8 @@ def PstateSaved (m' : VA → Option (BitVec 8)) (at_ : VA) (r : UserRegs) : Prop
     (BitVec.ofNat 64 p).extractLsb' 31 1 = r.n ∧ (BitVec.ofNat 64 p).extractLsb' 30 1 = r.z ∧
     (BitVec.ofNat 64 p).extractLsb' 29 1 = r.c ∧ (BitVec.ofNat 64 p).extractLsb' 28 1 = r.v ∧
     (BitVec.ofNat 64 p).extractLsb' 24 1 = r.dit ∧ (BitVec.ofNat 64 p).extractLsb' 12 1 = r.ssbs ∧
+    -- `setup_sigframe` saves `regs->pstate` whole: BTYPE (bits 11:10) and IL (bit 20) too
+    (BitVec.ofNat 64 p).extractLsb' 10 2 = r.btype ∧ (BitVec.ofNat 64 p).extractLsb' 20 1 = r.il ∧
     -- an EL0 `pstate`: mode EL0t, DAIF clear (what `rt_sigreturn`'s `valid_user_regs` accepts)
     BitVec.ofNat 64 p &&& 0x3df#64 = 0#64
 
@@ -170,7 +172,10 @@ def HandlerEntry (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat) (u' : Use
         else if j.val = 2 ∧ hasFlag d saSiginfo then frame + BitVec.ofNat 64 ucOff
         else if j.val = 29 then next else if j.val = 30 then tramp else u.regs.gpr j
       sp := frame
-      pc := d.handler } ∧
+      pc := d.handler
+      -- `setup_return` (arch/arm64/kernel/signal.c:1519-1521): with BTI (GB10's cores have it),
+      -- delivery is an indirect call, BTYPE := PSR_BTYPE_C = 0b10 (uapi ptrace.h:73)
+      btype := 0b10#2 } ∧
     SigOnly k k' ∧ Dequeued k k' tid n ∧
     k'.sig.blocked tid = old ||| d.mask ||| (if hasFlag d saNodefer then 0#64 else sigBit n) ∧
     (∀ t, t ≠ tid → k'.sig.blocked t = k.sig.blocked t) ∧

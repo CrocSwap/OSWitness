@@ -26,9 +26,13 @@ variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstrain
 def StepOK (tid : O.Tid) (ka kb : O.K) (st : RunStep) : Prop :=
   (st.env = true ∧ D.envEffects ka tid (userSide st.pre) kb (userSide st.post) ∧
     st.post.regs = st.pre.regs) ∨
-  (st.env = false ∧ ((SailCycleV42 real st.pre st.post ∧ kb = ka) ∨
+  (st.env = false ∧ ((SailCycleV42 real st.pre st.post ∧ st.pre.regs.PSTATE.EL = 0#2 ∧
+      st.post.regs.PSTATE.EL = 0#2 ∧ kb = ka) ∨
     (∃ t, EntryStep real st.pre t ∧ O.Event st.pre t ka tid (.resume st.post tid kb)) ∨
-    (∃ t, EntryStep real st.pre t ∧ O.Event st.pre t ka tid (.block kb) ∧ st.post = t)))
+    (∃ t, EntryStep real st.pre t ∧ O.Event st.pre t ka tid (.block kb) ∧ st.post = t) ∨
+    (st.pre.regs.PSTATE.EL ≠ 0#2 ∧ ∃ r r', O.threads.saved ka tid = some r ∧ WakeRegs r r' ∧
+      O.ReturnAs ⟨r', (userSide st.pre).map, (userSide st.pre).mem⟩ ka tid
+        (.resume st.post tid kb))))
 
 theorem ownStep_env {tid : O.Tid} {k k₁ kb : O.K} {s q q' b : State} (h₁ : SameRM s q)
     (h₂ : D.envEffects k tid (userSide q) k₁ (userSide q')) (h₃ : q'.regs = q.regs)
@@ -126,10 +130,11 @@ theorem seqView_core (tid : O.Tid) (main : Nat) (seq : List RunStep) :
         refine ⟨k', st.pre, .done hfst, ?_⟩
         rcases hst with ⟨h, -⟩ | ⟨-, h⟩
         · simp [henv] at h
-        · rcases h with ⟨hcy, rfl⟩ | h | h
-          · exact .inl ⟨hcy, rfl⟩
+        · rcases h with ⟨hcy, he0, he1, rfl⟩ | h | h | ⟨hel, r, r', hsv, hw, hra⟩
+          · exact .inl ⟨hcy, he0, he1, rfl⟩
           · exact .inr (.inl h)
-          · exact .inr (.inr h)
+          · exact .inr (.inr (.inl h))
+          · exact .inr (.inr (.inr ⟨hel, r, hsv, .inl ⟨r', hw, hra⟩⟩))
       refine ⟨k' :: ks'', by simp [hl''], rfl, ?_,
         kl, sl, kf, pl, by simpa using hkl, by simpa using hsl, hcl, by simpa using hkf⟩
       intro i a b ka kb ha hb hka hkb
@@ -147,7 +152,7 @@ theorem seqView_core (tid : O.Tid) (main : Nat) (seq : List RunStep) :
 /-- **`SeqViewSound`**, for every contract and deployment. -/
 theorem seqViewSound (main : Nat) : SeqViewSound O real D tidOf main := by
   intro single trust x hx
-  obtain ⟨k0, seq, ks, kf, hL, ⟨hl, hk0, hsc, hsa, hn, hsp, hck⟩, hys, hkf, hout⟩ :=
+  obtain ⟨k0, seq, ks, kf, hL, ⟨hl, hk0, hsc, hsa, hn, hsp, hck, hcel⟩, hys, hkf, hout⟩ :=
     trust x hx (single x hx)
   obtain ⟨hstep, hmem0, hmemc, hregc⟩ := hsc
   have hL' := hL
@@ -163,17 +168,22 @@ theorem seqViewSound (main : Nat) : SeqViewSound O real D tidOf main := by
       have := hck i st ka h hkind ha
       rw [hb] at this
       cases this
-      exact .inr ⟨hi.1, .inl ⟨hi.2, rfl⟩⟩
+      have hel := hcel i st h hkind
+      exact .inr ⟨hi.1, .inl ⟨hi.2, hel.1, hel.2, rfl⟩⟩
     | atomic r w y sp =>
       rw [hkind] at hi
       obtain ⟨⟨k, k', hk, hk', hor⟩, -⟩ := hi
       rw [ha] at hk; rw [hb] at hk'
       cases hk; cases hk'
-      rcases hor with ⟨henv, -, -, -, -, -, t, hE, hev, -⟩ | ⟨henv, -, -, -, -, heff, -, -, hregs, -⟩
+      rcases hor with ⟨henv, -, -, -, -, -, t, hE, hev, -⟩ |
+          ⟨henv, -, -, -, -, hel, r, r', hsv, hw, hra, -⟩ |
+          ⟨henv, -, -, -, -, heff, -, -, hregs, -⟩
       · rw [hnm] at hev
         rcases hev with hev | ⟨hev, hpost⟩
         · exact .inr ⟨henv, .inr (.inl ⟨t, hE, hev⟩)⟩
-        · exact .inr ⟨henv, .inr (.inr ⟨t, hE, hev, hpost⟩)⟩
+        · exact .inr ⟨henv, .inr (.inr (.inl ⟨t, hE, hev, hpost⟩))⟩
+      · rw [hnm] at hsv hra
+        exact .inr ⟨henv, .inr (.inr (.inr ⟨hel, r, r', hsv, hw, hra⟩))⟩
       · rw [hnm] at heff
         exact .inl ⟨henv, heff, hregs⟩
   obtain ⟨ks', hl', hk', hown, kl, sl, kf', pl, hkl, hsl, hcl, hkf'⟩ := seqView_core O real D (tidOf main) main seq ks

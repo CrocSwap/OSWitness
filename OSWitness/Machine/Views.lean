@@ -23,17 +23,23 @@ open IsaWitness.Std (State)
 set_option autoImplicit false
 
 abbrev VA := BitVec 64
-/-- The EL0 user registers: IsaWitness's user view plus PSTATE.DIT and PSTATE.SSBS. -/
+/-- The EL0 user registers: IsaWitness's user view plus PSTATE.DIT, PSTATE.SSBS, PSTATE.BTYPE and
+PSTATE.IL. At EL ≠ 0 each is read from the SPSR the exception saved (`spsrAt`), so a resume at the
+same user registers restores them (Doug spine change 2, Resume-in-event). -/
 structure UserRegs extends IsaWitness.Std.UserView.UserRegs where
   dit : BitVec 1
   ssbs : BitVec 1
+  btype : BitVec 2
+  il : BitVec 1
 
 def userRegs (s : State) : UserRegs :=
   let atEL0 := s.regs.PSTATE.EL == 0#2
   let spsr := IsaWitness.Std.UserView.spsrAt s.regs
   { IsaWitness.Std.UserView.projRegs s with
     dit := if atEL0 then s.regs.PSTATE.DIT else spsr.extractLsb' 24 1
-    ssbs := if atEL0 then s.regs.PSTATE.SSBS else spsr.extractLsb' 12 1 }
+    ssbs := if atEL0 then s.regs.PSTATE.SSBS else spsr.extractLsb' 12 1
+    btype := if atEL0 then s.regs.PSTATE.BTYPE else spsr.extractLsb' 10 2
+    il := if atEL0 then s.regs.PSTATE.IL else spsr.extractLsb' 20 1 }
 
 /-- The pointer-authentication keys (each `Hi ++ Lo`). -/
 structure PacKeys where

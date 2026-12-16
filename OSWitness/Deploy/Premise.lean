@@ -51,6 +51,23 @@ def KernelStep (k k' : O.K) (st : RunStep) : Prop :=
     (∀ p, sync p ↔ svc ∧ BufPA st.pre (O.calls.syncOf nr args) p) ∧
     (∀ m, spawns = some m → tidOf m ∈ O.threads.threads k' ∧ tidOf m ∉ O.threads.threads k)
 
+/-- The registers a blocked thread is woken with, from its saved registers `r`: exactly `r` (a
+preempted or switched thread), or `r` with only `X0` changed (a parked call's result) (Doug spine
+change 2, option (ii)). -/
+def WakeRegs (r r' : UserRegs) : Prop :=
+  r' = r ∨ ∃ v : BitVec 64, r' = { r with gpr := fun j => if j.val = 0 then v else r.gpr j }
+
+/-- The kernel wakes thread `st.n`, blocked at `st.pre` (EL ≠ 0, its registers saved in `k`), as one
+atomic step: it returns to the thread at `WakeRegs` of the saved registers, with the current
+mappings and memory (Doug spine change 2, item 4). Its footprint is the bytes it changes. -/
+def WakeStep (k k' : O.K) (st : RunStep) : Prop :=
+  st.env = false ∧ ∃ reads writes sync, st.kind = .atomic reads writes sync none ∧
+  st.pre.regs.PSTATE.EL ≠ 0#2 ∧
+  ∃ r r', O.threads.saved k (tidOf st.n) = some r ∧ WakeRegs r r' ∧
+    O.ReturnAs ⟨r', (userSide st.pre).map, (userSide st.pre).mem⟩ k (tidOf st.n)
+      (.resume st.post (tidOf st.n) k') ∧
+    (∀ p, reads p ↔ Changed st p) ∧ (∀ p, writes p ↔ Changed st p) ∧ (∀ p, ¬ sync p)
+
 /-- DRAFT 5b: the bytes a step changes lie in one naturally aligned 8-byte PA word. -/
 def OneWord (st : RunStep) : Prop := ∃ w, ∀ p, Changed st p → p / 8 = w
 
@@ -83,18 +100,23 @@ def SingleThread (main : Nat) (x : RealRun) : Prop :=
   ∀ n, n ≠ main → x.start n = none ∧ x.states n = []
 
 /-- A sequential run of thread `main` with the kernel state threaded through it (`ks[i]` before step
-`i`): every step is `main`'s; a cycle is a whole Sail cycle and keeps the kernel state; an atomic
-step is a kernel event or an environment effect, and spawns no thread (burn-3 T1). -/
+`i`): every step is `main`'s; a cycle is a whole Sail cycle from EL0 to EL0 and keeps the kernel
+state (a cycle that takes an exception is an entry and its kernel event; Doug spine change 2,
+item 4); an atomic step is a kernel event, a wake of the blocked thread, or an environment effect,
+and spawns no thread (burn-3 T1). -/
 def SeqRunK (main : Nat) (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : List O.K) : Prop :=
   ks.length = seq.length + 1 ∧ ks[0]? = some k0 ∧
   SCRun real (fun i st => ∃ k k', ks[i]? = some k ∧ ks[i + 1]? = some k' ∧
-    (KernelStep O real tidOf k k' st ∨ EnvAtomicStep O D tidOf k k' st)) x.init seq ∧
+    (KernelStep O real tidOf k k' st ∨ WakeStep O tidOf k k' st ∨
+      EnvAtomicStep O D tidOf k k' st)) x.init seq ∧
   StartsAt x.start seq ∧
   (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.n = main) ∧
   (∀ (i : Nat) (st : RunStep) (r w y : Nat → Prop) (sp : Option Nat), seq[i]? = some st →
     st.kind = .atomic r w y sp → sp = none) ∧
   (∀ (i : Nat) (st : RunStep) (k : O.K), seq[i]? = some st → st.kind = .cycle →
-    ks[i]? = some k → ks[i + 1]? = some k)
+    ks[i]? = some k → ks[i + 1]? = some k) ∧
+  (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.kind = .cycle →
+    st.pre.regs.PSTATE.EL = 0#2 ∧ st.post.regs.PSTATE.EL = 0#2)
 
 /-- The trusted statement about one run (Doug D1578/D1580): sequential AArch64 on one real run
 `x` of a single-threaded deployment. Trusted only for executions of the deployment, through
