@@ -38,7 +38,7 @@ theorem envChain_toOS {D : DeploymentConstraints (linuxOSR vvar vdso fa)}
     EnvChain (linuxOS vvar vdso fa) (toOS D) tid k s k' p := by
   induction h with
   | done hs => exact .done hs
-  | env hs he hr _ ih => exact .env hs he hr ih
+  | env hs he hr hsv _ ih => exact .env hs he hr hsv ih
 
 theorem ownStep_toOS {D : DeploymentConstraints (linuxOSR vvar vdso fa)} {tid : Nat}
     {k k' : LinuxK} {s s' : State} (h : OwnStep (linuxOSR vvar vdso fa) real D tid k s k' s') :

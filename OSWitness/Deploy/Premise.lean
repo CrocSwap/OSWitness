@@ -51,14 +51,20 @@ def KernelStep (k k' : O.K) (st : RunStep) : Prop :=
     (∀ p, sync p ↔ svc ∧ BufPA st.pre (O.calls.syncOf nr args) p) ∧
     (∀ m, spawns = some m → tidOf m ∈ O.threads.threads k' ∧ tidOf m ∉ O.threads.threads k)
 
-/-- The registers a blocked thread is woken with, from its saved registers `r`, before the return to
-user (`ReturnAs`: signal delivery or resume): exactly `r` (a preempted or switched thread), `r` with
-only `X0` changed (a parked call's result, e.g. 0, -EINTR, -ETIMEDOUT), or the restart frame `rewound`
-of the contract (PC - 4, `X0` still the original argument: -ERESTARTSYS) (Doug spine change 2,
-option (ii); boss 13:41Z). -/
+/-- The registers a blocked thread is woken with, from its saved registers `r` (the entry
+registers, so `X0` is the call's original argument), before the return to user (`ReturnAs`: signal
+delivery or resume) (Doug spine change 2, option (ii), and Doug 14:0xZ):
+- exactly `r` (a preempted or switched thread);
+- `r` with only `X0` changed (a parked call's result: 0, -EINTR, -ETIMEDOUT, ...);
+- a syscall restart (-ERESTARTSYS, -ERESTARTNOINTR, -ERESTARTNOHAND: `X0 := orig_x0`,
+  `PC := PC - 4`, arch/arm64/kernel/signal.c:1651-1656), the contract's restart frame `rewound`;
+- the restart-block restart (-ERESTART_RESTARTBLOCK, futex with a timeout): also
+  `X8 := __NR_restart_syscall` = 128 (signal.c:1577-1582, :1689-1690; uapi asm-generic/unistd.h:358). -/
 def WakeRegs (r r' : UserRegs) : Prop :=
   r' = r ∨ (∃ v : BitVec 64, r' = { r with gpr := fun j => if j.val = 0 then v else r.gpr j }) ∨
-    ∃ u : UserSide, u.regs = r ∧ r' = (rewound u).regs
+    (∃ u : UserSide, u.regs = r ∧ r' = (rewound u).regs) ∨
+    ∃ u : UserSide, u.regs = r ∧
+      r' = { (rewound u).regs with gpr := fun j => if j.val = 8 then 128#64 else r.gpr j }
 
 /-- The kernel wakes thread `st.n`, blocked at `st.pre` (EL ≠ 0, its registers saved in `k`), as one
 atomic step: it returns to the thread at `WakeRegs` of the saved registers, with the current
@@ -90,6 +96,9 @@ def EnvAtomicStep (k k' : O.K) (st : RunStep) : Prop :=
     -- G2 (D1678): an environment effect writes no register of the thread (vvar, AF/DBM, re-homing,
     -- lazy zeroing and rseq updates write memory or mappings only).
     st.post.regs = st.pre.regs ∧
+    -- Doug 14:0xZ (spine change 2): an environment effect never changes the thread's saved
+    -- registers (operating rule: no ptrace or debugger attach to the signer; row D-NOPTRACE).
+    O.threads.saved k' (tidOf st.n) = O.threads.saved k (tidOf st.n) ∧
     (∀ p, reads p ↔ Changed st p) ∧ (∀ p, writes p ↔ Changed st p) ∧ (∀ p, ¬ sync p)
 
 /-- The launch kernel state of `x`'s main thread. -/

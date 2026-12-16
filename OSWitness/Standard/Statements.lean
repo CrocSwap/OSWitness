@@ -24,12 +24,14 @@ variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstrain
 def SameRM (a b : State) : Prop := a.regs = b.regs ∧ a.mem = b.mem
 
 /-- Environment steps on thread `tid`'s view, from `(k, s)` to `(k', p)`. Each step starts from the
-current state (`SameRM`), is one of the deployment's named effects, and keeps the registers (premise
-gap G2: an environment effect writes no register of the thread). -/
+current state (`SameRM`), is one of the deployment's named effects, keeps the registers (premise
+gap G2: an environment effect writes no register of the thread), and keeps the thread's saved
+registers (Doug spine change 2: no ptrace or debugger attach; row D-NOPTRACE). -/
 inductive EnvChain (tid : O.Tid) : O.K → State → O.K → State → Prop
   | done {k s p} : SameRM s p → EnvChain tid k s k p
   | env {k s q k₁ q' k' p} : SameRM s q → D.envEffects k tid (userSide q) k₁ (userSide q') →
-      q'.regs = q.regs → EnvChain tid k₁ q' k' p → EnvChain tid k s k' p
+      q'.regs = q.regs → O.threads.saved k₁ tid = O.threads.saved k tid →
+      EnvChain tid k₁ q' k' p → EnvChain tid k s k' p
 
 /-- One own step of thread `tid`, from state `s` (after its previous own step, or its start) with
 kernel state `k`, to state `s'` with `k'`. First environment steps, then one of:

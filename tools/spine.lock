@@ -13,7 +13,7 @@
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1839; burn-3 PASS 4cbd0c7): ISAWITNESS_PIN -> fc9838bb5e7 (immutable package isaw-pkg-fc9838bb5e7); gates.py pin row only.
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1847; burn-3 PASS c2550c5): ISAWITNESS_PIN -> d57de7bd1e4 (immutable package isaw-pkg-d57de7bd1e4); gates.py pin row only.
 # Re-frozen 2026-12-16 (Doug D-SPINE-A option A D1859; boss D1872; burn-3 PASS 69fe0ad 13:45Z, reviewer-3 PASS 13:22Z): Linux/Faults silentWith/resolve keep content outside rseq except lazy-free zero, no new lazy-free; Linux/Rseq RseqCsOnlyZero; proof-pattern updates in FaultsFacts, LawsB3, LawsB5, SignalWitness.
-# Re-frozen PENDING (Doug spine change 2, boss 13:37Z; reviewer-2 re-check + burn-3 pending): UserRegs btype/il (SPSR view); Linux HandlerEntry BTYPE := 0b10, sigreturn IL := 0, frame saves BTYPE/IL; OwnStep cycle EL0->EL0 + wake arm (WakeRegs: saved, X0 changed, or rewound restart frame); SeqRunK cycles EL0->EL0 + WakeStep; Negatives one-cycle witness takes EL0.
+# Re-frozen PENDING (Doug spine change 2, boss 13:37Z/13:58Z/13:59Z; burn-3 + reviewer-2 diff re-check pending): UserRegs btype/il (SPSR view); Linux HandlerEntry BTYPE := 0b10, sigreturn IL := 0, frame saves BTYPE/IL; OwnStep cycle EL0->EL0 + wake arm; EnvChain keeps saved registers. TRUSTED ADDITIONS (Deploy/Premise, Doug-confirmed 13:59Z): (T1) SeqRunK cycle steps run EL0->EL0; (T2) WakeStep, a new atomic run step: return to the blocked thread at WakeRegs (saved, X0 changed, rewound restart, restart_block X8=128) via ReturnAs; (T3) EnvAtomicStep keeps the thread's saved registers (no ptrace/debugger; row D-NOPTRACE).
 4d62efc9fc5ce9f7b0567587ac8a1355938e799813f37ceee13df067f330969e  OSWitness/Chip/Interface.lean
 d279698a989d20c5c632e4b78a60ea01bfcb6131bf64ce9c3add719af7bef947  OSWitness/Contract/Effects.lean
 f02ddbeb75b8cfe3ad1eb6aa0a9769bb018e844069fe02eb61b1ac62f519698a  OSWitness/Contract/Event.lean
@@ -42,7 +42,7 @@ dc76c60e8c5a3a6a1e9bd4f8510256ed5388ea69be05141f9a5e3a5eb9d36c82  OSWitness/Cont
 a3e13a1e417e6001e971baa86487f627eaabdd06627c3a98fdab1ce944bdf6c2  OSWitness/Deploy/Env.lean
 1108f1239b958f5b8da1df430f0c8856a4072232ab5a09f97c4fe23154768d5b  OSWitness/Deploy/Interface.lean
 356cd454c1fcf5d547dc8b05ffaaf5bd57fb77d81a27398be8b1511f08864b2d  OSWitness/Deploy/Negatives.lean
-641fba6a9faaa5333b533802af6caa49ad99f9f80174b1bbf70616c213139ea6  OSWitness/Deploy/Premise.lean
+3fd6070c0845f07f48b695acd1a449c29edaf6563030300130f0bd3bb3335e02  OSWitness/Deploy/Premise.lean
 1cb33bba0e313aa38ad4431b7717489526244fa9ec5b436cf4f04829fa97415f  OSWitness/Linux/Auxv.lean
 ec30d15e9dafea2d4b6c37e3d5dfd74bec5eca08851e04a427feb6b90dc508dd  OSWitness/Linux/AuxvLaunch.lean
 081a6b3e48668047a45105974f01f05eb54c0c8ceb44c17edfe4e599d3bfa6c8  OSWitness/Linux/AuxvLaunchFacts.lean
@@ -136,5 +136,5 @@ a2788eda8ae0e354dfe86336a0ae94a734c749a47f1340b8a740889c4a8986ff  OSWitness/Linu
 4e23016d0241d2d156c5ee99ba1d105b9439ec3e33e3dc855c527cf86211ade0  OSWitness/Machine/CycleCfg.lean
 da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Machine/MultiCore.lean
 0435f2223a7ca9c5316b3b0a4e151c0f8f0da133c89ac7723320659eb0b58264  OSWitness/Machine/Views.lean
-946dc43e308223a96f17b1d21caba682a840665b8cdca86ccfc08c34ec388f9c  OSWitness/Standard/Statements.lean
+3c048ab30ec0eb1668149ce981aefc69ccbf2d2aa0281663ceeaed6b3b33e520  OSWitness/Standard/Statements.lean
 952f1caf63ff449990ad5e83c5ccb2005c4fd27dcc3f69bd2f5058d2bd35d099  tools/gates.py

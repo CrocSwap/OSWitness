@@ -25,7 +25,7 @@ variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstrain
 /-- One step of the run from kernel state `ka` to `kb`, as the view sees it. -/
 def StepOK (tid : O.Tid) (ka kb : O.K) (st : RunStep) : Prop :=
   (st.env = true ∧ D.envEffects ka tid (userSide st.pre) kb (userSide st.post) ∧
-    st.post.regs = st.pre.regs) ∨
+    st.post.regs = st.pre.regs ∧ O.threads.saved kb tid = O.threads.saved ka tid) ∨
   (st.env = false ∧ ((SailCycleV42 real st.pre st.post ∧ st.pre.regs.PSTATE.EL = 0#2 ∧
       st.post.regs.PSTATE.EL = 0#2 ∧ kb = ka) ∨
     (∃ t, EntryStep real st.pre t ∧ O.Event st.pre t ka tid (.resume st.post tid kb)) ∨
@@ -34,11 +34,25 @@ def StepOK (tid : O.Tid) (ka kb : O.K) (st : RunStep) : Prop :=
       O.ReturnAs ⟨r', (userSide st.pre).map, (userSide st.pre).mem⟩ ka tid
         (.resume st.post tid kb))))
 
+/-- Non-vacuity of the trusted `WakeStep` (burn-3 LOW): wherever the kernel's return to a blocked
+thread at its saved registers is admitted (`ReturnAs`), the run step that makes it is a `WakeStep`
+(footprint the changed bytes, registers exactly the saved ones). With `ReturnAs` from any
+admitted resume (e.g. `v1_resume_nonvacuous`'s `resumeInv`), the wake arm has a transition. -/
+theorem wakeStep_admits {k k' : O.K} {st : RunStep} {r : UserRegs} (henv : st.env = false)
+    (hk : st.kind = .atomic (Changed st) (Changed st) (fun _ => False) none)
+    (hel : st.pre.regs.PSTATE.EL ≠ 0#2) (hs : O.threads.saved k (tidOf st.n) = some r)
+    (hra : O.ReturnAs ⟨r, (userSide st.pre).map, (userSide st.pre).mem⟩ k (tidOf st.n)
+      (.resume st.post (tidOf st.n) k')) :
+    WakeStep O tidOf k k' st :=
+  ⟨henv, _, _, _, hk, hel, r, r, hs, .inl rfl, hra, fun _ => Iff.rfl, fun _ => Iff.rfl,
+    fun _ h => h⟩
+
 theorem ownStep_env {tid : O.Tid} {k k₁ kb : O.K} {s q q' b : State} (h₁ : SameRM s q)
     (h₂ : D.envEffects k tid (userSide q) k₁ (userSide q')) (h₃ : q'.regs = q.regs)
+    (h₄ : O.threads.saved k₁ tid = O.threads.saved k tid)
     (h : OwnStep O real D tid k₁ q' kb b) : OwnStep O real D tid k s kb b := by
   obtain ⟨kp, p, hc, hr⟩ := h
-  exact ⟨kp, p, .env h₁ h₂ h₃ hc, hr⟩
+  exact ⟨kp, p, .env h₁ h₂ h₃ h₄ hc, hr⟩
 
 theorem threadStates_cons (st : RunStep) (rest : List RunStep) (n : Nat) :
     threadStates (st :: rest) n =
@@ -93,7 +107,7 @@ theorem seqView_core (tid : O.Tid) (main : Nat) (seq : List RunStep) :
         rw [threadStates_cons, if_neg (by simp [henv])]
       rw [hys]
       have heff : D.envEffects k' tid (userSide st.pre) k1 (userSide st.post) ∧
-          st.post.regs = st.pre.regs := by
+          st.post.regs = st.pre.regs ∧ O.threads.saved k1 tid = O.threads.saved k' tid := by
         rcases hst with ⟨-, h⟩ | ⟨h, -⟩
         · exact h
         · simp [henv] at h
@@ -110,7 +124,7 @@ theorem seqView_core (tid : O.Tid) (main : Nat) (seq : List RunStep) :
           rw [hn'] at hkl hsl
           simp only [List.getElem?_cons_zero, Option.some.injEq] at hkl hsl
           subst hkl hsl
-          exact ⟨k', s, kf, pl, by simp, by simp, .env hfst heff.1 heff.2 hcl, by simpa using hkf⟩
+          exact ⟨k', s, kf, pl, by simp, by simp, .env hfst heff.1 heff.2.1 heff.2.2 hcl, by simpa using hkf⟩
         | succ m =>
           rw [hn'] at hkl hsl
           exact ⟨kl, sl, kf, pl, by simpa using hkl, by simpa using hsl, hcl, by simpa using hkf⟩
@@ -119,7 +133,7 @@ theorem seqView_core (tid : O.Tid) (main : Nat) (seq : List RunStep) :
       | zero =>
         simp only [List.getElem?_cons_zero, Option.some.injEq] at ha hka
         subst ha hka
-        exact ownStep_env O real D hfst heff.1 heff.2 (hown 0 st.post b k1 kb rfl hb rfl hkb)
+        exact ownStep_env O real D hfst heff.1 heff.2.1 heff.2.2 (hown 0 st.post b k1 kb rfl hb rfl hkb)
       | succ i =>
         exact hown (i + 1) a b ka kb (by simpa using ha) hb hka hkb
     | false =>
@@ -177,15 +191,15 @@ theorem seqViewSound (main : Nat) : SeqViewSound O real D tidOf main := by
       cases hk; cases hk'
       rcases hor with ⟨henv, -, -, -, -, -, t, hE, hev, -⟩ |
           ⟨henv, -, -, -, -, hel, r, r', hsv, hw, hra, -⟩ |
-          ⟨henv, -, -, -, -, heff, -, -, hregs, -⟩
+          ⟨henv, -, -, -, -, heff, -, -, hregs, hsv, -⟩
       · rw [hnm] at hev
         rcases hev with hev | ⟨hev, hpost⟩
         · exact .inr ⟨henv, .inr (.inl ⟨t, hE, hev⟩)⟩
         · exact .inr ⟨henv, .inr (.inr (.inl ⟨t, hE, hev, hpost⟩))⟩
       · rw [hnm] at hsv hra
         exact .inr ⟨henv, .inr (.inr (.inr ⟨hel, r, r', hsv, hw, hra⟩))⟩
-      · rw [hnm] at heff
-        exact .inl ⟨henv, heff, hregs⟩
+      · rw [hnm] at heff hsv
+        exact .inl ⟨henv, heff, hregs, hsv⟩
   obtain ⟨ks', hl', hk', hown, kl, sl, kf', pl, hkl, hsl, hcl, hkf'⟩ := seqView_core O real D (tidOf main) main seq ks
     { s0 with mem := x.init } k0 hl hk0 hn hsteps
     (fun i a b ha hb => by

@@ -191,7 +191,7 @@ theorem envChain_keeps {D : DeploymentConstraints O} (I : O.K → State → Prop
     {k k' : O.K} {s p : State} (h : EnvChain O D tid k s k' p) (hI : I k s) : I k' p := by
   induction h with
   | done hs => exact hsame _ _ _ hI hs
-  | env hs he hr _ ih => exact ih (hstep _ _ _ _ (hsame _ _ _ hI hs) he hr)
+  | env hs he hr _ _ ih => exact ih (hstep _ _ _ _ (hsame _ _ _ hI hs) he hr)
 
 end OSWitness.Standard
 end
