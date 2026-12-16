@@ -2,6 +2,7 @@
 module
 public import OSWitness.Standard.V1CallLinux
 public import OSWitness.Linux.OSLaws
+public import OSWitness.Deploy.Negatives
 /-!
 # J4, option B: the restricted Linux contract `linuxOSR` (boss 07:24Z; reviewer-3's shape)
 
@@ -18,6 +19,8 @@ Proved here, with no hypothesis:
 - `linuxQuietLawsR`: `QuietLaws linuxOSR tid F (LinuxQuiet tid F)`;
 - `linuxOSR_laws`: every contract law holds for `linuxOSR` (the laws that mention `silent` or
   `resolve` are universal over those transitions, so restriction keeps them);
+- `linuxOSR_event`: every `linuxOSR` event is a `linuxOS` event (reviewer-3 N2), so universal
+  facts at `linuxOS` transfer;
 - non-vacuity (reviewer-3 condition 1): from every state where the spine's `silent` (`resolve`)
   has a transition, the restricted one has one too (`gb10FaultsR_silent_total`,
   `gb10FaultsR_resolve_total`). So `QuietLaws` does not hold because silent events never fire.
@@ -127,6 +130,105 @@ theorem linuxOSR_laws : (linuxOSR vvar vdso fa).Laws := by
     invEvent := fun _ _ _ _ _ _ _ _ _ => ⟨⟩
     invGhost := L.invGhost
     invResidency := L.invResidency }
+
+/-! ## Refinement (reviewer-3 N2): every `linuxOSR` event is a `linuxOS` event
+
+So universal facts stated at `linuxOS` (the v1 chain) hold at `linuxOSR`; existential/progress facts
+go the other way through `gb10FaultsR_silent_total` and `gb10FaultsR_resolve_total`. -/
+
+/-- A call's outcome does not read the fault family (case by case: `CallOutcome` is defined by
+pattern matching, so the two do not unfold to each other at once). -/
+theorem linuxOSR_callOutcome (u : UserSide) (k : LinuxK) (tid : Nat) (res : CallResult LinuxK)
+    (o : EventOutcome LinuxK Nat) :
+    (linuxOSR vvar vdso fa).CallOutcome u k tid res o ↔
+      (linuxOS vvar vdso fa).CallOutcome u k tid res o := by
+  cases res <;> exact Iff.rfl
+
+/-- The SVC event does not read the fault family. -/
+theorem linuxOSR_svcEvent {u : UserSide} {k : LinuxK} {tid : Nat} {o : EventOutcome LinuxK Nat}
+    (h : (linuxOSR vvar vdso fa).SvcEvent u k tid o) :
+    (linuxOS vvar vdso fa).SvcEvent u k tid o := by
+  unfold OSContract.SvcEvent at h ⊢
+  have hc : (linuxOSR vvar vdso fa).calls = (linuxOS vvar vdso fa).calls := rfl
+  rw [hc] at h
+  have hco := linuxOSR_callOutcome vvar vdso fa
+  split <;> rename_i heq <;> rw [heq] at h <;> dsimp only at h
+  all_goals first
+    | exact h
+    | (obtain ⟨u', h⟩ := h; exact ⟨u', (hco _ _ _ _ _).1 h⟩)
+    | (by_cases hn : callNr u = (linuxOS vvar vdso fa).calls.nrSigreturn
+       · rw [if_pos hn] at h ⊢; exact h
+       · rw [if_neg hn] at h ⊢
+         split <;> rename_i heq2 <;> rw [heq2] at h <;> dsimp only at h
+         · obtain ⟨res, hr, h⟩ := h; exact ⟨res, hr, (hco _ _ _ _ _).1 h⟩
+         · obtain ⟨u', h⟩ := h; exact ⟨u', (hco _ _ _ _ _).1 h⟩)
+
+theorem linuxOSR_faultEvent {ent : Entry} {u : UserSide} {k : LinuxK} {tid : Nat}
+    {o : EventOutcome LinuxK Nat} (h : (linuxOSR vvar vdso fa).FaultEvent ent u k tid o) :
+    (linuxOS vvar vdso fa).FaultEvent ent u k tid o := by
+  obtain ⟨cls, hc, h⟩ := h
+  refine ⟨cls, hc, ?_⟩
+  cases cls with
+  | resolved =>
+    obtain ⟨k', u', hr, h1, h2, h3, h4⟩ := h
+    exact ⟨k', u', hr.1, h1, h2, h3, h4⟩
+  | emulated => exact h
+  | unresolved sig => exact h
+  | silent =>
+    obtain ⟨u', k', hs, h⟩ := h
+    exact ⟨u', k', hs.1, h⟩
+
+theorem linuxOSR_asyncEvent {ent : Entry} {u : UserSide} {k : LinuxK} {tid : Nat}
+    {o : EventOutcome LinuxK Nat} (h : (linuxOSR vvar vdso fa).AsyncEvent ent u k tid o) :
+    (linuxOS vvar vdso fa).AsyncEvent ent u k tid o := by
+  obtain ⟨cls, hc, h⟩ := h
+  refine ⟨cls, hc, ?_⟩
+  cases cls with
+  | silent =>
+    obtain ⟨u', k', hs, h⟩ := h
+    exact ⟨u', k', hs.1, h⟩
+  | unresolved sig => exact h
+  | resolved => exact h.elim
+  | emulated => exact h.elim
+
+/-- **Refinement.** Every kernel event of `linuxOSR` is one of `linuxOS`. -/
+theorem linuxOSR_event {s t : State} {k : LinuxK} {tid : Nat} {o : EventOutcome LinuxK Nat}
+    (h : (linuxOSR vvar vdso fa).Event s t k tid o) : (linuxOS vvar vdso fa).Event s t k tid o := by
+  rcases h with h | h
+  · exact .inl h
+  · refine .inr ?_
+    split at h
+    · rw [if_pos ‹_›]
+      split at h
+      · rw [if_pos ‹_›]
+        exact linuxOSR_svcEvent vvar vdso fa h
+      · rw [if_neg ‹_›]; exact linuxOSR_faultEvent vvar vdso fa h
+    · rw [if_neg ‹_›]; exact linuxOSR_asyncEvent vvar vdso fa h
+
+/-! ## R-B1: the deployment premise for option B, in the Trust shape (Doug item)
+
+"Real Linux runs are `linuxOSR` runs" enters Lean only as the EXISTING trusted premise `Trust`
+instantiated at `linuxOSR` (burn-3 R-B1, reviewer-3): every execution of a deployment over
+`linuxOSR` has a sequential AArch64 view whose kernel steps are `linuxOSR` steps. It is never a ∀
+over model edges (that shape is refutable: `rev3_not_residencyRefined`). It is a premise only when
+a claim takes it as a hypothesis, which waits for Doug (boss 07:34Z); phasec row `D-LINUXOSR`. -/
+
+/-- **R-B1.** `Trust` at the restricted contract. -/
+abbrev TrustOSR (real : Type) [SailReal real] (D : OSWitness.Deploy.DeploymentConstraints
+    (linuxOSR vvar vdso fa)) (tidOf : Nat → Nat) (main : Nat) : Prop :=
+  OSWitness.Deploy.Trust (linuxOSR vvar vdso fa) real D tidOf main
+
+/-- Non-vacuity of `TrustOSR`'s conclusion (`seqAArch64_one_cycle` at `linuxOSR`): a one-cycle run
+from a launch state, with no kernel event and so no silent edge, satisfies `SeqAArch64`. -/
+theorem seqAArch64OSR_one_cycle {real : Type} [SailReal real]
+    {D : OSWitness.Deploy.DeploymentConstraints (linuxOSR vvar vdso fa)} {tidOf : Nat → Nat}
+    {main : Nat} {x : RealRun} {s s' : State} {k0 : LinuxK}
+    (hstart : x.start main = some s) (hinit : (linuxOSR vvar vdso fa).launch.init s k0 (tidOf main))
+    (hmem : s.mem = x.init) (hcyc : SailCycleV42 real s s')
+    (hstates : (x.states main).map userSide = [userSide s'])
+    (hout : (linuxOSR vvar vdso fa).Output k0 = x.output) :
+    OSWitness.Deploy.SeqAArch64 (linuxOSR vvar vdso fa) real D tidOf main x :=
+  OSWitness.Deploy.seqAArch64_one_cycle hstart hinit hmem hcyc hstates hout
 
 /-! ## J4 for `linuxOSR`, with no hypothesis -/
 
