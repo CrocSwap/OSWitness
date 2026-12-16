@@ -5,6 +5,7 @@
 # Re-frozen 2026-12-16 (Doug D1667): six Phase B families frozen at main b174459 (FROZEN_FAMILY in tools/gates.py; 101 files).
 # Re-frozen 2026-12-16 (Doug D1678: SeqViewSound := SeqViewV1 shape; G1 cycles not env in SCRun; G2 env steps keep regs; burn-3 PASS 630cc02).
 # Re-frozen 2026-12-16 (Doug D1700/D1702/D1728 linuxcfg: LinuxCfg clauses, ExtDebugQuiet, Machine/CycleCfg new; burn-3 PASS 072f070).
+# Re-frozen 2026-12-16 (Doug D1722/D1739 repin): ISAWITNESS_PIN -> d5f10fa76e0 (immutable package isaw-pkg-d5f10fa76e0); gates.py pin row only.
 4d62efc9fc5ce9f7b0567587ac8a1355938e799813f37ceee13df067f330969e  OSWitness/Chip/Interface.lean
 d279698a989d20c5c632e4b78a60ea01bfcb6131bf64ce9c3add719af7bef947  OSWitness/Contract/Effects.lean
 f02ddbeb75b8cfe3ad1eb6aa0a9769bb018e844069fe02eb61b1ac62f519698a  OSWitness/Contract/Event.lean
@@ -128,4 +129,4 @@ a2788eda8ae0e354dfe86336a0ae94a734c749a47f1340b8a740889c4a8986ff  OSWitness/Linu
 da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Machine/MultiCore.lean
 72a0673bd4a1d59fc1019893de926d8bdedb8b5baa112f212f1ab2408b93420a  OSWitness/Machine/Views.lean
 00845f0906705ffe0c97397616d8c50804a1e974fd33efb3f131e7f0ed491c24  OSWitness/Standard/Statements.lean
-ef479466d6306d8c5732bbd040e713e5e3c1f468ff99a2cc23869e989f57bfcf  tools/gates.py
+c707afae74b3ea79198cca8473529c00f11329ec1d1baa05b40049dd489af026  tools/gates.py
