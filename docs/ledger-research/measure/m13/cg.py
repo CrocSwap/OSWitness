@@ -1,9 +1,10 @@
-"""D1657 static call-graph check. Roots: _start, preinit_array/init_array entries. Edges: bl/b/b.cond/cbz/tbz to a symbol,
+"""D1657 static call-graph check. Roots: _start, preinit_array/init_array entries, and (sound mode, the default) every function referenced by an R_AARCH64_RELATIVE data relocation. Edges: bl/b/b.cond/cbz/tbz to a symbol,
 and adr/adrp+add/ldr-literal address computations that land on a function start (address taken by reached code).
 Report every loop-dependent API (lean_uv_*, uv_* except those the initializers use, event_loop_*, lean::lthread ctor,
 task manager spawn) that is reached."""
 import re, subprocess, sys, bisect, collections
 elf = sys.argv[1]
+SOUND = "--unsound" not in sys.argv  # default: sound (burn-3, D1662 review)
 syms = {}
 for l in subprocess.run(["nm", "-n", elf], capture_output=True, text=True).stdout.splitlines():
     p = l.split()
@@ -49,6 +50,7 @@ for l in subprocess.run(["readelf", "-rW", elf], capture_output=True, text=True)
             for s in (".preinit_array", ".init_array"):
                 if s in sec and sec[s][0] <= off < sec[s][0] + sec[s][1]: roots.add(syms[add])
             datarefs[syms[add]].add(off)
+            if SOUND: roots.add(syms[add])  # every function whose address sits in data is a root (vtables, std::function managers, tables)
 seen = set(); st = [r for r in roots]
 while st:
     f = st.pop()
@@ -57,7 +59,7 @@ while st:
 LOOP = re.compile(r"^(lean_uv_|uv_|uv__|_ZN4lean(?:\d+)event_loop_|_ZN4lean7lthreadC|_ZN4lean12task_manager|lean_io_wait|lean_io_as_task|lean_task_spawn|lean_io_promise|lean_io_bind_task|lean_io_map_task|lean_task_pure|lean_promise_new|lean_io_get_task_state)")
 reached = sorted(f for f in seen if LOOP.match(f))
 allloop = sorted(f for f in names if LOOP.match(f))
-print(f"# {elf.split('/')[-1]}: {len(syms)} functions, roots {sorted(roots)}, {len(seen)} reached by direct calls + code address-taking")
+print(f"# {elf.split('/')[-1]}: {len(syms)} functions, {'sound' if SOUND else 'UNSOUND'}, {len(roots)} roots, {len(seen)} reached by direct calls + code address-taking")
 print(f"# loop-dependent APIs linked: {len(allloop)}; reached: {len(reached)}")
 for f in reached:
     # one witness path
@@ -72,3 +74,4 @@ for f in reached:
     print("REACHED", f, " <- ".join(path[1:6]))
 print("# loop-dependent APIs whose address sits in data (relocs):", sorted(f for f in allloop if f in datarefs)[:40])
 open(elf.split('/')[-1] + ".loopapis.txt", "w").write("\n".join(allloop) + "\n")
+open(elf.split("/")[-1] + ".reached.txt", "w").write("\n".join(sorted(seen)) + "\n")

@@ -50,3 +50,17 @@ It is not registered.
 
 - The install path is still to come: `/usr/local/libexec/armcert/` is root-owned, and Doug must install the binary there.
 - `Deploy/V1.lean` `signerSha256` is sve-v's to change (sent).
+
+## Sound re-run (burn-3, D1662 review)
+
+The static census was regenerated with the sound call graph (m13 §Soundness fix). Alias-expanded, 388 functions are
+reached in 872a but not in 07fea54d (`m14/lost.txt`).
+
+`docs/syscall-census.tsv` changes in 3 rows against the first regeneration:
+- `epoll_pwait`: static-reached → static-linked;
+- `shutdown` (`__shutdown`): static-reached → static-linked;
+- the libuv `write < uv__signal_unlock` instance: static-linked → static-reached.
+
+The last one is reachable through data-referenced libuv callbacks.
+
+Totals against 872a: 188 rows unchanged, 23 strace rows reclassified, 10 static rows now static-linked.

@@ -72,3 +72,24 @@ Launch: `env -i`, argv = the path, stdin `/dev/null`, cwd `/`. These runs used t
 D1578 also replaced `__wrap_pthread_create` with a refusal (`exit_group(3)`). D1657's P2 keeps the original `v1_worker` path, so any later thread would still be created, with a full signal mask.
 - P2 is the "no other change" probe.
 - 1578 adds the fail-closed guarantee that no thread can ever start.
+
+## Soundness fix (burn-3, D1662 review)
+
+The call graph above was **not** a sound over-approximation. It read `R_AARCH64_RELATIVE` data pointers (vtables,
+`std::function` managers, function tables) only to find init-array roots, never as edges. So a function whose
+address lives only in data, and that function's callees, were never explored.
+
+`m13/cg.py` now makes every function referenced by a RELATIVE relocation a root. This is the default; `--unsound`
+gives the old behaviour. Re-run on P2 = 07fea54d (`m13/cg-sound-signer-1657-p2.txt`):
+- **Size.** 910 roots, 10287 functions reached; 33 loop-dependent symbols reached, up from 13.
+- **The extra symbols** are teardown and callbacks: `uv_library_shutdown`, `threadpool_cleanup → uv_thread_join`,
+  `uv__server_io`/`uv__accept`, `uv__work_done`, mutex/cond, close, and the task_manager internals reached through
+  `std::function`'s spawn_worker lambda.
+- **Still none reached:**
+  - no Task/Promise creator (`lean_task_spawn*`, `lean_io_as_task`, `lean_promise_new`, `lean_io_bind_task`,
+    `lean_io_map_task`, `lean_task_pure`, `lean_task_map*`, `lean_task_bind*`);
+  - no `lean_uv_*`;
+  - no `uv_run` or `uv__io_poll`.
+- **IRELATIVE** count is 0, so there are no ifunc targets outside the graph.
+
+This matches burn-3's independent sound run. The conclusion of §1 stands under the sound graph.
