@@ -34,6 +34,21 @@ theorem linuxQuietLaws_spine (vvar vdso : VA)
 /-! ## Interface lemmas for the card join (l6-prove; the join does not unfold `entryOf` or the
 Linux fault tables) -/
 
+/-- `readLE` depends only on the `n` bytes it reads (l6-prove; the join does not unfold
+`readLE`). -/
+theorem readLE_congr {m m' : VA → Option (BitVec 8)} :
+    ∀ {n : Nat} {va : VA}, (∀ i < n, m' (va + BitVec.ofNat 64 i) = m (va + BitVec.ofNat 64 i)) →
+      readLE m' va n = readLE m va n
+  | 0, _, _ => rfl
+  | n + 1, va, h => by
+    have h0 : m' va = m va := by simpa using h 0 (Nat.succ_pos n)
+    have ih : readLE m' (va + 1#64) n = readLE m (va + 1#64) n := readLE_congr fun i hi => by
+      have e : va + 1#64 + BitVec.ofNat 64 i = va + BitVec.ofNat 64 (i + 1) := by
+        rw [BitVec.add_assoc]; congr 1
+        apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]; omega
+      rw [e]; exact h (i + 1) (Nat.succ_lt_succ hi)
+    simp only [readLE, h0, ih]
+
 /-- An entry through the IRQ vector slot (`VBAR + 0x80`, bits 8:7 of the entry PC = 1) is an IRQ. -/
 theorem entryOf_kind_irq {s t : IsaWitness.Std.State} (h : t.regs._PC.extractLsb' 7 2 = 1#2) :
     (entryOf s t).kind = .irq := by

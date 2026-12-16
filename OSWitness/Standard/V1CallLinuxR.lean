@@ -249,7 +249,7 @@ theorem linuxQuietLawsR (tid : Nat) (F : VA → Prop) :
     · refine .inr ⟨t, withSig k s', ho, ?_, ?_⟩
       · rw [hu]; exact ⟨rfl, fun _ => rfl, fun _ _ => rfl⟩
       · rw [hu]
-        refine ⟨?_, hq.single, hq.rseq, hq.lazy⟩
+        refine ⟨?_, hq.single, hq.rseq, hq.low, hq.lazy⟩
         intro n h1 h2
         simp only [withSig] at ha hb h1 h2 ⊢
         rw [ha] at h1 h2; rw [hb]
@@ -258,7 +258,7 @@ theorem linuxQuietLawsR (tid : Nat) (F : VA → Prop) :
     intro k u u' k' hq h
     obtain ⟨⟨hr, ⟨st, lz, rfl⟩, _⟩, hS⟩ := h
     refine ⟨⟨?_, fun _ => rfl, fun va hF => ?_⟩,
-      hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩,
+      hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩, hq.low,
       fun va hF hl => hq.lazy va hF (hS.2.2 va hl)⟩
     · change RseqUpdate (linuxRseqOf k tid) u u' at hr
       unfold linuxRseqOf at hr
@@ -280,11 +280,11 @@ theorem linuxQuietLawsR (tid : Nat) (F : VA → Prop) :
     change tid' ∈ k.threads at hm
     rw [hq.single] at hm
     exact List.mem_singleton.mp hm
-  save := fun k u hq => ⟨hq.handled, hq.single, hq.rseq, hq.lazy⟩
+  save := fun k u hq => ⟨hq.handled, hq.single, hq.rseq, hq.low, hq.lazy⟩
   resolve := by
     intro ent k u k' u' hq hr _ _ hc
     obtain ⟨⟨st, lz, sr, _, _, rfl⟩, hlz⟩ := hr
-    refine ⟨hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩,
+    refine ⟨hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩, hq.low,
       fun va hF hl => hq.lazy va hF (hlz va hl)⟩
     have : space.content _ u' = space.content k u := funext hc
     rw [this]; exact (hq.rseq a ha).1

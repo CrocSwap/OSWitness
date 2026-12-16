@@ -56,6 +56,11 @@ structure LinuxQuiet (tid : Nat) (F : VA → Prop) (k : LinuxK) (u : UserSide) :
   rseq : ∀ a, k.rseqReg tid = some a →
     readLE (space.content k u) (a.1 + 8#64) 8 = some 0 ∧
       ∀ va, F va → ¬ InBuffers (linuxRseq a.1).kernelFields va
+  /-- The `rseq_cs` field of the registered area lies in the low half (bit 55 clear), so a
+  low-half read frame covers the quiet read (l6-prove, `linuxQuiet_of_memLow`). Real Linux:
+  rseq() rejects an area failing `access_ok` (kernel/rseq.c:420), i.e. not below
+  TASK_SIZE = 2^48 (CONFIG_ARM64_VA_BITS=48). -/
+  low : ∀ a, k.rseqReg tid = some a → ∀ i < 8, (a.1 + 8#64 + BitVec.ofNat 64 i).getLsbD 55 = false
   lazy : ∀ va, F va → ¬ k.lazyFree va
 
 /-- The refinement of the silent event and the resolved fault queued for Doug: outside the rseq
@@ -156,7 +161,7 @@ theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : ResidencyRefined tid)
     · refine .inr ⟨t, withSig k s', ho, ?_, ?_⟩
       · rw [hu]; exact ⟨rfl, fun _ => rfl, fun _ _ => rfl⟩
       · rw [hu]
-        refine ⟨?_, hq.single, hq.rseq, hq.lazy⟩
+        refine ⟨?_, hq.single, hq.rseq, hq.low, hq.lazy⟩
         intro n h1 h2
         simp only [withSig] at ha hb h1 h2 ⊢
         rw [ha] at h1 h2; rw [hb]
@@ -166,7 +171,7 @@ theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : ResidencyRefined tid)
     have hS' := hS.1 u k u' k' h
     obtain ⟨hr, ⟨st, lz, rfl⟩, _⟩ := h
     refine ⟨⟨?_, fun _ => rfl, fun va hF => ?_⟩,
-      hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩,
+      hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩, hq.low,
       fun va hF hl => hq.lazy va hF (hS'.2.2 va hl)⟩
     · change RseqUpdate (linuxRseqOf k tid) u u' at hr
       unfold linuxRseqOf at hr
@@ -188,12 +193,12 @@ theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : ResidencyRefined tid)
     change tid' ∈ k.threads at hm
     rw [hq.single] at hm
     exact List.mem_singleton.mp hm
-  save := fun k u hq => ⟨hq.handled, hq.single, hq.rseq, hq.lazy⟩
+  save := fun k u hq => ⟨hq.handled, hq.single, hq.rseq, hq.low, hq.lazy⟩
   resolve := by
     intro ent k u k' u' hq hr _ _ hc
     have hlz := hS.2 ent k k' hr
     obtain ⟨st, lz, sr, _, _, rfl⟩ := hr
-    refine ⟨hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩,
+    refine ⟨hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩, hq.low,
       fun va hF hl => hq.lazy va hF (hlz va hl)⟩
     have : space.content _ u' = space.content k u := funext hc
     rw [this]; exact (hq.rseq a ha).1
@@ -248,7 +253,8 @@ theorem readLE_zero : ∀ (p : VA) (n : Nat), readLE (fun _ => some 0#8) p n = s
 /-- **Non-vacuity of `LinuxQuiet`.** At the v1-shaped state, with zeroed user memory (so
 `rseq_cs = 0`), `LinuxQuiet` holds for the footprint of every byte outside the rseq kernel
 fields. -/
-theorem linuxQuiet_nonvacuous (tid : Nat) (area : VA) (r : UserRegs) (m : VA → Option MapEntry) :
+theorem linuxQuiet_nonvacuous (tid : Nat) (area : VA) (r : UserRegs) (m : VA → Option MapEntry)
+    (harea : ∀ i < 8, (area + 8#64 + BitVec.ofNat 64 i).getLsbD 55 = false) :
     LinuxQuiet tid (fun va => ¬ InBuffers (linuxRseq area).kernelFields va) (v1QuietK tid area)
       ⟨r, m, fun _ => some 0#8⟩ where
   handled := by
@@ -266,6 +272,11 @@ theorem linuxQuiet_nonvacuous (tid : Nat) (area : VA) (r : UserRegs) (m : VA →
     have : space.content (v1QuietK tid area) ⟨r, m, fun _ => some 0#8⟩ = fun _ => some 0#8 := by
       funext va; simp [AddrSpaceSpec.content, space]
     rw [this]; exact readLE_zero _ 8
+  low := by
+    intro a ha
+    simp only [v1QuietK, if_true, Option.some.injEq] at ha
+    subst ha
+    exact harea
   lazy := fun _ _ h => h
 
 end OSWitness.Standard
