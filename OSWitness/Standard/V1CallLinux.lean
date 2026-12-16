@@ -58,8 +58,9 @@ structure LinuxQuiet (tid : Nat) (F : VA → Prop) (k : LinuxK) (u : UserSide) :
       ∀ va, F va → ¬ InBuffers (linuxRseq a.1).kernelFields va
   /-- The `rseq_cs` field of the registered area lies in the low half (bit 55 clear), so a
   low-half read frame covers the quiet read (l6-prove, `linuxQuiet_of_memLow`). Real Linux:
-  rseq() rejects an area failing `access_ok` (kernel/rseq.c:420), i.e. not below
-  TASK_SIZE = 2^48 (CONFIG_ARM64_VA_BITS=48). -/
+  rseq() rejects an area failing `access_ok` (kernel/rseq.c:420), i.e. not below TASK_SIZE.
+  Any arm64 VA_BITS ≤ 52 gives TASK_SIZE ≤ 2^52 and so bit 55 clear; GB10's 7.0.0-1019 kernel
+  has CONFIG_ARM64_VA_BITS=48 (TASK_SIZE = 2^48). -/
   low : ∀ a, k.rseqReg tid = some a → ∀ i < 8, (a.1 + 8#64 + BitVec.ofNat 64 i).getLsbD 55 = false
   lazy : ∀ va, F va → ¬ k.lazyFree va
 
