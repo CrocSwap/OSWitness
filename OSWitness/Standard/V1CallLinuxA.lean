@@ -31,5 +31,22 @@ theorem linuxQuietLaws_spine (vvar vdso : VA)
     (F : VA → Prop) : QuietLaws (linuxOS vvar vdso fa) tid F (LinuxQuiet tid F) :=
   linuxQuietLaws tid F (residencyRefined tid)
 
+/-! ## Interface lemmas for the card join (l6-prove; the join does not unfold `entryOf` or the
+Linux fault tables) -/
+
+/-- An entry through the IRQ vector slot (`VBAR + 0x80`, bits 8:7 of the entry PC = 1) is an IRQ. -/
+theorem entryOf_kind_irq {s t : IsaWitness.Std.State} (h : t.regs._PC.extractLsb' 7 2 = 1#2) :
+    (entryOf s t).kind = .irq := by
+  simp [entryOf, entryKindOf, h]
+
+/-- At the GB10 Linux contract, an asynchronous entry is never classified as emulated. -/
+theorem linuxOS_async_not_emulated {vvar vdso : VA}
+    {fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction} {ent : Entry} {k : LinuxK}
+    {tid : Nat} (h : ent.kind ≠ .sync) :
+    ¬ (linuxOS vvar vdso fa).faults.classify ent k tid .emulated := by
+  simp only [linuxOS, gb10Faults, faultsEmul, faultsWith, classifyWith, h, ↓reduceIte]
+  intro hc
+  cases hc
+
 end OSWitness.Standard
 end
