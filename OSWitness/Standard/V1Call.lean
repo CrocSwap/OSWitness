@@ -10,17 +10,17 @@ place of a cycle, a kernel event that resumes the thread. This module proves, fo
 and deployment, that these keep the call's view: the registers, the regions and the content on
 the call's footprint.
 - **J2** (`event_quiet`, `asyncEvent_quiet`, `faultEvent_quiet`): from a kernel state where the
-  thread is `Quiet`, an event that is not an SVC and not an emulated fault ends in a termination,
-  a block (some user side with the entry registers is quiet; J5' covers the resume after a block,
-  which restores the saved registers), or a resume of the same thread whose user side keeps the entry user
-  side's view on the footprint `F` (`ViewKept`), again `Quiet`. `Quiet` (on kernel states and user
-  sides) is any predicate meeting `QuietLaws`: a delivered signal terminates or resumes with the
-  view kept; a silent fault keeps the view; there is no peer thread; saves and resolutions keep
-  `Quiet`. The Linux v1 instance (J4) discharges these from `Linux.AllBlockableBlocked` (D1759),
-  every handled signal blocked (SEGV/BUS; a forced blocked signal resets to SIG_DFL), and rseq
-  registered with no critical section (`F` excludes the rseq kernel fields).
-- **J3** (`envChain_keeps`): environment steps keep any invariant of `(k, s)` that one named
-  environment step keeps and `SameRM` keeps.
+  thread is `Quiet`, an event that is not an SVC and not an emulated fault ends in a termination, a
+  block (some user side with the entry registers is quiet; J5' covers the resume after a block,
+  which restores the saved registers), or a resume of the same thread whose user side keeps the
+  entry user side's view on the footprint `F` (`ViewKept`), again `Quiet`. `Quiet` (on kernel states
+  and user sides) is any predicate meeting `QuietLaws`: a delivered signal (forced, or deliverable)
+  terminates or resumes with the view kept; a silent fault keeps the view; there is no peer thread;
+  saves and resolutions keep `Quiet`. The Linux v1 instance (J4) discharges these from
+  `Linux.AllBlockableBlocked` (D1759), every handled signal blocked (SEGV/BUS; a forced blocked
+  signal resets to SIG_DFL), and rseq registered with no critical section (`F` excludes the rseq
+  kernel fields). - **J3** (`envChain_keeps`): environment steps keep any invariant of `(k, s)` that
+  one named environment step keeps and `SameRM` keeps.
 
 Generic in the card invariant: J5' turns a kept view into the card's `I` (a function of the user
 side and the configuration that `resumeInv` carries).
@@ -58,8 +58,10 @@ def QuietOutcome (tid : O.Tid) (F : VA → Prop) (Quiet : O.K → UserSide → P
 /-- The laws a `Quiet` predicate on kernel states and user sides meets for thread `tid` and the
 footprint `F`. -/
 structure QuietLaws (tid : O.Tid) (F : VA → Prop) (Quiet : O.K → UserSide → Prop) : Prop where
-  /-- A delivery (forced or not) terminates, or resumes `tid` with the view kept, quiet. -/
-  deliver : ∀ k u sig forced o, Quiet k u → O.Deliver u k tid sig forced o →
+  /-- A forced delivery, or one of a deliverable signal, terminates or resumes `tid` with the view
+  kept, quiet. -/
+  deliver : ∀ k u sig forced o, Quiet k u → (forced = true ∨ O.Deliverable k tid sig) →
+    O.Deliver u k tid sig forced o →
     (∃ e, o = .terminal e) ∨
       (∃ t k', o = .resume t tid k' ∧ ViewKept O F k u k' (userSide t) ∧ Quiet k' (userSide t))
   /-- A silent fault keeps the view, quiet. -/
@@ -87,10 +89,10 @@ variable {O} {tid : O.Tid} {F : VA → Prop} {Quiet : O.K → UserSide → Prop}
 theorem returnAs_quiet (L : QuietLaws O tid F Quiet) {k : O.K} {u : UserSide}
     {o : EventOutcome O.K O.Tid} (hq : Quiet k u) (h : O.ReturnAs u k tid o) :
     QuietOutcome O tid F Quiet k u o := by
-  rcases h with ⟨_, t, hu, _, ho⟩ | ⟨sig, _, hd⟩
+  rcases h with ⟨_, t, hu, _, ho⟩ | ⟨sig, hdel, hd⟩
   · subst hu
     exact .inr (.inr ⟨t, k, ho, viewKept_refl O F k _, hq⟩)
-  · rcases L.deliver k u sig false o hq hd with h | h
+  · rcases L.deliver k u sig false o hq (.inr hdel) hd with h | h
     · exact .inl h
     · exact .inr (.inr h)
 
@@ -109,9 +111,9 @@ theorem returnToUser_quiet (L : QuietLaws O tid F Quiet) {k : O.K} {u : UserSide
   · exact switchFrom_quiet L hq h
 
 theorem deliver_quiet (L : QuietLaws O tid F Quiet) {k : O.K} {u : UserSide} {sig : Signal}
-    {forced : Bool} {o : EventOutcome O.K O.Tid} (hq : Quiet k u)
-    (h : O.Deliver u k tid sig forced o) : QuietOutcome O tid F Quiet k u o := by
-  rcases L.deliver k u sig forced o hq h with h | h
+    {o : EventOutcome O.K O.Tid} (hq : Quiet k u)
+    (h : O.Deliver u k tid sig true o) : QuietOutcome O tid F Quiet k u o := by
+  rcases L.deliver k u sig true o hq (.inl rfl) h with h | h
   · exact .inl h
   · exact .inr (.inr h)
 
