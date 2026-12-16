@@ -9,6 +9,7 @@
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1788; burn-3 PASS d3adb7a): ISAWITNESS_PIN -> d2da8187e92 (immutable package isaw-pkg-d2da8187e92); gates.py pin row only.
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1808; burn-3 PASS cd742ef): ISAWITNESS_PIN -> cac8b86c927 (immutable package isaw-pkg-cac8b86c927); gates.py pin row only.
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1818; burn-3 PASS c1fe58e): ISAWITNESS_PIN -> 434eb210a57 (immutable package isaw-pkg-434eb210a57); gates.py pin row only.
+# Re-frozen PENDING (boss, B6 standing instruction; burn-3 PASS pending): ISAWITNESS_PIN -> 1438f5df8cf (immutable package isaw-pkg-1438f5df8cf); gates.py pin row only.
 4d62efc9fc5ce9f7b0567587ac8a1355938e799813f37ceee13df067f330969e  OSWitness/Chip/Interface.lean
 d279698a989d20c5c632e4b78a60ea01bfcb6131bf64ce9c3add719af7bef947  OSWitness/Contract/Effects.lean
 f02ddbeb75b8cfe3ad1eb6aa0a9769bb018e844069fe02eb61b1ac62f519698a  OSWitness/Contract/Event.lean
@@ -132,4 +133,4 @@ a2788eda8ae0e354dfe86336a0ae94a734c749a47f1340b8a740889c4a8986ff  OSWitness/Linu
 da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Machine/MultiCore.lean
 72a0673bd4a1d59fc1019893de926d8bdedb8b5baa112f212f1ab2408b93420a  OSWitness/Machine/Views.lean
 00845f0906705ffe0c97397616d8c50804a1e974fd33efb3f131e7f0ed491c24  OSWitness/Standard/Statements.lean
-7e6155bf5d00619e355352e333a87e1073bbc79a85e15bae475bd06a4774e0d6  tools/gates.py
+e57c812ee2303a59b2920cd3e7ad69c1cce9864da34020593ef0c45ccb7258b3  tools/gates.py
