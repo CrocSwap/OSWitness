@@ -233,7 +233,11 @@ structure DeploymentConstraints (O : OSContract) where
     `ExecSingleThread` holds by construction for it, not by measurement:
     - libuv's initializer is a no-op through `-Wl,--wrap=initialize_libuv`, so no event loop or loop
       thread exists;
-    - no Task/Promise creator is reachable in the static call graph;
+    - no Task/Promise creator is reachable in the static call graph. The graph includes every function
+      whose address appears in data (`R_AARCH64_RELATIVE` targets: vtables, `std::function` managers,
+      function tables) as a root; `IRELATIVE` is 0. Method fix and re-run: burn-3 (D1662 check), m13
+      `cg.py` on main 0e25e01. Under the sound graph, 33 loop-dependent symbols are reached and none
+      is a Task/Promise creator, `lean_uv_*`, `uv_run` or `uv__io_poll`;
     - m13 found 1 task and 0 clone/clone3 in 10 `strace -f` runs.
     Re-census on P2 (`docs/ledger-research/measure/m14-repin.md`, main 2fe1864): 1 task in 10/10 runs,
     and 27 observed syscalls, a subset of the previous pin `872a…3d3e`'s. The census files are
@@ -249,6 +253,12 @@ structure DeploymentConstraints (O : OSContract) where
     These are the options with exact B2 rows. Any other option falls to `PrctlOther`.
     - After the seal, prctl is outside the seccomp allowlist (signal-census §6), so any prctl kills the
       process through the seccomp row.
+  - *Seccomp filter* (burn-3 note on `linuxSeccomp`). `linuxOS vvar vdso fa` leaves the filter
+    classifier `fa` (`linuxSeccomp`'s `filterAction`) a parameter, and no Deploy file instantiates it.
+    The v1 deployment's `fa` is the installed filter `signer_v1_filter`
+    (`specs/programs/v1-signer/07fea54d/source/signer_v1_filter.h`): it returns allow for every call the
+    census records after the seal (`docs/syscall-census.tsv`), and the filter's own action otherwise.
+    This is documentation, like the conditions above. A Lean `fa` for it is not written.
     - The direct `svc` path the census lists (row "prctl … svc with immediate x8": `__set_vma_name`,
       `prctl`). glibc's `__set_vma_name` (signer build, `0x40ac60` in
       `~/fleet/sprint/single-thread-1578/val/dis1578.txt`) issues PR_SET_VMA (`0x53564d41`, low half
