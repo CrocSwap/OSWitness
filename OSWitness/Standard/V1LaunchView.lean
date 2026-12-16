@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Standard.Statements
+public import OSWitness.Deploy.V1
 /-!
 # A run that stops at launch has a v1 sequential view (TrustV witness, piece W6b)
 
@@ -57,6 +58,32 @@ theorem launchRun_seqView {s : State} {k0 : O.K} {main : Nat}
     (hl : O.launch.init s k0 (tidOf main)) :
     SeqViewV1 O real D tidOf main (launchRun O s k0 main) :=
   seqViewV1_of_data O real D tidOf (launchRun_seqViewData O real D tidOf hl)
+
+
+/-! ## W6e: an environment step in the view -/
+
+theorem mapConfined_refl (rs : List Buffer) (m : VA → Option MapEntry) : MapConfined rs m m := by
+  intro va _
+  cases h : m va with
+  | none => exact Or.inl ⟨rfl, rfl⟩
+  | some e => exact Or.inr ⟨e, e, rfl, rfl, ⟨rfl, rfl, rfl, rfl⟩⟩
+
+/-- The hardware AF/dirty update that changes nothing is a named external effect (`EnvStep`, (b)). -/
+theorem envStep_hwFlag_refl (k : O.K) (tid : O.Tid) (u : UserSide) : EnvStep O k tid u k u :=
+  Or.inr (Or.inl ⟨rfl, rfl, rfl, mapConfined_refl [] u.map⟩)
+
+/-- **W6e.** A one-step environment chain (through the `EnvChain.env` arm) from `s` back to `s`, for
+any deployment whose external effects include `EnvStep`. -/
+theorem envChain_one {tid : O.Tid} {k : O.K} {s : State}
+    (hD : ∀ k tid u k' u', EnvStep O k tid u k' u' → D.envEffects k tid u k' u') :
+    EnvChain O D tid k s k s :=
+  .env (q := s) (q' := s) ⟨rfl, rfl⟩ (hD _ _ _ _ _ (envStep_hwFlag_refl O k tid (userSide s))) rfl rfl
+    (.done ⟨rfl, rfl⟩)
+
+/-- `v1Deploy`'s external effects are exactly `EnvStep`. -/
+theorem v1Deploy_envStep (path fp lf chip agree mt E) {k : O.K} {tid : O.Tid} {u : UserSide}
+    {k' : O.K} {u' : UserSide} (h : EnvStep O k tid u k' u') :
+    (OSWitness.Deploy.V1.v1Deploy O path fp lf chip agree mt E).envEffects k tid u k' u' := h
 
 end OSWitness.Standard.V1LaunchView
 end
