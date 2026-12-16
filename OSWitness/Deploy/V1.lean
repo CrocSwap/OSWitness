@@ -61,8 +61,13 @@ the registered signer recipe (D1578) relinked with `-Wl,--wrap=initialize_libuv`
 - The seal (`PR_SET_NO_NEW_PRIVS`, `seccomp(SET_MODE_FILTER, TSYNC)`) and the output (the registered
   vector, sha256 `741ce57c…8abb8b`) are those of the previous pin. Its syscall sequence is the previous
   one minus the libuv block.
-- The census, the seccomp allowlist and m10-setvma were measured on `872a…`. runtime-arch's re-census
-  of this binary is running. -/
+- Recipe: `specs/programs/v1-signer/07fea54d/source/` (`reproduce.sh`). It reproduces this sha byte for
+  byte, including from a fresh clone (runtime-arch, main 2fe1864).
+- Re-census, `docs/ledger-research/measure/m14-repin.md`: 10 `strace -f` runs with 1 task and 0 clone/fork,
+  the registered output, and the seal (Threads 1, NoNewPrivs 1, Seccomp 2, 1 filter). 27 syscalls observed:
+  `872a`'s minus clone3, epoll_*, eventfd2, pipe2, faccessat, getcpu and sched_yield.
+  `docs/syscall-census.tsv` and `docs/signal-census.md` are regenerated for it.
+- Not yet installed under `/usr/local/libexec/armcert/` (needs root; Doug). -/
 def signerSha256 : String := "07fea54d0a1d74009ad284990221ff3095157781a0a836fbd4c360f24d9bbadf"
 
 /-- `GLIBC_TUNABLES=`, as the bytes an environment entry starts with. -/
