@@ -32,16 +32,16 @@ d1882b5bdb0e6f82f73f806fcb463538a1fa5181e242038684aa2e0458103700  OSWitness/Cont
 c459d656adcf4f6567529675bb6d8a6a2590fdd740cf34956993da0255dd72fd  OSWitness/Contract/Family/Space.lean
 66d9a92801d12bc6b2786a3a84a047161f01a2a1a3c5d11f898fa4ecac9efcb4  OSWitness/Contract/Family/Threads.lean
 f92155807a0d61fa2be50e211de03952bdda080b8e477688e44923ac7f0b46fb  OSWitness/Contract/Laws.lean
-8f8dfdaf4e2068f07bf4da424be554eee89d5abdd5edbcff2e8b3a8a102f8682  OSWitness/Contract/Negatives.lean
+2444026371d0798b54894460bfb2ee2cfe11d4206ba5b96c955fbc7862c4f85e  OSWitness/Contract/Negatives.lean
 c7fac6c8bd9cba5f024b08c7d9ffccd428ec6194bc35147905f6dc1c61b849dd  OSWitness/Contract/Outcome.lean
 3a90af0f304e13539a485d5d5aa3ba6e79b1f49841d586d1f3d8cae3eb194b20  OSWitness/Contract/Output.lean
 87c508fc13818d4e2dc26bc8dbb2dfda5e38e02766d4a1ac625a41e8178aed63  OSWitness/Contract/Resume.lean
 e70766b92ae445ab9a33e3f59021614951f7c08988369dac309af6bcc07a34e1  OSWitness/Contract/Row.lean
-65e1b4223d0e6ee2609424357f75eebcc9f96ffa14881d6f202a4d4c69e0076a  OSWitness/Contract/Rseq.lean
+460bd4a3bd8983348854fe0a17a4bcce2765a9513f95ef91e904b9df0f3fb895  OSWitness/Contract/Rseq.lean
 6f1071f29798e743f3312ba3ed45a0308d3494045a0e376629cb6efff8791040  OSWitness/Contract/SpaceDefs.lean
 930b541dadb49da48763ae851bcbe78a048d5508ed29b38afde6eb25210002d8  OSWitness/Contract/Spec.lean
 dc76c60e8c5a3a6a1e9bd4f8510256ed5388ea69be05141f9a5e3a5eb9d36c82  OSWitness/Contract/SpineFields.lean
-a3e13a1e417e6001e971baa86487f627eaabdd06627c3a98fdab1ce944bdf6c2  OSWitness/Deploy/Env.lean
+cae2ee9a1c86fdc98f2371e75b74f644d6c4f3062a7a53b375405c6eefe3f61d  OSWitness/Deploy/Env.lean
 1108f1239b958f5b8da1df430f0c8856a4072232ab5a09f97c4fe23154768d5b  OSWitness/Deploy/Interface.lean
 356cd454c1fcf5d547dc8b05ffaaf5bd57fb77d81a27398be8b1511f08864b2d  OSWitness/Deploy/Negatives.lean
 3fd6070c0845f07f48b695acd1a449c29edaf6563030300130f0bd3bb3335e02  OSWitness/Deploy/Premise.lean
@@ -110,11 +110,11 @@ ea6346a5f7649141ad3128af00f719e697d724cabf9b0ece90b958a1b4e1d0ef  OSWitness/Linu
 152609734f4bea01b4d94340c209f36583ccf6cbabc478017a551f4aee0705ff  OSWitness/Linux/LifeWitness.lean
 00272de853b8e94262848bcb02d192afe2e7be8df5ee2584792d68b051c25ad5  OSWitness/Linux/OS.lean
 1c958b62e68b086a1215007bc86fda2a25233130b9542e97718c10aa2976f39e  OSWitness/Linux/OSLaws.lean
-6e9f5c2ae00ec6327d3d7ad1b98855b9ddde40810b1abc1c20e43d244f5a1e47  OSWitness/Linux/Observation.lean
+6e63df6e095fa50a79d57293f78408767754ae62abd59bc0f004f9efd6505c4c  OSWitness/Linux/Observation.lean
 326c3404f2ef20e1d75205eeae4ba26f4e74d2207003b66ccdb30236beab8937  OSWitness/Linux/ObservationNI.lean
 30b71a81a28a6db7117fcdea6f9693bf11e0acd3c57d8f77f46989cd2b61684e  OSWitness/Linux/Restart.lean
 babded1e73c3818aff9b4940449c557d8447e4b9b22a0512cef8b644b511413e  OSWitness/Linux/RowGhostB5.lean
-a3ca491af3156f6a815658a726b5ce5eec2fa30d0f4a80110707b3e3b956dd24  OSWitness/Linux/Rseq.lean
+2ed592ba93a96e879fd7ea565c492075797d0db9b51fd39fdaed9acf726a8dc3  OSWitness/Linux/Rseq.lean
 42c43b650c40297057c999210304df990bc0a2a1aa71af05bd063b599c77e826  OSWitness/Linux/RseqRow.lean
 bfe6fc0715ae5b67edcca6969480d2fb126134f72da2373a2dc53a6fc49d23b8  OSWitness/Linux/RseqRowFacts.lean
 e4147c80a9c23c024ebbf77b9592d5f5708d36f5df81e935c07f1950b041bc32  OSWitness/Linux/SigFacts.lean
@@ -145,9 +145,10 @@ a0ed854779b5655537026b197c9ca31d002421d4a2f0d14774529cafd02fac86  tools/gates.py
 846a8d0597e2b15d3373e083930a06627388fed11adb0dd35440af480b13eaee  OSWitness/Linux/V1Signals.lean
 60a131176d524260e94ff6df972b8724e62f4f00fedc5b30bf9f3ae98900554b  OSWitness/Standard/V1Abi.lean
 2f836c146deb6ed70ed9a6ed47783d3a63e807b5bada606847960305e254b17c  OSWitness/Standard/V1Call.lean
-3ecd8ebf549189a31a227c9f8e144808da19126519f263638721c4a3df6242e1  OSWitness/Standard/V1CallLinux.lean
-15748c5b0600dac73f721c3d8392df7afd4c0761e4d4eaa69677a167e45dc803  OSWitness/Standard/V1CallLinuxR.lean
+1c276291cf33b018d1dec87c05940b20de1877f8f7fac774bc997366af468f34  OSWitness/Standard/V1CallLinux.lean
+0a4bcc162692ebc832ffc8bf071ab1747515bcaebb86f6fc56769c99297eb23f  OSWitness/Standard/V1CallLinuxR.lean
 68b44ef0bd7c828f64b8856b803a140ee49be4de67a372c1afb126b5618c20aa  OSWitness/Standard/V1Cfg.lean
 755cb220b39253652aaeb9eb3f63283baea50dfe672fbc8d65a75a877a8fa369  OSWitness/Standard/V1Join.lean
 60452c9a19c1642387a932f8b98b39bd7d8f6f9b1baa1efe42caf0fcb7b363f0  OSWitness/Standard/V1SeqView.lean
 # Re-frozen PENDING (Doug 16:28Z 'add the Linux contract trusted statement files to spine.lock', boss 16:37Z): +10 statement-bearing files via a new gates.py FROZEN_STATEMENTS tuple (outside is_spine, D1596) (Deploy/V1, Linux/V1Rseq, Linux/V1Signals, Standard/V1Abi, V1Call, V1CallLinux, V1CallLinuxR, V1Cfg, V1Join, V1SeqView); proof-only V1SeqViewProof/V1RunR/V1Witness/V1CallLinuxA and Drafts stay unlocked. Statements.lean: SeqViewV1 body factored as SeqViewV1Data (abbrev; same statement) for the card TrustV.
+# Re-frozen PENDING (Doug 17:57Z spine package, boss 17:57Z): (1) EnvStep ContentPreserving/LazyZero: setResidency lz ⊆ k.lazyFree; (2) RseqReg.zeroFields + RseqUpdate keeps or clears each zero-only field (Linux rseq_cs, ⟨area+8, 8⟩). Touches FROZEN_FAMILY Linux/Observation.lean (proof: 4-tuple) and Linux/Rseq.lean (linuxRseq zeroFields), FROZEN_STATEMENTS V1CallLinux/V1CallLinuxR (proofs only), Contract/Negatives (proof).

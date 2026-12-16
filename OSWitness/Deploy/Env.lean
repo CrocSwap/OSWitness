@@ -31,12 +31,12 @@ def MapInRegions (k : O.K) (m : VA → Option MapEntry) : Prop :=
     (e.perms.read → r.perms.read) ∧ (e.perms.write → r.perms.write) ∧ (e.perms.exec → r.perms.exec)
 
 def ContentPreserving (k k' : O.K) (u u' : UserSide) : Prop :=
-  (∃ st lz, k' = O.space.setResidency k st lz) ∧ u'.regs = u.regs ∧
+  (∃ st lz, k' = O.space.setResidency k st lz ∧ ∀ va, lz va → O.space.lazyFree k va) ∧ u'.regs = u.regs ∧
     (∀ va, O.space.region k' va = O.space.region k va) ∧
     (∀ va, O.space.content k' u' va = O.space.content k u va) ∧ MapInRegions O k' u'.map
 
 def LazyZero (k k' : O.K) (u u' : UserSide) : Prop :=
-  (∃ st lz, k' = O.space.setResidency k st lz) ∧ u'.regs = u.regs ∧ (∀ va, O.space.region k' va = O.space.region k va) ∧ MapInRegions O k' u'.map ∧
+  (∃ st lz, k' = O.space.setResidency k st lz ∧ ∀ va, lz va → O.space.lazyFree k va) ∧ u'.regs = u.regs ∧ (∀ va, O.space.region k' va = O.space.region k va) ∧ MapInRegions O k' u'.map ∧
     ∀ va, O.space.content k' u' va = O.space.content k u va ∨
       (O.space.lazyFree k va ∧ O.space.content k' u' va = some 0#8)
 

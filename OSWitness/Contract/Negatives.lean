@@ -43,7 +43,7 @@ theorem rseq_keeps_x0 {reg : Option RseqReg} {u u' : UserSide} (h : RseqUpdate r
   unfold RseqUpdate at h
   split at h
   · rw [h]
-  · obtain ⟨-, -, hr⟩ := h
+  · obtain ⟨-, -, -, hr⟩ := h
     split at hr
     · split at hr <;> rw [hr]
     · rw [hr]

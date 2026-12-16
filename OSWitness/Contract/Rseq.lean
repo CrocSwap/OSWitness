@@ -19,15 +19,20 @@ set_option autoImplicit false
 structure RseqReg where
   kernelFields : List Buffer
   critical : (VA → Option (BitVec 8)) → Option (Nat × Nat × Nat)
+  /-- Kernel fields the kernel only clears (Linux `rseq_cs`: one 8-byte `put_user(0, …)`): each is
+  either kept or all zero after an update (Doug 17:57Z, spine package item 2). -/
+  zeroFields : List Buffer
 
-/-- The update of one preemption, migration or signal delivery: only the kernel fields change, and
-PC moves to the abort address exactly when it was inside the named critical section. Every other
-register is kept. -/
+/-- The update of one preemption, migration or signal delivery: only the kernel fields change, each
+zero-only field is kept or cleared, and PC moves to the abort address exactly when it was inside the
+named critical section. Every other register is kept. -/
 def RseqUpdate (reg : Option RseqReg) (u u' : UserSide) : Prop :=
   match reg with
   | none => u' = u
   | some r =>
     MemConfined r.kernelFields u.mem u'.mem ∧ u'.map = u.map ∧
+    (∀ b ∈ r.zeroFields, (∀ i < b.len, u'.mem (b.base + BitVec.ofNat 64 i) = u.mem (b.base + BitVec.ofNat 64 i)) ∨
+      ∀ i < b.len, u'.mem (b.base + BitVec.ofNat 64 i) = some 0#8) ∧
     match r.critical u.mem with
     | some (start, len, abort) =>
         if start ≤ u.regs.pc.toNat ∧ u.regs.pc.toNat < start + len then

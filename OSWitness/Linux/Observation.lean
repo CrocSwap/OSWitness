@@ -43,7 +43,7 @@ theorem silent_keeps_dit_ssbs {rseqOf : LinuxK → Nat → Option RseqReg} {u : 
   unfold RseqUpdate at hr
   split at hr
   · subst hr; exact ⟨rfl, rfl⟩
-  · obtain ⟨-, -, hm⟩ := hr
+  · obtain ⟨-, -, -, hm⟩ := hr
     split at hm
     · split at hm <;> (rw [hm]; exact ⟨rfl, rfl⟩)
     · rw [hm]; exact ⟨rfl, rfl⟩

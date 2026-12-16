@@ -180,7 +180,7 @@ theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : ResidencyRefined tid)
       | none => rw [hreg] at hr; exact congrArg UserSide.regs hr
       | some a =>
         rw [hreg] at hr
-        obtain ⟨_, _, hc⟩ := hr
+        obtain ⟨_, _, _, hc⟩ := hr
         rw [critical_none_of_content (hq.rseq a hreg).1] at hc
         exact hc
     · rcases hS'.1 va (fun a ha => (hq.rseq a ha).2 va hF) with e | ⟨hl, _⟩

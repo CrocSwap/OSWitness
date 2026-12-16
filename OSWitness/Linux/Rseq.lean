@@ -33,6 +33,7 @@ def linuxRseq (area : VA) : RseqReg where
     let len ← readLE m (csva + 16#64) 8
     let abort ← readLE m (csva + 24#64) 8
     pure (start, len, abort)
+  zeroFields := [⟨area + 8#64, 8⟩]
 
 /-- The kernel writes only 0 to `rseq_cs` (offset 8): `rseq_ip_fixup` clears it on abort
 (`kernel/rseq.c`) and no path stores another value. Over the process's content `m` before and `m'`
