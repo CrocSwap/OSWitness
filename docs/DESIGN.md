@@ -235,8 +235,12 @@ structure DeploymentConstraints (O : OSContract) where
       thread exists;
     - no Task/Promise creator is reachable in the static call graph;
     - m13 found 1 task and 0 clone/clone3 in 10 `strace -f` runs.
-    The census evidence below was measured on the previous pin `872a…3d3e`, the same recipe with the
-    libuv thread. It is to be re-confirmed by runtime-arch's re-census of P2.
+    Re-census on P2 (`docs/ledger-research/measure/m14-repin.md`, main 2fe1864): 1 task in 10/10 runs,
+    and 27 observed syscalls, a subset of the previous pin `872a…3d3e`'s. The census files are
+    regenerated. Evidence below that is marked `872a` still holds for P2: the same recipe, minus the
+    libuv thread.
+    - clone3 and pthread_create stay statically reachable, through the Lean task-manager path. That path
+      runs only for Task objects, and no Task creator is reachable.
   - *prctl options.* Before the seal, the program calls prctl only with:
     - PR_SET_THP_DISABLE (41) or PR_SET_DUMPABLE (4): signer `prepare_process`;
     - PR_SET_NO_NEW_PRIVS (38): signer `v1_seal`;
