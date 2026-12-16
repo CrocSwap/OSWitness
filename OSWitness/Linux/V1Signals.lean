@@ -7,10 +7,15 @@ public import OSWitness.Linux.State
 
 `AllBlockableBlocked k tid`: thread `tid` blocks every blockable signal; only SIGKILL and SIGSTOP
 (`unblockable`) stay unblocked (mask `fffffffffffbfeff`). The v1 signer sets this mask in its
-pre-seal start-up and never unblocks. That is a deployment fact recorded with evidence in the
-ledger (m14 strace mask and the m13 call graph), not proved here. The function-card join (M1b')
-cites it to exclude signal delivery during a call: SIGKILL ends the run, and SIGSTOP/SIGCONT resume
-silently.
+pre-seal start-up and again in `v1_seal` (after glibc's thread start-up), and never unblocks. That
+is a deployment fact recorded with evidence in the ledger (m14/m15 strace mask, m13 call graph),
+not proved here. The function-card join (M1b') cites it to exclude signal delivery during a call:
+SIGKILL ends the run, and SIGSTOP/SIGCONT resume silently.
+
+Caveat (runtime-arch; signal.c:1294-1311): a forced synchronous fault on a blocked signal unblocks
+it and resets it to SIG_DFL, so a fault in the call delivers a fatal SIGSEGV/SIGBUS whatever the
+mask. The card's precondition (readable, executable) excludes such faults, and a fatal signal ends
+the run.
 -/
 @[expose] public section
 namespace OSWitness.Linux
