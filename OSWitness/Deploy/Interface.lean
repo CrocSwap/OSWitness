@@ -34,6 +34,13 @@ structure ObserverPolicy where
   spe : Bool
   brbe : Bool
 
+/-- With no debug hardware attached, the nine external-debug controls (the first nine IsaWitness
+`kernelMaintainedCfgAtoms`: EDSCR.HDE/TDA, EDESR, EDECCR, OSECCR_EL1[31:0], EDECR.{OSUCE,RCE,SS,PME})
+read 0. A deployment premise (Doug D1728; phasec premises.tsv D-EXTDEBUG): no external debugger since
+cold reset (D1702 attestation); their reset values are UNKNOWN/IMPDEF, assumed 0 on GB10, unverified. -/
+def ExtDebugQuiet (s : State) : Prop :=
+  ∀ a ∈ IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms.take 9, a.holds s.regs = true
+
 /-- R4: the machine-state constraints an observer policy imposes at a resume. With no tracer, no
 single step; with no tracer and no debug hardware, debug is off; with no user perf access, the PMU
 user enables are off. With SPE off, the profiling buffer and sampling are disabled and no sample is in
@@ -52,8 +59,7 @@ def ObserverPolicy.Quiet (p : ObserverPolicy) (s : State) : Prop :=
       a.holds s.regs = true) ∧
   (p.brbe = false → ∀ a ∈ ([.sys64 .BRBCR_EL1 0 1 0#1, .sys64 .BRBCR_EL2 0 1 0#1] :
       IsaWitness.Std.Ctx), a.holds s.regs = true) ∧
-  (p.debugHardware = false →
-    ∀ a ∈ IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms.take 9, a.holds s.regs = true)
+  (p.debugHardware = false → ExtDebugQuiet s)
 
 structure PlacementPolicy where
   /-- CPU numbers the process may run on; may span core types. -/
