@@ -3,7 +3,7 @@
 Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation. Prints the cost of each."""
 import argparse, json, os, re, sys, time
 
-ISAWITNESS_PIN = "cac8b86c927fcf7478ba38e4a51246f32063a647"
+ISAWITNESS_PIN = "434eb210a57a3c198dd4f3f844e3af61bf6002b1"
 LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard", "Drafts"]
 # DESIGN §9: what each package may import inside OSWitness (strictly downward).
 ALLOWED = {
