@@ -39,6 +39,7 @@ variable (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64
         InBuffers ((v1LaunchCfg path fp).syncLocs0 s) va))
   (chip : OSWitness.Chip.ChipAssumptions) (agree : chip.AgreeOn v1Placement.cpus)
   (mt : ∀ s k tid, (linuxOS vvar vdso fa).resumeInv s k tid → v1Observers.Quiet s →
+      (∃ c ∈ v1Placement.cpus, chip.onCore c s) → IsaWitness.Std.Cycle.ModelEmulatorOff s →
       IsaWitness.Std.Release.OsMaintainedPremises s)
   (Executes : RealRun → Prop)
 

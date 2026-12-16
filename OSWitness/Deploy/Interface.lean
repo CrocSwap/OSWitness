@@ -80,9 +80,11 @@ the declared ones, and no other thread has a footprint. Later only `footprintCal
   /-- The chip, and A-F5: every core of the CPU set agrees on the EL0 view. -/
   chip : OSWitness.Chip.ChipAssumptions
   agree : chip.AgreeOn placement.cpus
-  /-- R4: the cycle-start premises hold at every resume, from C0 and the observer policy (the
-  admitted states are `observers.Quiet`, not a free predicate). -/
+  /-- R4: the cycle-start premises hold at every resume, from C0, the observer policy (the
+  admitted states are `observers.Quiet`, not a free predicate), the chip (the resuming core is one
+  of the placement's cores) and the model's emulator-termination switch being off (Doug D1707). -/
   maintains : ∀ s k tid, O.resumeInv s k tid → observers.Quiet s →
+    (∃ c ∈ placement.cpus, chip.onCore c s) → IsaWitness.Std.Cycle.ModelEmulatorOff s →
     IsaWitness.Std.Release.OsMaintainedPremises s
   /-- Doug D1583: `x` is an execution of this deployment. A parameter: no definition and no axiom.
   Its intended meaning is that the image bytes at exec time equal the deployment's pinned image,

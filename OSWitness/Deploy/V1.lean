@@ -131,6 +131,7 @@ def v1Deploy (path : List UInt8) (footprint0 : State → List Buffer)
       (∀ va, O.threads.syncLocs k va ↔ InBuffers ((v1LaunchCfg path footprint0).syncLocs0 s) va))
     (chip : OSWitness.Chip.ChipAssumptions) (agree : chip.AgreeOn v1Placement.cpus)
     (maintains : ∀ s k tid, O.resumeInv s k tid → v1Observers.Quiet s →
+      (∃ c ∈ v1Placement.cpus, chip.onCore c s) → IsaWitness.Std.Cycle.ModelEmulatorOff s →
       IsaWitness.Std.Release.OsMaintainedPremises s)
     (Executes : RealRun → Prop) : DeploymentConstraints O :=
   { launchCfg := v1LaunchCfg path footprint0, observers := v1Observers, placement := v1Placement,
