@@ -8,11 +8,17 @@ backtraces), **static** = from disassembly, **(inferred)** = reasoned from kerne
 
 | # | Subject | Path (GB10) | sha256 |
 |---|---|---|---|
-| 1 | 872a signer: static-pie, glibc 2.39 (Ubuntu 2.39-0ubuntu8.9) static, libc++ (`std::__1`), Lean 4.35 runtime + libuv + mimalloc (v3 "theap" API), LLD 23 | `/usr/local/libexec/armcert/signer-872a.elf` | `872a9eb97405f71839b60d9a3b239fc0da5781fde2816ed390f3442c463b3d3e` |
+| 1 | v1 signer **07fea54d** (D1662; was 872a): static-pie, glibc 2.39 (Ubuntu 2.39-0ubuntu8.9) static, libc++ (`std::__1`), Lean 4.35 runtime + libuv (linked; `initialize_libuv` wrapped to a no-op) + mimalloc (v3 "theap" API), LLD 23 | recipe `specs/programs/v1-signer/07fea54d/source`; install path pending (root) | `07fea54d0a1d74009ad284990221ff3095157781a0a836fbd4c360f24d9bbadf` (872a: `872a9eb97405f71839b60d9a3b239fc0da5781fde2816ed390f3442c463b3d3e`) |
 | 2 | Lean 4.35 runtime as linked into (1). Runtime C++ sources are **not** shipped in the toolchain (`src/lean/runtime` holds only `uv`), so this comes from the linked symbols, gdb backtraces, and the import lists of the `.a` files | `~/.elan/toolchains/leanprover--lean4---v4.35.0/lib/lean/libleanrt.a`, `lib/libuv.a`, `lib/lean/libmimalloc_paranoid.a`, `lib/lean/libInit.a` | `b381268e…87be`, `c2aa8e3a…735b`, `78a5255e…cdcd`, `9f7bb386…0f6f` |
 | 3 | C runtime: glibc 2.39 static (inside 1) | same as 1 | — |
 | 4 | E2 = `passage-child`, 6,128 B static, entry 0x400180. Its hash matches `elfSHA` in the archived CertiFFI file `Release/Image34.lean`. | `/usr/local/libexec/armcert/passage-e2-d1307/passage-child` | `858a318387fcad8049c4215f35f71bafcc21fa6d1e46b2a9927806f0eac456d0` |
 | 5 | glibc startup probes (gcc 13.3, built in `/tmp/oswc`) | `hello-static`, `hello-spie`, `hello-dyn`; `/lib/aarch64-linux-gnu/libc.so.6`, `/lib/ld-linux-aarch64.so.1` | `513e479f…`, `d2c98418…`, `df80af7c…`; libc `0f1905dc…`, ld.so `390027e5…` |
+
+> **D1662 repin (2026-12-16).** The v1 signer is now 07fea54d, which is single-threaded. Material below that mentions
+> thread 2, `v1_worker`'s mask on thread 2, `lean::lthread::imp::_main`, the 1 GiB thread stack, the `sched_yield`
+> handshake, or `uv__hrtime`/`uv__io_poll` on thread 2 describes 872a only. 07fea54d observes one task, with no clone or
+> clone3 (docs/ledger-research/measure/m14-repin.md). Its signal setup on the main thread is unchanged.
+
 
 Not found: no separate ELF for candidate df0ef4ed, and no built C libsecp256k1 (`secp256k1_ecdsa_sign`) binary or
 library within depth 6 of `~/fleet`, `~/boss-scratch`, `~/fleet-standard` or `~/fcash-binary-research`.
