@@ -4,6 +4,7 @@ public import OSWitness.Linux.OS
 public import OSWitness.Linux.ThreadsFacts
 public import OSWitness.Linux.Calls.Table
 public import OSWitness.Linux.Calls.TableLawsLift
+public import OSWitness.Linux.SigFrame
 /-!
 # B5's laws for `linuxOS`: threads, futex, sync (sve-byte share of the B5 split)
 
@@ -104,6 +105,50 @@ theorem linuxOS_footprintsByCalls : (linuxOS vvar vdso fa).FootprintsByCalls :=
 /-- A-F7 determinacy for `linuxOS`. -/
 theorem linuxOS_footprintCallsDetermined : (linuxOS vvar vdso fa).FootprintCallsDetermined :=
   linuxOS_footprintCallsDetermined_of vvar vdso fa TableLaws.linuxCalls_ownerKept
+
+/-- A-F4 for `linuxOS`: a silent event applies the thread's rseq update. -/
+theorem linuxOS_silentRseq : (linuxOS vvar vdso fa).SilentRseq :=
+  fun _ _ _ _ _ h => h.1
+
+/-- C2 for `linuxOS`: parking changes only the wait state. -/
+theorem linuxOS_parkFrame : (linuxOS vvar vdso fa).ParkFrame :=
+  fun _ _ _ _ => ⟨rfl, rfl⟩
+
+private theorem ghost_sigOnly {k k' : LinuxK} (h : SigOnly k k') :
+    k'.owner = k.owner ∧ k'.syncSet = k.syncSet := by
+  obtain ⟨s, rfl⟩ := h; exact ⟨rfl, rfl⟩
+
+private theorem same_of_ghost {k k' : LinuxK} (h : k'.owner = k.owner ∧ k'.syncSet = k.syncSet) :
+    (∀ tid va, linuxThreads.footprint k' tid va ↔ linuxThreads.footprint k tid va) ∧
+      (∀ va, linuxThreads.syncLocs k' va ↔ linuxThreads.syncLocs k va) := by
+  refine ⟨fun tid va => ?_, fun va => ?_⟩
+  · show (k'.owner va = some tid ∧ ¬ k'.syncSet va) ↔ (k.owner va = some tid ∧ ¬ k.syncSet va)
+    rw [h.1, h.2]
+  · show k'.syncSet va ↔ k.syncSet va
+    rw [h.2]
+
+/-- A-F7 for `linuxOS`: the kernel steps that are not calls keep the footprints and sync set. -/
+theorem linuxOS_stepsKeepFootprints : (linuxOS vvar vdso fa).StepsKeepFootprints := by
+  refine ⟨fun _ _ _ => same_of_ghost ⟨rfl, rfl⟩, fun _ _ _ => same_of_ghost ⟨rfl, rfl⟩,
+    ?_, ?_, ?_, ?_, ?_⟩
+  · intro u k tid sig u' k' h
+    simp only [linuxOS, linuxSignals, deliverWith] at h
+    have hs : SigOnly k k' := by
+      split at h
+      · exact h.2.1
+      · simp only [HandlerEntry] at h
+        repeat (first | exact h.1 | exact h | obtain ⟨_, h⟩ := h)
+    exact same_of_ghost (ghost_sigOnly hs)
+  · rintro u k tid u' k' ⟨_, st, lz, rfl⟩; exact same_of_ghost ⟨rfl, rfl⟩
+  · rintro ent k tid k' ⟨st, lz, sr, _, rfl⟩; exact same_of_ghost ⟨rfl, rfl⟩
+  · intro u k tid u' k' h
+    simp only [linuxOS, linuxSignals, sigreturnWith] at h
+    have hs : SigOnly k k' := by
+      repeat (first | exact h.1 | exact h | obtain ⟨_, h⟩ := h)
+    exact same_of_ghost (ghost_sigOnly hs)
+  · intro k tid sig k' h
+    simp only [linuxOS, linuxSignals, dequeueWith] at h
+    exact same_of_ghost (ghost_sigOnly h.1)
 
 end OSWitness.Linux
 end
