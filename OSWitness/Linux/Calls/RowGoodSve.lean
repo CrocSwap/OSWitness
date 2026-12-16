@@ -193,6 +193,94 @@ theorem tgkillRow_good : RowGood false tgkillRow := by
   · exact threadKill_good _ _ _ i e u' h
   · cases hd; exact good_of_eq hf hk
 
+/-! ## Only prctl touches SSBS: the B4/B5 rows complete with `ssbs = none` -/
+
+theorem exitRow_ssbs : ∀ i e u', exitRow i (.done e u') → e.ssbs = none := fun _ _ _ h => nomatch h
+
+theorem exitGroupRow_ssbs : ∀ i e u', exitGroupRow i (.done e u') → e.ssbs = none :=
+  fun _ _ _ h => nomatch h
+
+theorem setTidAddressRow_ssbs : ∀ i e u', setTidAddressRow i (.done e u') → e.ssbs = none := by
+  rintro i e u' ⟨u'', h, -⟩
+  cases h; rfl
+
+theorem setRobustListRow_ssbs : ∀ i e u', setRobustListRow i (.done e u') → e.ssbs = none := by
+  rintro i e u' ⟨u'', ⟨-, h, -⟩ | ⟨-, h, -⟩⟩ <;> cases h <;> rfl
+
+theorem wait4Row_ssbs : ∀ i e u', wait4Row i (.done e u') → e.ssbs = none := by
+  rintro i e u' (⟨-, h | ⟨_, _, h, -⟩⟩ | ⟨e', u'', h, hf, -⟩) <;> cases h; exact hf.1
+
+theorem waitidRow_ssbs : ∀ i e u', waitidRow i (.done e u') → e.ssbs = none := by
+  rintro i e u' (⟨-, h | ⟨_, _, h, -⟩⟩ | ⟨e', u'', h, hf, -⟩) <;> cases h; exact hf.1
+
+theorem cloneEffect_ssbs (flags : BitVec 64) (pw : List Buffer) (sp tls ctid : BitVec 64) :
+    ∀ i e u', cloneEffect i flags pw sp tls ctid (.done e u') → e.ssbs = none := by
+  rintro i e u' (⟨_, h⟩ | ⟨e', u'', h, hf, -⟩) <;> cases h; exact hf.1
+
+theorem cloneRow_ssbs : ∀ i e u', cloneRow i (.done e u') → e.ssbs = none :=
+  fun i e u' h => cloneEffect_ssbs _ _ _ _ _ i e u' h
+
+theorem clone3Row_ssbs : ∀ i e u', clone3Row i (.done e u') → e.ssbs = none := by
+  rintro i e u' (⟨_, _, _, _, _, _, _, -, -, -, -, -, -, -, h⟩ | ⟨e', u'', h, hf, -⟩)
+  · exact cloneEffect_ssbs _ _ _ _ _ i e u' h
+  · cases h; exact hf.1
+
+theorem futexRow_ssbs : ∀ i e u', futexRow i (.done e u') → e.ssbs = none := by
+  intro i e u' h
+  unfold futexRow at h
+  dsimp only at h
+  split at h
+  · obtain ⟨e', u'', hd, ⟨-, -, -, hf⟩, -⟩ := h
+    cases hd; exact hf.1
+  · split at h
+    · rcases h with ⟨h, -⟩ | ⟨_, _, h⟩ | ⟨e', u'', hd, ⟨-, -, -, hf⟩, -⟩
+      · cases h
+      · cases h
+      · cases hd; exact hf.1
+    · split at h
+      · obtain ⟨e', u'', hd, -, -, hf, -⟩ := h
+        cases hd; exact hf.1
+      · rcases h with ⟨_, h⟩ | ⟨_, _, h⟩ | ⟨e', u'', hd, -, hf, -⟩
+        · cases h
+        · cases h
+        · cases hd; exact hf.1
+
+theorem rseqRow_ssbs : ∀ i e u', rseqRow i (.done e u') → e.ssbs = none := by
+  rintro i e u' ⟨e', u'', hd, hf, -⟩
+  cases hd; exact hf.1
+
+theorem sigactionRow_ssbs : ∀ i e u', sigactionRow i (.done e u') → e.ssbs = none := by
+  rintro i e u' ⟨e', u'', hd, -, hf, -⟩
+  cases hd; exact hf.1
+
+theorem sigprocmaskRow_ssbs : ∀ i e u', sigprocmaskRow i (.done e u') → e.ssbs = none := by
+  rintro i e u' ⟨e', u'', hd, -, hf, -⟩
+  cases hd; exact hf.1
+
+theorem sigaltstackRow_ssbs : ∀ i e u', sigaltstackRow i (.done e u') → e.ssbs = none := by
+  rintro i e u' ⟨e', u'', hd, -, hf, -⟩
+  cases hd; exact hf.1
+
+theorem killRow_ssbs : ∀ i e u', killRow i (.done e u') → e.ssbs = none := by
+  intro i e u' h
+  unfold killRow at h
+  dsimp only at h
+  obtain ⟨e', u'', hd, hf, -⟩ := h
+  cases hd; exact hf.1
+
+theorem threadKill_ssbs (tgid : Option Int) (tid sigArg : BitVec 64) :
+    ∀ i e u', threadKill i tgid tid sigArg (.done e u') → e.ssbs = none := by
+  rintro i e u' ⟨e', u'', hd, hf, -⟩
+  cases hd; exact hf.1
+
+theorem tkillRow_ssbs : ∀ i e u', tkillRow i (.done e u') → e.ssbs = none :=
+  fun i e u' h => threadKill_ssbs _ _ _ i e u' h
+
+theorem tgkillRow_ssbs : ∀ i e u', tgkillRow i (.done e u') → e.ssbs = none := by
+  rintro i e u' (⟨-, h⟩ | ⟨e', u'', hd, hf, -⟩)
+  · exact threadKill_ssbs _ _ _ i e u' h
+  · cases hd; exact hf.1
+
 end TableLaws
 end OSWitness.Linux
 end
