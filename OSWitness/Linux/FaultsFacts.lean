@@ -55,7 +55,7 @@ theorem silentRseq {O : OSContract} (hK : O.K = LinuxK) (hT : O.Tid = Nat)
 /-- A resolved fault keeps the region set. -/
 theorem resolve_regions {ent : Entry} {k k' : LinuxK} {tid : Nat} (h : resolve ent k tid k') :
     k'.regions = k.regions := by
-  obtain ⟨st, lz, sr, _, rfl⟩ := h
+  obtain ⟨st, lz, sr, _, _, rfl⟩ := h
   rfl
 
 /-! ## Negatives (non-vacuity) -/

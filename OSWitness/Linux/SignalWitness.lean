@@ -114,12 +114,13 @@ theorem midr_emulated (midrs : List (BitVec 64)) (idValue : SysRegId → BitVec 
 
 /-- A resolved fault (page faulted in) exists: residency only. -/
 theorem resolve_admits (ent : Entry) (k : LinuxK) (tid : Nat) : ∃ k', resolve ent k tid k' :=
-  ⟨_, k.stored, k.lazyFree, k.stackReserve, fun _ h => h, rfl⟩
+  ⟨_, k.stored, k.lazyFree, k.stackReserve, fun _ h => h, fun _ h => h, rfl⟩
 
 /-- A silent step (interrupt with no rseq critical section) exists. -/
 theorem silent_admits (rseqOf : LinuxK → Nat → Option RseqReg) (u : UserSide) (k : LinuxK)
     (tid : Nat) (none' : rseqOf k tid = none) : ∃ u' k', silentWith rseqOf u k tid u' k' :=
-  ⟨u, _, by simp [RseqUpdate, none'], k.stored, k.lazyFree, rfl⟩
+  ⟨u, space.setResidency k k.stored k.lazyFree, by simp [RseqUpdate, none'], ⟨k.stored, k.lazyFree, rfl⟩,
+    fun _ _ => Or.inl rfl, fun _ _ => Or.inl rfl, fun _ h => h⟩
 
 end B4Witness
 end OSWitness.Linux

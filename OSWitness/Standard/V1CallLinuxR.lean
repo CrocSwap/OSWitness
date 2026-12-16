@@ -71,7 +71,11 @@ theorem gb10FaultsR_silent_total {u : UserSide} {k : LinuxK} {tid : Nat} {u' : U
     {k' : LinuxK} (h : (gb10Faults linuxRseqOf).silent u k tid u' k') :
     ∃ u'' k'', gb10FaultsR.silent u k tid u'' k'' := by
   obtain ⟨hr, _⟩ := h
-  refine ⟨⟨u'.regs, u.map, u.mem⟩, space.setResidency k k.stored k.lazyFree, ⟨?_, _, _, rfl⟩, ?_⟩
+  have hc : ∀ va, space.content (space.setResidency k k.stored k.lazyFree)
+      ⟨u'.regs, u.map, u.mem⟩ va = space.content k u va := fun _ => rfl
+  refine ⟨⟨u'.regs, u.map, u.mem⟩, space.setResidency k k.stored k.lazyFree,
+    ⟨?_, ⟨_, _, rfl⟩, fun va _ => Or.inl (hc va), fun _ _ => Or.inl (by rw [funext hc]),
+      fun _ h => h⟩, ?_⟩
   · change RseqUpdate (linuxRseqOf k tid) u u' at hr
     change RseqUpdate (linuxRseqOf k tid) u ⟨u'.regs, u.map, u.mem⟩
     cases hreg : linuxRseqOf k tid with
@@ -80,9 +84,7 @@ theorem gb10FaultsR_silent_total {u : UserSide} {k : LinuxK} {tid : Nat} {u' : U
       rw [hreg] at hr
       obtain ⟨_, _, hc⟩ := hr
       exact ⟨fun _ _ => rfl, rfl, hc⟩
-  · have hc : ∀ va, space.content (space.setResidency k k.stored k.lazyFree)
-        ⟨u'.regs, u.map, u.mem⟩ va = space.content k u va := fun _ => rfl
-    exact ⟨fun va _ => .inl (hc va), fun _ _ => .inl (by rw [funext hc]), fun _ h => h⟩
+  · exact ⟨fun va _ => .inl (hc va), fun _ _ => .inl (by rw [funext hc]), fun _ h => h⟩
 
 /-- Wherever the spine's resolve has a transition, the restricted one has one: the same stored
 bytes and stack reserve, the lazy-free set kept. -/
@@ -91,7 +93,7 @@ theorem gb10FaultsR_resolve_total {ent : Entry} {k : LinuxK} {tid : Nat} {k' : L
     ∃ k'', gb10FaultsR.resolve ent k tid k'' := by
   obtain ⟨st, _, sr, hsr, _⟩ := h
   exact ⟨{ space.setResidency k st k.lazyFree with stackReserve := sr },
-    ⟨st, k.lazyFree, sr, hsr, rfl⟩, fun _ h => h⟩
+    ⟨st, k.lazyFree, sr, hsr, fun _ h => h, rfl⟩, fun _ h => h⟩
 
 /-! ## The laws (reviewer-3 condition 2) -/
 
@@ -251,7 +253,7 @@ theorem linuxQuietLawsR (tid : Nat) (F : VA → Prop) :
         exact hq.handled n h1 h2
   silent := by
     intro k u u' k' hq h
-    obtain ⟨⟨hr, st, lz, rfl⟩, hS⟩ := h
+    obtain ⟨⟨hr, ⟨st, lz, rfl⟩, _⟩, hS⟩ := h
     refine ⟨⟨?_, fun _ => rfl, fun va hF => ?_⟩,
       hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩,
       fun va hF hl => hq.lazy va hF (hS.2.2 va hl)⟩
@@ -278,7 +280,7 @@ theorem linuxQuietLawsR (tid : Nat) (F : VA → Prop) :
   save := fun k u hq => ⟨hq.handled, hq.single, hq.rseq, hq.lazy⟩
   resolve := by
     intro ent k u k' u' hq hr _ _ hc
-    obtain ⟨⟨st, lz, sr, _, rfl⟩, hlz⟩ := hr
+    obtain ⟨⟨st, lz, sr, _, _, rfl⟩, hlz⟩ := hr
     refine ⟨hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩,
       fun va hF hl => hq.lazy va hF (hlz va hl)⟩
     have : space.content _ u' = space.content k u := funext hc

@@ -2,6 +2,7 @@
 module
 public import OSWitness.Linux.State
 public import OSWitness.Contract.Rseq
+public import OSWitness.Linux.Rseq
 /-!
 # C3 for Linux: classification of EL0 exception entries (TODO C3-1)
 
@@ -84,16 +85,33 @@ def classifyWith (emulates : Entry → Prop) (ent : Entry) (k : LinuxK) (_ : Nat
     c = .silent
 
 /-- A resolved fault changes only residency (`stored`, `lazyFree`) and may use up stack-growth
-pages (`expand_stack`, `mm/mmap.c`: the `stackReserve` pages it grows over stop being reserve; B1). -/
+pages (`expand_stack`, `mm/mmap.c`: the `stackReserve` pages it grows over stop being reserve; B1).
+It marks no new page lazy-free: only `MADV_FREE` (a call row) does (D-SPINE-A, Doug option A). -/
 def resolve (_ : Entry) (k : LinuxK) (_ : Nat) (k' : LinuxK) : Prop :=
-  ∃ st lz sr, (∀ va, sr va → k.stackReserve va) ∧
+  ∃ st lz sr, (∀ va, sr va → k.stackReserve va) ∧ (∀ va, lz va → k.lazyFree va) ∧
     k' = { space.setResidency k st lz with stackReserve := sr }
 
+/-- A residency change keeps every byte the process owns outside `kernel`, except that a
+lazy-free byte may read as zero (A-F2 d: reclaim of an `MADV_FREE` page discards it). Reclaim,
+migration, THP and NUMA balancing move bytes between memory and backing store unchanged
+(D-SPINE-A, Doug option A). -/
+def ContentKept (kernel : VA → Prop) (k : LinuxK) (u : UserSide) (k' : LinuxK) (u' : UserSide) :
+    Prop :=
+  ∀ va, ¬ kernel va →
+    space.content k' u' va = space.content k u va ∨
+      (k.lazyFree va ∧ space.content k' u' va = some 0#8)
+
 /-- A silent event (interrupt, preemption, migration): the thread's rseq update (A-F4) and a
-residency change; `rseqOf` is the thread's rseq registration. -/
+residency change; `rseqOf` is the thread's rseq registration. The residency change keeps content
+outside the thread's `struct rseq` (`ContentKept`), marks no new page lazy-free, and the kernel
+writes only 0 to `rseq_cs` (`RseqCsOnlyZero`) (D-SPINE-A, Doug option A). -/
 def silentWith (rseqOf : LinuxK → Nat → Option RseqReg) (u : UserSide) (k : LinuxK) (tid : Nat)
     (u' : UserSide) (k' : LinuxK) : Prop :=
-  RseqUpdate (rseqOf k tid) u u' ∧ ∃ st lz, k' = space.setResidency k st lz
+  RseqUpdate (rseqOf k tid) u u' ∧ (∃ st lz, k' = space.setResidency k st lz) ∧
+    ContentKept (fun va => ∃ a, k.rseqReg tid = some a ∧ InBuffers (linuxRseq a.1).kernelFields va)
+      k u k' u' ∧
+    (∀ a, k.rseqReg tid = some a → RseqCsOnlyZero a.1 (space.content k u) (space.content k' u')) ∧
+    ∀ va, k'.lazyFree va → k.lazyFree va
 
 /-- The Linux C3 spec, given the emulated set and value relation (`Linux.Emulated`) and the
 threads' rseq registrations. -/

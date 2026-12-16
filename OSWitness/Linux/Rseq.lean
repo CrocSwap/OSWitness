@@ -34,5 +34,11 @@ def linuxRseq (area : VA) : RseqReg where
     let abort ← readLE m (csva + 24#64) 8
     pure (start, len, abort)
 
+/-- The kernel writes only 0 to `rseq_cs` (offset 8): `rseq_ip_fixup` clears it on abort
+(`kernel/rseq.c`) and no path stores another value. Over the process's content `m` before and `m'`
+after a kernel update (D-SPINE-A, Doug option A; the RseqCsCleared row). -/
+def RseqCsOnlyZero (area : VA) (m m' : VA → Option (BitVec 8)) : Prop :=
+  readLE m' (area + 8#64) 8 = readLE m (area + 8#64) 8 ∨ readLE m' (area + 8#64) 8 = some 0
+
 end OSWitness.Linux
 end

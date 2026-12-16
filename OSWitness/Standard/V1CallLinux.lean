@@ -164,7 +164,7 @@ theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : ResidencyRefined tid)
   silent := by
     intro k u u' k' hq h
     have hS' := hS.1 u k u' k' h
-    obtain ⟨hr, st, lz, rfl⟩ := h
+    obtain ⟨hr, ⟨st, lz, rfl⟩, _⟩ := h
     refine ⟨⟨?_, fun _ => rfl, fun va hF => ?_⟩,
       hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩,
       fun va hF hl => hq.lazy va hF (hS'.2.2 va hl)⟩
@@ -192,7 +192,7 @@ theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : ResidencyRefined tid)
   resolve := by
     intro ent k u k' u' hq hr _ _ hc
     have hlz := hS.2 ent k k' hr
-    obtain ⟨st, lz, sr, _, rfl⟩ := hr
+    obtain ⟨st, lz, sr, _, _, rfl⟩ := hr
     refine ⟨hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩,
       fun va hF hl => hq.lazy va hF (hlz va hl)⟩
     have : space.content _ u' = space.content k u := funext hc

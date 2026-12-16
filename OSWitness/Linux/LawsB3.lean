@@ -39,8 +39,8 @@ theorem linuxOS_stepsKeepOutput : (linuxOS vvar vdso fa).StepsKeepOutput := by
         repeat (first | exact h.1 | exact h | obtain ⟨_, h⟩ := h)
     obtain ⟨h1, h2⟩ := output_sigOnly hs
     simp only [OSContract.Output, linuxOS, h1, h2]
-  · rintro u k tid u' k' ⟨_, st, lz, rfl⟩; rfl
-  · rintro ent k tid k' ⟨st, lz, sr, _, rfl⟩; rfl
+  · rintro u k tid u' k' ⟨_, ⟨st, lz, rfl⟩, _⟩; rfl
+  · rintro ent k tid k' ⟨st, lz, sr, _, _, rfl⟩; rfl
   · intro u k tid u' k' h
     simp only [linuxOS, linuxSignals, sigreturnWith] at h
     have hs : SigOnly k k' := by
