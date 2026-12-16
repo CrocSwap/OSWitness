@@ -3,6 +3,7 @@ module
 public import OSWitness.Linux.Calls.TableLaws
 public import OSWitness.Linux.OS
 public import OSWitness.Linux.Calls.B2Witness
+public import OSWitness.Linux.Calls.RowGoodSve
 /-!
 # `linuxOS` laws from per-row facts: CallsFramed, RegionsFramed, RowsKeepOutput (B2, sve-v B6)
 
@@ -72,6 +73,58 @@ theorem linuxRow_ownerKept (hl : ∀ p ∈ linuxRowList, RowGood (decide (p.1 �
     (h : linuxRow n = some row) (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' : UserSide)
     (hr : row i (.done e u')) : OwnerKept i.k e.k' :=
   (linuxRow_good hl n row h i e u' hr).2.2.2
+
+/-! ## The table: every listed row is good, so the laws hold for `linuxOS` -/
+
+/-- Every `linuxRowList` entry (B2 rows here, B1/B4/B5 rows from `RowGoodSve`, restart_syscall as
+`unmodelledRow false`). Only `write` (64) and `writev` (66) are output calls in the list. -/
+theorem linuxRowList_good :
+    ∀ p ∈ linuxRowList, RowGood (decide (p.1 ∈ linuxOutputCalls)) p.2 := by
+  simp only [linuxRowList, List.forall_mem_cons]
+  refine ⟨RowGood.mono _ readRow_good, good_out writeRow_good (by decide),
+    RowGood.mono _ openatRow_good, RowGood.mono _ closeRow_good, RowGood.mono _ fstatRow_good,
+    RowGood.mono _ newfstatatRow_good, RowGood.mono _ clockGettimeRow_good,
+    RowGood.mono _ clockGetresRow_good, RowGood.mono _ clockNanosleepRow_good,
+    RowGood.mono _ unameRow_good, RowGood.mono _ getrusageRow_good, RowGood.mono _ getcpuRow_good,
+    RowGood.mono _ getpidRow_good, RowGood.mono _ gettidRow_good, RowGood.mono _ sysinfoRow_good,
+    RowGood.mono _ prlimit64Row_good, RowGood.mono _ getrandomRow_good, RowGood.mono _ dupRow_good,
+    RowGood.mono _ eventfd2Row_good, RowGood.mono _ epollCreate1Row_good,
+    RowGood.mono _ pipe2Row_good, RowGood.mono _ fcntlRow_good, RowGood.mono _ ioctlRow_good,
+    RowGood.mono _ lseekRow_good, RowGood.mono _ getdents64Row_good,
+    RowGood.mono _ readlinkatRow_good, RowGood.mono _ getcwdRow_good,
+    RowGood.mono _ faccessatRow_good, RowGood.mono _ epollCtlRow_good,
+    RowGood.mono _ epollPwaitRow_good, RowGood.mono _ shutdownRow_good,
+    RowGood.mono _ mlockallRow_good, good_out writevRow_good (by decide),
+    RowGood.mono _ schedSetschedulerRow_good, RowGood.mono _ schedGetschedulerRow_good,
+    RowGood.mono _ schedGetparamRow_good, RowGood.mono _ schedSetaffinityRow_good,
+    RowGood.mono _ schedGetaffinityRow_good, RowGood.mono _ schedYieldRow_good,
+    RowGood.mono _ schedGetPriorityMaxRow_good, RowGood.mono _ schedGetPriorityMinRow_good,
+    RowGood.mono _ prctlRow_good, RowGood.mono _ seccompRow_good,
+    RowGood.mono _ mmapRow_good, RowGood.mono _ munmapRow_good, RowGood.mono _ mprotectRow_good,
+    RowGood.mono _ brkRow_good, RowGood.mono _ madviseRow_good, RowGood.mono _ mremapRow_good,
+    RowGood.mono _ sigactionRow_good, RowGood.mono _ sigprocmaskRow_good,
+    RowGood.mono _ sigaltstackRow_good, RowGood.mono _ killRow_good, RowGood.mono _ tkillRow_good,
+    RowGood.mono _ tgkillRow_good,
+    RowGood.mono _ exitRow_good, RowGood.mono _ exitGroupRow_good,
+    RowGood.mono _ setTidAddressRow_good, RowGood.mono _ setRobustListRow_good,
+    RowGood.mono _ wait4Row_good, RowGood.mono _ waitidRow_good, RowGood.mono _ cloneRow_good,
+    RowGood.mono _ clone3Row_good, RowGood.mono _ futexRow_good, RowGood.mono _ rseqRow_good,
+    RowGood.mono _ (unmodelledRow_good false), fun _ h => nomatch h⟩
+
+theorem linuxOS_callsFramed : (linuxOS vvar vdso fa).CallsFramed :=
+  linuxOS_callsFramed_of vvar vdso fa linuxRowList_good
+
+theorem linuxOS_regionsFramed : (linuxOS vvar vdso fa).RegionsFramed :=
+  linuxOS_regionsFramed_of vvar vdso fa linuxRowList_good
+
+theorem linuxOS_rowsKeepOutput : (linuxOS vvar vdso fa).RowsKeepOutput :=
+  linuxOS_rowsKeepOutput_of vvar vdso fa linuxRowList_good
+
+/-- No call changes `owner` or `syncSet` (for B5 `FootprintsByCalls`). -/
+theorem linuxCalls_ownerKept (n : Nat) (row : CallRow LinuxK Nat) (h : linuxRow n = some row)
+    (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' : UserSide)
+    (hr : row i (.done e u')) : e.k'.owner = i.k.owner ∧ e.k'.syncSet = i.k.syncSet :=
+  linuxRow_ownerKept linuxRowList_good n row h i e u' hr
 
 end TableLaws
 end OSWitness.Linux
