@@ -4,6 +4,7 @@
 # Re-frozen 2026-12-15 (Doug D1654 R1: resume outcomes carry resumeInv; timeOK takes K; F-B7-1 CallEffect.ssbs; burn-3 PASS 3e68135, reviewer-3 PASS cf4b40c).
 # Re-frozen 2026-12-16 (Doug D1667): six Phase B families frozen at main b174459 (FROZEN_FAMILY in tools/gates.py; 101 files).
 # Re-frozen 2026-12-16 (Doug D1678: SeqViewSound := SeqViewV1 shape; G1 cycles not env in SCRun; G2 env steps keep regs; burn-3 PASS 630cc02).
+# Re-frozen 2026-12-16 (Doug D1700/D1702/D1728 linuxcfg: LinuxCfg clauses, ExtDebugQuiet, Machine/CycleCfg new; burn-3 PASS 072f070).
 4d62efc9fc5ce9f7b0567587ac8a1355938e799813f37ceee13df067f330969e  OSWitness/Chip/Interface.lean
 d279698a989d20c5c632e4b78a60ea01bfcb6131bf64ce9c3add719af7bef947  OSWitness/Contract/Effects.lean
 f02ddbeb75b8cfe3ad1eb6aa0a9769bb018e844069fe02eb61b1ac62f519698a  OSWitness/Contract/Event.lean
@@ -30,7 +31,7 @@ e70766b92ae445ab9a33e3f59021614951f7c08988369dac309af6bcc07a34e1  OSWitness/Cont
 930b541dadb49da48763ae851bcbe78a048d5508ed29b38afde6eb25210002d8  OSWitness/Contract/Spec.lean
 dc76c60e8c5a3a6a1e9bd4f8510256ed5388ea69be05141f9a5e3a5eb9d36c82  OSWitness/Contract/SpineFields.lean
 a3e13a1e417e6001e971baa86487f627eaabdd06627c3a98fdab1ce944bdf6c2  OSWitness/Deploy/Env.lean
-16d516bb172c7421d64fcf0fa947afbd46a7b27196aee319f02de154d948aca1  OSWitness/Deploy/Interface.lean
+1108f1239b958f5b8da1df430f0c8856a4072232ab5a09f97c4fe23154768d5b  OSWitness/Deploy/Interface.lean
 bdda3b952d78e080f9b0bc7c2e332b4243e4bdaf75dfbc709f9fb4e7c4343e3a  OSWitness/Deploy/Negatives.lean
 78c8fe5e6cff536e0bf6f6579e7765c135f522faaaddcfe6b04161652613bfd1  OSWitness/Deploy/Premise.lean
 1cb33bba0e313aa38ad4431b7717489526244fa9ec5b436cf4f04829fa97415f  OSWitness/Linux/Auxv.lean
@@ -96,7 +97,7 @@ eb158cd31bbf403ca087c09d3c8f141c63d30c46100d21748259674b33ec8c1a  OSWitness/Linu
 8688ec1cc5730f989c1e058a532444d9f18165dbe7975d4b5dca90327ad9dcda  OSWitness/Linux/LawsB3.lean
 4773c0c01584fc3dd8ae685b79dc95b8d9a8c9030f5ee01978561a25c1c82988  OSWitness/Linux/LawsB5.lean
 152609734f4bea01b4d94340c209f36583ccf6cbabc478017a551f4aee0705ff  OSWitness/Linux/LifeWitness.lean
-e240d36345c6c3d965ba26699e8f9158e87ea7d67527958910cc8b36fc958d62  OSWitness/Linux/OS.lean
+00272de853b8e94262848bcb02d192afe2e7be8df5ee2584792d68b051c25ad5  OSWitness/Linux/OS.lean
 1c958b62e68b086a1215007bc86fda2a25233130b9542e97718c10aa2976f39e  OSWitness/Linux/OSLaws.lean
 6e9f5c2ae00ec6327d3d7ad1b98855b9ddde40810b1abc1c20e43d244f5a1e47  OSWitness/Linux/Observation.lean
 326c3404f2ef20e1d75205eeae4ba26f4e74d2207003b66ccdb30236beab8937  OSWitness/Linux/ObservationNI.lean
@@ -123,6 +124,7 @@ ca79d4bbb2bcf17b3a3392844c4fb77eac3506528b503de18cf5d835d06d600d  OSWitness/Linu
 0a9eb919069120e44f52769a628d7198bab9a85054b8547c5e0f744e5269b9bf  OSWitness/Linux/Wait.lean
 a2788eda8ae0e354dfe86336a0ae94a734c749a47f1340b8a740889c4a8986ff  OSWitness/Linux/WaitFacts.lean
 3d0bdf0c4045ae96fdef4cec7262717c2cd4544030ab11afb5c6efb8c3bcb57b  OSWitness/Machine/Boundary.lean
+4e23016d0241d2d156c5ee99ba1d105b9439ec3e33e3dc855c527cf86211ade0  OSWitness/Machine/CycleCfg.lean
 da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Machine/MultiCore.lean
 72a0673bd4a1d59fc1019893de926d8bdedb8b5baa112f212f1ab2408b93420a  OSWitness/Machine/Views.lean
 00845f0906705ffe0c97397616d8c50804a1e974fd33efb3f131e7f0ed491c24  OSWitness/Standard/Statements.lean
