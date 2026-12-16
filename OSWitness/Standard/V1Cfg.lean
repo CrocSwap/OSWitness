@@ -67,20 +67,21 @@ theorem linuxCfg_software {s : State} (h : LinuxCfg s) (q : v1Observers.Quiet s)
   refine ⟨?_, h.edscrNonDebug, h.mair, h.e0pd1⟩
   have off : IsaWitness.Std.Debug.Off s := q.2.1 rfl rfl
   have spe := q.2.2.2.1 rfl
-  have brbe := q.2.2.2.2 rfl
+  have brbe := q.2.2.2.2.1 rfl
+  have ext := q.2.2.2.2.2 rfl
   intro a ha
   simp only [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms, List.mem_cons, List.not_mem_nil,
     or_false] at ha
   rcases ha with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · exact h.extDebug _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
-  · exact h.extDebug _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
-  · exact h.extDebug _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
-  · exact h.extDebug _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
-  · exact h.extDebug _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
-  · exact h.extDebug _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
-  · exact h.extDebug _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
-  · exact h.extDebug _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
-  · exact h.extDebug _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
+  · exact ext _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
+  · exact ext _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
+  · exact ext _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
+  · exact ext _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
+  · exact ext _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
+  · exact ext _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
+  · exact ext _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
+  · exact ext _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
+  · exact ext _ (by simp [IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms])
   · have := off.mdscr.1
     simp only [Atom.holds, beq_iff_eq]
     exact this

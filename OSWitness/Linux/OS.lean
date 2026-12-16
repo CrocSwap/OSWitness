@@ -45,15 +45,13 @@ the `KernelMaintainedCfg`, `CatchQuiet` and `MemPremises.noAlignCheck` facts tha
 whatever the observers are. The observer-dependent ones (MDSCR SS/MDE, SPE, BRBE, PMUSERENR) are the
 deployment's `ObserverPolicy.Quiet`. Evidence per field is in `Ledger/premises.tsv`
 (`OSWitness.Linux.LinuxCfg.*`) and `docs/phase-c/M0P-CFG-CLAUSES.md`:
-- `extDebug`, `edscrNonDebug`: the first nine `kernelMaintainedCfgAtoms` (EDSCR.HDE/TDA, EDESR, EDECCR,
-  OSECCR, EDECR.{RCE,OSUCE,SS,PME}) are zero and the PE is not in Debug state. The kernel has no
-  writer for them (no-writer greps), OSECCR is never written and the OS lock is cleared at boot
-  (`debug-monitors.c:132`), and no external debugger is attached to GB10 (Doug D1702 attestation);
+- `edscrNonDebug`: the PE is not in Debug state (EDSCR.STATUS Non-debug or restarting). The first nine
+  `kernelMaintainedCfgAtoms` (external-debug controls) are not Linuxs: they are the deployments
+  observer policy (`ObserverPolicy.Quiet`, `debugHardware = false`; Doug D1728);
 - `mair`: the kernel loads the constant `MAIR_EL1_SET` (`arch/arm64/mm/proc.S:74`);
 - `e0pd1`: `CONFIG_ARM64_E0PD=y`, `cpu_enable_e0pd` (`cpufeature.c:2256`), boot log "detected: E0PD";
 - `noAlignCheck`: `INIT_SCTLR_EL1_MMU_ON` (`asm/sysreg.h:863`) has no `SCTLR_ELx_A`. -/
 structure LinuxCfg (s : State) : Prop where
-  extDebug : ∀ a ∈ IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms.take 9, a.holds s.regs = true
   edscrNonDebug : (IsaWitness.Std.Atom.sys32 ._EDSCR 0 6 1#6).holds s.regs = true ∨
     (IsaWitness.Std.Atom.sys32 ._EDSCR 0 6 2#6).holds s.regs = true
   mair : IsaWitness.Std.MairEncodingsWellFormed s.regs

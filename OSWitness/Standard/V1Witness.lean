@@ -33,7 +33,6 @@ theorem start_extDebug :
   exact List.all_eq_true.mp h
 
 theorem start_linuxCfg : LinuxCfg start where
-  extDebug := start_extDebug
   edscrNonDebug := by decide +kernel
   mair := by
     unfold IsaWitness.Std.MairEncodingsWellFormed IsaWitness.Std.MairByteOk; decide +kernel
@@ -75,7 +74,8 @@ theorem start_quiet : v1Observers.Quiet start :=
    fun _ _ => IsaWitness.Release.L6.L5A.Split.debug_off,
    fun _ => by unfold IsaWitness.Std.PerfUserAccessOff; decide +kernel,
    fun _ => by decide +kernel,
-   fun _ => by decide +kernel⟩
+   fun _ => by decide +kernel,
+   fun _ => start_extDebug⟩
 
 /-- **N1.** The v1 resume configuration, the observer policy, the chip match and the emulator
 switch are jointly satisfiable (at `Mapped.start`, a GB10 CPU 0 state). -/
