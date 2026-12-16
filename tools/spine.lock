@@ -15,6 +15,7 @@
 # Re-frozen 2026-12-16 (Doug D-SPINE-A option A D1859; boss D1872; burn-3 PASS 69fe0ad 13:45Z, reviewer-3 PASS 13:22Z): Linux/Faults silentWith/resolve keep content outside rseq except lazy-free zero, no new lazy-free; Linux/Rseq RseqCsOnlyZero; proof-pattern updates in FaultsFacts, LawsB3, LawsB5, SignalWitness.
 # Re-frozen 2026-12-16 (Doug spine change 2 D1860s: items 1/4 + restart forms D1880 + env law D1880 + SeqRunK T1-T3 D1881; boss D1890; burn-3 PASS 0f01fb8 14:35Z, reviewer-2 PASS 14:07Z): UserRegs btype/il (SPSR view); Linux HandlerEntry BTYPE := 0b10, sigreturn IL := 0, frame saves BTYPE/IL; OwnStep cycle EL0->EL0 + wake arm; EnvChain keeps saved registers. TRUSTED ADDITIONS (Deploy/Premise, Doug-confirmed 13:59Z): (T1) SeqRunK cycle steps run EL0->EL0; (T2) WakeStep, a new atomic run step: return to the blocked thread at WakeRegs (saved, X0 changed, rewound restart, restart_block X8=128) via ReturnAs; (T3) EnvAtomicStep keeps the thread's saved registers (no ptrace/debugger; row D-NOPTRACE).
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1906; burn-3 PASS 4d97562 15:35Z): ISAWITNESS_PIN -> 7cefc1652 (recovered IsaWitness, D1898; immutable package isaw-pkg-7cefc16528a); gates.py pin row only.
+# Re-frozen PENDING (boss, B6 standing instruction; burn-3 PASS pending): ISAWITNESS_PIN -> c464cd60c57 (immutable package isaw-pkg-c464cd60c57; adds SeeResetView, SvebViewKeep for the card batch); gates.py pin row only.
 4d62efc9fc5ce9f7b0567587ac8a1355938e799813f37ceee13df067f330969e  OSWitness/Chip/Interface.lean
 d279698a989d20c5c632e4b78a60ea01bfcb6131bf64ce9c3add719af7bef947  OSWitness/Contract/Effects.lean
 f02ddbeb75b8cfe3ad1eb6aa0a9769bb018e844069fe02eb61b1ac62f519698a  OSWitness/Contract/Event.lean
@@ -138,4 +139,4 @@ a2788eda8ae0e354dfe86336a0ae94a734c749a47f1340b8a740889c4a8986ff  OSWitness/Linu
 da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Machine/MultiCore.lean
 0435f2223a7ca9c5316b3b0a4e151c0f8f0da133c89ac7723320659eb0b58264  OSWitness/Machine/Views.lean
 3c048ab30ec0eb1668149ce981aefc69ccbf2d2aa0281663ceeaed6b3b33e520  OSWitness/Standard/Statements.lean
-34d435e24a17f29d4f42e27ccb6bbd495c4cf62e532665e81e4c2ce43c8c3001  tools/gates.py
+0806f5214fa0a6caffc1cd45ee64c60aee9ad3fd70f06df45e6a84f30cb5ce78  tools/gates.py
