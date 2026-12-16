@@ -34,11 +34,12 @@ variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstrain
 def SameRM (a b : State) : Prop := a.regs = b.regs ∧ a.mem = b.mem
 
 /-- Environment steps on thread `tid`'s view, from `(k, s)` to `(k', p)`. Each step starts from the
-current state (`SameRM`) and is one of the deployment's named effects. -/
+current state (`SameRM`), is one of the deployment's named effects, and keeps the registers (premise
+gap G2: an environment effect writes no register of the thread). -/
 inductive EnvChain (tid : O.Tid) : O.K → State → O.K → State → Prop
   | done {k s p} : SameRM s p → EnvChain tid k s k p
   | env {k s q k₁ q' k' p} : SameRM s q → D.envEffects k tid (userSide q) k₁ (userSide q') →
-      EnvChain tid k₁ q' k' p → EnvChain tid k s k' p
+      q'.regs = q.regs → EnvChain tid k₁ q' k' p → EnvChain tid k s k' p
 
 /-- One own step of thread `tid`, from state `s` (after its previous own step, or its start) with
 kernel state `k`, to state `s'` with `k'`. First environment steps, then a whole Sail cycle (kernel
@@ -56,13 +57,20 @@ def prevState (x : RealRun) (main : Nat) (ys : List State) : Nat → Option Stat
   | i + 1 => ys[i]?
 
 /-- v1 sequential view of `x`: model states `ys` with `x.states main`'s user sides, kernel states
-`ks` from a launch state, each own step an `OwnStep`, and the final output that of `x`. -/
+`ks` from a launch state, each own step an `OwnStep`, and, after the environment steps that follow
+the last own step, a kernel state whose output is `x.output` (burn-3 W1).
+
+A blocked step (`.block`, `s'` the entry state at EL1) is followed by the next own step from that
+entry state: its event (a kernel resume) carries the wake-up (burn-3 W2). In v1 there is no other
+thread, so a block is final or the kernel resumes it. -/
 def SeqViewV1 (main : Nat) (x : RealRun) : Prop :=
   ∃ (k0 : O.K) (ys : List State) (ks : List O.K),
     LaunchK O tidOf main x k0 ∧ ys.map userSide = (x.states main).map userSide ∧
     ks.length = ys.length + 1 ∧ ks[0]? = some k0 ∧
-    ∀ i s s' k k', prevState x main ys i = some s → ys[i]? = some s' → ks[i]? = some k →
-      ks[i + 1]? = some k' → OwnStep O real D (tidOf main) k s k' s'
+    (∀ i s s' k k', prevState x main ys i = some s → ys[i]? = some s' → ks[i]? = some k →
+      ks[i + 1]? = some k' → OwnStep O real D (tidOf main) k s k' s') ∧
+    (∃ kl sl kf p, ks[ys.length]? = some kl ∧ prevState x main ys ys.length = some sl ∧
+      EnvChain O D (tidOf main) kl sl kf p ∧ O.Output kf = x.output)
 
 /-- The v1 Phase B obligation, corrected shape (proposed to replace `SeqViewSound`). -/
 def SeqViewSoundV1 (main : Nat) : Prop :=
