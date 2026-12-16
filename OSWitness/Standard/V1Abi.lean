@@ -27,7 +27,8 @@ E0E of the SCTLR of the EL0 regime (`sctlr0`: SCTLR_EL2 in the EL2&0 host regime
 otherwise; reviewer-2 HIGH-1, never SCTLR_EL1.E0E directly). The vocabulary's `readLE`/`read64`
 read memory little-endian, so a card relating a load's value to them takes this as a premise
 (reviewer-2 MED-2). On the pinned kernel it holds by CONFIG_CPU_LITTLE_ENDIAN=y, in whichever
-SCTLR the kernel runs under (ledger row `OSWitness.Linux.readLE`). -/
+SCTLR the kernel runs under: on GB10 Linux runs at EL2 under VHE (E2H = TGE = 1, so `hostAt`),
+and the bit is SCTLR_EL2.E0E (ledger row `OSWitness.Linux.readLE`). -/
 def LittleEndianEL0 (s : IsaWitness.Std.State) : Prop :=
   IsaWitness.Std.LdstKit.BigEnd.bigEnd0 s.regs = false
 
@@ -85,7 +86,9 @@ theorem abiView_exec (s : IsaWitness.Std.State) (va : VA)
   rw [← (userMap_perms s va e he).2]; exact hr
 
 /-- A byte the EL0 data read returns is at a readable address: the read's translation is the
-mapping's (reviewer-2). The converse fails for unbacked or MMIO physical addresses. -/
+mapping's (reviewer-2). The converse fails for unbacked or MMIO physical addresses (readable,
+`mem` none). Readability is translation-only: with hardware AF updates off, a page whose leaf has
+AF = 0 is not readable here (Linux maps it and sets AF on the first fault). -/
 theorem abiView_readable_of_mem (s : IsaWitness.Std.State) (va : VA)
     (h : ((abiView (userSide s)).mem va).isSome = true) :
     (abiView (userSide s)).readable va = true := by
