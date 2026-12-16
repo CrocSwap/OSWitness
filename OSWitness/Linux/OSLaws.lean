@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.LawsB3
+public import OSWitness.Linux.LawsB5
 /-!
 # `Laws` for `linuxOS` (B6 integrator, D1654)
 
@@ -22,20 +23,18 @@ Each hypothesis is a law the families still owe for `linuxOS`. Its owner, as of 
 |---|---|
 | `CallsFramed`, `RegionsFramed`, `RowsKeepOutput` | B2 (the rows), with C1/B1 for the space rows |
 | `SilentRseq`, `StepsKeepFootprints`, `ParkFrame` | B5 pipeline |
-| `FootprintsDisjoint`, `SyncOfWords`, `SyncGhostFrame`, `FootprintsByCalls`, `FootprintCallsDetermined` | B5 sve-byte |
+| `FootprintsByCalls`, `FootprintCallsDetermined` | B5 sve-byte |
 
-Discharged: `FaultsByRegion`, `StepsKeepOutput`, `ResidencyFrame` (B3, LawsB3.lean).
+Discharged: `FaultsByRegion`, `StepsKeepOutput`, `ResidencyFrame` (B3, LawsB3.lean); `FootprintsDisjoint`,
+`SyncOfWords`, `SyncGhostFrame` (B5, LawsB5.lean).
 -/
 theorem linuxOS_laws
     (callsFramed : (linuxOS vvar vdso fa).CallsFramed)
     (regionsFramed : (linuxOS vvar vdso fa).RegionsFramed)
     (silentRseq : (linuxOS vvar vdso fa).SilentRseq)
-    (footprintsDisjoint : (linuxOS vvar vdso fa).FootprintsDisjoint)
     (parkFrame : (linuxOS vvar vdso fa).ParkFrame)
     (rowsKeepOutput : (linuxOS vvar vdso fa).RowsKeepOutput)
     (footprintsByCalls : (linuxOS vvar vdso fa).FootprintsByCalls)
-    (syncOfWords : (linuxOS vvar vdso fa).SyncOfWords)
-    (syncGhostFrame : (linuxOS vvar vdso fa).SyncGhostFrame)
     (stepsKeepFootprints : (linuxOS vvar vdso fa).StepsKeepFootprints)
     (footprintCallsDetermined : (linuxOS vvar vdso fa).FootprintCallsDetermined) :
     (linuxOS vvar vdso fa).Laws where
@@ -47,7 +46,7 @@ theorem linuxOS_laws
   resumeShape := linuxOS_resumeShape vvar vdso fa
   launchShape := linuxOS_launchShape vvar vdso fa
   resumesNamed := linuxOS_resumesNamed vvar vdso fa
-  footprintsDisjoint := footprintsDisjoint
+  footprintsDisjoint := linuxOS_footprintsDisjoint vvar vdso fa
   parkFrame := parkFrame
   launchOutputEmpty := linuxOS_launchOutputEmpty vvar vdso fa
   rowsKeepOutput := rowsKeepOutput
@@ -57,8 +56,8 @@ theorem linuxOS_laws
   footprintsByCalls := footprintsByCalls
   rowWritesDeclared := linuxOS_rowWritesDeclared vvar vdso fa
   rowReadsDeclared := linuxOS_rowReadsDeclared vvar vdso fa
-  syncOfWords := syncOfWords
-  syncGhostFrame := syncGhostFrame
+  syncOfWords := linuxOS_syncOfWords vvar vdso fa
+  syncGhostFrame := linuxOS_syncGhostFrame vvar vdso fa
   stepsKeepFootprints := stepsKeepFootprints
   footprintCallsDetermined := footprintCallsDetermined
   invLaunch := linuxOS_invLaunch vvar vdso fa
