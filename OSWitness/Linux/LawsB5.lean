@@ -69,5 +69,32 @@ theorem linuxOS_syncOfWords : (linuxOS vvar vdso fa).SyncOfWords := by
       · cases h
   · cases hb
 
+/-- A-F7 grounding for `linuxOS`, given that every row keeps the footprint registry
+(`owner`, `syncSet`). -/
+theorem linuxOS_footprintsByCalls_of (h : ∀ n row, (linuxCalls fa).row n = some row → ∀ i e u', row i (.done e u') →
+      e.k'.owner = i.k.owner ∧ e.k'.syncSet = i.k.syncSet) :
+    (linuxOS vvar vdso fa).FootprintsByCalls := by
+  intro n row hrow i e u' hr
+  obtain ⟨ho, hs⟩ := h n row hrow i e u' hr
+  refine ⟨fun _ tid va => ?_, fun va => ?_⟩
+  · show (e.k'.owner va = some tid ∧ ¬ e.k'.syncSet va) ↔ (i.k.owner va = some tid ∧ ¬ i.k.syncSet va)
+    rw [ho, hs]
+  · show e.k'.syncSet va ↔ i.k.syncSet va
+    rw [hs]
+
+/-- A-F7 determinacy for `linuxOS`: both results keep the registry of `i.k`. -/
+theorem linuxOS_footprintCallsDetermined_of (h : ∀ n row, (linuxCalls fa).row n = some row → ∀ i e u', row i (.done e u') →
+      e.k'.owner = i.k.owner ∧ e.k'.syncSet = i.k.syncSet) :
+    (linuxOS vvar vdso fa).FootprintCallsDetermined := by
+  intro n row hrow _ i e₁ e₂ u₁ u₂ h₁ h₂ _
+  obtain ⟨ho₁, hs₁⟩ := h n row hrow i e₁ u₁ h₁
+  obtain ⟨ho₂, hs₂⟩ := h n row hrow i e₂ u₂ h₂
+  refine ⟨fun tid va => ?_, fun va => ?_⟩
+  · show (e₁.k'.owner va = some tid ∧ ¬ e₁.k'.syncSet va) ↔
+      (e₂.k'.owner va = some tid ∧ ¬ e₂.k'.syncSet va)
+    rw [ho₁, hs₁, ho₂, hs₂]
+  · show e₁.k'.syncSet va ↔ e₂.k'.syncSet va
+    rw [hs₁, hs₂]
+
 end OSWitness.Linux
 end
