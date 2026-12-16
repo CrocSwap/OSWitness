@@ -4,10 +4,12 @@ public import OSWitness.Deploy.Premise
 /-!
 # Statements the Standard layer proves in Phase B (DESIGN §13 A-F7b item 7). Statements only.
 
-`PerThreadViewSound`: under the DRF-SC premise for a real run, and the threads' guarantees, each
-thread's state sequence is its own view. Each step is either one EL0 Sail cycle followed by peer
-writes and named environment effects (`PeerWrite`, `envEffects`), or one of its own kernel events.
-This is what makes the per-thread contract reasoning sound.
+`SeqViewSound` (D1678): under the two trusted premises (`ExecSingleThread`, `Trust`), every
+execution has a sequential view of its one thread (`SeqViewV1`). The view is over model states
+whose user sides are the execution's. Each own step is: environment steps (`EnvChain`, each a named
+effect that keeps the registers), then one EL0 Sail cycle, or one kernel event that resumes or
+blocks the thread. After the last own step, the environment steps end in a kernel state whose
+output is the execution's. This is what makes the per-thread contract reasoning sound.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Standard
@@ -18,29 +20,55 @@ set_option autoImplicit false
 variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstraints O)
   (tidOf : Nat → O.Tid)
 
-/-- Peer writes and named environment effects, any number of them (thread `tid`'s rely). -/
-inductive RelyStar (tid : O.Tid) : O.K → UserSide → O.K → UserSide → Prop
-  | refl {k u} : RelyStar tid k u k u
-  | peer {k u u' k'' u''} : O.PeerWrite k tid u u' → RelyStar tid k u' k'' u'' →
-      RelyStar tid k u k'' u''
-  | env {k u k' u' k'' u''} : D.envEffects k tid u k' u' → RelyStar tid k' u' k'' u'' →
-      RelyStar tid k u k'' u''
+/-- Same registers and physical memory: what `SCRun` carries from one step to the next. -/
+def SameRM (a b : State) : Prop := a.regs = b.regs ∧ a.mem = b.mem
 
-/-- Thread `n`'s view of `x`: along a kernel-state sequence, each of its consecutive states is a
-cycle plus rely, or one of its kernel events. -/
-def ThreadView (x : RealRun) (n : Nat) : Prop :=
-  ∃ ks : List O.K, ks.length = (x.states n).length ∧
-    ∀ i s s' k k', (x.states n)[i]? = some s → (x.states n)[i + 1]? = some s' →
-      ks[i]? = some k → ks[i + 1]? = some k' →
-      (∃ s'', SailCycleV42 real s s'' ∧ RelyStar O D (tidOf n) k (userSide s'') k' (userSide s')) ∨
-      (∃ t, EntryStep real s t ∧ O.Event s t k (tidOf n) (.resume s' (tidOf n) k'))
+/-- Environment steps on thread `tid`'s view, from `(k, s)` to `(k', p)`. Each step starts from the
+current state (`SameRM`), is one of the deployment's named effects, and keeps the registers (premise
+gap G2: an environment effect writes no register of the thread). -/
+inductive EnvChain (tid : O.Tid) : O.K → State → O.K → State → Prop
+  | done {k s p} : SameRM s p → EnvChain tid k s k p
+  | env {k s q k₁ q' k' p} : SameRM s q → D.envEffects k tid (userSide q) k₁ (userSide q') →
+      q'.regs = q.regs → EnvChain tid k₁ q' k' p → EnvChain tid k s k' p
 
-/-- Phase B obligation (v1; boss re b542286): under the single-threaded trusted premise, the one
-thread's view of the real run is sound. The v1 analogue of the v2 draft `Drafts.PerThreadViewSound`.
+/-- One own step of thread `tid`, from state `s` (after its previous own step, or its start) with
+kernel state `k`, to state `s'` with `k'`. First environment steps, then a whole Sail cycle (kernel
+state kept), or a kernel event that resumes the thread at `s'` or blocks it (`s'` the entry state). -/
+def OwnStep (tid : O.Tid) (k : O.K) (s : State) (k' : O.K) (s' : State) : Prop :=
+  ∃ kp p, EnvChain O D tid k s kp p ∧
+    ((SailCycleV42 real p s' ∧ k' = kp) ∨
+     (∃ t, EntryStep real p t ∧ O.Event p t kp tid (.resume s' tid k')) ∨
+     (∃ t, EntryStep real p t ∧ O.Event p t kp tid (.block k') ∧ s' = t))
+
+/-- The state before own step `i`: the start state with the run's initial physical memory (`SCRun`
+starts from `x.init`; the start state fixes only the registers), then the state after step `i - 1`. -/
+def prevState (x : RealRun) (main : Nat) (ys : List State) : Nat → Option State
+  | 0 => (x.start main).map fun s => { s with mem := x.init }
+  | i + 1 => ys[i]?
+
+/-- v1 sequential view of `x`: model states `ys` with `x.states main`'s user sides, kernel states
+`ks` from a launch state, each own step an `OwnStep`, and, after the environment steps that follow
+the last own step, a kernel state whose output is `x.output` (burn-3 W1).
+
+A blocked step (`.block`, `s'` the entry state at EL1) is followed by the next own step from that
+entry state: its event (a kernel resume) carries the wake-up (burn-3 W2). In v1 there is no other
+thread, so a block is final or the kernel resumes it. -/
+def SeqViewV1 (main : Nat) (x : RealRun) : Prop :=
+  ∃ (k0 : O.K) (ys : List State) (ks : List O.K),
+    LaunchK O tidOf main x k0 ∧ ys.map userSide = (x.states main).map userSide ∧
+    ks.length = ys.length + 1 ∧ ks[0]? = some k0 ∧
+    (∀ i s s' k k', prevState x main ys i = some s → ys[i]? = some s' → ks[i]? = some k →
+      ks[i + 1]? = some k' → OwnStep O real D (tidOf main) k s k' s') ∧
+    (∃ kl sl kf p, ks[ys.length]? = some kl ∧ prevState x main ys ys.length = some sl ∧
+      EnvChain O D (tidOf main) kl sl kf p ∧ O.Output kf = x.output)
+
+
+/-- Phase B obligation (v1; Doug D1678, replacing the earlier `ThreadView` shape): under the two
+trusted premises, every execution of the deployment has a v1 sequential view of its one thread.
 Statement only. -/
 def SeqViewSound (main : Nat) : Prop :=
   ExecSingleThread O D main → Trust O real D tidOf main →
-    ∀ x : RealRun, D.Executes x → ThreadView O real D tidOf x main
+    ∀ x : RealRun, D.Executes x → SeqViewV1 O real D tidOf main x
 
 end OSWitness.Standard
 end

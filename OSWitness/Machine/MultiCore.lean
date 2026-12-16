@@ -131,11 +131,13 @@ def RunStep.spawns (st : RunStep) (m : Nat) : Prop :=
 /-- The agent of a step: program thread `n`, or the environment agent (`none`). -/
 def RunStep.agent (st : RunStep) : Option Nat := if st.env then none else some st.n
 
+/-- A sequentially consistent run. A `.cycle` step is a whole Sail cycle of program thread `n`, never
+an environment step (G1, D1678: the environment agent runs no ISA cycles). -/
 def SCRun (real : Type) [SailReal real] (atomicOK : Nat → RunStep → Prop) (init : PhysMem)
     (seq : List RunStep) : Prop :=
   (∀ (i : Nat) (st : RunStep), seq[i]? = some st →
     match st.kind with
-    | .cycle => SailCycleV42 real st.pre st.post
+    | .cycle => st.env = false ∧ SailCycleV42 real st.pre st.post
     | .atomic _ w _ _ => atomicOK i st ∧ ∀ p, ¬ w p → st.post.mem[p]? = st.pre.mem[p]?) ∧
   (∀ st : RunStep, seq[0]? = some st → st.pre.mem = init) ∧
   (∀ (i : Nat) (a b : RunStep), seq[i]? = some a → seq[i + 1]? = some b →

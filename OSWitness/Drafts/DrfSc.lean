@@ -95,6 +95,25 @@ def RunGuarantees (g : GhostPlan O) (main : Nat) (x : RealRun) : Prop :=
         (entryOf st.pre t).ec = 0x15#6 →
         O.CallGuarantee k' (tidOf st.n) (callNr (userSide t)) (callArgs (userSide t)))
 
+/- The per-thread view of the v2 draft, moved here from `Standard/Statements` when the v1 spine
+obligation took the `SeqViewV1` shape (D1678). -/
+/-- Peer writes and named environment effects, any number of them (thread `tid`'s rely). -/
+inductive RelyStar (tid : O.Tid) : O.K → UserSide → O.K → UserSide → Prop
+  | refl {k u} : RelyStar tid k u k u
+  | peer {k u u' k'' u''} : O.PeerWrite k tid u u' → RelyStar tid k u' k'' u'' →
+      RelyStar tid k u k'' u''
+  | env {k u k' u' k'' u''} : D.envEffects k tid u k' u' → RelyStar tid k' u' k'' u'' →
+      RelyStar tid k u k'' u''
+
+/-- Thread `n`'s view of `x`: along a kernel-state sequence, each of its consecutive states is a
+cycle plus rely, or one of its kernel events. -/
+def ThreadView (x : RealRun) (n : Nat) : Prop :=
+  ∃ ks : List O.K, ks.length = (x.states n).length ∧
+    ∀ i s s' k k', (x.states n)[i]? = some s → (x.states n)[i + 1]? = some s' →
+      ks[i]? = some k → ks[i + 1]? = some k' →
+      (∃ s'', SailCycleV42 real s s'' ∧ RelyStar O D (tidOf n) k (userSide s'') k' (userSide s')) ∨
+      (∃ t, EntryStep real s t ∧ O.Event s t k (tidOf n) (.resume s' (tidOf n) k'))
+
 -- TODO(V5'-witness, Phase B, Standard lane): `Deploy.runGuarantees_of_stacks` is the two-thread
 -- witness conditional on stack-only program hypotheses. Discharging them for a concrete two-thread
 -- Sail program is required before any proof of `PerThreadViewSound` is accepted.

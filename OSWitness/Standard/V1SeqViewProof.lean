@@ -2,20 +2,16 @@
 module
 public import OSWitness.Standard.V1SeqView
 /-!
-# Proof of the v1 sequential view (B6, boss plan P1-P5)
+# Proof of `SeqViewSound` (B6; Doug D1678)
 
-`seqViewSoundV1_g1` proves `SeqViewV1` for every execution, from `ExecSingleThread` and `TrustG1`.
-`TrustG1` is `Trust` with two more conjuncts, the premise gaps going to Doug in one batch:
-- G1 `CyclesNotEnv`: `SeqRunK` leaves a `.cycle` step's `env` flag free, and an EL0 cycle marked
-  `env` is dropped from `threadStates` without being a named environment effect;
-- G2 `EnvKeepsRegs` (burn-3): `EnvAtomicStep` leaves the thread's registers free (system registers,
-  PAC keys, EL), so every cycle after an environment step would start from arbitrary system state.
-Once `SeqRunK` states both, `TrustG1` is `Trust`.
+`seqViewSound` proves the spine obligation for every contract and deployment, from the two trusted
+premises; `v1SeqView_linux` is it at the real v1 instance. G1 (a cycle is not an environment step:
+`SCRun`) and G2 (an environment step keeps the registers: `EnvAtomicStep`) are in the premise.
 
 The proof is one induction over the sequential run (`seqView_core`): an environment step is
 prepended to the next own step's `EnvChain` (`ownStep_env`), and an own step (a cycle or a kernel
 event) closes one `OwnStep`. Kernel states of the view: `k0`, then the kernel state after each own
-step.
+step. The environment steps after the last own step give the final output.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Standard
@@ -25,29 +21,6 @@ set_option autoImplicit false
 
 variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstraints O)
   (tidOf : Nat → O.Tid)
-
-/-- G1: no Sail cycle of the run is marked as an environment step. -/
-def CyclesNotEnv (seq : List RunStep) : Prop :=
-  ∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.kind = .cycle → st.env = false
-
-/-- G2 (burn-3): an environment step keeps the thread's registers. -/
-def EnvKeepsRegs (seq : List RunStep) : Prop :=
-  ∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.env = true → st.post.regs = st.pre.regs
-
-/-- `SeqAArch64` with G1 and G2. -/
-def SeqAArch64G1 (main : Nat) (x : RealRun) : Prop :=
-  SingleThread main x →
-  ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ SeqRunK O real D tidOf main x k0 seq ks ∧
-    CyclesNotEnv seq ∧ EnvKeepsRegs seq ∧ (threadStates seq main).map userSide = (x.states main).map userSide ∧
-    ks.getLast? = some kf ∧ O.Output kf = x.output
-
-/-- `Trust` with G1 and G2. -/
-abbrev TrustG1 (main : Nat) : Prop := ∀ x, D.Executes x → SeqAArch64G1 O real D tidOf main x
-
-theorem trust_of_trustG1 (main : Nat) (h : TrustG1 O real D tidOf main) : Trust O real D tidOf main :=
-  fun x hx hs => by
-    obtain ⟨k0, seq, ks, kf, a, b, -, -, c, d, e⟩ := h x hx hs
-    exact ⟨k0, seq, ks, kf, a, b, c, d, e⟩
 
 /-- One step of the run from kernel state `ka` to `kb`, as the view sees it. -/
 def StepOK (tid : O.Tid) (ka kb : O.K) (st : RunStep) : Prop :=
@@ -171,11 +144,10 @@ theorem seqView_core (tid : O.Tid) (main : Nat) (seq : List RunStep) :
         exact hown i a b ka kb (by simpa using ha) (by simpa using hb) (by simpa using hka)
           (by simpa using hkb)
 
-/-- **SeqViewSoundV1 under G1**, for every contract and deployment. -/
-theorem seqViewSoundV1_g1 (main : Nat) (single : ExecSingleThread O D main)
-    (trust : TrustG1 O real D tidOf main) (x : RealRun) (hx : D.Executes x) :
-    SeqViewV1 O real D tidOf main x := by
-  obtain ⟨k0, seq, ks, kf, hL, ⟨hl, hk0, hsc, hsa, hn, hsp, hck⟩, hg1, hg2, hys, hkf, hout⟩ :=
+/-- **`SeqViewSound`**, for every contract and deployment. -/
+theorem seqViewSound (main : Nat) : SeqViewSound O real D tidOf main := by
+  intro single trust x hx
+  obtain ⟨k0, seq, ks, kf, hL, ⟨hl, hk0, hsc, hsa, hn, hsp, hck⟩, hys, hkf, hout⟩ :=
     trust x hx (single x hx)
   obtain ⟨hstep, hmem0, hmemc, hregc⟩ := hsc
   have hL' := hL
@@ -191,19 +163,19 @@ theorem seqViewSoundV1_g1 (main : Nat) (single : ExecSingleThread O D main)
       have := hck i st ka h hkind ha
       rw [hb] at this
       cases this
-      exact .inr ⟨hg1 i st h hkind, .inl ⟨hi, rfl⟩⟩
+      exact .inr ⟨hi.1, .inl ⟨hi.2, rfl⟩⟩
     | atomic r w y sp =>
       rw [hkind] at hi
       obtain ⟨⟨k, k', hk, hk', hor⟩, -⟩ := hi
       rw [ha] at hk; rw [hb] at hk'
       cases hk; cases hk'
-      rcases hor with ⟨henv, -, -, -, -, -, t, hE, hev, -⟩ | ⟨henv, -, -, -, -, heff, -⟩
+      rcases hor with ⟨henv, -, -, -, -, -, t, hE, hev, -⟩ | ⟨henv, -, -, -, -, heff, -, -, hregs, -⟩
       · rw [hnm] at hev
         rcases hev with hev | ⟨hev, hpost⟩
         · exact .inr ⟨henv, .inr (.inl ⟨t, hE, hev⟩)⟩
         · exact .inr ⟨henv, .inr (.inr ⟨t, hE, hev, hpost⟩)⟩
       · rw [hnm] at heff
-        exact .inl ⟨henv, heff, hg2 i st h henv⟩
+        exact .inl ⟨henv, heff, hregs⟩
   obtain ⟨ks', hl', hk', hown, kl, sl, kf', pl, hkl, hsl, hcl, hkf'⟩ := seqView_core O real D (tidOf main) main seq ks
     { s0 with mem := x.init } k0 hl hk0 hn hsteps
     (fun i a b ha hb => by
@@ -247,14 +219,14 @@ theorem v1SeqView_linux (vvar vdso : VA)
     (single : ExecSingleThread (OSWitness.Linux.linuxOS vvar vdso fa)
       (OSWitness.Deploy.V1.v1Deploy (OSWitness.Linux.linuxOS vvar vdso fa) path fp lf chip agree mt
         Executes) main)
-    (trust : TrustG1 (OSWitness.Linux.linuxOS vvar vdso fa) real
+    (trust : Trust (OSWitness.Linux.linuxOS vvar vdso fa) real
       (OSWitness.Deploy.V1.v1Deploy (OSWitness.Linux.linuxOS vvar vdso fa) path fp lf chip agree mt
         Executes) id main)
     (x : RealRun) (hx : Executes x) :
     SeqViewV1 (OSWitness.Linux.linuxOS vvar vdso fa) real
       (OSWitness.Deploy.V1.v1Deploy (OSWitness.Linux.linuxOS vvar vdso fa) path fp lf chip agree mt
         Executes) id main x :=
-  seqViewSoundV1_g1 _ real _ id main single trust x hx
+  seqViewSound _ real _ id main single trust x hx
 
 end V1
 

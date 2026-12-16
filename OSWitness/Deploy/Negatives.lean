@@ -97,7 +97,7 @@ theorem seqAArch64_one_cycle {real : Type} [SailReal real] {D : DeploymentConstr
   · refine ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ?_⟩
     · intro i st hi
       match i, hi with
-      | 0, hi => cases hi; exact hcyc
+      | 0, hi => cases hi; exact ⟨rfl, hcyc⟩
     · intro st hi; cases hi; exact hmem
     · intro i a b ha hb
       match i, ha, hb with

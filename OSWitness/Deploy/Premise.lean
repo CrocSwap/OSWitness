@@ -67,6 +67,9 @@ def EnvAtomicStep (k k' : O.K) (st : RunStep) : Prop :=
     -- and lazy zeroing stay single steps (the page is unmapped while they run).
     (ContentPreserving O k k' (userSide st.pre) (userSide st.post) ∨
       LazyZero O k k' (userSide st.pre) (userSide st.post) ∨ OneWord st) ∧
+    -- G2 (D1678): an environment effect writes no register of the thread (vvar, AF/DBM, re-homing,
+    -- lazy zeroing and rseq updates write memory or mappings only).
+    st.post.regs = st.pre.regs ∧
     (∀ p, reads p ↔ Changed st p) ∧ (∀ p, writes p ↔ Changed st p) ∧ (∀ p, ¬ sync p)
 
 /-- The launch kernel state of `x`'s main thread. -/
