@@ -21,7 +21,10 @@ open IsaWitness.Chip.GB10 (gb10 core)
 set_option autoImplicit false
 
 /-- The GB10 chip: a state is on core `c` when its registers match some core of the GB10 profile
-(IDs, decided features, IMPDEF vector lengths). -/
+(IDs, decided features, IMPDEF vector lengths). Its Cortex-X925 and Cortex-A725 tables differ only
+on FEAT_RPRFM (X925 decides it false; A725 leaves it undecided), and the v1 signer has no RPRFM
+instruction: `objdump -d` (GNU binutils 2.42) of signer-1657-p2 (sha256 07fea54d...) has 0 `rprfm`
+and 0 `prfm` lines, and no undecoded word (sve-byte, 2026-12-16). -/
 def gb10Chip : OSWitness.Chip.ChipAssumptions := ⟨fun _ s => MatchesChipFull gb10 s.regs⟩
 
 /-- A feature every GB10 core decides the same way. -/
