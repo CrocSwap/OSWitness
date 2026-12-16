@@ -74,7 +74,11 @@ The premise is stated for the contract's single `SailReal` oracle (`real`), not 
   `runGuarantees_of_stacks` before any proof is accepted.
 - **Oracle form.** All theorems are for one fixed `SailReal` oracle `real`. Whether the trusted
   premise should quantify over oracles, or name the GB10 oracle, is undecided.
-- **ProfilePair** (named by boss). It has no definition in the repo yet.
+- **ProfilePair** (IsaWitness, not OSWitness). This is the open two-run premise for the SPE/BRBE
+  profiling calls (`SPEBranch`/`BRBEBranch`) on chips that implement SPE/BRBE. It is defined in
+  IsaWitness `Forms/TwoRun/BranchProfile` and `Release/Export/TwoRunBranchProfile`. Discharging it
+  needs a reads-frame for `StatisticalProfilingEnabled`/`BranchRecordAllowed`, estimated at 6-10 h. It
+  affects the constant-time (CT) claims, not the v1 deployment theorem above.
 - **`fa` in Lean.** Optional: a Lean `fa` would replace the documentation link from `linuxOS`'s
   filter classifier to `signer_v1_filter.h`.
 - **Signer hardening** (burn-3, optional, for a later pin). Restore the `exit_group(3)` refusal
