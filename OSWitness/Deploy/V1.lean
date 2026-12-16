@@ -51,11 +51,19 @@ def v1LaunchCfg (path : List UInt8) (footprint0 : State → List Buffer) : Launc
   { argv := [path], env := [], openFds := [0, 1, 2], rlimits := [(3, 8192 * 1024, 2 ^ 64 - 1)], inheritedMask := 0,
     inheritedIgnored := 0, files := [], footprint0 := footprint0, syncLocs0 := fun _ => [] }
 
-/-- The program `standard` v1 launches, pinned by its SHA-256: `signer-872a.elf`
-(`/usr/local/libexec/armcert/signer-872a.elf`; docs/signal-census.md target 1,
-docs/ledger-research/z1/SHA256SUMS). The census, the seccomp allowlist, and the `__set_vma_name`
-measurement (m10-setvma) all describe this binary. -/
-def signerSha256 : String := "872a9eb97405f71839b60d9a3b239fc0da5781fde2816ed390f3442c463b3d3e"
+/-- The program `standard` v1 launches, pinned by its SHA-256 (D1662, Doug 2026-12-16): `signer-1657-p2.elf`,
+the registered signer recipe (D1578) relinked with `-Wl,--wrap=initialize_libuv` and a no-op
+`__wrap_initialize_libuv` (runtime-arch m13, `docs/ledger-research/measure/m13-libuv-probe.md`,
+`m13/SHA256SUMS`; the baseline rebuild reproduces the previous pin `872a9eb9…3d3e` byte for byte).
+- It is single-threaded by construction: libuv's event loop and its thread are never created. m13 (10
+  runs, `strace -f`): 1 task, 0 clone/clone3, 0 epoll. The static call graph reaches no `lean_uv_*` and
+  no Task creator.
+- The seal (`PR_SET_NO_NEW_PRIVS`, `seccomp(SET_MODE_FILTER, TSYNC)`) and the output (the registered
+  vector, sha256 `741ce57c…8abb8b`) are those of the previous pin. Its syscall sequence is the previous
+  one minus the libuv block.
+- The census, the seccomp allowlist and m10-setvma were measured on `872a…`. runtime-arch's re-census
+  of this binary is running. -/
+def signerSha256 : String := "07fea54d0a1d74009ad284990221ff3095157781a0a836fbd4c360f24d9bbadf"
 
 /-- `GLIBC_TUNABLES=`, as the bytes an environment entry starts with. -/
 def glibcTunablesPrefix : List UInt8 := "GLIBC_TUNABLES=".toUTF8.toList
