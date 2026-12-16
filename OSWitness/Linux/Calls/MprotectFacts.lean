@@ -19,7 +19,7 @@ theorem mprotectRow_recorded (i : CallInput LinuxK Nat) (e : CallEffect LinuxK)
   obtain ⟨e', u'', hr, -, -, -, rg, -, -, -, hc⟩ := hm
   cases hr
   rw [h] at hc
-  obtain ⟨r, hr, -⟩ := hc.2.2 va hit
+  obtain ⟨r, hr, -⟩ := hc.2.2.2 va hit
   rw [hole] at hr
   cases hr
 
@@ -33,7 +33,7 @@ theorem mprotectRow_vvar_write (i : CallInput LinuxK Nat) (e : CallEffect LinuxK
   obtain ⟨e', u'', hd, -, -, -, rg, -, -, -, hc⟩ := hm
   cases hd
   rw [h] at hc
-  obtain ⟨r', hr', -, hmay⟩ := hc.2.2 va hit
+  obtain ⟨r', hr', -, hmay⟩ := hc.2.2.2 va hit
   rw [hr] at hr'
   cases hr'
   exact (hmay (Or.inl hw)).1 hv

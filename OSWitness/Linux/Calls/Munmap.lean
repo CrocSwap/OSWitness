@@ -27,6 +27,7 @@ def munmapRow : CallRow LinuxK Nat := fun i r =>
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = [] ∧
     match e.ret with
     | .ok v => v = 0#64 ∧ addr.toNat % pageSize = 0 ∧ 0 < len ∧ e.mapEdits = [rng] ∧
+        ¬ specialSplitAt i.k addr ∧ ¬ specialSplitAt i.k (addr + BitVec.ofNat 64 (pageRound len)) ∧
         ∃ rg st, e.k' = { i.k with regions := rg, stored := st } ∧
           ∀ va, (rng.Contains va → ¬ i.k.stackReserve va →
               rg va = none ∧ st va = none ∧ u'.map va = none) ∧

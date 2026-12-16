@@ -63,7 +63,7 @@ theorem munmapRow_spaceEdit (h : munmapRow i (.done e u')) : SpaceRowEdit i.k e.
   generalize hret : e.ret = ret at hm
   cases ret with
   | ok v =>
-    obtain ⟨-, -, -, -, rg, st, hk, -⟩ := hm
+    obtain ⟨-, -, -, -, -, -, rg, st, hk, -⟩ := hm
     exact ⟨rg, st, i.k.lazyFree, i.k.stackReserve, i.k.brk, hk⟩
   | err n =>
     obtain ⟨-, -, hk⟩ := hm
@@ -116,7 +116,7 @@ theorem mremapRow_spaceEdit (h : mremapRow i (.done e u')) : SpaceRowEdit i.k e.
   generalize hret : e.ret = ret at hm
   cases ret with
   | ok a =>
-    obtain ⟨-, -, -, -, -, -, -, -, rg, st, hk, -⟩ := hm
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, rg, st, hk, -⟩ := hm
     exact ⟨rg, st, i.k.lazyFree, i.k.stackReserve, i.k.brk, hk⟩
   | err n =>
     obtain ⟨-, -, hk⟩ := hm

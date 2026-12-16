@@ -19,7 +19,7 @@ theorem munmapRow_clears (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' 
   obtain ⟨e', u'', hr, -, -, hc⟩ := hm
   cases hr
   rw [h] at hc
-  obtain ⟨-, -, -, -, rg, st, hk, hall⟩ := hc
+  obtain ⟨-, -, -, -, -, -, rg, st, hk, hall⟩ := hc
   apply kept
   rw [hk]
   exact ((hall va).1 hit notRes).1

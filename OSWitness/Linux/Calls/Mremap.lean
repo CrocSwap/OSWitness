@@ -51,6 +51,8 @@ def mremapRow : CallRow LinuxK Nat := fun i r =>
         (∀ va, oldRng.Contains va → i.k.regions va ≠ none) ∧
         (po < pn ∨ dontUnmap = true → ∀ va r, oldRng.Contains va → i.k.regions va = some r →
           mremapMayExpand r.backing) ∧
+        (0 < po → ¬ specialSplitAt i.k old ∧ ¬ specialSplitAt i.k (old + BitVec.ofNat 64 po)) ∧
+        (pn < po → ¬ specialSplitAt i.k (old + BitVec.ofNat 64 pn)) ∧
         ∃ rg st, e.k' = { i.k with regions := rg, stored := st } ∧
           (∀ va, ¬ oldRng.Contains va → ¬ newRng.Contains va →
             rg va = i.k.regions va ∧ st va = i.k.stored va) ∧

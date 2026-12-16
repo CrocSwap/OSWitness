@@ -102,13 +102,14 @@ private def unmapK (k : LinuxK) (b : Buffer) : LinuxK :=
 /-- `munmap(A, L)` of an aligned range with no stack-growth page returns 0 and drops its pages. -/
 theorem munmapRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : BitVec 64)
     (hA : A.toNat % pageSize = 0) (hL : 0 < L.toNat)
-    (noRes : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → ¬ k.stackReserve va) :
+    (noRes : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → ¬ k.stackReserve va)
+    (noSplit : ¬ specialSplitAt k A ∧ ¬ specialSplitAt k (A + BitVec.ofNat 64 (pageRound L.toNat))) :
     ∃ e u', munmapRow ⟨rangeArgs A L 0#64, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
   refine ⟨⟨.ok 0#64, [], [⟨A, pageRound L.toNat⟩], unmapK k ⟨A, pageRound L.toNat⟩, none⟩,
     dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩, rfl⟩
   dsimp only
   simp only [rangeArgs_0, rangeArgs_1]
-  refine ⟨trivial, hA, hL, trivial, _, _, rfl, fun va => ⟨fun hc _ => ?_, fun hc h => absurd h (noRes va hc),
+  refine ⟨trivial, hA, hL, trivial, noSplit.1, noSplit.2, _, _, rfl, fun va => ⟨fun hc _ => ?_, fun hc h => absurd h (noRes va hc),
     fun hc => ?_⟩⟩
   · simp [dropIn, hc]
   · simp [hc]
@@ -123,13 +124,15 @@ theorem mprotectRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L P : BitV
     (hA : A.toNat % pageSize = 0)
     (rec : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va ≠ none)
     (hwx : P.getLsbD 1 = true ∨ P.getLsbD 2 = true → ∀ va r,
-      (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va = some r → mprotectMayWX r.backing) :
+      (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va = some r → mprotectMayWX r.backing)
+    (noSplit : ¬ specialSplitAt k A ∧ ¬ specialSplitAt k (A + BitVec.ofNat 64 (pageRound L.toNat))) :
     ∃ e u', mprotectRow ⟨rangeArgs A L P, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
   refine ⟨⟨.ok 0#64, [], [⟨A, pageRound L.toNat⟩], reprotectK k P ⟨A, pageRound L.toNat⟩, none⟩,
     dropIn u (.ok 0#64) ⟨A, pageRound L.toNat⟩, ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, rfl, ?_⟩, rfl⟩
   dsimp only
   simp only [rangeArgs_0, rangeArgs_1, rangeArgs_2]
-  refine ⟨_, rfl, fun va hc => by simp [hc], fun va hc m hm => ?_, trivial, hA, fun va hc => ?_⟩
+  refine ⟨_, rfl, fun va hc => by simp [hc], fun va hc m hm => ?_, trivial, hA,
+    fun _ => ⟨fun h => absurd h noSplit.1, fun h => absurd h noSplit.2⟩, fun va hc => ?_⟩
   · simp [dropIn, hc] at hm
   · obtain ⟨r, hr⟩ := Option.ne_none_iff_exists'.mp (rec va hc)
     exact ⟨r, hr, by simp [hc, hr], fun h => hwx h va r hc hr⟩

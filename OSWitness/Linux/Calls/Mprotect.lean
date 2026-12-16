@@ -49,6 +49,10 @@ def mprotectRow : CallRow LinuxK Nat := fun i r =>
         (m.perms.exec → r.perms.exec)) ∧
       match e.ret with
       | .ok v => v = 0#64 ∧ addr.toNat % pageSize = 0 ∧
+          (0 < len → (specialSplitAt i.k addr → ∀ r, i.k.regions addr = some r → reprotect prot r = r) ∧
+            (specialSplitAt i.k (addr + BitVec.ofNat 64 (pageRound len)) →
+              ∀ r, i.k.regions (addr + BitVec.ofNat 64 (pageRound len) - 1#64) = some r →
+                reprotect prot r = r)) ∧
           ∀ va, rng.Contains va → ∃ r, i.k.regions va = some r ∧ rg va = some (reprotect prot r) ∧
             (prot.getLsbD 1 = true ∨ prot.getLsbD 2 = true → mprotectMayWX r.backing)
       | .err errno => errno ∈ mprotectErrnos ∧

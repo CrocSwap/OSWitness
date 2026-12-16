@@ -20,7 +20,7 @@ theorem mremapRow_moves (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' :
   obtain ⟨e', u'', hr, -, -, hc⟩ := hm
   cases hr
   rw [h] at hc
-  obtain ⟨-, -, -, -, -, -, -, -, rg, st, -, -, mv, -⟩ := hc
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, rg, st, -, -, mv, -⟩ := hc
   exact differs (mv j jo jn).2
 
 /-- sve-c (B3 vvar): no successful mremap grows a `[vvar]` mapping (EFAULT, mm/mremap.c:1740). -/

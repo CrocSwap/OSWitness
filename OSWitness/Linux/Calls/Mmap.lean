@@ -82,5 +82,13 @@ def mmapRow : CallRow LinuxK Nat := fun i r =>
         (errno = EEXIST → noReplace = true ∧
           ∃ va, (⟨addr, pageRound len⟩ : Buffer).Contains va ∧ i.k.regions va ≠ none)
 
+/-- A special mapping (`_install_special_mapping`: the vDSO, `[vvar]`; kernel-written pages are
+treated the same) would be split at `a`: the bytes on both sides of `a` belong to one such mapping.
+Its `may_split` is `special_mapping_split`, always EINVAL (mm/mmap.c:1404-1413), so munmap,
+mprotect and mremap fail rather than split it. Shared by the space rows (sve-c, B3 vvar work). -/
+def specialSplitAt (k : LinuxK) (a : VA) : Prop :=
+  ∃ r, k.regions (a - 1#64) = some r ∧ k.regions a = some r ∧
+    (r.backing = .vdso ∨ r.backing = .vvar ∨ ∃ n, r.backing = .kernelWritten n)
+
 end OSWitness.Linux
 end
