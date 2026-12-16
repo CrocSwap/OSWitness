@@ -6,7 +6,7 @@
 # Re-frozen 2026-12-16 (Doug D1678: SeqViewSound := SeqViewV1 shape; G1 cycles not env in SCRun; G2 env steps keep regs; burn-3 PASS 630cc02).
 # Re-frozen 2026-12-16 (Doug D1700/D1702/D1728 linuxcfg: LinuxCfg clauses, ExtDebugQuiet, Machine/CycleCfg new; burn-3 PASS 072f070).
 # Re-frozen 2026-12-16 (Doug D1722/D1739 repin): ISAWITNESS_PIN -> d5f10fa76e0 (immutable package isaw-pkg-d5f10fa76e0); gates.py pin row only.
-# Re-frozen PENDING Doug (repin for the card rev): ISAWITNESS_PIN -> d2da8187e92 (immutable package isaw-pkg-d2da8187e92); gates.py pin row only.
+# Re-frozen 2026-12-16 (boss, B6 standing instruction D1788; burn-3 PASS d3adb7a): ISAWITNESS_PIN -> d2da8187e92 (immutable package isaw-pkg-d2da8187e92); gates.py pin row only.
 4d62efc9fc5ce9f7b0567587ac8a1355938e799813f37ceee13df067f330969e  OSWitness/Chip/Interface.lean
 d279698a989d20c5c632e4b78a60ea01bfcb6131bf64ce9c3add719af7bef947  OSWitness/Contract/Effects.lean
 f02ddbeb75b8cfe3ad1eb6aa0a9769bb018e844069fe02eb61b1ac62f519698a  OSWitness/Contract/Event.lean
