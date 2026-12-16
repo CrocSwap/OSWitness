@@ -13,7 +13,7 @@
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1839; burn-3 PASS 4cbd0c7): ISAWITNESS_PIN -> fc9838bb5e7 (immutable package isaw-pkg-fc9838bb5e7); gates.py pin row only.
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1847; burn-3 PASS c2550c5): ISAWITNESS_PIN -> d57de7bd1e4 (immutable package isaw-pkg-d57de7bd1e4); gates.py pin row only.
 # Re-frozen 2026-12-16 (Doug D-SPINE-A option A D1859; boss D1872; burn-3 PASS 69fe0ad 13:45Z, reviewer-3 PASS 13:22Z): Linux/Faults silentWith/resolve keep content outside rseq except lazy-free zero, no new lazy-free; Linux/Rseq RseqCsOnlyZero; proof-pattern updates in FaultsFacts, LawsB3, LawsB5, SignalWitness.
-# Re-frozen PENDING (Doug spine change 2, boss 13:37Z; reviewer-2 re-check + burn-3 pending): UserRegs btype/il (SPSR view); Linux HandlerEntry BTYPE := 0b10, sigreturn IL := 0, frame saves BTYPE/IL; OwnStep cycle EL0->EL0 + wake arm (WakeRegs: saved or X0 changed); SeqRunK cycles EL0->EL0 + WakeStep; Negatives one-cycle witness takes EL0.
+# Re-frozen PENDING (Doug spine change 2, boss 13:37Z; reviewer-2 re-check + burn-3 pending): UserRegs btype/il (SPSR view); Linux HandlerEntry BTYPE := 0b10, sigreturn IL := 0, frame saves BTYPE/IL; OwnStep cycle EL0->EL0 + wake arm (WakeRegs: saved, X0 changed, or rewound restart frame); SeqRunK cycles EL0->EL0 + WakeStep; Negatives one-cycle witness takes EL0.
 4d62efc9fc5ce9f7b0567587ac8a1355938e799813f37ceee13df067f330969e  OSWitness/Chip/Interface.lean
 d279698a989d20c5c632e4b78a60ea01bfcb6131bf64ce9c3add719af7bef947  OSWitness/Contract/Effects.lean
 f02ddbeb75b8cfe3ad1eb6aa0a9769bb018e844069fe02eb61b1ac62f519698a  OSWitness/Contract/Event.lean
@@ -42,7 +42,7 @@ dc76c60e8c5a3a6a1e9bd4f8510256ed5388ea69be05141f9a5e3a5eb9d36c82  OSWitness/Cont
 a3e13a1e417e6001e971baa86487f627eaabdd06627c3a98fdab1ce944bdf6c2  OSWitness/Deploy/Env.lean
 1108f1239b958f5b8da1df430f0c8856a4072232ab5a09f97c4fe23154768d5b  OSWitness/Deploy/Interface.lean
 356cd454c1fcf5d547dc8b05ffaaf5bd57fb77d81a27398be8b1511f08864b2d  OSWitness/Deploy/Negatives.lean
-a31427bc24c888a914af41410ada22d2167cc329c7fdcb7cd45ed65beded31e4  OSWitness/Deploy/Premise.lean
+641fba6a9faaa5333b533802af6caa49ad99f9f80174b1bbf70616c213139ea6  OSWitness/Deploy/Premise.lean
 1cb33bba0e313aa38ad4431b7717489526244fa9ec5b436cf4f04829fa97415f  OSWitness/Linux/Auxv.lean
 ec30d15e9dafea2d4b6c37e3d5dfd74bec5eca08851e04a427feb6b90dc508dd  OSWitness/Linux/AuxvLaunch.lean
 081a6b3e48668047a45105974f01f05eb54c0c8ceb44c17edfe4e599d3bfa6c8  OSWitness/Linux/AuxvLaunchFacts.lean

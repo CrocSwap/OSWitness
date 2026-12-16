@@ -51,11 +51,14 @@ def KernelStep (k k' : O.K) (st : RunStep) : Prop :=
     (∀ p, sync p ↔ svc ∧ BufPA st.pre (O.calls.syncOf nr args) p) ∧
     (∀ m, spawns = some m → tidOf m ∈ O.threads.threads k' ∧ tidOf m ∉ O.threads.threads k)
 
-/-- The registers a blocked thread is woken with, from its saved registers `r`: exactly `r` (a
-preempted or switched thread), or `r` with only `X0` changed (a parked call's result) (Doug spine
-change 2, option (ii)). -/
+/-- The registers a blocked thread is woken with, from its saved registers `r`, before the return to
+user (`ReturnAs`: signal delivery or resume): exactly `r` (a preempted or switched thread), `r` with
+only `X0` changed (a parked call's result, e.g. 0, -EINTR, -ETIMEDOUT), or the restart frame `rewound`
+of the contract (PC - 4, `X0` still the original argument: -ERESTARTSYS) (Doug spine change 2,
+option (ii); boss 13:41Z). -/
 def WakeRegs (r r' : UserRegs) : Prop :=
-  r' = r ∨ ∃ v : BitVec 64, r' = { r with gpr := fun j => if j.val = 0 then v else r.gpr j }
+  r' = r ∨ (∃ v : BitVec 64, r' = { r with gpr := fun j => if j.val = 0 then v else r.gpr j }) ∨
+    ∃ u : UserSide, u.regs = r ∧ r' = (rewound u).regs
 
 /-- The kernel wakes thread `st.n`, blocked at `st.pre` (EL ≠ 0, its registers saved in `k`), as one
 atomic step: it returns to the thread at `WakeRegs` of the saved registers, with the current
