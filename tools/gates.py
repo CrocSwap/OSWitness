@@ -309,9 +309,27 @@ FROZEN_FAMILY = (
     "OSWitness/Linux/WaitFacts.lean",
 )
 
+# Statement freeze (Doug 16:28Z, boss 16:37Z, 2026-12-16): the v1 instance files that carry trusted
+# statements (definitions the premises, the claim or the card consume) are hash-locked like the spine.
+# They stay outside is_spine (D1596: they name Linux instance definitions, so G-spine's body rule does not
+# apply). Proof-only V1 files (V1SeqViewProof, V1RunR, V1Witness, V1CallLinuxA) and Drafts stay unlocked.
+FROZEN_STATEMENTS = (
+    "OSWitness/Deploy/V1.lean",
+    "OSWitness/Linux/V1Rseq.lean",
+    "OSWitness/Linux/V1Signals.lean",
+    "OSWitness/Standard/V1Abi.lean",
+    "OSWitness/Standard/V1Call.lean",
+    "OSWitness/Standard/V1CallLinux.lean",
+    "OSWitness/Standard/V1CallLinuxR.lean",
+    "OSWitness/Standard/V1Cfg.lean",
+    "OSWitness/Standard/V1Join.lean",
+    "OSWitness/Standard/V1SeqView.lean",
+)
+
 def spine_hashes(root, files):
     import hashlib
-    rels = sorted([rel for rel, _, _ in files if is_spine(rel)] + list(LOCKED_EXTRA) + list(FROZEN_FAMILY))
+    rels = sorted([rel for rel, _, _ in files if is_spine(rel)] + list(LOCKED_EXTRA) + list(FROZEN_FAMILY)
+                  + list(FROZEN_STATEMENTS))
     return {rel: hashlib.sha256(open(os.path.join(root, rel), "rb").read()).hexdigest() for rel in rels}
 
 def g_lock(root, files):

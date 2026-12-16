@@ -138,5 +138,16 @@ a2788eda8ae0e354dfe86336a0ae94a734c749a47f1340b8a740889c4a8986ff  OSWitness/Linu
 4e23016d0241d2d156c5ee99ba1d105b9439ec3e33e3dc855c527cf86211ade0  OSWitness/Machine/CycleCfg.lean
 da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Machine/MultiCore.lean
 0435f2223a7ca9c5316b3b0a4e151c0f8f0da133c89ac7723320659eb0b58264  OSWitness/Machine/Views.lean
-3c048ab30ec0eb1668149ce981aefc69ccbf2d2aa0281663ceeaed6b3b33e520  OSWitness/Standard/Statements.lean
-0806f5214fa0a6caffc1cd45ee64c60aee9ad3fd70f06df45e6a84f30cb5ce78  tools/gates.py
+6a60d114d42616e00dac7a4648e02ad43d86b601d89303a71ee7ec15e9c61365  OSWitness/Standard/Statements.lean
+a0ed854779b5655537026b197c9ca31d002421d4a2f0d14774529cafd02fac86  tools/gates.py
+4ce6c9ce33c30d25888154096a1d65ab3c58f1665ebc24030256072219d8b5aa  OSWitness/Deploy/V1.lean
+4548729269a7e02ab3d5fbf2b2ec9ae3dcd8f2e81b9b459350c9a2f63a839626  OSWitness/Linux/V1Rseq.lean
+846a8d0597e2b15d3373e083930a06627388fed11adb0dd35440af480b13eaee  OSWitness/Linux/V1Signals.lean
+60a131176d524260e94ff6df972b8724e62f4f00fedc5b30bf9f3ae98900554b  OSWitness/Standard/V1Abi.lean
+2f836c146deb6ed70ed9a6ed47783d3a63e807b5bada606847960305e254b17c  OSWitness/Standard/V1Call.lean
+3ecd8ebf549189a31a227c9f8e144808da19126519f263638721c4a3df6242e1  OSWitness/Standard/V1CallLinux.lean
+15748c5b0600dac73f721c3d8392df7afd4c0761e4d4eaa69677a167e45dc803  OSWitness/Standard/V1CallLinuxR.lean
+68b44ef0bd7c828f64b8856b803a140ee49be4de67a372c1afb126b5618c20aa  OSWitness/Standard/V1Cfg.lean
+755cb220b39253652aaeb9eb3f63283baea50dfe672fbc8d65a75a877a8fa369  OSWitness/Standard/V1Join.lean
+60452c9a19c1642387a932f8b98b39bd7d8f6f9b1baa1efe42caf0fcb7b363f0  OSWitness/Standard/V1SeqView.lean
+# Re-frozen PENDING (Doug 16:28Z 'add the Linux contract trusted statement files to spine.lock', boss 16:37Z): +10 statement-bearing files via a new gates.py FROZEN_STATEMENTS tuple (outside is_spine, D1596) (Deploy/V1, Linux/V1Rseq, Linux/V1Signals, Standard/V1Abi, V1Call, V1CallLinux, V1CallLinuxR, V1Cfg, V1Join, V1SeqView); proof-only V1SeqViewProof/V1RunR/V1Witness/V1CallLinuxA and Drafts stay unlocked. Statements.lean: SeqViewV1 body factored as SeqViewV1Data (abbrev; same statement) for the card TrustV.
