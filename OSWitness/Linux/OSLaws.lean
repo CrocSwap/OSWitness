@@ -2,6 +2,7 @@
 module
 public import OSWitness.Linux.LawsB3
 public import OSWitness.Linux.LawsB5
+public import OSWitness.Linux.Calls.TableLawsLift
 /-!
 # `Laws` for `linuxOS` (B6 integrator, D1654)
 
@@ -21,25 +22,22 @@ Each hypothesis is a law the families still owe for `linuxOS`. Its owner, as of 
 
 | law | owner |
 |---|---|
-| `CallsFramed`, `RegionsFramed`, `RowsKeepOutput` | B2 (the rows), with C1/B1 for the space rows |
 | `SilentRseq`, `StepsKeepFootprints`, `ParkFrame` | B5 pipeline |
 | `FootprintsByCalls`, `FootprintCallsDetermined` | B5 sve-byte |
 
 Discharged: `FaultsByRegion`, `StepsKeepOutput`, `ResidencyFrame` (B3, LawsB3.lean); `FootprintsDisjoint`,
-`SyncOfWords`, `SyncGhostFrame` (B5, LawsB5.lean).
+`SyncOfWords`, `SyncGhostFrame` (B5, LawsB5.lean); `CallsFramed`, `RegionsFramed`, `RowsKeepOutput`
+(B2, Calls/TableLawsLift.lean).
 -/
 theorem linuxOS_laws
-    (callsFramed : (linuxOS vvar vdso fa).CallsFramed)
-    (regionsFramed : (linuxOS vvar vdso fa).RegionsFramed)
     (silentRseq : (linuxOS vvar vdso fa).SilentRseq)
     (parkFrame : (linuxOS vvar vdso fa).ParkFrame)
-    (rowsKeepOutput : (linuxOS vvar vdso fa).RowsKeepOutput)
     (footprintsByCalls : (linuxOS vvar vdso fa).FootprintsByCalls)
     (stepsKeepFootprints : (linuxOS vvar vdso fa).StepsKeepFootprints)
     (footprintCallsDetermined : (linuxOS vvar vdso fa).FootprintCallsDetermined) :
     (linuxOS vvar vdso fa).Laws where
-  callsFramed := callsFramed
-  regionsFramed := regionsFramed
+  callsFramed := TableLaws.linuxOS_callsFramed vvar vdso fa
+  regionsFramed := TableLaws.linuxOS_regionsFramed vvar vdso fa
   faultsByRegion := linuxOS_faultsByRegion vvar vdso fa
   silentRseq := silentRseq
   resumeKeys := linuxOS_resumeKeys vvar vdso fa
@@ -49,7 +47,7 @@ theorem linuxOS_laws
   footprintsDisjoint := linuxOS_footprintsDisjoint vvar vdso fa
   parkFrame := parkFrame
   launchOutputEmpty := linuxOS_launchOutputEmpty vvar vdso fa
-  rowsKeepOutput := rowsKeepOutput
+  rowsKeepOutput := TableLaws.linuxOS_rowsKeepOutput vvar vdso fa
   stepsKeepOutput := linuxOS_stepsKeepOutput vvar vdso fa
   residencyFrame := linuxOS_residencyFrame vvar vdso fa
   kernelRegionsVvar := linuxOS_kernelRegionsVvar vvar vdso fa
