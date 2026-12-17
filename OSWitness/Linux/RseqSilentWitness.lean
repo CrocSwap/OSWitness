@@ -137,5 +137,43 @@ theorem linuxOS_silent_rseq_segv_in_cs : ∃ u k tid k' start len abort,
     (by show (16#64 : BitVec 64).toNat < 0 + 64; decide),
     (by show BitVec.ofNat 64 128 ≠ (16#64 : BitVec 64); decide), hnw, h0, h1⟩
 
+/-- **Writable arm inside a critical section** (`RseqRedirect` is not vacuous). The thread is at
+PC 16, inside the named section `[0, 64)` with abort address 128, and the `struct rseq` is in a
+writable region: the silent event is admitted with PC moved to 128 and the kernel state kept. -/
+theorem linuxOS_silent_rseq_redirect : ∃ u k tid u',
+    (linuxOS vvar vdso fa).faults.silent u k tid u' k ∧
+    (linuxRseq 0#64).critical u.mem = some (0, 64, 128) ∧ u.regs.pc = 16#64 ∧
+    u'.regs = { u.regs with pc := 128#64 } ∧ RseqWritable (linuxRseqOf k tid) k := by
+  obtain ⟨s, k0, tid, -⟩ := B5Witness.linuxLaunch_init_admits
+  let k := kRseq k0 (fun _ => some ⟨protPerms 3#64, .anon⟩)
+  let u : UserSide := { userSide s with regs := { (userSide s).regs with pc := 16#64 }, mem := csMem }
+  let u' : UserSide := { u with regs := { u.regs with pc := 128#64 } }
+  have hw : RseqWritable (linuxRseqOf k tid) k :=
+    rseqWritable_linux _ _ fun _ _ => ⟨_, rfl, by decide⟩
+  have hin : 0 ≤ u.regs.pc.toNat ∧ u.regs.pc.toNat < 0 + 64 :=
+    ⟨by show (0 : Nat) ≤ (16#64 : BitVec 64).toNat; decide,
+      by show (16#64 : BitVec 64).toNat < 0 + 64; decide⟩
+  have hu : RseqUpdate (some (linuxRseq 0#64)) u u' := by
+    refine ⟨fun _ _ => rfl, rfl, fun _ _ => .inl fun _ _ => rfl, ?_⟩
+    show (match (linuxRseq 0#64).critical csMem with
+      | some (start, len, abort) =>
+          if start ≤ u.regs.pc.toNat ∧ u.regs.pc.toNat < start + len then
+            u'.regs = { u.regs with pc := BitVec.ofNat 64 abort } ∨ u'.regs = u.regs
+          else u'.regs = u.regs
+      | none => u'.regs = u.regs)
+    rw [crit_cs]
+    exact (if_pos hin).mpr (.inl rfl)
+  have hr : RseqRedirect (linuxRseqOf k tid) u u' := by
+    show (match (linuxRseq 0#64).critical csMem with
+      | some (start, len, abort) =>
+          start ≤ u.regs.pc.toNat ∧ u.regs.pc.toNat < start + len →
+            u'.regs = { u.regs with pc := BitVec.ofNat 64 abort }
+      | none => True)
+    rw [crit_cs]
+    exact fun _ => rfl
+  exact ⟨u, k, tid, u',
+    ⟨hu, ⟨k.stored, k.lazyFree, silentK_of_writable _ hw hr⟩, fun _ _ => .inl rfl,
+      fun _ _ => .inl rfl, fun _ h => h⟩, crit_cs, rfl, rfl, hw⟩
+
 end OSWitness.Linux
 end
