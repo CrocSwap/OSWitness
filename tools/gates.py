@@ -110,7 +110,24 @@ def g_dep(root, files):
     lf = open(os.path.join(root, "lakefile.toml")).read()
     if len(re.findall(r"^\[\[require\]\]", lf, flags=re.M)) != 1:
         v.append("lakefile.toml must have exactly one [[require]] (IsaWitness)")
-    return v
+    return v + zombie_imports(root, files)
+
+def zombie_imports(root, files):
+    """D2315 (Doug; burn-3 15:17Z): every `import IsaWitness.*` names a module whose .lean exists at
+    ISAWITNESS_PIN. A sealed isaw store can carry the outputs of deleted modules (Lake never removes
+    outputs), and an import of one would resolve against its stale olean where a cold build fails.
+    Read from the git objects of the package checkout at the pin, so the answer depends only on the pin;
+    fails closed when the pin is unreadable."""
+    import subprocess
+    r = subprocess.run(["git", "-C", os.path.join(root, ".lake", "packages", "IsaWitness"), "ls-tree", "-r",
+                        "--name-only", ISAWITNESS_PIN], capture_output=True, text=True)
+    if r.returncode:
+        return [f"zombie-import check: cannot list IsaWitness at {ISAWITNESS_PIN[:12]} ({r.stderr.strip()[:100]})"]
+    have = {f[:-len(".lean")].replace("/", ".") for f in r.stdout.splitlines() if f.endswith(".lean")}
+    return [f"{rel}: imports {imp}, which has no source at ISAWITNESS_PIN {ISAWITNESS_PIN[:12]} "
+            f"(a deleted module; only a stale olean could satisfy it)"
+            for rel, imports, _ in files for imp in imports
+            if (imp == "IsaWitness" or imp.startswith("IsaWitness.")) and imp not in have]
 
 def g_vocab(root, files):
     v = []
