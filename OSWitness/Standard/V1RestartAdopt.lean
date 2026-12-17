@@ -38,6 +38,13 @@ def RestartArmPre (u : UserSide) (k : O.K) (tid : O.Tid) (ws : List Buffer) (u' 
 def InSpine (u' v : UserSide) : Prop :=
   v = rewound u' ∨ v = { u' with regs := (Ret.err O.calls.eintr).regs u'.regs }
 
+/-- A deliverable signal whose default action kills gives the kill from any user side, through
+`ReturnAs` (the old arm's route to it). -/
+theorem kill_returnToUser {k : O.K} {tid : O.Tid} {o : EventOutcome O.K O.Tid} {sig : Signal}
+    (hd : O.Deliverable k tid sig) (hk : O.DefaultKills k tid sig false)
+    (ho : o = .terminal (O.killedBy sig)) (v : UserSide) : O.ReturnToUser v k tid o :=
+  .inl (.inr ⟨sig, hd, .inr ⟨fun hf => hf.2.1 hk, .inl ⟨hk, ho⟩⟩⟩)
+
 /-- The adopted arm narrows the old one at a kind whose continuations are the old two. -/
 theorem restart_narrows {u : UserSide} {k : O.K} {tid : O.Tid} {kind : RestartKind}
     {ws : List Buffer} {u' : UserSide} {o : EventOutcome O.K O.Tid}
@@ -52,9 +59,10 @@ theorem restart_narrows {u : UserSide} {k : O.K} {tid : O.Tid} {kind : RestartKi
     rintro v (rfl | rfl) h
     · exact .inl h
     · exact .inr h
-  rcases h5 with ⟨-, h⟩ | ⟨sig, ⟨hdel, -, -⟩, h⟩
+  rcases h5 with ⟨-, h⟩ | ⟨sig, ⟨hdel, -, -⟩, h⟩ | ⟨sig, hd, hk, ho⟩
   · exact ret _ (hc none) h
   · exact ret _ (hc _) (.inl (.inr ⟨sig, hdel, h⟩))
+  · exact .inl (kill_returnToUser O hd hk ho _)
 
 /-- Linux's table gives one of the old two continuations for every kind but `restartBlock`,
 when the contract's interrupted-call errno is `EINTR`. -/
@@ -148,9 +156,10 @@ theorem linux_restartBlock_widens (hr : O.signals.restart = restartUser)
     (hn : ∀ sig, ¬ O.HandlerNext k tid sig)
     (hd : O.CallOutcome u k tid (.restart .restartBlock ws u') o) :
     O.ReturnToUser (restartSyscall u') k tid o := by
-  obtain ⟨-, -, -, -, ⟨-, h⟩ | ⟨sig, hs, -⟩⟩ := hd
+  obtain ⟨-, -, -, -, ⟨-, h⟩ | ⟨sig, hs, -⟩ | ⟨sig, hd, hk, ho⟩⟩ := hd
   · rw [hr] at h; exact h
   · exact absurd hs (hn sig)
+  · exact kill_returnToUser O hd hk ho _
 
 /-! ## Non-vacuity (D2023; burn-3 checklist 3) -/
 
@@ -221,7 +230,7 @@ theorem linux_restartSys_handler_witness (vvar vdso : VA)
     show restartUser .restartSys (some (v1Action 11)) u = eintrUser u
     exact restartSys_eintr _ _ (by decide)
   refine ⟨u, k, .terminal ((linuxOS vvar vdso fa).killedBy ⟨11⟩), ?_, ⟨_, hn⟩, hr⟩
-  refine ⟨rfl, fun _ _ => .inl rfl, fun va _ => ?_, fun _ _ => rfl, .inr ⟨⟨11⟩, hn, ?_⟩⟩
+  refine ⟨rfl, fun _ _ => .inl rfl, fun va _ => ?_, fun _ _ => rfl, .inr (.inl ⟨⟨11⟩, hn, ?_⟩)⟩
   · cases h : u.map va with
     | none => exact .inl rfl
     | some e => exact .inr (.inr ⟨e, e, rfl, rfl, rfl, rfl, rfl, rfl⟩)
@@ -236,6 +245,50 @@ theorem linux_restartSys_handler_witness (vvar vdso : VA)
       exact frame_pos
     · rintro ⟨r, hr', -⟩
       cases hr'
+
+/-- burn-3 MED-1 plant: `SIGINT` (2, `SIG_DFL`, terminate) and `SIGSEGV` (11, a handler) both
+pending and unblocked at an `-ERESTARTSYS` return. Linux dequeues `SIGINT` first and is killed by
+it; the adopted arm admits that kill although a handler signal is `HandlerNext`. -/
+theorem linux_restart_default_kill_witness (vvar vdso : VA)
+    (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction) :
+    ∃ (u : UserSide) (k : LinuxK),
+      (linuxOS vvar vdso fa).HandlerNext k (1 : Nat) ⟨11⟩ ∧
+      (linuxOS vvar vdso fa).CallOutcome u k (1 : Nat) (.restart .restartSys [] u)
+        (.terminal ((linuxOS vvar vdso fa).killedBy ⟨2⟩)) := by
+  let k : LinuxK := { v1QuietK 1 0#64 with
+    sig := ⟨v1Action, fun _ => 0#64, fun t => if t = 1 then sigBit 2 ||| sigBit 11 else 0#64,
+      0#64, fun _ => ⟨0#64, 0, 0#32⟩⟩ }
+  let u : UserSide := userSide (default : IsaWitness.Std.State)
+  have hn : (linuxOS vvar vdso fa).HandlerNext k (1 : Nat) ⟨11⟩ := by
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+    · show ((if (1 : Nat) = 1 then sigBit 2 ||| sigBit 11 else 0#64) ||| 0#64) &&& sigBit 11 ≠
+        0#64
+      decide
+    · show ¬ ((0#64 &&& sigBit 11) ≠ 0#64)
+      decide
+    · rintro (h | ⟨h, -⟩)
+      · exact (by decide : (v1Action 11).handler ≠ 0#64) h
+      · cases h
+    · show (v1Action 11).handler ≠ 1#64
+      decide
+  have hd : (linuxOS vvar vdso fa).Deliverable k (1 : Nat) ⟨2⟩ := by
+    refine ⟨?_, ?_⟩
+    · show ((if (1 : Nat) = 1 then sigBit 2 ||| sigBit 11 else 0#64) ||| 0#64) &&& sigBit 2 ≠
+        0#64
+      decide
+    · show ¬ ((0#64 &&& sigBit 2) ≠ 0#64)
+      decide
+  have hk : (linuxOS vvar vdso fa).DefaultKills k (1 : Nat) ⟨2⟩ false := by
+    refine ⟨.inl ?_, ?_⟩
+    · show (v1Action 2).handler = 0#64
+      decide
+    · show linuxDefault ⟨2⟩ = .terminate ∨ linuxDefault ⟨2⟩ = .core
+      exact .inl rfl
+  refine ⟨u, k, hn, rfl, fun _ _ => .inl rfl, fun va _ => ?_, fun _ _ => rfl,
+    .inr (.inr ⟨⟨2⟩, hd, hk, rfl⟩)⟩
+  cases h : u.map va with
+  | none => exact .inl rfl
+  | some e => exact .inr (.inr ⟨e, e, rfl, rfl, rfl, rfl, rfl, rfl⟩)
 
 end OSWitness.Standard.RestartAdopt
 end

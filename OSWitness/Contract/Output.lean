@@ -68,9 +68,10 @@ theorem callOutcome_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid 
     intro k' hk; rw [switchFrom_keeps h c k' hk]; exact h.2.1 _ _ _
   | restart kind ws u' =>
     obtain ⟨-, -, -, -, c⟩ := c
-    rcases c with ⟨-, r⟩ | ⟨_, _, d⟩
+    rcases c with ⟨-, r⟩ | ⟨_, _, d⟩ | ⟨_, _, _, rfl⟩
     · exact returnToUser_keeps h r
     · exact deliver_keeps h d
+    · intro k' hk; cases hk
   | terminal t =>
     intro k' hk; cases c; cases hk
 

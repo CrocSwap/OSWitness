@@ -125,8 +125,10 @@ thread. An interrupted call is framed after its writes (registers and mappings k
 only in the writes, content kept outside them; D1596) and continues by the OS's restart table
 `signals.restart` (Doug D2269): with no signal about to be delivered to a handler, from
 `restart kind none u'` (it may still be switched out, and a default action still applies through
-`ReturnAs`); otherwise the handler's signal `sig` is delivered from
-`restart kind (some (action sig)) u'`. -/
+`ReturnAs`); or the handler's signal `sig` is delivered from
+`restart kind (some (action sig)) u'`; or a deliverable signal whose default action kills ends the
+process, whatever the continuation (Linux `next_signal`, kernel/signal.c:215-219, dequeues the
+lowest-numbered pending signal first, so a default kill may precede a handler; burn-3 MED-1). -/
 def OSContract.CallOutcome (u : UserSide) (k : O.K) (tid : O.Tid) :
     CallResult O.K → EventOutcome O.K O.Tid → Prop
   | .done e u', o => e.FramedSsbs u u' ∧ O.space.RegionsConfined k e ∧
@@ -139,8 +141,10 @@ def OSContract.CallOutcome (u : UserSide) (k : O.K) (tid : O.Tid) :
       (∀ va, ¬ InBuffers ws va → O.space.content k u' va = O.space.content k u va) ∧
       (((∀ sig, ¬ O.HandlerNext k tid sig) ∧
           O.ReturnToUser (O.signals.restart kind none u') k tid o) ∨
-        ∃ sig, O.HandlerNext k tid sig ∧
-          O.Deliver (O.signals.restart kind (some (O.signals.action k sig)) u') k tid sig false o)
+        (∃ sig, O.HandlerNext k tid sig ∧
+          O.Deliver (O.signals.restart kind (some (O.signals.action k sig)) u') k tid sig false o) ∨
+        ∃ sig, O.Deliverable k tid sig ∧ O.DefaultKills k tid sig false ∧
+          o = .terminal (O.killedBy sig))
   | .terminal t, o => o = .terminal t
 
 /-- The signal return (D1598): the user side and `K` are restored from the frame
