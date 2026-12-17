@@ -134,7 +134,14 @@ def SeqRunK (main : Nat) (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : Lis
 and the synchronization locations are the declared ones, and no other thread has a footprint.
 Later only `footprintCalls` change them. `footprint`/`syncLocs` read only the contract's ghost
 records (Linux: `LinuxK.owner`/`syncSet`), so this pins the launch kernel record the run is read
-through; it is not a fact `O.launch.init` gives (`V1Vacuity.launchFootprints_false`). -/
+through; it is not a fact `O.launch.init` gives (`V1Vacuity.launchFootprints_false`).
+
+With no peer footprint and (in v1) no synchronization location, `PeerWrite` (the per-thread-view
+disjunct of `EnvStep`, Env.lean) admits no memory change. The kernel's own asynchronous writes are
+not peer writes: vvar/vDSO data is `VvarUpdate` (Env.lean, confined to `provided.kernelRegions`,
+Linux `timeOK` in Linux/Vdso.lean); the registered rseq area is `RseqUpdate` (Contract/Rseq.lean);
+signal frames are written by the delivering kernel event (`signals.deliver`, Contract/Event.lean).
+The trusted shape uses `EnvStepSC`, which has no `PeerWrite` disjunct at all. -/
 def LaunchGroundAt (s : State) (k : O.K) (tid : O.Tid) : Prop :=
   (∀ va, O.threads.footprint k tid va ↔ InBuffers (D.launchCfg.footprint0 s) va) ∧
   (∀ tid' va, tid' ≠ tid → ¬ O.threads.footprint k tid' va) ∧
