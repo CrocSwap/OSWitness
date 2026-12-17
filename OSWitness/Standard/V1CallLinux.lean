@@ -225,6 +225,7 @@ def v1QuietK (tid : Nat) (area : VA) : LinuxK where
   rlimits := fun _ => (0, 0)
   dumpable := false
   noNewPrivs := true
+  mlockedAll := true
   seccompFilters := []
   seccompStrict := false
   startBrk := 0

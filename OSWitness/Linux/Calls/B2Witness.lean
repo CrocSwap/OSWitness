@@ -217,8 +217,9 @@ theorem pipe2Row_admits (i : CallInput LinuxK Nat) (rd wr o : Nat)
       (i.k.setFd rd ⟨o, true, false⟩).setFd wr ⟨o, false, true⟩, none⟩ u') :=
   ⟨_, u', rfl, rfl, framed_of hr hm hmap, fun _ hb => hb, rfl, rfl, rd, wr, o, hrd, hwr, ho, rfl⟩
 
-/-- `epoll_ctl(3, EPOLL_CTL_ADD, fd, &ev)`, `faccessat(AT_FDCWD, path, R_OK)` and
-`mlockall(MCL_CURRENT|MCL_FUTURE)` return 0 and keep `K`. -/
+/-- `epoll_ctl(3, EPOLL_CTL_ADD, fd, &ev)` and `faccessat(AT_FDCWD, path, R_OK)` return 0 and
+keep `K`; `mlockall(flags)` returns 0 with `K` updated by `mlockallK` (`mlockedAll` set for
+`MCL_CURRENT|MCL_FUTURE`, D2103). -/
 theorem epollCtlRow_admits (i : CallInput LinuxK Nat) (u' : UserSide)
     (hr : u'.regs = (Ret.ok 0).regs i.user.regs) (hm : MemConfinedRes [] i.user.mem u'.mem)
     (hmap : u'.map = i.user.map) : epollCtlRow i (.done ⟨.ok 0, [], [], i.k, none⟩ u') :=
@@ -231,8 +232,9 @@ theorem faccessatRow_admits (i : CallInput LinuxK Nat) (u' : UserSide)
 
 theorem mlockallRow_admits (i : CallInput LinuxK Nat) (u' : UserSide)
     (hr : u'.regs = (Ret.ok 0).regs i.user.regs) (hm : MemConfinedRes [] i.user.mem u'.mem)
-    (hmap : u'.map = i.user.map) : mlockallRow i (.done ⟨.ok 0, [], [], i.k, none⟩ u') :=
-  keepRow_admits _ _ _ i 0 rfl u' hr hm hmap
+    (hmap : u'.map = i.user.map) :
+    mlockallRow i (.done ⟨.ok 0, [], [], mlockallK i.k (i.args 0), none⟩ u') :=
+  ⟨_, u', rfl, rfl, framed_of hr hm hmap, rfl, rfl, rfl⟩
 
 /-- `epoll_pwait(3, events, 1024, timeout, NULL, 8)`: `n ≤ 1024` ready events. -/
 theorem epollPwaitRow_admits (i : CallInput LinuxK Nat) (n : BitVec 64)

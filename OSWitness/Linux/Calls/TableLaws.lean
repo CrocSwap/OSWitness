@@ -225,7 +225,12 @@ theorem lseekRow_good : RowGood false lseekRow := keepRow_good false _ _ _
 theorem faccessatRow_good : RowGood false faccessatRow := keepRow_good false _ _ _
 theorem epollCtlRow_good : RowGood false epollCtlRow := keepRow_good false _ _ _
 theorem shutdownRow_good : RowGood false shutdownRow := keepRow_good false _ _ _
-theorem mlockallRow_good : RowGood false mlockallRow := keepRow_good false _ _ _
+theorem mlockallRow_good : RowGood false mlockallRow := by
+  rintro i e u' ⟨e', u'', hd, -, hf, -, hm⟩
+  cases hd
+  rcases hret : e.ret with v | n <;> rw [hret] at hm
+  · exact good_of_tame hf (by rw [hm.2]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩)
+  · exact good_of_tame hf (by rw [hm.2]; exact tame_refl _)
 theorem getdents64Row_good : RowGood false getdents64Row := opaqueKeep_good false _ _ _
 theorem readlinkatRow_good : RowGood false readlinkatRow := opaqueKeep_good false _ _ _
 theorem getcwdRow_good : RowGood false getcwdRow := opaqueKeep_good false _ _ _

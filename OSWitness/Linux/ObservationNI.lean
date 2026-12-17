@@ -12,7 +12,7 @@ outcome of the row on the first has an observably equal outcome on the second (s
 writes, map edits and written bytes, with post-states differing in residency only).
 
 Proved for the B2 templates `keepRow`, `queryRow` and `outRead`, and per row (section
-`Concrete`) for every B2 row built on them: lseek, faccessat, epoll_ctl, shutdown, mlockall,
+`Concrete`) for every B2 row built on them: lseek, faccessat, epoll_ctl, shutdown, mlockall (own proof, D2103),
 sched_{set,get}scheduler, sched_getparam, sched_setaffinity, sched_get_priority_{max,min}, fstat,
 newfstatat, clock_gettime/getres, uname, getrusage, getcpu, sysinfo, sched_getaffinity, getrandom,
 read, and the `opaqueKeep` rows (getdents64, readlinkat, getcwd); and for `write`, whose success
@@ -161,7 +161,26 @@ theorem lseekRow_ni : RowNIRes space lseekRow reads := keepRow_ni _ _ _ _ fun _ 
 theorem faccessatRow_ni : RowNIRes space faccessatRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
 theorem epollCtlRow_ni : RowNIRes space epollCtlRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
 theorem shutdownRow_ni : RowNIRes space shutdownRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
-theorem mlockallRow_ni : RowNIRes space mlockallRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem mlockallRow_ni : RowNIRes space mlockallRow reads := by
+  intro i i' hs r hr
+  obtain ⟨ha, -, -, -, ⟨st, lz, hk'⟩, -⟩ := hs
+  obtain ⟨⟨ret, ws, me, k', sb⟩, u', rfl, hme, ⟨hsb, -⟩, hw, hm⟩ := hr
+  simp only at hme hw hm hsb
+  subst hme hsb hw
+  cases ret with
+  | ok v =>
+    obtain ⟨hv, rfl⟩ := hm
+    refine ⟨.done ⟨.ok v, [], [], mlockallK i'.k (i'.args 0), none⟩
+        (transplant i'.user ((Ret.ok v).regs i'.user.regs) [] u'),
+      ⟨_, _, rfl, rfl, transplant_framed _ _ _, rfl, hv, rfl⟩,
+      rfl, rfl, rfl, rfl, ⟨st, lz, ?_⟩, fun va hva => transplant_mem_in hva⟩
+    rw [hk', ha]; rfl
+  | err n =>
+    obtain ⟨hn, rfl⟩ := hm
+    exact ⟨.done ⟨.err n, [], [], i'.k, none⟩
+        (transplant i'.user ((Ret.err n).regs i'.user.regs) [] u'),
+      ⟨_, _, rfl, rfl, transplant_framed _ _ _, rfl, hn, rfl⟩,
+      rfl, rfl, rfl, rfl, ⟨st, lz, hk'⟩, fun va hva => transplant_mem_in hva⟩
 theorem schedSetschedulerRow_ni : RowNIRes space schedSetschedulerRow reads :=
   keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
 theorem schedGetschedulerRow_ni : RowNIRes space schedGetschedulerRow reads :=

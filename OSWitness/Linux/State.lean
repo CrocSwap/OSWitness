@@ -39,6 +39,14 @@ structure LinuxK where
   dumpable : Bool
   /-- `task->no_new_privs` (`PR_SET_NO_NEW_PRIVS`; sticky). -/
   noNewPrivs : Bool
+  /-- The last successful `mlockall` had flags `MCL_CURRENT|MCL_FUTURE` (D2103): `mm->def_flags`
+  has `VM_LOCKED` and `apply_mlockall_flags` (mm/mlock.c:706) set it on every VMA that
+  `mlock_fixup` accepts (it skips secretmem and VMAs without `vma_supports_mlock`, :474-480, and
+  the caller ignores its errors, :738), then `mm_populate` ran (:771). A record of the call, not
+  per-VMA lock state. Set by `mlockallRow`; a successful `mlockall` with any other flags clears
+  it (conservative after `MCL_FUTURE` alone, which keeps the VMAs' bits, :719-720). `munlockall` is
+  not in the table. -/
+  mlockedAll : Bool
   /-- Installed seccomp filter programs, newest first; each instruction is one 8-byte
   `struct sock_filter` read little-endian. The call table's seccomp decision evaluates them
   (B6). -/

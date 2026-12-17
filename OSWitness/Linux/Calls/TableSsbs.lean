@@ -45,6 +45,9 @@ theorem fdCreate_ssbs (o : Option Buffer) (install : CallInput LinuxK Nat → Bi
     ∀ i e u', fdCreate o install i (.done e u') → e.ssbs = none := by
   rintro i e u' ⟨e', u'', hd, -, hf, -⟩; cases hd; exact hf.1
 
+theorem mlockallRow_ssbs : ∀ i e u', mlockallRow i (.done e u') → e.ssbs = none := by
+  rintro i e u' ⟨e', u'', hd, -, hf, -⟩; cases hd; exact hf.1
+
 theorem unmodelledRow_ssbs (o : Bool) :
     ∀ i e u', unmodelledRow o i (.done e u') → e.ssbs = none := by
   rintro i e u' (⟨e', u'', hd, hf, -⟩ | ⟨_, hd⟩ | ⟨_, _, _, hd⟩)
@@ -144,7 +147,7 @@ theorem linuxRowList_ssbs : ∀ p ∈ linuxRowList, (p.1 = nrPrctl ∧ p.2 = prc
     Or.inr (unmodelledRow_ssbs false), Or.inr (keepRow_ssbs _ _ _), Or.inr (opaqueKeep_ssbs _ _ _),
     Or.inr (opaqueKeep_ssbs _ _ _), Or.inr (opaqueKeep_ssbs _ _ _), Or.inr (keepRow_ssbs _ _ _),
     Or.inr (keepRow_ssbs _ _ _), Or.inr epollPwaitRow_ssbs, Or.inr (keepRow_ssbs _ _ _),
-    Or.inr (keepRow_ssbs _ _ _), Or.inr writevRow_ssbs,
+    Or.inr mlockallRow_ssbs, Or.inr writevRow_ssbs,
     Or.inr (keepRow_ssbs _ _ _), Or.inr (keepRow_ssbs _ _ _), Or.inr (keepRow_ssbs _ _ _),
     Or.inr (keepRow_ssbs _ _ _), Or.inr (fun i e u' h => outRead_ssbs _ _ _ i e u' h),
     Or.inr (identity_ssbs _), Or.inr (keepRow_ssbs _ _ _), Or.inr (keepRow_ssbs _ _ _),

@@ -48,6 +48,7 @@ private def launchK0 : LinuxK where
   rlimits := fun _ => (0, 0)
   dumpable := true
   noNewPrivs := false
+  mlockedAll := false
   seccompFilters := []
   seccompStrict := false
   startBrk := 0

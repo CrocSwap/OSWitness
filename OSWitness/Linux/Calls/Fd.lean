@@ -160,11 +160,26 @@ def nrShutdown : Nat := 210
 def shutdownRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v => v = 0)
   [EBADF, EINVAL, ENOTCONN, ENOTSOCK]
 
-/-- `mlockall`: `VM_LOCKED` is not modelled; pages it faults in are residency changes the frame
-rule already allows. -/
 def nrMlockall : Nat := 230
-def mlockallRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v => v = 0)
-  [EINVAL, ENOMEM, EPERM, EAGAIN, EINTR]
+/-- `MCL_CURRENT | MCL_FUTURE` (include/uapi/asm-generic/mman-common.h: 1 | 2). -/
+def mclCurrentFuture : Nat := 3
+def mlockallErrnos : List Nat := [EINVAL, ENOMEM, EPERM, EAGAIN, EINTR]
+
+/-- The kernel after a successful `mlockall(flags)`: `apply_mlockall_flags` (mm/mlock.c) first
+clears `VM_LOCKED_MASK` from `mm->def_flags` and every VMA, then sets what `flags` (an `int`, the
+low 32 bits of X0) asks for, so `mlockedAll` holds exactly when `flags = MCL_CURRENT|MCL_FUTURE`
+(`MCL_ONFAULT` locks without populating: not `mlockedAll`). -/
+def mlockallK (k : LinuxK) (a : BitVec 64) : LinuxK :=
+  { k with mlockedAll := decide (fdArg a = mclCurrentFuture) }
+
+/-- `mlockall`: success returns 0 and sets `mlockedAll` per `mlockallK` (D2103); pages it faults
+in are residency changes the frame rule already allows. A failure (-ENOMEM, -EINTR, -EINVAL,
+-EPERM, mm/mlock.c:752-768) returns before `apply_mlockall_flags` and keeps the kernel. -/
+def mlockallRow : CallRow LinuxK Nat := fun i r =>
+  ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧ e.writes = [] ∧
+    match e.ret with
+    | .ok v => v = 0 ∧ e.k' = mlockallK i.k (i.args 0)
+    | .err n => n ∈ mlockallErrnos ∧ e.k' = i.k
 
 /-! ## `writev` -/
 
