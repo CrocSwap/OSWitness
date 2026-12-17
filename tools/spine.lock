@@ -179,3 +179,5 @@ db3572a01ee070e73a847d45c7120bcc89abda6c920373432918b78dc34c41fd  OSWitness/Stan
 
 # Re-frozen 2026-12-17 (boss D2318; CT0 close repin 13: pin-only ISAWITNESS_PIN -> 34f761cf28c (sve-v 573c312; burn-3 PASS 2041862 = same tree modulo rev strings) + Doug D2315 zombie-import G-dep check (sve-v 90fd07e, reviewer-2 PASS)): rehashed 0: 
 # Re-frozen 2026-12-17 (repin 13 retarget, boss 16:14Z; PENDING burn-3 + boss GO): IsaWitness -> 6b8803589f9 (isaw main: 992a3ba94 ObsKeepFacts ct0 M1-M4 + Ph2 loop rule), lakefile/manifest rev + ISAWITNESS_PIN + gates.py row; pin-only.
+
+# Re-frozen 2026-12-17 (boss D2332; repin 13 retarget: pin-only ISAWITNESS_PIN -> 6b8803589f9 (sve-v 8f64f92; burn-3 PASS 16:25Z: ff, +16 .lean additive, store sealed, 0 zombies)): rehashed 0; G-lock OK (0 mismatches).
