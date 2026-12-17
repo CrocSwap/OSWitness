@@ -139,7 +139,7 @@ a2788eda8ae0e354dfe86336a0ae94a734c749a47f1340b8a740889c4a8986ff  OSWitness/Linu
 da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Machine/MultiCore.lean
 0435f2223a7ca9c5316b3b0a4e151c0f8f0da133c89ac7723320659eb0b58264  OSWitness/Machine/Views.lean
 6a60d114d42616e00dac7a4648e02ad43d86b601d89303a71ee7ec15e9c61365  OSWitness/Standard/Statements.lean
-c265ace5e0fd2a0ddb0844b7c1d7c616565cff9a0ebce9528619a26def8bb6d8  tools/gates.py
+169f9f7d9533578eb623442ab2d758434498a28ec51517f27a89d0d9eed31d35  tools/gates.py
 92af14f005501f10588fdb298d72f68bae024b655fedf55aa40d818fa2de9761  OSWitness/Deploy/V1.lean
 4548729269a7e02ab3d5fbf2b2ec9ae3dcd8f2e81b9b459350c9a2f63a839626  OSWitness/Linux/V1Rseq.lean
 846a8d0597e2b15d3373e083930a06627388fed11adb0dd35440af480b13eaee  OSWitness/Linux/V1Signals.lean
@@ -160,3 +160,4 @@ db3572a01ee070e73a847d45c7120bcc89abda6c920373432918b78dc34c41fd  OSWitness/Stan
 # Re-frozen 2026-12-17 (boss, Doug D2052 agree fix + D2055 (B) launch grounding; burn-3 PASS b1a9dff; D2077) (boss 00:34Z GO, repin 4: osw/surge-vacuity de3800a FINAL = V1Vacuity 2808de6, D2052 agree fix 6a5ad71, D2055 option (B) launch grounding 7574003, LaunchGroundAt docstring de3800a; 7 spine rows rehashed: Deploy/{Interface,Negatives,Premise,V1}, Standard/{V1CallLinuxR,V1Cfg,V1SeqView}) + ISAWITNESS_PIN -> b9199c542de (immutable, chattr +i package isaw-pkg-b9199c542de, registry pin 8e660c8a; has 9c578ba56, 8b0472ee9 LtbSealWitnessM, SveV1Closed 3); needs burn-3 build-at-land PASS, then boss re-freeze
 # Re-frozen 2026-12-17 (boss, pin-only repin 5 -> isaw 1c781c70b99; burn-3 PASS 07a49f9; D2089) (boss 00:53Z option A, repin 5): ISAWITNESS_PIN -> 1c781c70b99 (immutable, chattr +i package isaw-pkg-1c781c70b99, registry pin e1631c74; adds pipeline EntryReadsView df54f815c, sveb isc-witness)
 # Re-frozen 2026-12-17 (boss, pin-only repin 6 -> isaw 6b7ddd16d67; burn-3 PASS 4e5b252; D2097) (boss 01:17Z, repin 6): ISAWITNESS_PIN -> 6b7ddd16d67 (immutable, chattr +i package isaw-pkg-6b7ddd16d67, registry pin 1efd8c23; adds surge W11L + LtbSealWitnessL 514058685, btypenext TwoRunCycleLdpR 6f1273a73 + ldpScope_stK 0ada11f22)
+# Re-frozen PENDING (boss 02:14Z GO, repin 7): ISAWITNESS_PIN -> 0b97d24afde (immutable, chattr +i package isaw-pkg-0b97d24afde, registry pin f77607fd; adds btypenext 7e1908540 + ee4d6493d, launch-1 7164f42ba + 0b97d24af, ct-m3 e8d79140f, surge LtbSealWitnessR 8cdae0462)
