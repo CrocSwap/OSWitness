@@ -2,32 +2,31 @@
 module
 public import OSWitness.Contract.Laws
 /-!
-# C4 laws (Doug D2167): thread wait order, kernel-provided code, silent-event confinement.
+# C4 laws (Doug D2167): silent-event confinement (Faults N1) and kernel-provided code
 
 Definitions only. A new bundle beside `OSContract.Laws` (which is unchanged): `OSContract.LawsC4`.
-These are the OS-side obligations that IsaWitness's multi-threaded run theorems (Lane CO, C1-C3:
-`MemModelRunMT`, `local_drf_run`, `vdso_seqlock_snapshot`) name as hypotheses. The bundle is stated
-over any `OSContract`; the Linux instance is `Linux/LawsC4Facts`.
+The Linux instance is `Linux/LawsC4Facts`. How each OS hypothesis of IsaWitness's multi-threaded
+run theorems (Lane CO, C1-C3) maps to OSWitness is `docs/C4-OBLIGATION-MAP.md`.
 
-* (1) Threads (C4). `ThreadWait`: the key each thread waits on. `ParkWaits`: parking records it.
-  `WaitingNotResumed`: no event returns to a thread that still waits, so a parked thread runs again
-  only after the step that dequeues it. For a futex word, that step is a `FUTEX_WAKE` on that word
-  (`Linux/Calls/Futex`: `WAKE` only dequeues waiters on `uaddr`), a signal, or a timeout. This is
-  the happens-before edge `WAKE -> woken thread` that a futex mutex needs for DRF.
-  NOTE: today `SwitchFrom` may pick any thread with saved registers, waiting or not, so
-  `WaitingNotResumed` is FALSE for `linuxOS`. Piece P4 adds the runnable guard (re-freeze).
-* (2) VdsoCode (C5, TODO at `Family/Provided`). `VdsoMapped`: at every resume, the bytes at
-  `vdsoBase k` are `vdsoImage`. They are executable, in a `.vdso`-backed region that is not
-  user-writable. A consumer that decodes the pinned image (the seqlock reader loop) may therefore
-  read the code at its PC from `vdsoImage`. It is NOT in the bundle: Linux lets a program munmap,
-  mremap or MAP_FIXED-replace `[vdso]` (`Linux/Inv`, DESIGN "[vdso] stays where exec put it"), so
-  it is a property of a deployment's runs, discharged by the deployment (P3), not an OS law.
-* (3) Faults, N1 (re-freeze). `SilentConfined`: a silent event (interrupt, preemption,
-  migration) changes user-visible content only in the interrupted thread's rseq kernel fields, or
-  zeroes lazy-free bytes. A fault or silent path therefore writes no byte a peer can see, except
-  the interrupted thread's own rseq fields (which `Drafts.Race` counts like any kernel write).
-  Every other kernel store a peer can observe is a declared call write or a named environment
-  step (`Deploy.EnvAtomicStep`, one aligned word: `OneWord`).
+* Faults, N1 (re-freeze). `SilentConfined`: a silent event (interrupt, preemption, migration)
+  changes user-visible content only in the interrupted thread's rseq kernel fields, or by zeroing
+  lazy-free bytes. One silent event may rewrite several rseq fields (up to 24 bytes), and the
+  hardware does not make that one single-copy-atomic store. A peer that accesses those bytes
+  adjacent to the event makes a `Drafts.Race`: the event is part of a `Deploy.KernelStep`
+  (`env = false`), it is not a sync access, and `EnvExempt` exempts only environment steps. So a
+  race-free run never shows a peer the multi-word write, and the run model's atomicity is sound
+  for exactly the runs the DRF-SC premise covers. Every other kernel store a peer can observe is a
+  declared call write or a named environment step (`Deploy.EnvAtomicStep`, one aligned word:
+  `OneWord`).
+* VdsoCode (C5, TODO at `Family/Provided`). `VdsoMapped`: at every resume, the bytes at
+  `vdsoBase k` are `vdsoImage`, executable, in a `.vdso`-backed region that is not user-writable.
+  It is NOT an OS law and NOT in the bundle: Linux lets a program munmap, mremap or
+  MAP_FIXED-replace `[vdso]` (`Linux/Inv`; DESIGN "[vdso] stays where exec put it"). It is the
+  shape of a deployment obligation, discharged at the deployment layer (D2167 piece P3).
+* Not stated (burn-5 H1(ii), boss flag 20261217T061446): no futex wait/wake ordering law. No
+  C1-C3 consumer needs the `WAKE -> woken thread` edge: a mutex gets its ordering from the atomic
+  on the lock word, and the run model is an SC interleaving. A guard that `SwitchFrom` skips
+  waiting threads would restrict the model's behaviours (more trust) for no consumer.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Contract
@@ -37,27 +36,17 @@ set_option autoImplicit false
 
 variable (O : OSContract)
 
-/-! ## (1) Threads -/
+/-! ## Faults: N1 confinement of silent events -/
 
-/-- The key each thread waits on (a futex word, a descriptor), or `none` if it is runnable. -/
-structure ThreadWait where
-  waiting : O.K → O.Tid → Option (BitVec 64)
+/-- A silent event of `tid` changes user-visible content only in `tid`'s rseq kernel fields, or by
+zeroing a lazy-free byte. -/
+def OSContract.SilentConfined : Prop :=
+  ∀ u k tid u' k', O.faults.silent u k tid u' k' → ∀ va,
+    O.space.content k' u' va ≠ O.space.content k u va →
+      (∃ r, O.threads.rseq k tid = some r ∧ InBuffers r.kernelFields va) ∨
+      (O.space.lazyFree k va ∧ O.space.content k' u' va = some 0#8)
 
-variable {O}
-
-/-- Parking thread `tid` on `w` records `w` as its wait key. Every other thread's key is kept. -/
-def ThreadWait.ParkWaits (W : ThreadWait O) : Prop :=
-  ∀ k tid w, W.waiting (O.threads.park k tid w) tid = some w ∧
-    ∀ tid', tid' ≠ tid → W.waiting (O.threads.park k tid w) tid' = W.waiting k tid'
-
-/-- No event returns to a thread that waits in the kernel state it returns with. A woken thread was
-dequeued first, by the step that ends its wait. -/
-def ThreadWait.WaitingNotResumed (W : ThreadWait O) : Prop :=
-  ∀ s t k tid r tid' k', O.Event s t k tid (.resume r tid' k') → W.waiting k' tid' = none
-
-variable (O)
-
-/-! ## (2) VdsoCode -/
+/-! ## VdsoCode: the shape of the deployment obligation (not an OS law) -/
 
 /-- At every resume, the pinned vDSO image is mapped at `vdsoBase k`: each byte is executable, in a
 `.vdso`-backed region that is not user-writable, and its content is the image byte. -/
@@ -68,22 +57,10 @@ def OSContract.VdsoMapped : Prop :=
     (∃ r, O.space.region k va = some r ∧ r.backing = .vdso ∧ r.perms.write = false) ∧
     O.space.content k (userSide s) va = some (O.provided.vdsoImage[i]'h)
 
-/-! ## (3) Faults: N1 confinement of silent events -/
-
-/-- A silent event of `tid` changes user-visible content only in `tid`'s rseq kernel fields, or by
-zeroing a lazy-free byte. -/
-def OSContract.SilentConfined : Prop :=
-  ∀ u k tid u' k', O.faults.silent u k tid u' k' → ∀ va,
-    O.space.content k' u' va ≠ O.space.content k u va →
-      (∃ r, O.threads.rseq k tid = some r ∧ InBuffers r.kernelFields va) ∨
-      (O.space.lazyFree k va ∧ O.space.content k' u' va = some 0#8)
-
 /-! ## The bundle -/
 
-/-- The C4 laws of an instance with wait keys `W`. -/
-structure OSContract.LawsC4 (W : ThreadWait O) : Prop where
-  parkWaits : W.ParkWaits
-  waitingNotResumed : W.WaitingNotResumed
+/-- The C4 OS laws. -/
+structure OSContract.LawsC4 : Prop where
   silentConfined : O.SilentConfined
 
 end OSWitness.Contract

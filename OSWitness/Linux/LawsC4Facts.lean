@@ -1,17 +1,16 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Linux.LaunchWitness
 public import OSWitness.Linux.OS
 public import OSWitness.Contract.LawsC4
 /-!
-# The C4 laws for Linux (Doug D2167, pieces P2/P4)
+# The C4 laws for Linux (Doug D2167)
 
-`linuxWait`: the Linux wait keys are `LinuxK.waiting`. `ParkWaits` holds because `linuxThreads.park`
-sets exactly the parked thread's key (`Linux/Threads`). `SilentConfined` (Faults N1) holds because
-`silentWith` keeps content outside the thread's rseq kernel fields, except lazy-free bytes that read
-as zero (`ContentKept`, D-SPINE-A).
-
-`WaitingNotResumed` is not proved here: it is false for `linuxOS` until `SwitchFrom` only picks
-runnable threads (P4).
+`SilentConfined` (Faults N1) holds because `silentWith` keeps content outside the thread's rseq
+kernel fields, except lazy-free bytes that read as zero (`ContentKept`, D-SPINE-A).
+`linuxOS_lawsC4` is the bundle. `linuxOS_silent_changes` is the D2049 witness: a concrete Linux
+silent event that changes content (a lazy-free, non-resident byte reclaimed to zero), so the law's
+premise is met with a real change.
 -/
 @[expose] public section
 namespace OSWitness.Linux
@@ -19,15 +18,6 @@ open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
 variable (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction)
-
-/-- The Linux wait keys. -/
-def linuxWait : ThreadWait (linuxOS vvar vdso fa) := ⟨fun k t => k.waiting t⟩
-
-theorem linuxOS_parkWaits : (linuxWait vvar vdso fa).ParkWaits := by
-  intro k tid w
-  refine ⟨?_, fun t h => ?_⟩
-  · exact ite_eq_left rfl
-  · exact ite_eq_right h
 
 /-- Faults N1: a Linux silent event changes content only in the thread's rseq kernel fields, or by
 zeroing lazy-free bytes. -/
@@ -43,14 +33,31 @@ theorem linuxOS_silentConfined : (linuxOS vvar vdso fa).SilentConfined := by
     · exact absurd h1 hne
     · exact .inr h2
 
-/-- Non-vacuity of `SilentConfined`: with no rseq registration, the event that changes nothing is
-a Linux silent event. -/
-theorem linuxOS_silent_quiet (u : UserSide) (k : LinuxK) (tid : Nat) (h : k.rseqReg tid = none) :
-    (linuxOS vvar vdso fa).faults.silent u k tid u k := by
-  refine ⟨?_, ⟨k.stored, k.lazyFree, rfl⟩, fun _ _ => .inl rfl, fun a ha => ?_, fun _ h' => h'⟩
+theorem linuxOS_lawsC4 : (linuxOS vvar vdso fa).LawsC4 :=
+  ⟨linuxOS_silentConfined vvar vdso fa⟩
+
+/-- D2049 witness: a Linux silent event that changes user-visible content. From a launch state, take
+every byte non-resident and lazy-free, stored as `1`, with no rseq registration; the event reclaims
+the stored bytes to `0`. -/
+theorem linuxOS_silent_changes : ∃ u k tid u' k' va,
+    (linuxOS vvar vdso fa).faults.silent u k tid u' k' ∧
+    (linuxOS vvar vdso fa).space.content k' u' va ≠
+      (linuxOS vvar vdso fa).space.content k u va := by
+  obtain ⟨s, k0, tid, -⟩ := B5Witness.linuxLaunch_init_admits
+  let u : UserSide := { userSide s with mem := fun _ => none }
+  let k : LinuxK :=
+    { k0 with
+      stored := fun _ => some 1#8
+      lazyFree := fun _ => True
+      rseqReg := fun _ => none }
+  let k' : LinuxK := { k with stored := (fun _ => some 0#8) }
+  refine ⟨u, k, tid, u, k', 0#64, ⟨?_, ⟨fun _ => some 0#8, k.lazyFree, rfl⟩,
+    fun _ _ => .inr ⟨trivial, rfl⟩, fun a ha => ?_, fun _ h' => h'⟩, ?_⟩
   · show RseqUpdate ((k.rseqReg tid).map fun a => linuxRseq a.1) u u
-    rw [h]; rfl
-  · rw [h] at ha; cases ha
+    rfl
+  · cases ha
+  · show (some 0#8 : Option (BitVec 8)) ≠ some 1#8
+    decide
 
 end OSWitness.Linux
 end
