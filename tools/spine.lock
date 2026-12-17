@@ -140,7 +140,7 @@ da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Mach
 0435f2223a7ca9c5316b3b0a4e151c0f8f0da133c89ac7723320659eb0b58264  OSWitness/Machine/Views.lean
 446bfedda90d980a88f79d7349a79be6a8711c13f7426a29f082e6c2e82c4c4e  OSWitness/Standard/LaunchCfg.lean
 6a60d114d42616e00dac7a4648e02ad43d86b601d89303a71ee7ec15e9c61365  OSWitness/Standard/Statements.lean
-411ca5c008856aad41dc6c58e0ffa4457f3e11cfaddbf7b51facff9480c3d221  tools/gates.py
+af37012e62edd9f1313541681e6be22d6d9756beb9b90b0864a7764049c7843c  tools/gates.py
 17d80f81c3523ad6d70671cd3afe0f862bcc6a6b13165c1ecccaa3eea539325b  OSWitness/Deploy/V1.lean
 4548729269a7e02ab3d5fbf2b2ec9ae3dcd8f2e81b9b459350c9a2f63a839626  OSWitness/Linux/V1Rseq.lean
 846a8d0597e2b15d3373e083930a06627388fed11adb0dd35440af480b13eaee  OSWitness/Linux/V1Signals.lean
@@ -171,3 +171,4 @@ db3572a01ee070e73a847d45c7120bcc89abda6c920373432918b78dc34c41fd  OSWitness/Stan
 983bbd79f4819a68cdfa83ef78c3d18f13eb57788d4a12905ebf1f17ba027364  OSWitness/Contract/LawsC4.lean
 23e28591975b8338d0ff5851eaf3e281c52ce74af72b466815e329b1c46cac73  OSWitness/Deploy/MemLink/Interface.lean
 4e9b30654952168941803f791373b092618eec1caf4b242b30f5b7a8c3895ec7  OSWitness/Deploy/MemLink/Proof.lean
+# Re-frozen 2026-12-17 (pin-only repin 12 -> isaw 142c67db0e7; PENDING burn-3 PASS + boss GO): ISAWITNESS_PIN -> 142c67db0e7 (immutable, chattr +i package isaw-pkg-142c67db0e7, registry pin e3a94a9d; adds D2169 SvcCycleAF dd1635c4d, OsMaintainedSeeReset 5b6ffedd7/69e844bbf, W1Seal 2deed62bd, IscSealWitnessV2 876119a4e, D2189 allowlist 8d092043b; additive, 31 files, no modified file)
