@@ -42,11 +42,11 @@ e70766b92ae445ab9a33e3f59021614951f7c08988369dac309af6bcc07a34e1  OSWitness/Cont
 930b541dadb49da48763ae851bcbe78a048d5508ed29b38afde6eb25210002d8  OSWitness/Contract/Spec.lean
 dc76c60e8c5a3a6a1e9bd4f8510256ed5388ea69be05141f9a5e3a5eb9d36c82  OSWitness/Contract/SpineFields.lean
 cae2ee9a1c86fdc98f2371e75b74f644d6c4f3062a7a53b375405c6eefe3f61d  OSWitness/Deploy/Env.lean
-9e9edfbbf02ee6a62911db9c82ec9e039e57223b49cbb1c3856c69821be84a20  OSWitness/Deploy/Interface.lean
+e68eb3ac540fde126885c83c10534314b5424496458849056540953c6aa92130  OSWitness/Deploy/Interface.lean
 2807a07d38ac7c93a520cc7c82614ca94d33315f5dd5be14ee9aa1e2dc617df9  OSWitness/Deploy/Negatives.lean
 5ea6213eaf14e9a16803142acbfae7798567d5b5902abd5b2cb6d5f97ea07e87  OSWitness/Deploy/Premise.lean
 1cb33bba0e313aa38ad4431b7717489526244fa9ec5b436cf4f04829fa97415f  OSWitness/Linux/Auxv.lean
-ec30d15e9dafea2d4b6c37e3d5dfd74bec5eca08851e04a427feb6b90dc508dd  OSWitness/Linux/AuxvLaunch.lean
+1f0856ad40ff121b0a01470a7547f1d3a909f9799715c9ceaf3434824e43b117  OSWitness/Linux/AuxvLaunch.lean
 081a6b3e48668047a45105974f01f05eb54c0c8ceb44c17edfe4e599d3bfa6c8  OSWitness/Linux/AuxvLaunchFacts.lean
 3074d4aeba50c5fe01e555687ea30311e15dec182059798422c49035d7a6b16d  OSWitness/Linux/Calls/B2Witness.lean
 4a53ad58b47fe1f8f49ef628e1a0e6d65beca2f8e9e2e84b32d2ede1725ccce9  OSWitness/Linux/Calls/Brk.lean
@@ -104,7 +104,7 @@ c9277de59de93d88ab8ba4f75a416d908339a777071c2bf276ae833b426e455e  OSWitness/Linu
 5951a45b8587dd511b50a99295c604c91715f17b64a7466abafce4ac8497b8e7  OSWitness/Linux/Inv.lean
 8f6a271d049edc7dba6c90263c3c02c1f8c7a06e0ce10c55a86e196365fc86f5  OSWitness/Linux/Kill.lean
 7649ba233da0cca8ed4ed235e503c1018d9f4dc2bf48c433c1bf4363656509f4  OSWitness/Linux/KillFacts.lean
-7976b7f69bab3028cf3ba9a82f10d52439de1a3b6de6ac2cd4bb59f5c40a9b00  OSWitness/Linux/LaunchWitness.lean
+838fb4ea598fc49bee942c07a90a2998a1b5837a5f20051d141f25764fec7f04  OSWitness/Linux/LaunchWitness.lean
 732ab8e0693b5438f0d4afdf24b290bbd3210b0fea7830af21859d0faf376fee  OSWitness/Linux/LawsB3.lean
 ea6346a5f7649141ad3128af00f719e697d724cabf9b0ece90b958a1b4e1d0ef  OSWitness/Linux/LawsB5.lean
 152609734f4bea01b4d94340c209f36583ccf6cbabc478017a551f4aee0705ff  OSWitness/Linux/LifeWitness.lean
@@ -138,9 +138,10 @@ a2788eda8ae0e354dfe86336a0ae94a734c749a47f1340b8a740889c4a8986ff  OSWitness/Linu
 4e23016d0241d2d156c5ee99ba1d105b9439ec3e33e3dc855c527cf86211ade0  OSWitness/Machine/CycleCfg.lean
 da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Machine/MultiCore.lean
 0435f2223a7ca9c5316b3b0a4e151c0f8f0da133c89ac7723320659eb0b58264  OSWitness/Machine/Views.lean
+446bfedda90d980a88f79d7349a79be6a8711c13f7426a29f082e6c2e82c4c4e  OSWitness/Standard/LaunchCfg.lean
 6a60d114d42616e00dac7a4648e02ad43d86b601d89303a71ee7ec15e9c61365  OSWitness/Standard/Statements.lean
 324189b42aa3400af346908d0bd28ee37f2222f36eaa974577e8f61e7f7059f5  tools/gates.py
-92af14f005501f10588fdb298d72f68bae024b655fedf55aa40d818fa2de9761  OSWitness/Deploy/V1.lean
+17d80f81c3523ad6d70671cd3afe0f862bcc6a6b13165c1ecccaa3eea539325b  OSWitness/Deploy/V1.lean
 4548729269a7e02ab3d5fbf2b2ec9ae3dcd8f2e81b9b459350c9a2f63a839626  OSWitness/Linux/V1Rseq.lean
 846a8d0597e2b15d3373e083930a06627388fed11adb0dd35440af480b13eaee  OSWitness/Linux/V1Signals.lean
 60a131176d524260e94ff6df972b8724e62f4f00fedc5b30bf9f3ae98900554b  OSWitness/Standard/V1Abi.lean
@@ -163,3 +164,4 @@ db3572a01ee070e73a847d45c7120bcc89abda6c920373432918b78dc34c41fd  OSWitness/Stan
 # Re-frozen 2026-12-17 (boss, pin-only repin 7 -> isaw 0b97d24afde; burn-3 PASS bc164fe; D2109) (boss 02:14Z GO, repin 7): ISAWITNESS_PIN -> 0b97d24afde (immutable, chattr +i package isaw-pkg-0b97d24afde, registry pin f77607fd; adds btypenext 7e1908540 + ee4d6493d, launch-1 7164f42ba + 0b97d24af, ct-m3 e8d79140f, surge LtbSealWitnessR 8cdae0462)
 # Re-frozen 2026-12-17 (boss, Doug D2103 mlockedAll spine change: LinuxK.mlockedAll set iff mlockall flags = MCL_CURRENT|MCL_FUTURE; 8 files; burn-3 ACCEPT 33fc3fe + ledger ead063e; D2117)
 # Re-frozen 2026-12-17 (boss, pin-only repin 8 -> isaw 10e7a7fe007; burn-3 PASS 0dd947f; D2121) (boss 03:16Z GO, repin 8): ISAWITNESS_PIN -> 10e7a7fe007 (immutable, chattr +i package isaw-pkg-10e7a7fe007, registry pin f974995d; adds btypenext LeafUpdateView 9ab1b4224 + TwoRunCycleLdpXH b25442388, 10e7a7fe0)
+# Re-frozen 2026-12-17 (boss D2154; Doug D2127/D2129/D2132/D2150 launch-state exec laws + LaunchCfgK; burn-3 ACCEPT 67ade17 05:15Z, reviewer-2 MED closed): rehashed Deploy/{Interface,V1}, Linux/{AuxvLaunch,LaunchWitness}; +Standard/LaunchCfg.lean (new spine file)
