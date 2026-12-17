@@ -18,7 +18,7 @@
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1913; burn-3 PASS 1a35ac3 16:05Z): ISAWITNESS_PIN -> c464cd60c57 (immutable package isaw-pkg-c464cd60c57); gates.py pin row only.
 4d62efc9fc5ce9f7b0567587ac8a1355938e799813f37ceee13df067f330969e  OSWitness/Chip/Interface.lean
 d279698a989d20c5c632e4b78a60ea01bfcb6131bf64ce9c3add719af7bef947  OSWitness/Contract/Effects.lean
-f02ddbeb75b8cfe3ad1eb6aa0a9769bb018e844069fe02eb61b1ac62f519698a  OSWitness/Contract/Event.lean
+debeb1cbd3bc754d8e09231289eaf9584df62ac8b9ca21469789efab336ed176  OSWitness/Contract/Event.lean
 bd8c4dd8e511db948b18be56dfe2c71dd220d68c828cb42182120753387f8566  OSWitness/Contract/Family/Exits.lean
 6e7ccd1ca486b263adff28d2dcb3b44ba66872e0b9d6d6899f31d2685fb1458a  OSWitness/Contract/Family/Faults.lean
 f5602f01c8999d23be260f021bb0e4b3d4ec9fc34f3894c2ec8faedc5319ec77  OSWitness/Contract/Family/FaultsEmulation.lean
@@ -130,7 +130,7 @@ c3b09b95fc305703350468f99b19c7aeecda100805c61a9f43240536a51a3d61  OSWitness/Linu
 653d0e79c002e1e9a8a18ed4f8ca318d4c5f758d891bcb476adfd6d95781aac5  OSWitness/Linux/StateFacts.lean
 8cf8f0a2d2c4cfd82f10222142ffe111d7ee96a185d89f72497f7a5d68c427b2  OSWitness/Linux/Threads.lean
 ca79d4bbb2bcf17b3a3392844c4fb77eac3506528b503de18cf5d835d06d600d  OSWitness/Linux/ThreadsFacts.lean
-7c99a06c19e2384d88b0198c0841d1ee8e135715509ecb9e3df3894bafa56f8e  OSWitness/Linux/Vdso.lean
+0584a38b805c8d19e641bc37ffd19f23ba5450346a9e341a46317cd252819cbb  OSWitness/Linux/Vdso.lean
 46c4fe307bf89066275c95a09e5eed3e788b395610f6e709c49c4ac3339ae91b  OSWitness/Linux/VdsoFacts.lean
 0a9eb919069120e44f52769a628d7198bab9a85054b8547c5e0f744e5269b9bf  OSWitness/Linux/Wait.lean
 a2788eda8ae0e354dfe86336a0ae94a734c749a47f1340b8a740889c4a8986ff  OSWitness/Linux/WaitFacts.lean
@@ -167,6 +167,7 @@ db3572a01ee070e73a847d45c7120bcc89abda6c920373432918b78dc34c41fd  OSWitness/Stan
 # Re-frozen 2026-12-17 (boss D2154; Doug D2127/D2129/D2132/D2150 launch-state exec laws + LaunchCfgK; burn-3 ACCEPT 67ade17 05:15Z, reviewer-2 MED closed): rehashed Deploy/{Interface,V1}, Linux/{AuxvLaunch,LaunchWitness}; +Standard/LaunchCfg.lean (new spine file)
 # Re-frozen 2026-12-17 (boss, pin-only repin 10 -> isaw cfa8e5b75; burn-3 PASS cc9d57d; D2163) (boss 05:30Z GO, D2122 R1 batched repin): ISAWITNESS_PIN -> cfa8e5b75 (immutable, chattr +i package isaw-pkg-cfa8e5b756f, registry pin a27c86d6; adds irqwitness 379185717, btypenext f81619a18, tworun b8d06ccf0 + c35626221, launch-1 8220df891; additive, 68 files)
 # Re-frozen 2026-12-17 (boss D2184; Doug D2167 C4 + D2168/D2176 trust link; burn-3 ACCEPT c4-p1 b99416d + memlink 5d895c4/cb7da90, burn-5 PASS; land branch 8c49350; ONE re-freeze for conc c4-p1 b99416d + irqw memlink cb7da90 + isaw repin 11): ISAWITNESS_PIN -> 49aba6e84 (immutable, chattr +i package isaw-pkg-49aba6e84f5, registry pin 98d83d09; adds surge LtbSealWitnessR2 8fd0121a2 + SvcCycle d4b9df5ea; additive, 19 files); NEW SPINE FILES hashed (Contract/LawsC4, Deploy/MemLink/Interface+Proof)
+# Re-frozen 2026-12-17 (boss D2198; Doug D2191 callNr = (gpr 8) mod 2^32 + D2192 vDSO as generated word list; burn-3 ACCEPT dc39c11): rehashed Contract/Event.lean, Linux/Vdso.lean
 983bbd79f4819a68cdfa83ef78c3d18f13eb57788d4a12905ebf1f17ba027364  OSWitness/Contract/LawsC4.lean
 23e28591975b8338d0ff5851eaf3e281c52ce74af72b466815e329b1c46cac73  OSWitness/Deploy/MemLink/Interface.lean
 4e9b30654952168941803f791373b092618eec1caf4b242b30f5b7a8c3895ec7  OSWitness/Deploy/MemLink/Proof.lean
