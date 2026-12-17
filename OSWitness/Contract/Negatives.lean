@@ -45,7 +45,9 @@ theorem rseq_keeps_x0 {reg : Option RseqReg} {u u' : UserSide} (h : RseqUpdate r
   · rw [h]
   · obtain ⟨-, -, -, hr⟩ := h
     split at hr
-    · split at hr <;> rw [hr]
+    · split at hr
+      · rcases hr with hr | hr <;> rw [hr]
+      · rw [hr]
     · rw [hr]
 
 /-- R2: a blocked call that is not an output call never changes the output. -/

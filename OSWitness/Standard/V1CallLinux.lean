@@ -49,6 +49,41 @@ def HandledBlocked (k : LinuxK) (tid : Nat) : Prop :=
     k.sig.blocked tid &&& sigBit n ≠ 0#64 ∧
       (linuxDefault ⟨n⟩ = .terminate ∨ linuxDefault ⟨n⟩ = .core)
 
+private theorem sigBit_andNot11 (n : Nat) (hn : n ≠ 11) : sigBit n &&& ~~~sigBit 11 = sigBit n := by
+  by_cases h : n ≤ 64
+  · have all : ∀ m, m < 65 → m ≠ 11 → sigBit m &&& ~~~sigBit 11 = sigBit m := by decide
+    exact all n (by omega) hn
+  · simp [sigBit, show ¬ (1 ≤ n ∧ n ≤ 64) by omega]
+
+/-- A silent event keeps `HandledBlocked`: on the `SIGSEGV` arm (`SilentSegv`), a handled SIGSEGV
+was blocked, so its handler becomes `SIG_DFL`; every other signal keeps its handler and stays
+blocked. -/
+theorem handledBlocked_silent {reg : Option RseqReg} {k k1 k' : LinuxK} {tid : Nat}
+    {u u' : UserSide} (hk1 : k1.sig = k.sig) (h : HandledBlocked k tid)
+    (hK : SilentK reg k tid k1 k' u u') :
+    HandledBlocked k' tid := by
+  rcases silentK_kernel hK with e | hseg
+  · rw [e]; intro n h1 h2; rw [hk1] at h1 h2 ⊢; exact h n h1 h2
+  · obtain ⟨⟨ss, rfl, -, -, -, -, hbl, hact⟩, h11⟩ := hseg
+    intro n h1 h2
+    simp only [withSig] at h1 h2 h11 ⊢
+    rw [hk1] at hbl hact h11
+    by_cases hn : n = 11
+    · subst hn
+      rw [h11] at h1 h2
+      split at h1
+      · exact absurd rfl h1
+      · rename_i hc
+        rw [ite_eq_right_iff.mpr (fun x => absurd x hc)] at h2
+        exact absurd (.inl (h 11 h1 h2).1) hc
+    · rw [hact n hn] at h1 h2
+      obtain ⟨hb, hd⟩ := h n h1 h2
+      refine ⟨?_, hd⟩
+      rcases hbl with e | e <;> rw [e]
+      · exact hb
+      · rw [BitVec.and_assoc, BitVec.and_comm (~~~sigBit 11), sigBit_andNot11 n hn]
+        exact hb
+
 /-- J4's quiet predicate for thread `tid` and footprint `F`. -/
 structure LinuxQuiet (tid : Nat) (F : VA → Prop) (k : LinuxK) (u : UserSide) : Prop where
   handled : HandledBlocked k tid
@@ -170,25 +205,28 @@ theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : ResidencyRefined tid)
   silent := by
     intro k u u' k' hq h
     have hS' := hS.1 u k u' k' h
-    obtain ⟨hr, ⟨st, lz, rfl⟩, _⟩ := h
-    refine ⟨⟨?_, fun _ => rfl, fun va hF => ?_⟩,
-      hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩, hq.low,
-      fun va hF hl => hq.lazy va hF (hS'.2.2 va hl)⟩
-    · change RseqUpdate (linuxRseqOf k tid) u u' at hr
-      unfold linuxRseqOf at hr
-      cases hreg : k.rseqReg tid with
-      | none => rw [hreg] at hr; exact congrArg UserSide.regs hr
-      | some a =>
-        rw [hreg] at hr
-        obtain ⟨_, _, _, hc⟩ := hr
-        rw [critical_none_of_content (hq.rseq a hreg).1] at hc
-        exact hc
-    · rcases hS'.1 va (fun a ha => (hq.rseq a ha).2 va hF) with e | ⟨hl, _⟩
-      · exact e
-      · exact absurd hl (hq.lazy va hF)
-    · rcases hS'.2.1 a ha with e | e
-      · exact e.trans (hq.rseq a ha).1
-      · exact e
+    obtain ⟨hr, ⟨st, lz, hK⟩, _⟩ := h
+    have hH := handledBlocked_silent (k1 := space.setResidency k st lz) rfl hq.handled hK
+    rcases silentK_sig hK with rfl | ⟨s, rfl⟩
+    all_goals
+      refine ⟨⟨?_, fun _ => rfl, fun va hF => ?_⟩,
+        hH, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩, hq.low,
+        fun va hF hl => hq.lazy va hF (hS'.2.2 va hl)⟩
+      · change RseqUpdate (linuxRseqOf k tid) u u' at hr
+        unfold linuxRseqOf at hr
+        cases hreg : k.rseqReg tid with
+        | none => rw [hreg] at hr; exact congrArg UserSide.regs hr
+        | some a =>
+          rw [hreg] at hr
+          obtain ⟨_, _, _, hc⟩ := hr
+          rw [critical_none_of_content (hq.rseq a hreg).1] at hc
+          exact hc
+      · rcases hS'.1 va (fun a ha => (hq.rseq a ha).2 va hF) with e | ⟨hl, _⟩
+        · exact e
+        · exact absurd hl (hq.lazy va hF)
+      · rcases hS'.2.1 a ha with e | e
+        · exact e.trans (hq.rseq a ha).1
+        · exact e
   noPeer := by
     intro k u regs tid' hq hm
     change tid' ∈ k.threads at hm

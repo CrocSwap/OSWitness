@@ -139,7 +139,8 @@ theorem linuxOS_stepsKeepFootprints : (linuxOS vvar vdso fa).StepsKeepFootprints
       · simp only [HandlerEntry] at h
         repeat (first | exact h.1 | exact h | obtain ⟨_, h⟩ := h)
     exact same_of_ghost (ghost_sigOnly hs)
-  · rintro u k tid u' k' ⟨_, ⟨st, lz, rfl⟩, _⟩; exact same_of_ghost ⟨rfl, rfl⟩
+  · rintro u k tid u' k' ⟨_, ⟨st, lz, hK⟩, _⟩
+    rcases silentK_sig hK with rfl | ⟨s, rfl⟩ <;> exact same_of_ghost ⟨rfl, rfl⟩
   · rintro ent k tid k' ⟨st, lz, sr, _, _, rfl⟩; exact same_of_ghost ⟨rfl, rfl⟩
   · intro u k tid u' k' h
     simp only [linuxOS, linuxSignals, sigreturnWith] at h

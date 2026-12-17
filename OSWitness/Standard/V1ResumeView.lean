@@ -34,7 +34,10 @@ theorem gb10_classify_async {ent : Entry} {k : LinuxK} {tid : Nat} (h : ent.kind
 admitted (the spine's `silentWith`). -/
 theorem gb10_silent_refl {u : UserSide} {k : LinuxK} {tid : Nat} (hr : k.rseqReg tid = none) :
     (gb10Faults linuxRseqOf).silent u k tid u k := by
-  refine ⟨?_, ⟨k.stored, k.lazyFree, rfl⟩, fun _ _ => Or.inl rfl, ?_, fun _ h => h⟩
+  refine ⟨?_, ⟨k.stored, k.lazyFree,
+    silentK_of_writable _ (by simp [linuxRseqOf, hr, RseqWritable])
+      (by simp [linuxRseqOf, hr, RseqRedirect])⟩, fun _ _ => Or.inl rfl, ?_,
+    fun _ h => h⟩
   · change RseqUpdate (linuxRseqOf k tid) u u
     simp [linuxRseqOf, hr, RseqUpdate]
   · intro a ha; rw [hr] at ha; cases ha

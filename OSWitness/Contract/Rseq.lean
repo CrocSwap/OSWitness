@@ -24,8 +24,13 @@ structure RseqReg where
   zeroFields : List Buffer
 
 /-- The update of one preemption, migration or signal delivery: only the kernel fields change, each
-zero-only field is kept or cleared, and PC moves to the abort address exactly when it was inside the
-named critical section. Every other register is kept. -/
+zero-only field is kept or cleared, and every register is kept except that PC may move to the abort
+address when it was inside the named critical section. The OS may fail the fixup before PC moves
+(Linux 7.0 `rseq_update_usr` stores the ids, then `rseq_cs := 0`, then sets the PC; a failing store
+returns first and forces `SIGSEGV`), so inside the section the registers are redirected or kept (Doug
+D2276, burn-5 C2). So no consumer may rely on the abort redirect after a silent step (v1 consumers
+use `critical = none`). Keeping the registers only together with a pending forced `SIGSEGV` needs
+signal state in the law: OPEN row in docs/C4-OBLIGATION-MAP.md. -/
 def RseqUpdate (reg : Option RseqReg) (u u' : UserSide) : Prop :=
   match reg with
   | none => u' = u
@@ -36,7 +41,7 @@ def RseqUpdate (reg : Option RseqReg) (u u' : UserSide) : Prop :=
     match r.critical u.mem with
     | some (start, len, abort) =>
         if start ≤ u.regs.pc.toNat ∧ u.regs.pc.toNat < start + len then
-          u'.regs = { u.regs with pc := BitVec.ofNat 64 abort }
+          u'.regs = { u.regs with pc := BitVec.ofNat 64 abort } ∨ u'.regs = u.regs
         else u'.regs = u.regs
     | none => u'.regs = u.regs
 
