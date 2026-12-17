@@ -42,9 +42,9 @@ e70766b92ae445ab9a33e3f59021614951f7c08988369dac309af6bcc07a34e1  OSWitness/Cont
 930b541dadb49da48763ae851bcbe78a048d5508ed29b38afde6eb25210002d8  OSWitness/Contract/Spec.lean
 dc76c60e8c5a3a6a1e9bd4f8510256ed5388ea69be05141f9a5e3a5eb9d36c82  OSWitness/Contract/SpineFields.lean
 cae2ee9a1c86fdc98f2371e75b74f644d6c4f3062a7a53b375405c6eefe3f61d  OSWitness/Deploy/Env.lean
-1108f1239b958f5b8da1df430f0c8856a4072232ab5a09f97c4fe23154768d5b  OSWitness/Deploy/Interface.lean
-356cd454c1fcf5d547dc8b05ffaaf5bd57fb77d81a27398be8b1511f08864b2d  OSWitness/Deploy/Negatives.lean
-3fd6070c0845f07f48b695acd1a449c29edaf6563030300130f0bd3bb3335e02  OSWitness/Deploy/Premise.lean
+9e9edfbbf02ee6a62911db9c82ec9e039e57223b49cbb1c3856c69821be84a20  OSWitness/Deploy/Interface.lean
+2807a07d38ac7c93a520cc7c82614ca94d33315f5dd5be14ee9aa1e2dc617df9  OSWitness/Deploy/Negatives.lean
+5ea6213eaf14e9a16803142acbfae7798567d5b5902abd5b2cb6d5f97ea07e87  OSWitness/Deploy/Premise.lean
 1cb33bba0e313aa38ad4431b7717489526244fa9ec5b436cf4f04829fa97415f  OSWitness/Linux/Auxv.lean
 ec30d15e9dafea2d4b6c37e3d5dfd74bec5eca08851e04a427feb6b90dc508dd  OSWitness/Linux/AuxvLaunch.lean
 081a6b3e48668047a45105974f01f05eb54c0c8ceb44c17edfe4e599d3bfa6c8  OSWitness/Linux/AuxvLaunchFacts.lean
@@ -139,17 +139,17 @@ a2788eda8ae0e354dfe86336a0ae94a734c749a47f1340b8a740889c4a8986ff  OSWitness/Linu
 da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Machine/MultiCore.lean
 0435f2223a7ca9c5316b3b0a4e151c0f8f0da133c89ac7723320659eb0b58264  OSWitness/Machine/Views.lean
 6a60d114d42616e00dac7a4648e02ad43d86b601d89303a71ee7ec15e9c61365  OSWitness/Standard/Statements.lean
-73d4fb4759db4e51b63699175cf5533a92509740040f805e8ab23f30f2b9c00c  tools/gates.py
-4ce6c9ce33c30d25888154096a1d65ab3c58f1665ebc24030256072219d8b5aa  OSWitness/Deploy/V1.lean
+0353cc7dadc6e78da958357e37714f195047284936ba6477854752b055213015  tools/gates.py
+92af14f005501f10588fdb298d72f68bae024b655fedf55aa40d818fa2de9761  OSWitness/Deploy/V1.lean
 4548729269a7e02ab3d5fbf2b2ec9ae3dcd8f2e81b9b459350c9a2f63a839626  OSWitness/Linux/V1Rseq.lean
 846a8d0597e2b15d3373e083930a06627388fed11adb0dd35440af480b13eaee  OSWitness/Linux/V1Signals.lean
 60a131176d524260e94ff6df972b8724e62f4f00fedc5b30bf9f3ae98900554b  OSWitness/Standard/V1Abi.lean
 2f836c146deb6ed70ed9a6ed47783d3a63e807b5bada606847960305e254b17c  OSWitness/Standard/V1Call.lean
 1c276291cf33b018d1dec87c05940b20de1877f8f7fac774bc997366af468f34  OSWitness/Standard/V1CallLinux.lean
-0a4bcc162692ebc832ffc8bf071ab1747515bcaebb86f6fc56769c99297eb23f  OSWitness/Standard/V1CallLinuxR.lean
-68b44ef0bd7c828f64b8856b803a140ee49be4de67a372c1afb126b5618c20aa  OSWitness/Standard/V1Cfg.lean
+268c2eb9a4b5ab2683965a082f402d0e602e38522fd1d7fc2e5d8f22e40f27f8  OSWitness/Standard/V1CallLinuxR.lean
+db3572a01ee070e73a847d45c7120bcc89abda6c920373432918b78dc34c41fd  OSWitness/Standard/V1Cfg.lean
 755cb220b39253652aaeb9eb3f63283baea50dfe672fbc8d65a75a877a8fa369  OSWitness/Standard/V1Join.lean
-60452c9a19c1642387a932f8b98b39bd7d8f6f9b1baa1efe42caf0fcb7b363f0  OSWitness/Standard/V1SeqView.lean
+72e813f03516fad41ab193e7ec218a850ad2f860df6be6759eafad9492cc9efa  OSWitness/Standard/V1SeqView.lean
 # Re-frozen 2026-12-16 (boss D1953; burn-3 PASS 84b7eb7 17:05Z; Doug D1922 16:28Z 'add the Linux contract trusted statement files to spine.lock', boss 16:37Z): +10 statement-bearing files via a new gates.py FROZEN_STATEMENTS tuple (outside is_spine, D1596) (Deploy/V1, Linux/V1Rseq, Linux/V1Signals, Standard/V1Abi, V1Call, V1CallLinux, V1CallLinuxR, V1Cfg, V1Join, V1SeqView); proof-only V1SeqViewProof/V1RunR/V1Witness/V1CallLinuxA and Drafts stay unlocked. Statements.lean: SeqViewV1 body factored as SeqViewV1Data (abbrev; same statement) for the card TrustV.
 # Re-frozen 2026-12-16 (boss D1953; burn-3 PASS c408b9d 18:30Z, reviewer-2 PASS; Doug D1948 spine package, boss 17:57Z): (1) EnvStep ContentPreserving/LazyZero: setResidency lz ⊆ k.lazyFree; (2) RseqReg.zeroFields + RseqUpdate keeps or clears each zero-only field (Linux rseq_cs, ⟨area+8, 8⟩). Touches FROZEN_FAMILY Linux/Observation.lean (proof: 4-tuple) and Linux/Rseq.lean (linuxRseq zeroFields), FROZEN_STATEMENTS V1CallLinux/V1CallLinuxR (proofs only), Contract/Negatives (proof).
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1962; burn-3 PASS 901ca52 19:00Z) (boss 18:17Z repin cycle): ISAWITNESS_PIN -> c1d315fa873 (immutable, chattr +i package isaw-pkg-c1d315fa873, registry pin a028626f; adds surge card-witness LtbWitness.stC, sveb SvebEnvRebuild, sveb SvebInvSub). Pin-only: lakefile, manifest, gates.py ISAWITNESS_PIN.
@@ -157,3 +157,4 @@ da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Mach
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D2023; burn-3 PASS 8606026) (boss 21:42Z, critical: F4 + SignerLaunched): ISAWITNESS_PIN -> 6966f97686b (immutable, chattr +i package isaw-pkg-6966f97686b, registry pin 2223eb29; adds CallContractV2/CallRule a975772b6, SvebUserFrameV1 46a241f4d, surge kit-l1e)
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D2032; burn-3 PASS 4d1149a) (boss 22:21Z, repin 2: batch12 + CT): ISAWITNESS_PIN -> e00d2088d5b (immutable, chattr +i package isaw-pkg-e00d2088d5b, registry pin f2bbc2a0; adds SveV1Closed feef83494, GicMono 9634e20d1, O9a, l3 stores, btypenext l3gpr)
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D2046; burn-3 PASS 19945ec) (boss 23:22Z, repin 3: citable + CT0): ISAWITNESS_PIN -> df6342aeaaf (immutable, chattr +i package isaw-pkg-df6342aeaaf, registry pin 4a502963; adds 34f6b1c63, EntrySpsrBits 91d24e010, ldp_agreeR 8bc8d5439, CT0 rules bf4620813)
+# Re-frozen PENDING (boss 00:34Z GO, repin 4: osw/surge-vacuity de3800a FINAL = V1Vacuity 2808de6, D2052 agree fix 6a5ad71, D2055 option (B) launch grounding 7574003, LaunchGroundAt docstring de3800a; 7 spine rows rehashed: Deploy/{Interface,Negatives,Premise,V1}, Standard/{V1CallLinuxR,V1Cfg,V1SeqView}) + ISAWITNESS_PIN -> b9199c542de (immutable, chattr +i package isaw-pkg-b9199c542de, registry pin 8e660c8a; has 9c578ba56, 8b0472ee9 LtbSealWitnessM, SveV1Closed 3); needs burn-3 build-at-land PASS, then boss re-freeze
