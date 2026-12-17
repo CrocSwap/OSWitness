@@ -3,6 +3,7 @@ module
 public import OSWitness.Linux.Auxv
 public import OSWitness.Linux.Calls.Brk
 public import OSWitness.Linux.Exit
+public import OSWitness.Linux.Signals
 /-!
 # C7 for Linux: the state after `execve` (fs/binfmt_elf.c `load_elf_binary`)
 
@@ -40,6 +41,11 @@ D2127/D2129, per-exec fields (execve builds a fresh mm, `bprm_mm_init` fs/exec.c
   `suid_dumpable` sysctl. So `dumpable = true` is a deployment fact (v1's executable readable and
   not setuid/setgid), an evidenced fact of the v1 deployment D (D2129), not an exec law; likewise
   `seccompFilters = []` at launch.
+* signal actions (D2150): `begin_new_exec` calls `flush_signal_handlers(me, 0)` (fs/exec.c:1244),
+  which for every action sets the handler to `SIG_DFL` unless it is `SIG_IGN`, and clears
+  `sa_flags`, `sa_mask` and `sa_restorer` (kernel/signal.c:519-534; arm64 defines `SA_RESTORER`,
+  so `__ARCH_HAS_SA_RESTORER`, include/uapi/asm-generic/signal.h:71). Which signals are
+  `SIG_IGN` is inherited, so it is the deployment's (`Standard.LaunchCfgK`), not pinned here.
 The seccomp filters, `noNewPrivs` and the signal mask survive exec and stay unpinned.
 -/
 @[expose] public noncomputable section
@@ -62,7 +68,11 @@ def LaunchK (k : LinuxK) (tid : Nat) : Prop :=
     k.brk = k.startBrk ∧ k.startBrk % pageSize = 0 ∧
     AuxvComplete k.auxv ∧ (6, 4096#64) ∈ k.auxv ∧
     (∀ va, k.stackReserve va → k.regions va = some ⟨dataPerms, .anon⟩) ∧
-    k.mlockedAll = false
+    k.mlockedAll = false ∧
+    (∀ n, 1 ≤ n → n ≤ 64 →
+      ((k.sig.action n).handler = sigDfl ∨ (k.sig.action n).handler = sigIgn) ∧
+      (k.sig.action n).flags = 0#64 ∧ (k.sig.action n).mask = 0#64 ∧
+      (k.sig.action n).restorer = 0#64)
 
 def linuxLaunch : LaunchSpec LinuxK Nat where
   init := fun s k tid => LaunchRegs (userRegs s) k.auxv ∧ LaunchK k tid ∧ ResumeBase s ∧

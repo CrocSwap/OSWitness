@@ -66,7 +66,8 @@ def launchKFor (s : State) (tid : Nat) : LinuxK where
 theorem launchKFor_rseq (s : State) (tid t : Nat) : (launchKFor s tid).rseqReg t = none := rfl
 
 theorem launchKFor_launchK (s : State) (tid : Nat) : LaunchK (launchKFor s tid) tid := by
-  refine ⟨rfl, rfl, rfl, ⟨_, rfl, rfl⟩, ⟨_, rfl, rfl⟩, rfl, ?_, ?_, ?_, fun _ h => h.elim, rfl⟩
+  refine ⟨rfl, rfl, rfl, ⟨_, rfl, rfl⟩, ⟨_, rfl, rfl⟩, rfl, ?_, ?_, ?_, fun _ h => h.elim, rfl,
+    fun _ _ _ => ⟨Or.inl rfl, rfl, rfl, rfl⟩⟩
   · show (0 : Nat) % pageSize = 0; decide
   · unfold AuxvComplete
     simp only [launchKFor, launchAuxv, List.map_map]

@@ -82,7 +82,7 @@ theorem linuxLaunch_init_admits : ∃ s k tid, linuxLaunch.init s k tid := by
     · show (launchRegs0._Z[j]).extractLsb' 0 128 = 0#128
       simp [launchRegs0]
   · refine ⟨rfl, rfl, rfl, ⟨_, rfl, rfl⟩, ⟨_, rfl, rfl⟩, rfl, by decide, ?_, by decide,
-      fun _ h => h.elim, rfl⟩
+      fun _ h => h.elim, rfl, fun _ _ _ => ⟨Or.inl rfl, rfl, rfl, rfl⟩⟩
     unfold AuxvComplete
     simp only [launchK0, launchAuxv0, List.map_map]
     rfl
