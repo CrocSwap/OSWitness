@@ -19,13 +19,15 @@ over any `OSContract`; the Linux instance is `Linux/LawsC4Facts`.
 * (2) VdsoCode (C5, TODO at `Family/Provided`). `VdsoMapped`: at every resume, the bytes at
   `vdsoBase k` are `vdsoImage`. They are executable, in a `.vdso`-backed region that is not
   user-writable. A consumer that decodes the pinned image (the seqlock reader loop) may therefore
-  read the code at its PC from `vdsoImage`.
+  read the code at its PC from `vdsoImage`. It is NOT in the bundle: Linux lets a program munmap,
+  mremap or MAP_FIXED-replace `[vdso]` (`Linux/Inv`, DESIGN "[vdso] stays where exec put it"), so
+  it is a property of a deployment's runs, discharged by the deployment (P3), not an OS law.
 * (3) Faults, N1 (re-freeze). `SilentConfined`: a silent event (interrupt, preemption,
   migration) changes user-visible content only in the interrupted thread's rseq kernel fields, or
-  zeroes lazy-free bytes. `RseqNotSync`: no rseq kernel field is a synchronization location.
-  A fault or silent path therefore never writes a byte that a peer may synchronize on. Every
-  kernel store a peer can observe is a declared call write or a named environment step
-  (`Deploy.EnvAtomicStep`, `OneWord`).
+  zeroes lazy-free bytes. A fault or silent path therefore writes no byte a peer can see, except
+  the interrupted thread's own rseq fields (which `Drafts.Race` counts like any kernel write).
+  Every other kernel store a peer can observe is a declared call write or a named environment
+  step (`Deploy.EnvAtomicStep`, one aligned word: `OneWord`).
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Contract
@@ -76,20 +78,13 @@ def OSContract.SilentConfined : Prop :=
       (∃ r, O.threads.rseq k tid = some r ∧ InBuffers r.kernelFields va) ∨
       (O.space.lazyFree k va ∧ O.space.content k' u' va = some 0#8)
 
-/-- In every state satisfying the invariant, no rseq kernel field is a synchronization location. -/
-def OSContract.RseqNotSync : Prop :=
-  ∀ k, O.inv k → ∀ tid r va, O.threads.rseq k tid = some r → InBuffers r.kernelFields va →
-    ¬ O.threads.syncLocs k va
-
 /-! ## The bundle -/
 
 /-- The C4 laws of an instance with wait keys `W`. -/
 structure OSContract.LawsC4 (W : ThreadWait O) : Prop where
   parkWaits : W.ParkWaits
   waitingNotResumed : W.WaitingNotResumed
-  vdsoMapped : O.VdsoMapped
   silentConfined : O.SilentConfined
-  rseqNotSync : O.RseqNotSync
 
 end OSWitness.Contract
 end
