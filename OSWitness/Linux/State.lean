@@ -44,8 +44,11 @@ structure LinuxK where
   `mlock_fixup` accepts (it skips secretmem and VMAs without `vma_supports_mlock`, :474-480, and
   the caller ignores its errors, :738), then `mm_populate` ran (:771). A record of the call, not
   per-VMA lock state. Set by `mlockallRow`; a successful `mlockall` with any other flags clears
-  it (conservative after `MCL_FUTURE` alone, which keeps the VMAs' bits, :719-720). `munlockall` is
-  not in the table. -/
+  it (conservative after `MCL_FUTURE` alone, which keeps the VMAs' bits, :719-720). `munlock`,
+  `munlockall` and `mlock2` are not in the table; a row for any of them must update or clear this
+  field. It is not a residency fact: no consumer may derive `ResidentX` or page residency from it
+  (`mm_populate` failure is ignored, and compaction may migrate mlocked pages); residency stays on
+  the D-SEALRES / D-R1-* evidence (burn-3 review of D2103). -/
   mlockedAll : Bool
   /-- Installed seccomp filter programs, newest first; each instruction is one 8-byte
   `struct sock_filter` read little-endian. The call table's seccomp decision evaluates them
