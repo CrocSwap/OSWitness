@@ -10,6 +10,12 @@ arm64 dispatches on the low 32 bits of X8: `el0_svc_common` passes `regs->regs[8
 `callNr` (Contract/Event.lean) is therefore `(gpr 8).toNat % 2^32`.
 
 Plant: with X8 = 2^32 + 64, the call is `write` (64), not an unknown number.
+
+The low-32 value `0xffffffff` is `NO_SYSCALL` (asm/ptrace.h:95). With syscall work (seccomp
+installed) the kernel presets X0 = -ENOSYS and seccomp evaluates nr = -1; without, `invoke_syscall`
+calls `do_ni_syscall` (-ENOSYS). The model's unknown-number path agrees, except that the kernel
+then skips `syscall_trace_exit`, which matters only under a tracer (excluded, D-NOPTRACE;
+burn-3 071754).
 -/
 @[expose] public section
 namespace OSWitness.Linux
