@@ -169,7 +169,7 @@ db3572a01ee070e73a847d45c7120bcc89abda6c920373432918b78dc34c41fd  OSWitness/Stan
 # Re-frozen 2026-12-17 (boss D2184; Doug D2167 C4 + D2168/D2176 trust link; burn-3 ACCEPT c4-p1 b99416d + memlink 5d895c4/cb7da90, burn-5 PASS; land branch 8c49350; ONE re-freeze for conc c4-p1 b99416d + irqw memlink cb7da90 + isaw repin 11): ISAWITNESS_PIN -> 49aba6e84 (immutable, chattr +i package isaw-pkg-49aba6e84f5, registry pin 98d83d09; adds surge LtbSealWitnessR2 8fd0121a2 + SvcCycle d4b9df5ea; additive, 19 files); NEW SPINE FILES hashed (Contract/LawsC4, Deploy/MemLink/Interface+Proof)
 # Re-frozen 2026-12-17 (boss D2198; Doug D2191 callNr = (gpr 8) mod 2^32 + D2192 vDSO as generated word list; burn-3 ACCEPT dc39c11): rehashed Contract/Event.lean, Linux/Vdso.lean
 983bbd79f4819a68cdfa83ef78c3d18f13eb57788d4a12905ebf1f17ba027364  OSWitness/Contract/LawsC4.lean
-ac99b437af8641908b2e26ed8423e10a50a11f8b1bdd3f51d0769d8a2a64581a  OSWitness/Deploy/MemLink/Interface.lean
+adcb9405aadb6a5c194ca9046b52c62474c1b7087ca19a4ea002c89b30f01b33  OSWitness/Deploy/MemLink/Interface.lean
 15d6f0b8c1f30d3a2cab9d4f18636a2cde40dbac586c9407a0fcf66f565215a1  OSWitness/Deploy/MemLink/Proof.lean
 # Re-frozen 2026-12-17 (boss, pin-only repin 12 -> isaw 142c67db0e7; burn-3 PASS e475b63 10:18Z; D2233) (boss 10:23Z GO, repin 12): ISAWITNESS_PIN -> 142c67db0e7 (immutable, chattr +i package isaw-pkg-142c67db0e7, registry pin e3a94a9d; adds D2169 SvcCycleAF dd1635c4d, OsMaintainedSeeReset 5b6ffedd7/69e844bbf, W1Seal 2deed62bd, IscSealWitnessV2 876119a4e, D2189 allowlist 8d092043b; fast-forward, 36 files added (32 .lean + 4 tools), 4 tools/ files modified by additions only, no .lean modified; burn-3 PASS 10:18Z)
 
@@ -183,3 +183,5 @@ ac99b437af8641908b2e26ed8423e10a50a11f8b1bdd3f51d0769d8a2a64581a  OSWitness/Depl
 # Re-frozen 2026-12-17 (boss D2332; repin 13 retarget: pin-only ISAWITNESS_PIN -> 6b8803589f9 (sve-v 8f64f92; burn-3 PASS 16:25Z: ff, +16 .lean additive, store sealed, 0 zombies)): rehashed 0; G-lock OK (0 mismatches).
 
 # Re-frozen 2026-12-17 (boss D2345; Doug D2334 D2311 spine edits 1+2 + D2338 existential TrustLinkFrom; burn-3 PASS 49517a0 17:04Z, reviewer-2 concur): rehashed 2 spine files: OSWitness/Deploy/MemLink/Interface.lean, OSWitness/Deploy/MemLink/Proof.lean (additive: SeqAArch64From, TrustLinkFrom, sealPos, trust_of_linkFrom).
+
+# Re-frozen 2026-12-17 (boss D2352; Doug D2350 widened Start (x,s0,kS,seq,ks) in TrustLinkFrom; burn-3 PASS a24b38f 17:25Z): rehashed 1 spine file: OSWitness/Deploy/MemLink/Interface.lean.
