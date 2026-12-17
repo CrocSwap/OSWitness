@@ -17,17 +17,20 @@ handler's signal `sig` is delivered from `cont kind (some (action sig)) u'`. `co
 table; Linux's is `restartUser` (Linux/Restart.lean, arch/arm64/kernel/signal.c:1626-1686).
 
 `restartOutcomeD_narrows`: when every continuation `cont` gives is one of the current spine's
-two (`rewound`, or `EINTR` in X0), the draft admits only outcomes the current arm admits. So
-adopting it narrows the OS's freedom: consumers gain a fact they would have to trust.
+two (`rewound`, or `EINTR` in X0), the draft admits only outcomes the current arm admits.
 `linux_restart_in_spine` checks that Linux's table meets that hypothesis for every kind except
-`restartBlock`.
+`restartBlock`. So adopting (a) with Linux's `restartUser` NARROWS the arm for `restartSys`,
+`restartNoIntr` and `restartNoHand` (consumers gain a fact they would have to trust) and WIDENS it
+for `restartBlock` (it adds the `restart_syscall` continuation, needed for faithfulness; burn-3
+071950). Both directions are spine changes: Doug's call.
 
 Finding for Doug: with no handler, `restartBlock` (`-ERESTART_RESTARTBLOCK`) restarts as
 `restart_syscall` (X8 := 128, `restartBlock_sets_x8`), which the current `.restart` arm does
 NOT admit: it allows only `rewound` and `EINTR`. No Linux row returns `.restart .restartBlock`
 today (Clone, Madvise: `restartNoIntr`; Wait: `restartSys`), so the gap is latent. It becomes
 live with any timed futex or nanosleep row. `WakeStep`'s `WakeRegs` already has the X8 = 128
-case.
+case. A default-kill signal with no handler is `¬ HandlerNext`, so the call continues by
+`ReturnToUser (cont kind none u')`, whose `ReturnAs` still delivers the kill, as in Linux.
 
 ## (d) N1 for call writes to sync words (C4-OBLIGATION-MAP.md, OPEN)
 
@@ -39,6 +42,8 @@ indivisible step that hardware could not produce. `CallSyncOneWord` states it pe
 writes. Expected to hold for the futex rows: `WAKE_OP` and the PI ops write only `uaddr2`
 (`futex_atomic_op_inuser`, `futex_lock_pi_atomic`). Out of its reach: the undeclared exit writes
 (`clear_child_tid`, robust list; ledger F8 REJECT), which are not in any call's `syncOf`.
+Before adoption it needs a Linux proof and a non-vacuity witness with a real changed sync word
+(D2023).
 -/
 @[expose] public section
 namespace OSWitness.Drafts.C4
