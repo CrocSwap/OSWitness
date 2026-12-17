@@ -186,3 +186,5 @@ adcb9405aadb6a5c194ca9046b52c62474c1b7087ca19a4ea002c89b30f01b33  OSWitness/Depl
 
 # Re-frozen 2026-12-17 (boss D2352; Doug D2350 widened Start (x,s0,kS,seq,ks) in TrustLinkFrom; burn-3 PASS a24b38f 17:25Z): rehashed 1 spine file: OSWitness/Deploy/MemLink/Interface.lean.
 # Re-frozen 2026-12-17 (repin 14, boss 18:13Z; PENDING burn-3 + boss GO): IsaWitness -> e43864631b2 (isaw main: irqw/ldp-obs LdpFactsObs + CT0 card exports), lakefile/manifest rev + ISAWITNESS_PIN + gates.py row; pin-only.
+
+# Re-frozen 2026-12-17 (boss D2371; repin 14 pin-only ISAWITNESS_PIN -> e43864631b2 (sve-v 8bb3598; burn-3 PASS 18:28Z: ff, additive + Closure.lean proof-only clash fix, store sealed, 0 zombies)): rehashed 0; G-lock OK.
