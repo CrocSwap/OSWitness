@@ -25,6 +25,8 @@ post-state carries the registration, and the mmap call's post-state carries the 
 Not modeled: the user step between the rseq call and the silent event that stores zeros to the area
 (the user side keeps the rseq call's registers and mapping and changes only memory), and seccomp
 admission (both calls are taken at row level, `calls.row`).
+`k0` also has no text or stack region, unlike a real `execve` (burn-5 LOW): `LaunchK` admits it,
+and the rseq area is disjoint from where those regions would lie, so nothing here depends on it.
 -/
 @[expose] public section
 namespace OSWitness.Linux
