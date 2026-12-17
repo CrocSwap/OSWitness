@@ -2,6 +2,7 @@
 module
 public import OSWitness.Standard.V1Cfg
 public import OSWitness.Linux.LaunchWitness
+public import OSWitness.Deploy.Premise
 public import OSWitness.Standard.V1W11M.Backed
 public import OSWitness.Standard.V1W11M.Debug
 public import IsaWitness.ModelIface.Core.Export.ModelFacts
@@ -109,6 +110,34 @@ theorem v1_resume_nonvacuous :
   · intro va e _
     exact ⟨fullRegion, rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
   · unfold IsaWitness.Std.Cycle.ModelEmulatorOff; decide +kernel
+
+/-- **D2055 (B) non-vacuity.** For every declared footprint, a Linux launch whose kernel record is
+grounded at `v1Deploy`'s declaration (`LaunchGroundAt`: the main thread owns exactly `fp s`, no
+other thread owns anything, and there is no synchronization location, as v1 declares none). The
+launch is `linuxLaunch_init_admits`'s with the ghost records set; `linuxLaunch.init` does not read
+them. -/
+theorem v1_launchGround_nonvacuous (vvar vdso : VA)
+    (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction) (path : List UInt8)
+    (fp : State → List Buffer) (chip agree mt) (E : RealRun → Prop) :
+    ∃ s k tid, (linuxOS vvar vdso fa).launch.init s k tid ∧
+      LaunchGroundAt (linuxOS vvar vdso fa)
+        (v1Deploy (linuxOS vvar vdso fa) path fp chip agree mt E) s k tid := by
+  classical
+  obtain ⟨s, k, tid, h⟩ := OSWitness.Linux.B5Witness.linuxLaunch_init_admits
+  refine ⟨s, { k with owner := fun va => if InBuffers (fp s) va then some tid else none,
+                      syncSet := fun _ => False }, tid, h, ?_, ?_, ?_⟩
+  · intro va
+    show ((if InBuffers (fp s) va then some tid else none) = some tid ∧ ¬ False) ↔
+      InBuffers (fp s) va
+    by_cases hv : InBuffers (fp s) va <;> simp [hv]
+  · intro tid' va hne hown
+    change (if InBuffers (fp s) va then some tid else none) = some tid' ∧ ¬ False at hown
+    split at hown
+    · exact hne (Option.some.inj hown.1).symm
+    · exact absurd hown.1 (by simp)
+  · intro va
+    show False ↔ InBuffers [] va
+    exact ⟨False.elim, fun ⟨_, hb, _⟩ => absurd hb List.not_mem_nil⟩
 
 end OSWitness.Standard.V1Witness
 end

@@ -34,12 +34,6 @@ theorem ownStep_resume_inv {tid : O.Tid} {k' : O.K} {s' : State}
 section V1
 variable (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction)
   (path : List UInt8) (fp : State → List Buffer)
-  (lf : ∀ s k tid, (linuxOS vvar vdso fa).launch.init s k tid →
-      (∀ va, (linuxOS vvar vdso fa).threads.footprint k tid va ↔
-        InBuffers ((v1LaunchCfg path fp).footprint0 s) va) ∧
-      (∀ tid' va, tid' ≠ tid → ¬ (linuxOS vvar vdso fa).threads.footprint k tid' va) ∧
-      (∀ va, (linuxOS vvar vdso fa).threads.syncLocs k va ↔
-        InBuffers ((v1LaunchCfg path fp).syncLocs0 s) va))
   (F₀ : ArmFull.Feature → Bool)
   (Executes : RealRun → Prop)
 
@@ -47,19 +41,19 @@ variable (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64
 numbers. It typechecks: this is the statement Phase B proves. -/
 abbrev v1SeqViewSound (main : Nat) : Prop :=
   SeqViewSound (linuxOS vvar vdso fa) real
-    (v1Deploy (linuxOS vvar vdso fa) path fp lf (gb10Chip F₀) (gb10Chip_agree F₀ _)
+    (v1Deploy (linuxOS vvar vdso fa) path fp (gb10Chip F₀) (gb10Chip_agree F₀ _)
       (fun _ _ _ => v1Maintains) Executes) id main
 
 /-- Consumer at the real instance: under the obligation and both trusted premises, in every
 execution, every kernel event of the v1 view that resumes `main` resumes it at EL0 AArch64 with
 single-step clear, mappings inside the region set, and its own PAC keys (`linuxResumeInv`). -/
 theorem seqViewV1_resume_linux (main : Nat)
-    (sound : v1SeqViewSound real vvar vdso fa path fp lf F₀ Executes main)
+    (sound : v1SeqViewSound real vvar vdso fa path fp F₀ Executes main)
     (single : ExecSingleThread (linuxOS vvar vdso fa)
-      (v1Deploy (linuxOS vvar vdso fa) path fp lf (gb10Chip F₀) (gb10Chip_agree F₀ _)
+      (v1Deploy (linuxOS vvar vdso fa) path fp (gb10Chip F₀) (gb10Chip_agree F₀ _)
       (fun _ _ _ => v1Maintains) Executes) main)
     (trust : Trust (linuxOS vvar vdso fa) real
-      (v1Deploy (linuxOS vvar vdso fa) path fp lf (gb10Chip F₀) (gb10Chip_agree F₀ _)
+      (v1Deploy (linuxOS vvar vdso fa) path fp (gb10Chip F₀) (gb10Chip_agree F₀ _)
       (fun _ _ _ => v1Maintains) Executes) id main)
     (x : RealRun) (hx : Executes x) :
     ∃ (k0 : LinuxK) (ys : List State) (ks : List LinuxK),

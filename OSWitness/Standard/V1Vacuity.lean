@@ -4,8 +4,8 @@ public import OSWitness.Standard.V1SeqView
 /-!
 # Two v1 deployment obligations are refutable as stated (boss D-free-fields, reviewer-2)
 
-As first stated (before D2052), `v1Deploy`'s `agree` and `launchFootprints` were false, so a
-statement taking them as hypotheses was vacuous.
+As first stated (before D2052 and D2055), `v1Deploy`'s `agree` and `launchFootprints` were false,
+so a statement taking them as hypotheses was vacuous.
 
 * `not_agree`: a chip whose `onCore` is `MatchesChipFull gb10` alone, which pins MIDR/REVIDR bits,
   decided features and vector lengths, but not `CTR_EL0`. The GB10 witness `W11.st` with `CTR_EL0`
@@ -77,7 +77,10 @@ theorem not_agree :
   exact absurd e (by decide +kernel)
 
 /-- **`launchFootprints` is false** at `linuxOS`, for every footprint: a Linux launch whose kernel
-record makes every address a sync location, while v1 declares none. -/
+record makes every address a sync location, while v1 declares none. This is why the
+`DeploymentConstraints.launchFootprints` field is gone: the grounding is now part of the trusted
+run shape (`Premise.LaunchGround` in `SeqAArch64`, Doug D2055 (B)), witnessed by
+`V1Witness.v1_launchGround_nonvacuous`. -/
 theorem launchFootprints_false (vvar vdso : VA)
     (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction)
     (path : List UInt8) (fp : State → List Buffer)

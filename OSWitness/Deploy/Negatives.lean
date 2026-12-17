@@ -84,17 +84,19 @@ theorem singleThread_no_second {main n : Nat} {x : RealRun} {s : State} (hn : n 
   rw [(h n hn).1] at hs; cases hs
 
 /-- D1580 non-vacuity: a one-cycle run satisfies `SeqAArch64`'s conclusion. From the launch
-state `s` of `main` (with kernel state `k0`), one Sail cycle `s → s'` whose user-visible result is
+state `s` of `main` (with kernel state `k0`, grounded at the declared footprint, D2055), one Sail cycle `s → s'` whose user-visible result is
 the run's recorded state, with output what `k0` records, is a reproducing sequential run. -/
 theorem seqAArch64_one_cycle {real : Type} [SailReal real] {D : DeploymentConstraints O}
     {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun} {s s' : State} {k0 : O.K}
     (hstart : x.start main = some s) (hinit : O.launch.init s k0 (tidOf main))
+    (hground : LaunchGroundAt O D s k0 (tidOf main))
     (hmem : s.mem = x.init) (hcyc : SailCycleV42 real s s')
     (hel : s.regs.PSTATE.EL = 0#2 ∧ s'.regs.PSTATE.EL = 0#2)
     (hstates : (x.states main).map userSide = [userSide s']) (hout : O.Output k0 = x.output) :
     SeqAArch64 O real D tidOf main x := by
   intro _
-  refine ⟨k0, [⟨main, false, .cycle, s, s'⟩], [k0, k0], k0, ⟨s, hstart, hinit⟩, ?_, ?_, rfl, hout⟩
+  refine ⟨k0, [⟨main, false, .cycle, s, s'⟩], [k0, k0], k0, ⟨s, hstart, hinit⟩,
+    fun s₁ h₁ => by rw [hstart] at h₁; cases h₁; exact hground, ?_, ?_, rfl, hout⟩
   · refine ⟨rfl, rfl, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ?_, ?_⟩
     · intro i st hi
       match i, hi with

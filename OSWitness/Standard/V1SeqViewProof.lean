@@ -166,7 +166,7 @@ theorem seqView_core (tid : O.Tid) (main : Nat) (seq : List RunStep) :
 /-- **`SeqViewSound`**, for every contract and deployment. -/
 theorem seqViewSound (main : Nat) : SeqViewSound O real D tidOf main := by
   intro single trust x hx
-  obtain ⟨k0, seq, ks, kf, hL, ⟨hl, hk0, hsc, hsa, hn, hsp, hck, hcel⟩, hys, hkf, hout⟩ :=
+  obtain ⟨k0, seq, ks, kf, hL, -, ⟨hl, hk0, hsc, hsa, hn, hsp, hck, hcel⟩, hys, hkf, hout⟩ :=
     trust x hx (single x hx)
   obtain ⟨hstep, hmem0, hmemc, hregc⟩ := hsc
   have hL' := hL
@@ -237,18 +237,18 @@ open OSWitness.Deploy.V1 OSWitness.Linux
 sequential view, under the two trusted premises (with G1). -/
 theorem v1SeqView_linux (vvar vdso : VA)
     (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction)
-    (path : List UInt8) (fp : State → List Buffer) (lf) (chip : OSWitness.Chip.ChipAssumptions)
+    (path : List UInt8) (fp : State → List Buffer) (chip : OSWitness.Chip.ChipAssumptions)
     (agree : chip.AgreeOn OSWitness.Deploy.V1.v1Placement.cpus) (mt) (Executes : RealRun → Prop)
     (main : Nat)
     (single : ExecSingleThread (OSWitness.Linux.linuxOS vvar vdso fa)
-      (OSWitness.Deploy.V1.v1Deploy (OSWitness.Linux.linuxOS vvar vdso fa) path fp lf chip agree mt
+      (OSWitness.Deploy.V1.v1Deploy (OSWitness.Linux.linuxOS vvar vdso fa) path fp chip agree mt
         Executes) main)
     (trust : Trust (OSWitness.Linux.linuxOS vvar vdso fa) real
-      (OSWitness.Deploy.V1.v1Deploy (OSWitness.Linux.linuxOS vvar vdso fa) path fp lf chip agree mt
+      (OSWitness.Deploy.V1.v1Deploy (OSWitness.Linux.linuxOS vvar vdso fa) path fp chip agree mt
         Executes) id main)
     (x : RealRun) (hx : Executes x) :
     SeqViewV1 (OSWitness.Linux.linuxOS vvar vdso fa) real
-      (OSWitness.Deploy.V1.v1Deploy (OSWitness.Linux.linuxOS vvar vdso fa) path fp lf chip agree mt
+      (OSWitness.Deploy.V1.v1Deploy (OSWitness.Linux.linuxOS vvar vdso fa) path fp chip agree mt
         Executes) id main x :=
   seqViewSound _ real _ id main single trust x hx
 

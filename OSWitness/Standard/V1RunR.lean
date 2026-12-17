@@ -28,9 +28,9 @@ variable {vvar vdso : VA} {fa : List (List Nat) → Nat → (Fin 6 → BitVec 64
 E1). -/
 def toOS : DeploymentConstraints (linuxOSR vvar vdso fa) →
     DeploymentConstraints (linuxOS vvar vdso fa)
-  | ⟨launchCfg, observers, placement, memory, envEffects, envNamed, launchFootprints,
+  | ⟨launchCfg, observers, placement, memory, envEffects, envNamed,
       excludedKills, chip, agree, maintains, Executes⟩ =>
-    { launchCfg, observers, placement, memory, envEffects, envNamed, launchFootprints,
+    { launchCfg, observers, placement, memory, envEffects, envNamed,
       excludedKills, chip, agree, maintains, Executes := Executes }
 
 theorem envChain_toOS {D : DeploymentConstraints (linuxOSR vvar vdso fa)}
@@ -73,8 +73,9 @@ theorem seqAArch64_toOS {D : DeploymentConstraints (linuxOSR vvar vdso fa)} {tid
     {main : Nat} {x : RealRun} (h : SeqAArch64 (linuxOSR vvar vdso fa) real D tidOf main x) :
     SeqAArch64 (linuxOS vvar vdso fa) real (toOS D) tidOf main x := by
   intro hsingle
-  obtain ⟨k0, seq, ks, kf, hL, ⟨hlen, hk0, hsc, hst, hn, hsp, hcyc⟩, hthr, hlast, hout⟩ := h hsingle
-  refine ⟨k0, seq, ks, kf, hL, ⟨hlen, hk0, ?_, hst, hn, hsp, hcyc⟩, hthr, hlast, hout⟩
+  obtain ⟨k0, seq, ks, kf, hL, hG, ⟨hlen, hk0, hsc, hst, hn, hsp, hcyc⟩, hthr, hlast, hout⟩ :=
+    h hsingle
+  refine ⟨k0, seq, ks, kf, hL, hG, ⟨hlen, hk0, ?_, hst, hn, hsp, hcyc⟩, hthr, hlast, hout⟩
   obtain ⟨h1, h2, h3, h4⟩ := hsc
   refine ⟨fun i st hsi => ?_, h2, h3, h4⟩
   have h := h1 i st hsi

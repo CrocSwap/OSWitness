@@ -81,12 +81,6 @@ structure DeploymentConstraints (O : OSContract) where
   (A-F2). The standard deployment admits exactly `EnvStep`. -/
   envEffects : O.K → O.Tid → UserSide → O.K → UserSide → Prop
   envNamed : ∀ k tid u k' u', envEffects k tid u k' u' → EnvStep O k tid u k' u'
-  /-- A-F7 grounding: at launch the main thread's footprint and the synchronization locations are
-the declared ones, and no other thread has a footprint. Later only `footprintCalls` change them. -/
-  launchFootprints : ∀ s k tid, O.launch.init s k tid →
-    (∀ va, O.threads.footprint k tid va ↔ InBuffers (launchCfg.footprint0 s) va) ∧
-    (∀ tid' va, tid' ≠ tid → ¬ O.threads.footprint k tid' va) ∧
-    (∀ va, O.threads.syncLocs k va ↔ InBuffers (launchCfg.syncLocs0 s) va)
   /-- External kills the deployment excludes; each exclusion needs a ledger row (A-F9). -/
   excludedKills : List Signal
   /-- The chip, and A-F5: every core of the CPU set agrees on the EL0 view. -/

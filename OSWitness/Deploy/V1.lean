@@ -9,7 +9,7 @@ The concrete policies are measured or declared, and each value cites where it co
 - the CPU set and memory policy: read on gb10 (kernel 7.0.0-1019-nvidia) on 2026-12-15.
 
 What other lanes owe stays an explicit parameter of `v1Deploy`, never a `sorry`:
-- the main thread's launch footprint and its grounding `launchFootprints` (B5 launch);
+- the main thread's launch footprint (B5 launch; its grounding is `Premise.LaunchGround`, D2055);
 - the chip and A-F5 agreement on the CPU set (Chip);
 - R4 `maintains` (C0).
 
@@ -125,10 +125,6 @@ variable (O : OSContract)
 /-- The v1 standard deployment. Its external effects are exactly `EnvStep` (A-F2), and it excludes no
 kills (each exclusion would need a ledger row, A-F9). -/
 def v1Deploy (path : List UInt8) (footprint0 : State → List Buffer)
-    (launchFootprints : ∀ s k tid, O.launch.init s k tid →
-      (∀ va, O.threads.footprint k tid va ↔ InBuffers ((v1LaunchCfg path footprint0).footprint0 s) va) ∧
-      (∀ tid' va, tid' ≠ tid → ¬ O.threads.footprint k tid' va) ∧
-      (∀ va, O.threads.syncLocs k va ↔ InBuffers ((v1LaunchCfg path footprint0).syncLocs0 s) va))
     (chip : OSWitness.Chip.ChipAssumptions) (agree : chip.AgreeOn v1Placement.cpus)
     (maintains : ∀ s k tid, O.resumeInv s k tid → v1Observers.Quiet s →
       (∃ c ∈ v1Placement.cpus, chip.onCore c s) → IsaWitness.Std.Cycle.ModelEmulatorOff s →
@@ -136,14 +132,14 @@ def v1Deploy (path : List UInt8) (footprint0 : State → List Buffer)
     (Executes : RealRun → Prop) : DeploymentConstraints O :=
   { launchCfg := v1LaunchCfg path footprint0, observers := v1Observers, placement := v1Placement,
     memory := v1Memory, envEffects := EnvStep O, envNamed := fun _ _ _ _ _ h => h,
-    launchFootprints := launchFootprints, excludedKills := [], chip := chip, agree := agree,
+    excludedKills := [], chip := chip, agree := agree,
     maintains := maintains, Executes := Executes }
 
 /-! ## Checks -/
 
 /-- `v1Deploy` gives `Executes` no content: it is exactly the parameter (E1). -/
-theorem v1Deploy_executes (path : List UInt8) (fp : State → List Buffer) (lf) (chip) (agree) (mt)
-    (E : RealRun → Prop) : (v1Deploy O path fp lf chip agree mt E).Executes = E := rfl
+theorem v1Deploy_executes (path : List UInt8) (fp : State → List Buffer) (chip) (agree) (mt)
+    (E : RealRun → Prop) : (v1Deploy O path fp chip agree mt E).Executes = E := rfl
 
 /-- The v1 observer policy forces single step off at every admitted resume. -/
 theorem quiet_no_singlestep (s : State) (h : v1Observers.Quiet s) : s.regs.PSTATE.SS = 0#1 :=
@@ -159,8 +155,8 @@ theorem launch_no_syncLocs (path : List UInt8) (fp : State → List Buffer) (s :
   simp [v1LaunchCfg, InBuffers]
 
 /-- The v1 deployment admits no external effect outside `EnvStep`: nothing like a tracer write. -/
-theorem env_named (path fp lf chip agree mt E) {k : O.K} {tid u k' u'}
-    (h : (v1Deploy O path fp lf chip agree mt E).envEffects k tid u k' u') : EnvStep O k tid u k' u' := h
+theorem env_named (path fp chip agree mt E) {k : O.K} {tid u k' u'}
+    (h : (v1Deploy O path fp chip agree mt E).envEffects k tid u k' u') : EnvStep O k tid u k' u' := h
 
 end OSWitness.Deploy.V1
 end

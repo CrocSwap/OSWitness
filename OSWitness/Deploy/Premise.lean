@@ -130,12 +130,28 @@ def SeqRunK (main : Nat) (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : Lis
   (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.kind = .cycle →
     st.pre.regs.PSTATE.EL = 0#2 ∧ st.post.regs.PSTATE.EL = 0#2)
 
+/-- A-F7 grounding at a launch state `s` (Doug D2055 option (B), burn-3): the thread's footprint
+and the synchronization locations are the declared ones, and no other thread has a footprint.
+Later only `footprintCalls` change them. `footprint`/`syncLocs` read only the contract's ghost
+records (Linux: `LinuxK.owner`/`syncSet`), so this pins the launch kernel record the run is read
+through; it is not a fact `O.launch.init` gives (`V1Vacuity.launchFootprints_false`). -/
+def LaunchGroundAt (s : State) (k : O.K) (tid : O.Tid) : Prop :=
+  (∀ va, O.threads.footprint k tid va ↔ InBuffers (D.launchCfg.footprint0 s) va) ∧
+  (∀ tid' va, tid' ≠ tid → ¬ O.threads.footprint k tid' va) ∧
+  (∀ va, O.threads.syncLocs k va ↔ InBuffers (D.launchCfg.syncLocs0 s) va)
+
+/-- The launch kernel record of `x`'s main thread is grounded at its launch state. -/
+def LaunchGround (main : Nat) (x : RealRun) (k0 : O.K) : Prop :=
+  ∀ s, x.start main = some s → LaunchGroundAt O D s k0 (tidOf main)
+
 /-- The trusted statement about one run (Doug D1578/D1580): sequential AArch64 on one real run
-`x` of a single-threaded deployment. Trusted only for executions of the deployment, through
-`Trust` (D1583). -/
+`x` of a single-threaded deployment, read from a launch kernel record grounded at the declared
+footprint and synchronization locations (D2055). Trusted only for executions of the deployment,
+through `Trust` (D1583). -/
 def SeqAArch64 (main : Nat) (x : RealRun) : Prop :=
   SingleThread main x →
-  ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ SeqRunK O real D tidOf main x k0 seq ks ∧
+  ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ LaunchGround O D tidOf main x k0 ∧
+    SeqRunK O real D tidOf main x k0 seq ks ∧
     (threadStates seq main).map userSide = (x.states main).map userSide ∧
     ks.getLast? = some kf ∧ O.Output kf = x.output
 

@@ -81,9 +81,9 @@ theorem envChain_one {tid : O.Tid} {k : O.K} {s : State}
     (.done ⟨rfl, rfl⟩)
 
 /-- `v1Deploy`'s external effects are exactly `EnvStep`. -/
-theorem v1Deploy_envStep (path fp lf chip agree mt E) {k : O.K} {tid : O.Tid} {u : UserSide}
+theorem v1Deploy_envStep (path fp chip agree mt E) {k : O.K} {tid : O.Tid} {u : UserSide}
     {k' : O.K} {u' : UserSide} (h : EnvStep O k tid u k' u') :
-    (OSWitness.Deploy.V1.v1Deploy O path fp lf chip agree mt E).envEffects k tid u k' u' := h
+    (OSWitness.Deploy.V1.v1Deploy O path fp chip agree mt E).envEffects k tid u k' u' := h
 
 end OSWitness.Standard.V1LaunchView
 end

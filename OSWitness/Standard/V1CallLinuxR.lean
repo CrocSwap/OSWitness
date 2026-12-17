@@ -228,12 +228,13 @@ theorem seqAArch64OSR_one_cycle {real : Type} [SailReal real]
     {D : OSWitness.Deploy.DeploymentConstraints (linuxOSR vvar vdso fa)} {tidOf : Nat → Nat}
     {main : Nat} {x : RealRun} {s s' : State} {k0 : LinuxK}
     (hstart : x.start main = some s) (hinit : (linuxOSR vvar vdso fa).launch.init s k0 (tidOf main))
+    (hground : OSWitness.Deploy.LaunchGroundAt (linuxOSR vvar vdso fa) D s k0 (tidOf main))
     (hmem : s.mem = x.init) (hcyc : SailCycleV42 real s s')
     (hel : s.regs.PSTATE.EL = 0#2 ∧ s'.regs.PSTATE.EL = 0#2)
     (hstates : (x.states main).map userSide = [userSide s'])
     (hout : (linuxOSR vvar vdso fa).Output k0 = x.output) :
     OSWitness.Deploy.SeqAArch64 (linuxOSR vvar vdso fa) real D tidOf main x :=
-  OSWitness.Deploy.seqAArch64_one_cycle hstart hinit hmem hcyc hel hstates hout
+  OSWitness.Deploy.seqAArch64_one_cycle hstart hinit hground hmem hcyc hel hstates hout
 
 /-! ## J4 for `linuxOSR`, with no hypothesis -/
 
