@@ -139,8 +139,8 @@ def TrustOfLink (main : Nat) : Prop :=
 
 The same link, read from a recorded cycle of the run instead of from launch. The start position
 is a function of the run (`sealPos`), never chosen by a view. The start kernel record is any
-record that meets a start condition `Start` (a hypothesis for the caller, e.g. the seal record),
-not a record the statement chooses. -/
+record the statement chooses with the run, meeting a start condition `Start` that may read the
+run (e.g. the seal record that ends the pre-seal view). -/
 
 /-- The PC a recorded cycle starts at. -/
 def CycleObs.pc (c : CycleObs) : VA := c.pre.regs._PC
@@ -190,26 +190,27 @@ def SeqRunKFromWith (cyc : List RunStep → Nat → RunStep → Prop) (main : Na
   (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.kind = .cycle →
     st.pre.regs.PSTATE.EL = 0#2 ∧ st.post.regs.PSTATE.EL = 0#2)
 
-/-- `SeqAArch64With` from the state `s0`, for EVERY start record meeting `Start s0`: a sequential
-run from that record to the end of `x`, whose user-side states are the last ones of `x`. -/
-def SeqAArch64From (cyc : List RunStep → Nat → RunStep → Prop) (Start : State → O.K → Prop)
-    (main : Nat) (x : RealRun) (s0 : State) : Prop :=
+/-- `SeqAArch64With` from the state `s0`: a start record meeting `Start x s0` and a sequential
+run from it to the end of `x`, whose user-side states are the last ones of `x`. The record is
+chosen with the run (as `LaunchK`'s), so every ghost fact `Start` states is of that one record. -/
+def SeqAArch64From (cyc : List RunStep → Nat → RunStep → Prop)
+    (Start : RealRun → State → O.K → Prop) (main : Nat) (x : RealRun) (s0 : State) : Prop :=
   SingleThread main x →
-  ∀ kS, Start s0 kS → ∃ seq ks kf, SeqRunKFromWith O real D tidOf cyc main s0 kS seq ks ∧
+  ∃ kS seq ks kf, Start x s0 kS ∧ SeqRunKFromWith O real D tidOf cyc main s0 kS seq ks ∧
     (threadStates seq main).map userSide <:+ (x.states main).map userSide ∧
     ks.getLast? = some kf ∧ O.Output kf = x.output
 
 /-- **O-Linux over the projection from a run position** (D2311 S1a): at `pos x` (when the run
 reaches it), the rest of `x` is a sequential run of recorded cycles from the recorded start
-state, for every start record meeting `Start`. Says nothing about a run with `pos x = none`. -/
+state, from a start record meeting `Start`. Says nothing about a run with `pos x = none`. -/
 def TrustLinkFrom (P : CycleProj) (main : Nat) (pos : RealRun → Option Nat)
-    (Start : State → O.K → Prop) : Prop :=
+    (Start : RealRun → State → O.K → Prop) : Prop :=
   ∀ x, D.Executes x → ∀ n c, pos x = some n → P.obs x n = some c →
     SeqAArch64From O real D tidOf (RecordedFrom P x n) Start main x c.start
 
 /-- `Trust` from a run position: as `TrustLinkFrom`, with every `.cycle` step a Sail cycle. -/
 def TrustFrom (P : CycleProj) (main : Nat) (pos : RealRun → Option Nat)
-    (Start : State → O.K → Prop) : Prop :=
+    (Start : RealRun → State → O.K → Prop) : Prop :=
   ∀ x, D.Executes x → ∀ n c, pos x = some n → P.obs x n = some c →
     SeqAArch64From O real D tidOf (fun _ _ st => SailCycleV42 real st.pre st.post) Start main x
       c.start
@@ -217,7 +218,7 @@ def TrustFrom (P : CycleProj) (main : Nat) (pos : RealRun → Option Nat)
 /-- **Statement 3** (`trust_of_linkFrom`): `TrustFrom` becomes C2 → HwISA → `TrustLinkFrom`. -/
 def TrustOfLinkFrom (main : Nat) : Prop :=
   ∀ (C : ChipMemConfig) (P : CycleProj) (pos : RealRun → Option Nat)
-    (Start : State → O.K → Prop), C2At O D C P → HwISAC O real D P → CovRange O D P →
+    (Start : RealRun → State → O.K → Prop), C2At O D C P → HwISAC O real D P → CovRange O D P →
     TrustLinkFrom O real D tidOf P main pos Start → TrustFrom O real D tidOf P main pos Start
 end OSWitness.Deploy.MemLink
 end

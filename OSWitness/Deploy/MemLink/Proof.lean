@@ -60,9 +60,9 @@ theorem trust_of_link (main : Nat) : TrustOfLink O real D tidOf main := by
   | atomic r w y sp => exact h
 
 theorem trust_of_linkFrom (main : Nat) : TrustOfLinkFrom O real D tidOf main := by
-  intro C P pos Start hC2 hisa hcr hL x hx n c0 hpos hc0 hst kS hS
-  obtain ⟨seq, ks, kf, h3, h4, h5, h6⟩ := hL x hx n c0 hpos hc0 hst kS hS
-  refine ⟨seq, ks, kf, ?_, h4, h5, h6⟩
+  intro C P pos Start hC2 hisa hcr hL x hx n c0 hpos hc0 hst
+  obtain ⟨kS, seq, ks, kf, hS, h3, h4, h5, h6⟩ := hL x hx n c0 hpos hc0 hst
+  refine ⟨kS, seq, ks, kf, hS, ?_, h4, h5, h6⟩
   obtain ⟨a, b, ⟨sc1, sc2, sc3, sc4⟩, rest⟩ := h3
   refine ⟨a, b, ⟨fun i st hi => ?_, sc2, sc3, sc4⟩, rest⟩
   have h := sc1 i st hi
