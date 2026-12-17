@@ -39,7 +39,12 @@ BANNED_NAMES = {
 BANNED_NS = {"CertiFFI", "IM", "Refinement", "Simulation", "Program"}
 BANNED_KEYWORDS = {"axiom", "opaque"}  # no axiom or opaque without Doug
 # Trusted premises (named Props an instance must assume): each needs a ledger row. Doug D1548.
-PREMISES = {"OSWitness.Deploy.SeqAArch64", "OSWitness.Deploy.Trust", "OSWitness.Deploy.ExecSingleThread"}  # D1580 (was DrfScAArch64, now Drafts/DrfSc)
+PREMISES = {"OSWitness.Deploy.ExecSingleThread", "OSWitness.Deploy.MemLink.CycleProj",
+            "OSWitness.Deploy.MemLink.C2At", "OSWitness.Deploy.MemLink.HwISAC",
+            "OSWitness.Deploy.MemLink.CovRange", "OSWitness.Deploy.MemLink.TrustLink"}
+# D2168/D2176: Trust and SeqAArch64 are derived (MemLink.trust_of_link), not trusted.
+# The MemLink premises are trusted at ONE P, the deployment's recorded P (D-CYCLEPROJ;
+# burn-3 MED-1): never forall P, never exists P.
 EVIDENCE = {"source", "selftest", "measurement", "doc"}
 VERDICTS = {"pending", "accepted", "rejected"}
 
