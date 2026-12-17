@@ -46,10 +46,19 @@ def v1Memory : MemoryPolicy := { thp := true, overcommit := 0, swap := true, hug
   hard `RLIM64_INFINITY` (`prlimit64(0, RLIMIT_STACK, NULL, {rlim_cur=8192*1024,
   rlim_max=RLIM64_INFINITY})`, `val/signer-single-1578.strace` line 7). Other limits are not recorded.
 
+- `dumpable0 = true`, `filters0 = []` (D2129): the signer is not setuid/setgid and has no file
+  capabilities, and is launched by its owner through `env -i`, so `begin_new_exec` sets
+  `SUID_DUMP_USER`; no filter is installed before the exec. Measured at the first instruction (gdb
+  `starti`, two runs): Seccomp 0, NoNewPrivs 0, CapEff 0, SigBlk 0, SigIgn 0, one thread
+  (`inheritedMask = 0`, `inheritedIgnored = 0` are linked too, D2132; runtime-arch,
+  rta-trustv/evidence-v1-launchstate-2026-12-17.md, addendum and addendum2: the mask and ignored values
+  re-measured without gdb via /proc/self/status, 3 runs).
+
 The main thread's footprint is B5's, so it is a parameter. -/
 def v1LaunchCfg (path : List UInt8) (footprint0 : State → List Buffer) : LaunchConfig :=
   { argv := [path], env := [], openFds := [0, 1, 2], rlimits := [(3, 8192 * 1024, 2 ^ 64 - 1)], inheritedMask := 0,
-    inheritedIgnored := 0, files := [], footprint0 := footprint0, syncLocs0 := fun _ => [] }
+    inheritedIgnored := 0, files := [], footprint0 := footprint0, syncLocs0 := fun _ => [],
+    dumpable0 := true, filters0 := [] }
 
 /-- The program `standard` v1 launches, pinned by its SHA-256 (D1662, Doug 2026-12-16): `signer-1657-p2.elf`,
 the registered signer recipe (D1578) relinked with `-Wl,--wrap=initialize_libuv` and a no-op

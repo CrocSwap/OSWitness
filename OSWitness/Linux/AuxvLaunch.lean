@@ -28,6 +28,19 @@ output objects; the heap is empty and page-aligned (`mm->brk = mm->start_brk`,
 fs/binfmt_elf.c `load_elf_binary`, randomized by `arch_randomize_brk` to a page); the auxiliary
 vector is complete (`AuxvComplete`, A-F8) with `AT_PAGESZ` 4096; the stack growth area
 (`stackReserve`, B1) is recorded as private anonymous read-write pages.
+
+D2127/D2129, per-exec fields (execve builds a fresh mm, `bprm_mm_init` fs/exec.c:256 -> `mm_alloc`):
+* `mlockedAll = false`: the new mm's `def_flags` is the old one masked to `VM_INIT_DEF_MASK`
+  (= `VM_NOHUGEPAGE`, include/linux/mm.h:572; kernel/fork.c:1113), so no `VM_LOCKED`, and every
+  VMA of the new image is created unlocked; an earlier `mlockall` does not survive exec.
+* `dumpable` is NOT pinned (D2129): `begin_new_exec` (fs/exec.c:1210-1215) sets
+  `SUID_DUMP_USER` only when the
+  executable is readable by the caller (`would_dump`, fs/exec.c:1293-1299, else
+  `BINPRM_FLAGS_ENFORCE_NONDUMP`) and euid = uid, egid = gid; otherwise it takes the
+  `suid_dumpable` sysctl. So `dumpable = true` is a deployment fact (v1's executable readable and
+  not setuid/setgid), an evidenced fact of the v1 deployment D (D2129), not an exec law; likewise
+  `seccompFilters = []` at launch.
+The seccomp filters, `noNewPrivs` and the signal mask survive exec and stay unpinned.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -48,7 +61,8 @@ def LaunchK (k : LinuxK) (tid : Nat) : Prop :=
     (∃ d, k.fds 1 = some d ∧ d.obj = k.stdoutObj) ∧ (∃ d, k.fds 2 = some d ∧ d.obj = k.stderrObj) ∧
     k.brk = k.startBrk ∧ k.startBrk % pageSize = 0 ∧
     AuxvComplete k.auxv ∧ (6, 4096#64) ∈ k.auxv ∧
-    (∀ va, k.stackReserve va → k.regions va = some ⟨dataPerms, .anon⟩)
+    (∀ va, k.stackReserve va → k.regions va = some ⟨dataPerms, .anon⟩) ∧
+    k.mlockedAll = false
 
 def linuxLaunch : LaunchSpec LinuxK Nat where
   init := fun s k tid => LaunchRegs (userRegs s) k.auxv ∧ LaunchK k tid ∧ ResumeBase s ∧

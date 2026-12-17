@@ -2,6 +2,8 @@
 module
 public import OSWitness.Linux.AuxvLaunchFacts
 public import OSWitness.Linux.OS
+public import OSWitness.Standard.LaunchCfg
+public import OSWitness.Deploy.V1
 /-!
 # A Linux launch kernel state for any launch-shaped state (TrustV witness, piece W6a)
 
@@ -64,7 +66,7 @@ def launchKFor (s : State) (tid : Nat) : LinuxK where
 theorem launchKFor_rseq (s : State) (tid t : Nat) : (launchKFor s tid).rseqReg t = none := rfl
 
 theorem launchKFor_launchK (s : State) (tid : Nat) : LaunchK (launchKFor s tid) tid := by
-  refine ⟨rfl, rfl, rfl, ⟨_, rfl, rfl⟩, ⟨_, rfl, rfl⟩, rfl, ?_, ?_, ?_, fun _ h => h.elim⟩
+  refine ⟨rfl, rfl, rfl, ⟨_, rfl, rfl⟩, ⟨_, rfl, rfl⟩, rfl, ?_, ?_, ?_, fun _ h => h.elim, rfl⟩
   · show (0 : Nat) % pageSize = 0; decide
   · unfold AuxvComplete
     simp only [launchKFor, launchAuxv, List.map_map]
@@ -89,6 +91,12 @@ theorem launchKFor_noDeliverable (vvar vdso : VA)
     (sig : Signal) : ¬ (linuxOS vvar vdso fa).Deliverable (launchKFor s tid) t sig := by
   rintro ⟨hp, -⟩
   simp [linuxOS, linuxSignals, launchKFor] at hp
+
+/-- D2129 non-vacuity: the witness launch record carries v1's launch configuration facts. -/
+theorem launchKFor_launchCfgK (path : List UInt8) (fp : State → List OSWitness.Contract.Buffer)
+    (s : State) (tid : Nat) :
+    LaunchCfgK (OSWitness.Deploy.V1.v1LaunchCfg path fp) (launchKFor s tid) tid :=
+  ⟨rfl, rfl, rfl, fun n _ _ => by simp [launchKFor, OSWitness.Deploy.V1.v1LaunchCfg, sigIgn]⟩
 
 end OSWitness.Standard.V1LaunchK
 end

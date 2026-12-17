@@ -26,6 +26,12 @@ structure LaunchConfig where
   the launch SP, its TLS) and the synchronization locations. -/
   footprint0 : State → List Buffer
   syncLocs0 : State → List Buffer
+  /-- D2129: the dumpable state at exec (`SUID_DUMP_USER` = `true`), a deployment fact, not an exec
+  law (fs/exec.c:1210-1215 depends on the executable's readability and the ids). Linked to the
+  launch kernel record by `Standard.LaunchCfgK`. -/
+  dumpable0 : Bool
+  /-- D2129: the seccomp filter programs inherited across exec (they survive it), newest first. -/
+  filters0 : List (List Nat)
 
 structure ObserverPolicy where
   tracer : Bool
