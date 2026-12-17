@@ -1,0 +1,133 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Deploy.Premise
+public import IsaWitness.Release.Export.MemModelC2
+/-!
+# The memory-model trust link: interface (D2168)
+
+`Trust` (D1583) asks, per real run, for a sequential run `SeqRunK` whose `.cycle` steps are whole
+Sail cycles (`SailCycleV42`). This interface splits that cycle clause off:
+* `CycleProj` (NEW premise data): the deployment's recording of each EL0 cycle of a real run:
+  the bridge hardware trace (Sail-format log, memory, observed read bytes) and the thread's
+  architectural states at the cycle's start and end;
+* `HwISAC`: HwISA (D1684) at each recorded cycle, with the cycle's result (`.ok`, end state);
+* `TrustLink` (O-Linux over the projection): a sequential run whose `.cycle` steps ARE the
+  recorded cycles, in order, each run against the sequential memory;
+* C2 (`ConformsTraceV2`) over the recorded traces (`ExecutesC`).
+`SailCycleOfMemModel`: C2 + `HwISAC` + `CovRange` give `SailCycleV42` at every recorded cycle.
+`TrustOfLink`: with `TrustLink`, they give `Trust`.
+-/
+@[expose] public noncomputable section
+namespace OSWitness.Deploy.MemLink
+open Sail OSWitness.Machine OSWitness.Contract
+open IsaWitness.Std (State)
+open IsaWitness.Std.MemModel IsaWitness.Std.MemModel.Bridge
+set_option autoImplicit false
+
+/-- One recorded EL0 cycle: its bridge hardware trace (Sail-format event log, the memory it ran
+against, the bytes the hardware returned for its explicit reads) and the thread's architectural
+state at its start (`pre`) and end (`post`); `pre.mem`/`post.mem` are not read. -/
+structure CycleObs where
+  trace : HwTrace
+  pre : State
+  post : State
+
+/-- **The cycle projection** (NEW deployment-observation premise, D2168): for a real run `x`,
+`obs x j` is the `j`-th whole EL0 Sail cycle of the deployment's thread, in program order. -/
+structure CycleProj where
+  obs : RealRun → Nat → Option CycleObs
+
+variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstraints O)
+  (tidOf : Nat → O.Tid)
+
+/-- The executed cycle traces: C2's `Executes` (replaces the brief's `Executes'`). -/
+def ExecutesC (P : CycleProj) (tr : Conformance.HwTrace) : Prop :=
+  ∃ x j c, D.Executes x ∧ P.obs x j = some c ∧ tr = toIface c.trace
+
+/-- **HwISA at the recorded cycles** (D1684, with the result): the hardware ran one Sail cycle from
+the recorded start state (decoder latch cleared) with some memory `m'`, `HwISA` holds, and the
+run ended `.ok` in the recorded end state (up to memory). -/
+def HwISAC (P : CycleProj) : Prop :=
+  ∀ x, D.Executes x → ∀ j c, P.obs x j = some c → ∃ m' : Mem,
+    HwISA (ArmFull.Functions.__TopLevel (real := real) ()) c.trace (resetSeeV42 c.pre) m' ∧
+    withMem c.post.mem
+      (ArmFull.Functions.__TopLevel (real := real) () {resetSeeV42 c.pre with mem := m'}) =
+      .ok () c.post
+
+/-- The bridge's log scope (`Covered`, `InRange`) at the recorded cycles. -/
+def CovRange (P : CycleProj) : Prop :=
+  ∀ x, D.Executes x → ∀ j c, P.obs x j = some c →
+    ∀ e ∈ c.trace.log, Thread.Covered Thread.armCls e ∧ Thread.InRange e
+
+/-- `SCRun` with the `.cycle` clause as a parameter (`SCRun real = SCRunWith (SailCycleV42 …)`). -/
+def SCRunWith (cyc : Nat → RunStep → Prop) (atomicOK : Nat → RunStep → Prop) (init : PhysMem)
+    (seq : List RunStep) : Prop :=
+  (∀ (i : Nat) (st : RunStep), seq[i]? = some st →
+    match st.kind with
+    | .cycle => st.env = false ∧ cyc i st
+    | .atomic _ w _ _ => atomicOK i st ∧ ∀ p, ¬ w p → st.post.mem[p]? = st.pre.mem[p]?) ∧
+  (∀ st : RunStep, seq[0]? = some st → st.pre.mem = init) ∧
+  (∀ (i : Nat) (a b : RunStep), seq[i]? = some a → seq[i + 1]? = some b →
+    b.pre.mem = a.post.mem) ∧
+  (∀ (i j : Nat) (a b : RunStep), seq[i]? = some a → seq[j]? = some b → i < j → a.n = b.n →
+    (∀ (m : Nat) (c : RunStep), i < m → m < j → seq[m]? = some c → c.n ≠ a.n) →
+    b.pre.regs = a.post.regs)
+
+/-- `SeqRunK` with the `.cycle` clause as a parameter (it may read the whole `seq`). -/
+def SeqRunKWith (cyc : List RunStep → Nat → RunStep → Prop) (main : Nat) (x : RealRun)
+    (k0 : O.K) (seq : List RunStep) (ks : List O.K) : Prop :=
+  ks.length = seq.length + 1 ∧ ks[0]? = some k0 ∧
+  SCRunWith (cyc seq) (fun i st => ∃ k k', ks[i]? = some k ∧ ks[i + 1]? = some k' ∧
+    (KernelStep O real tidOf k k' st ∨ WakeStep O tidOf k k' st ∨
+      EnvAtomicStep O D tidOf k k' st)) x.init seq ∧
+  StartsAt x.start seq ∧
+  (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.n = main) ∧
+  (∀ (i : Nat) (st : RunStep) (r w y : Nat → Prop) (sp : Option Nat), seq[i]? = some st →
+    st.kind = .atomic r w y sp → sp = none) ∧
+  (∀ (i : Nat) (st : RunStep) (k : O.K), seq[i]? = some st → st.kind = .cycle →
+    ks[i]? = some k → ks[i + 1]? = some k) ∧
+  (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.kind = .cycle →
+    st.pre.regs.PSTATE.EL = 0#2 ∧ st.post.regs.PSTATE.EL = 0#2)
+
+/-- `SeqAArch64` with the `.cycle` clause as a parameter. -/
+def SeqAArch64With (cyc : List RunStep → Nat → RunStep → Prop) (main : Nat) (x : RealRun) :
+    Prop :=
+  SingleThread main x →
+  ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ LaunchGround O D tidOf main x k0 ∧
+    SeqRunKWith O real D tidOf cyc main x k0 seq ks ∧
+    (threadStates seq main).map userSide = (x.states main).map userSide ∧
+    ks.getLast? = some kf ∧ O.Output kf = x.output
+
+/-- The position of step `i` among `seq`'s `.cycle` steps. -/
+def cycleIdx (seq : List RunStep) (i : Nat) : Nat :=
+  ((seq.take i).filter fun st => match st.kind with | .cycle => true | _ => false).length
+
+/-- Step `i` (a `.cycle` step) is the recorded cycle at its position: it starts at the recorded
+start state with the recorded trace's memory and ends at the recorded end state with that
+memory's replay of the logged writes. -/
+def Recorded (P : CycleProj) (x : RealRun) (seq : List RunStep) (i : Nat) (st : RunStep) :
+    Prop :=
+  ∃ c, P.obs x (cycleIdx seq i) = some c ∧ st.pre = {c.pre with mem := c.trace.mem} ∧
+    st.post = {c.post with mem := replayWrites c.trace.log c.trace.mem}
+
+/-- **O-Linux over the projection** (replaces evidence (1) of the `SeqAArch64` row; keeps (2)):
+`Trust` with every `.cycle` step a recorded cycle instead of a Sail cycle. -/
+def TrustLink (P : CycleProj) (main : Nat) : Prop :=
+  ∀ x, D.Executes x → SeqAArch64With O real D tidOf (Recorded P x) main x
+
+/-- **Statement 1** (`sailCycle_of_memmodel`): C2 over the recorded traces, `HwISAC` and the
+log scope make every recorded cycle a Sail cycle against its trace's memory. -/
+def SailCycleOfMemModel : Prop :=
+  ∀ (C : ChipMemConfig) (P : CycleProj), Conformance.ConformsTraceV2 C (ExecutesC O D P) →
+    HwISAC O real D P → CovRange O D P →
+    ∀ x, D.Executes x → ∀ j c, P.obs x j = some c →
+      SailCycleV42 real {c.pre with mem := c.trace.mem}
+        {c.post with mem := replayWrites c.trace.log c.trace.mem}
+
+/-- **Statement 2** (`trust_of_link`): `Trust` becomes C2 → HwISA → O-Linux (`TrustLink`). -/
+def TrustOfLink (main : Nat) : Prop :=
+  ∀ (C : ChipMemConfig) (P : CycleProj), Conformance.ConformsTraceV2 C (ExecutesC O D P) →
+    HwISAC O real D P → CovRange O D P → TrustLink O real D tidOf P main →
+    Trust O real D tidOf main
+end OSWitness.Deploy.MemLink
+end

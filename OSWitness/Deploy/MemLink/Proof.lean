@@ -1,0 +1,62 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Deploy.MemLink.Interface
+/-!
+# The memory-model trust link: proofs (D2168)
+
+`sailCycle_of_memmodel` (statement 1) from `Bridge.b3_userCycleSCRun`; `trust_of_link`
+(statement 2) by replacing each `.cycle` step's `Recorded` clause with statement 1.
+-/
+public section
+namespace OSWitness.Deploy.MemLink
+open Sail OSWitness.Machine OSWitness.Contract
+open IsaWitness.Std (State)
+open IsaWitness.Std.MemModel IsaWitness.Std.MemModel.Bridge
+set_option autoImplicit false
+
+variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstraints O)
+  (tidOf : Nat → O.Tid)
+
+theorem scRun_iff (atomicOK : Nat → RunStep → Prop) (init : PhysMem) (seq : List RunStep) :
+    SCRun real atomicOK init seq ↔
+      SCRunWith (fun _ st => SailCycleV42 real st.pre st.post) atomicOK init seq := Iff.rfl
+
+theorem sailCycle_of_memmodel : SailCycleOfMemModel O real D := by
+  intro C P hC2 hisa hcr x hx j c hc
+  obtain ⟨m', hI, hok⟩ := hisa x hx j c hc
+  have hU := b3_userCycleSCRun (real := real) C (ExecutesC O D P) hC2 c.trace
+    ⟨x, j, c, hx, hc, rfl⟩ (fun e he => (hcr x hx j c hc e he).1)
+    (fun e he => (hcr x hx j c hc e he).2) (resetSeeV42 c.pre) m' hI
+  unfold SailCycleV42
+  have e1 : resetSeeV42 {c.pre with mem := c.trace.mem} =
+      {resetSeeV42 c.pre with mem := c.trace.mem} := rfl
+  rw [e1, hU.1]
+  generalize ArmFull.Functions.__TopLevel (real := real) ()
+    {resetSeeV42 c.pre with mem := m'} = r at hok ⊢
+  cases r with
+  | ok a u =>
+    simp only [withMem, EStateM.Result.ok.injEq] at hok ⊢
+    rw [← hok.2]
+    cases a
+    exact ⟨trivial, rfl⟩
+  | error e u => simp [withMem] at hok
+
+theorem trust_of_link (main : Nat) : TrustOfLink O real D tidOf main := by
+  intro C P hC2 hisa hcr hL x hx hst
+  obtain ⟨k0, seq, ks, kf, h1, h2, h3, h4, h5, h6⟩ := hL x hx hst
+  refine ⟨k0, seq, ks, kf, h1, h2, ?_, h4, h5, h6⟩
+  obtain ⟨a, b, ⟨sc1, sc2, sc3, sc4⟩, rest⟩ := h3
+  refine ⟨a, b, ⟨fun i st hi => ?_, sc2, sc3, sc4⟩, rest⟩
+  have h := sc1 i st hi
+  obtain ⟨n, env, kind, pre, post⟩ := st
+  cases kind with
+  | cycle =>
+    obtain ⟨he, c, hc, hpre, hpost⟩ := h
+    refine ⟨he, ?_⟩
+    simp only at hpre hpost ⊢
+    rw [hpre, hpost]
+    exact sailCycle_of_memmodel O real D C P hC2 hisa hcr x hx _ c hc
+  | atomic r w y sp => exact h
+
+end OSWitness.Deploy.MemLink
+end
