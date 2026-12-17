@@ -39,7 +39,8 @@ private theorem upd_refl (u : UserSide) :
   show (match (linuxRseq 0#64).critical (fun _ => none) with
     | some (start, len, abort) =>
         if start ≤ (uNone u).regs.pc.toNat ∧ (uNone u).regs.pc.toNat < start + len then
-          (uNone u).regs = { (uNone u).regs with pc := BitVec.ofNat 64 abort }
+          (uNone u).regs = { (uNone u).regs with pc := BitVec.ofNat 64 abort } ∨
+            (uNone u).regs = (uNone u).regs
         else (uNone u).regs = (uNone u).regs
     | none => (uNone u).regs = (uNone u).regs)
   rw [crit_none]
@@ -54,7 +55,8 @@ theorem linuxOS_silent_rseq_ok : ∃ u k tid,
   have hw : RseqWritable (linuxRseqOf k tid) k :=
     rseqWritable_linux _ _ fun _ _ => ⟨_, rfl, by decide⟩
   exact ⟨uNone (userSide s), k, tid,
-    ⟨upd_refl _, ⟨k.stored, k.lazyFree, silentK_of_writable _ hw⟩, fun _ _ => .inl rfl,
+    ⟨upd_refl _, ⟨k.stored, k.lazyFree,
+      silentK_of_writable _ hw (rseqRedirect_of_critical _ crit_none)⟩, fun _ _ => .inl rfl,
       fun _ _ => .inl rfl, fun _ h => h⟩, by simp [k, kRseq], hw⟩
 
 /-- **SIGSEGV arm.** A registered `struct rseq` that no region maps: the silent event is admitted,
@@ -82,7 +84,7 @@ theorem linuxOS_silent_rseq_segv : ∃ u k tid k',
         else k.sig.action 11).handler = _
       simp [k, kRseq, sigBit, space]
   refine ⟨uNone (userSide s), k, tid, withSig k ss,
-    ⟨upd_refl _, ⟨k.stored, k.lazyFree, fun h => (hnw h).elim, fun _ => seg⟩,
+    ⟨upd_refl _, ⟨k.stored, k.lazyFree, fun h => (hnw h).elim, fun _ => ⟨seg, rfl⟩⟩,
       fun _ _ => .inl rfl, fun _ _ => .inl rfl, fun _ h => h⟩, hnw, ?_, ?_⟩
   · simp [k, kRseq]
   · simp [withSig, ss, k, kRseq, sigBit]

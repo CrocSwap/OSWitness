@@ -63,7 +63,8 @@ theorem linuxOS_silent_rseq_at (k : LinuxK) (tid : Nat) (l : Nat) (sg : BitVec 3
   have hcs : (0x100000#64 : VA) + 8#64 = 0x100008#64 := by decide
   refine ⟨u, u', 0x100004#64, rfl, rfl,
     ⟨?_, ⟨k.stored, k.lazyFree,
-      silentK_of_writable _ (by rw [hro]; exact rseqWritable_linux _ _ hw)⟩, ?_, ?_, fun _ h => h⟩, ?_, hlf _⟩
+      silentK_of_writable _ (by rw [hro]; exact rseqWritable_linux _ _ hw)
+        (by rw [hro]; exact rseqRedirect_of_critical _ hcrit)⟩, ?_, ?_, fun _ h => h⟩, ?_, hlf _⟩
   · show RseqUpdate (linuxRseqOf k tid) u u'
     rw [hro]
     refine ⟨fun va hva => ?_, rfl, ?_, ?_⟩
@@ -81,7 +82,8 @@ theorem linuxOS_silent_rseq_at (k : LinuxK) (tid : Nat) (l : Nat) (sg : BitVec 3
     · show (match (linuxRseq 0x100000#64).critical (fun _ => some 0#8) with
         | some (start, len, abort) =>
             if start ≤ u.regs.pc.toNat ∧ u.regs.pc.toNat < start + len then
-              u'.regs = { u.regs with pc := BitVec.ofNat 64 abort }
+              u'.regs = { u.regs with pc := BitVec.ofNat 64 abort } ∨
+                u'.regs = u.regs
             else u'.regs = u.regs
         | none => u'.regs = u.regs)
       rw [hcrit]

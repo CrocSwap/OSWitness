@@ -59,13 +59,10 @@ private theorem sigBit_andNot11 (n : Nat) (hn : n ≠ 11) : sigBit n &&& ~~~sigB
 was blocked, so its handler becomes `SIG_DFL`; every other signal keeps its handler and stays
 blocked. -/
 theorem handledBlocked_silent {reg : Option RseqReg} {k k1 k' : LinuxK} {tid : Nat}
-    (hk1 : k1.sig = k.sig) (h : HandledBlocked k tid) (hK : SilentK reg k tid k1 k') :
+    {u u' : UserSide} (hk1 : k1.sig = k.sig) (h : HandledBlocked k tid)
+    (hK : SilentK reg k tid k1 k' u u') :
     HandledBlocked k' tid := by
-  have hs : k' = k1 ∨ SilentSegv k1 k' tid := by
-    by_cases hw : RseqWritable reg k
-    · exact hK.1 hw
-    · exact .inr (hK.2 hw)
-  rcases hs with e | hseg
+  rcases silentK_kernel hK with e | hseg
   · rw [e]; intro n h1 h2; rw [hk1] at h1 h2 ⊢; exact h n h1 h2
   · obtain ⟨⟨ss, rfl, -, -, -, -, hbl, hact⟩, h11⟩ := hseg
     intro n h1 h2

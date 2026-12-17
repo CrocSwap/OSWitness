@@ -45,7 +45,9 @@ theorem silent_keeps_dit_ssbs {rseqOf : LinuxK → Nat → Option RseqReg} {u : 
   · subst hr; exact ⟨rfl, rfl⟩
   · obtain ⟨-, -, -, hm⟩ := hr
     split at hm
-    · split at hm <;> (rw [hm]; exact ⟨rfl, rfl⟩)
+    · split at hm
+      · rcases hm with hm | hm <;> (rw [hm]; exact ⟨rfl, rfl⟩)
+      · rw [hm]; exact ⟨rfl, rfl⟩
     · rw [hm]; exact ⟨rfl, rfl⟩
 
 /-- A signal handler is entered with the interrupted thread's DIT and SSBS. -/

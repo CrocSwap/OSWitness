@@ -120,7 +120,7 @@ theorem resolve_admits (ent : Entry) (k : LinuxK) (tid : Nat) : ∃ k', resolve 
 theorem silent_admits (rseqOf : LinuxK → Nat → Option RseqReg) (u : UserSide) (k : LinuxK)
     (tid : Nat) (none' : rseqOf k tid = none) : ∃ u' k', silentWith rseqOf u k tid u' k' :=
   ⟨u, space.setResidency k k.stored k.lazyFree, by simp [RseqUpdate, none'], ⟨k.stored, k.lazyFree,
-    silentK_of_writable _ (by rw [none']; trivial)⟩,
+    silentK_of_writable _ (by rw [none']; trivial) (by rw [none']; trivial)⟩,
     fun _ _ => Or.inl rfl, fun _ _ => Or.inl rfl, fun _ h => h⟩
 
 end B4Witness

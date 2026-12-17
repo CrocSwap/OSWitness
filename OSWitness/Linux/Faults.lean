@@ -136,28 +136,58 @@ def SilentSegv (k k' : LinuxK) (tid : Nat) : Prop :=
       if k.sig.blocked tid &&& sigBit 11 ≠ 0#64 ∨ (k.sig.action 11).handler = sigIgn then sigDfl
       else (k.sig.action 11).handler
 
-/-- The kernel-state part of a silent event after the residency change `k1`: `SIGSEGV` forced
-(`SilentSegv`) when the rseq kernel fields are not writable; when they are, kept or `SIGSEGV`
-forced, since a `put_user` to a writable VMA can still fail (OOM, HWPOISON, an unhandled
-userfaultfd range, a shared file page beyond EOF; burn-5 C1). -/
-def SilentK (reg : Option RseqReg) (k : LinuxK) (tid : Nat) (k1 k' : LinuxK) : Prop :=
-  (RseqWritable reg k → k' = k1 ∨ SilentSegv k1 k' tid) ∧
-    (¬ RseqWritable reg k → SilentSegv k1 k' tid)
+/-- Linux's fixup, which the contract's `RseqUpdate` only allows: inside the critical section
+`reg` names, PC moves to its abort address (`rseq_update_user_cs`, `include/linux/rseq_entry.h:341-342`).
+-/
+def RseqRedirect (reg : Option RseqReg) (u u' : UserSide) : Prop :=
+  match reg with
+  | none => True
+  | some r =>
+    match r.critical u.mem with
+    | some (start, len, abort) =>
+        start ≤ u.regs.pc.toNat ∧ u.regs.pc.toNat < start + len →
+          u'.regs = { u.regs with pc := BitVec.ofNat 64 abort }
+    | none => True
 
-/-- With writable rseq kernel fields, the silent kernel state is the residency change. -/
-theorem silentK_of_writable {reg : Option RseqReg} {k : LinuxK} {tid : Nat} (k1 : LinuxK)
-    (hw : RseqWritable reg k) : SilentK reg k tid k1 k1 :=
-  ⟨fun _ => .inl rfl, fun h => (h hw).elim⟩
+theorem rseqRedirect_none (u u' : UserSide) : RseqRedirect none u u' := trivial
+
+theorem rseqRedirect_of_critical {r : RseqReg} {u : UserSide} (u' : UserSide)
+    (h : r.critical u.mem = none) : RseqRedirect (some r) u u' := by
+  simp [RseqRedirect, h]
+
+/-- The kernel-state and register part of a silent event after the residency change `k1`. When the
+rseq kernel fields are not writable, `SIGSEGV` is forced (`SilentSegv`) and the registers are kept:
+in 7.0 `rseq_update_usr` (`rseq_entry.h:521-545`) does the id stores, then `rseq_cs := 0`, and only
+then sets the PC, so a failing store returns before the PC moves (burn-5 C2). When they are writable,
+either the state is kept with the fixup (`RseqRedirect`) or a store still fails (OOM, HWPOISON, an
+unhandled userfaultfd range, a shared file page beyond EOF; burn-5 C1) as in the other case. -/
+def SilentK (reg : Option RseqReg) (k : LinuxK) (tid : Nat) (k1 k' : LinuxK) (u u' : UserSide) :
+    Prop :=
+  (RseqWritable reg k → (k' = k1 ∧ RseqRedirect reg u u') ∨
+      (SilentSegv k1 k' tid ∧ u'.regs = u.regs)) ∧
+    (¬ RseqWritable reg k → SilentSegv k1 k' tid ∧ u'.regs = u.regs)
+
+/-- With writable rseq kernel fields and the fixup, the silent kernel state is the residency
+change. -/
+theorem silentK_of_writable {reg : Option RseqReg} {k : LinuxK} {tid : Nat} {u u' : UserSide}
+    (k1 : LinuxK) (hw : RseqWritable reg k) (hr : RseqRedirect reg u u') :
+    SilentK reg k tid k1 k1 u u' :=
+  ⟨fun _ => .inl ⟨rfl, hr⟩, fun h => (h hw).elim⟩
+
+/-- The silent kernel state is `k1`, or `k1` after `force_sig(SIGSEGV)`. -/
+theorem silentK_kernel {reg : Option RseqReg} {k : LinuxK} {tid : Nat} {k1 k' : LinuxK}
+    {u u' : UserSide} (h : SilentK reg k tid k1 k' u u') : k' = k1 ∨ SilentSegv k1 k' tid := by
+  by_cases hw : RseqWritable reg k
+  · rcases h.1 hw with ⟨e, -⟩ | ⟨g, -⟩
+    · exact .inl e
+    · exact .inr g
+  · exact .inr (h.2 hw).1
 
 /-- The silent kernel state is the residency change `k1`, or `k1` with only its signal state
 changed. -/
 theorem silentK_sig {reg : Option RseqReg} {k : LinuxK} {tid : Nat} {k1 k' : LinuxK}
-    (h : SilentK reg k tid k1 k') : k' = k1 ∨ ∃ s, k' = withSig k1 s := by
-  have hs : k' = k1 ∨ SilentSegv k1 k' tid := by
-    by_cases hw : RseqWritable reg k
-    · exact h.1 hw
-    · exact .inr (h.2 hw)
-  rcases hs with e | ⟨⟨ss, e, -⟩, -⟩
+    {u u' : UserSide} (h : SilentK reg k tid k1 k' u u') : k' = k1 ∨ ∃ s, k' = withSig k1 s := by
+  rcases silentK_kernel h with e | ⟨⟨ss, e, -⟩, -⟩
   · exact .inl e
   · exact .inr ⟨ss, e⟩
 
@@ -173,7 +203,7 @@ the store fails and the kernel forces `SIGSEGV` on the thread (`SilentSegv`), wh
 def silentWith (rseqOf : LinuxK → Nat → Option RseqReg) (u : UserSide) (k : LinuxK) (tid : Nat)
     (u' : UserSide) (k' : LinuxK) : Prop :=
   RseqUpdate (rseqOf k tid) u u' ∧
-    (∃ st lz, SilentK (rseqOf k tid) k tid (space.setResidency k st lz) k') ∧
+    (∃ st lz, SilentK (rseqOf k tid) k tid (space.setResidency k st lz) k' u u') ∧
     ContentKept (fun va => ∃ a, k.rseqReg tid = some a ∧ InBuffers (linuxRseq a.1).kernelFields va)
       k u k' u' ∧
     (∀ a, k.rseqReg tid = some a → RseqCsOnlyZero a.1 (space.content k u) (space.content k' u')) ∧

@@ -51,7 +51,7 @@ theorem linuxOS_silent_changes : ∃ u k tid u' k' va,
       lazyFree := fun _ => True
       rseqReg := fun _ => none }
   let k' : LinuxK := { k with stored := (fun _ => some 0#8) }
-  refine ⟨u, k, tid, u, k', 0#64, ⟨?_, ⟨fun _ => some 0#8, k.lazyFree, silentK_of_writable _ trivial⟩,
+  refine ⟨u, k, tid, u, k', 0#64, ⟨?_, ⟨fun _ => some 0#8, k.lazyFree, silentK_of_writable _ trivial trivial⟩,
     fun _ _ => .inr ⟨trivial, rfl⟩, fun a ha => ?_, fun _ h' => h'⟩, ?_⟩
   · show RseqUpdate ((k.rseqReg tid).map fun a => linuxRseq a.1) u u
     rfl

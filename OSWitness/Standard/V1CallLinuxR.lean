@@ -82,21 +82,32 @@ theorem gb10FaultsR_silent_total {u : UserSide} {k : LinuxK} {tid : Nat} {u' : U
       rw [hreg] at hr
       obtain ⟨_, _, _, hc⟩ := hr
       exact ⟨fun _ _ => rfl, rfl, fun _ _ => Or.inl fun _ _ => rfl, hc⟩
-  by_cases hw : RseqWritable (linuxRseqOf k tid) k
-  · have hc : ∀ va, space.content (space.setResidency k k.stored k.lazyFree)
+  have segv : ∀ (ss : SigState), withSig (space.setResidency k st lz) ss = k' →
+      SilentSegv (space.setResidency k st lz) k' tid → u'.regs = u.regs →
+      ∃ u'' k'', gb10FaultsR.silent u k tid u'' k'' := by
+    intro ss e g hkeep
+    obtain ⟨⟨ss', e', h1, h2, h3, h4, h5, h6⟩, h11⟩ := g
+    rw [e'] at h11
+    have hc : ∀ va, space.content (withSig (space.setResidency k k.stored k.lazyFree) ss')
         ⟨u'.regs, u.map, u.mem⟩ va = space.content k u va := fun _ => rfl
-    exact ⟨⟨u'.regs, u.map, u.mem⟩, space.setResidency k k.stored k.lazyFree,
-      ⟨hupd, ⟨_, _, silentK_of_writable _ hw⟩, fun va _ => Or.inl (hc va),
-        fun _ _ => Or.inl (by rw [funext hc]), fun _ h => h⟩,
-      ⟨fun va _ => .inl (hc va), fun _ _ => .inl (by rw [funext hc]), fun _ h => h⟩⟩
-  · obtain ⟨⟨ss, e, h1, h2, h3, h4, h5, h6⟩, h11⟩ := hK.2 hw
-    rw [e] at h11
-    have hc : ∀ va, space.content (withSig (space.setResidency k k.stored k.lazyFree) ss)
-        ⟨u'.regs, u.map, u.mem⟩ va = space.content k u va := fun _ => rfl
-    exact ⟨⟨u'.regs, u.map, u.mem⟩, withSig (space.setResidency k k.stored k.lazyFree) ss,
-      ⟨hupd, ⟨_, _, fun h => (hw h).elim, fun _ => ⟨⟨ss, rfl, h1, h2, h3, h4, h5, h6⟩, h11⟩⟩,
+    have hs : SilentSegv (space.setResidency k k.stored k.lazyFree)
+        (withSig (space.setResidency k k.stored k.lazyFree) ss') tid :=
+      ⟨⟨ss', rfl, h1, h2, h3, h4, h5, h6⟩, h11⟩
+    exact ⟨⟨u'.regs, u.map, u.mem⟩, withSig (space.setResidency k k.stored k.lazyFree) ss',
+      ⟨hupd, ⟨_, _, fun _ => .inr ⟨hs, hkeep⟩, fun _ => ⟨hs, hkeep⟩⟩,
         fun va _ => Or.inl (hc va), fun _ _ => Or.inl (by rw [funext hc]), fun _ h => h⟩,
       ⟨fun va _ => .inl (hc va), fun _ _ => .inl (by rw [funext hc]), fun _ h => h⟩⟩
+  by_cases hw : RseqWritable (linuxRseqOf k tid) k
+  · rcases hK.1 hw with ⟨-, hrd⟩ | ⟨g, hkeep⟩
+    · have hc : ∀ va, space.content (space.setResidency k k.stored k.lazyFree)
+          ⟨u'.regs, u.map, u.mem⟩ va = space.content k u va := fun _ => rfl
+      exact ⟨⟨u'.regs, u.map, u.mem⟩, space.setResidency k k.stored k.lazyFree,
+        ⟨hupd, ⟨_, _, silentK_of_writable _ hw hrd⟩, fun va _ => Or.inl (hc va),
+          fun _ _ => Or.inl (by rw [funext hc]), fun _ h => h⟩,
+        ⟨fun va _ => .inl (hc va), fun _ _ => .inl (by rw [funext hc]), fun _ h => h⟩⟩
+    · exact segv g.1.choose g.1.choose_spec.1.symm g hkeep
+  · obtain ⟨g, hkeep⟩ := hK.2 hw
+    exact segv g.1.choose g.1.choose_spec.1.symm g hkeep
 
 /-- Wherever the spine's resolve has a transition, the restricted one has one: the same stored
 bytes and stack reserve, the lazy-free set kept. -/
