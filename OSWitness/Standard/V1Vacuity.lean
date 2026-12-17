@@ -4,11 +4,11 @@ public import OSWitness.Standard.V1SeqView
 /-!
 # Two v1 deployment obligations are refutable as stated (boss D-free-fields, reviewer-2)
 
-`v1Deploy`'s `agree` (`gb10Chip.AgreeOn v1Placement.cpus`) and `launchFootprints` are false, so a
-statement taking them as hypotheses is vacuous.
+As first stated (before D2052), `v1Deploy`'s `agree` and `launchFootprints` were false, so a
+statement taking them as hypotheses was vacuous.
 
-* `not_agree`: `gb10Chip.onCore` is `MatchesChipFull gb10`, which pins MIDR/REVIDR bits, decided
-  features and vector lengths, but not `CTR_EL0`. The GB10 witness `W11.st` with `CTR_EL0`
+* `not_agree`: a chip whose `onCore` is `MatchesChipFull gb10` alone, which pins MIDR/REVIDR bits,
+  decided features and vector lengths, but not `CTR_EL0`. The GB10 witness `W11.st` with `CTR_EL0`
   changed still matches, and the two disagree on `idViewOf`.
 * `launchFootprints_false`: `linuxLaunch.init` does not constrain `LinuxK.syncSet`, so the Linux
   launch witness with every address a sync location is still a launch, while v1 declares no sync
@@ -22,7 +22,7 @@ open IsaWitness.Std (State)
 open IsaWitness.Chip (MatchesChipFull)
 open IsaWitness.Chip.GB10 (gb10)
 open IsaWitness.ModelIface.Step.Leak.L3A.Mapped (witnessPe witnessCore witnessFeatures)
-open IsaWitness.Release.L6.L3A.W11 (st)
+open OSWitness.Standard.V1W11M renaming stM → st
 open Sail ArmFull ArmFull.Functions
 open Sail.ConcurrencyInterfaceV1 (RegMap)
 set_option autoImplicit false
@@ -65,8 +65,10 @@ theorem stCtr_matched : MatchesChipFull gb10 stCtr.regs := by
     change none = some n at h
     cases h
 
-/-- **`agree` is false**: two GB10-matching states on core 0 disagree on `CTR_EL0`. -/
-theorem not_agree : ¬ gb10Chip.AgreeOn v1Placement.cpus := by
+/-- **Matching the profile does not give `agree`**: two GB10-matching states on core 0 disagree on
+`CTR_EL0`. This is why `V1Cfg.gb10Chip` also pins the ID view (D2052). -/
+theorem not_agree :
+    ¬ (⟨fun _ s => MatchesChipFull gb10 s.regs⟩ : ChipAssumptions).AgreeOn v1Placement.cpus := by
   intro h
   have e := congrArg IdView.ctr
     (h 0 (by decide) 0 (by decide) st stCtr OSWitness.Standard.V1Witness.st_matched stCtr_matched)

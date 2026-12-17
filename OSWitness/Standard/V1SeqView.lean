@@ -16,7 +16,7 @@ in the view satisfies `linuxResumeInv`.
 namespace OSWitness.Standard
 open Sail OSWitness.Machine OSWitness.Contract OSWitness.Deploy OSWitness.Deploy.V1 OSWitness.Linux
 open IsaWitness.Std (State)
-open OSWitness.Standard.V1Cfg (gb10Chip v1Maintains)
+open OSWitness.Standard.V1Cfg (gb10Chip gb10Chip_agree v1Maintains)
 set_option autoImplicit false
 
 variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstraints O)
@@ -40,24 +40,27 @@ variable (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64
       (∀ tid' va, tid' ≠ tid → ¬ (linuxOS vvar vdso fa).threads.footprint k tid' va) ∧
       (∀ va, (linuxOS vvar vdso fa).threads.syncLocs k va ↔
         InBuffers ((v1LaunchCfg path fp).syncLocs0 s) va))
-  (agree : gb10Chip.AgreeOn v1Placement.cpus)
+  (F₀ : ArmFull.Feature → Bool)
   (Executes : RealRun → Prop)
 
 /-- The v1 obligation at the real instance: `linuxOS`, `v1Deploy`, thread ids = hardware thread
 numbers. It typechecks: this is the statement Phase B proves. -/
 abbrev v1SeqViewSound (main : Nat) : Prop :=
   SeqViewSound (linuxOS vvar vdso fa) real
-    (v1Deploy (linuxOS vvar vdso fa) path fp lf gb10Chip agree (fun _ _ _ => v1Maintains) Executes) id main
+    (v1Deploy (linuxOS vvar vdso fa) path fp lf (gb10Chip F₀) (gb10Chip_agree F₀ _)
+      (fun _ _ _ => v1Maintains) Executes) id main
 
 /-- Consumer at the real instance: under the obligation and both trusted premises, in every
 execution, every kernel event of the v1 view that resumes `main` resumes it at EL0 AArch64 with
 single-step clear, mappings inside the region set, and its own PAC keys (`linuxResumeInv`). -/
 theorem seqViewV1_resume_linux (main : Nat)
-    (sound : v1SeqViewSound real vvar vdso fa path fp lf agree Executes main)
+    (sound : v1SeqViewSound real vvar vdso fa path fp lf F₀ Executes main)
     (single : ExecSingleThread (linuxOS vvar vdso fa)
-      (v1Deploy (linuxOS vvar vdso fa) path fp lf gb10Chip agree (fun _ _ _ => v1Maintains) Executes) main)
+      (v1Deploy (linuxOS vvar vdso fa) path fp lf (gb10Chip F₀) (gb10Chip_agree F₀ _)
+      (fun _ _ _ => v1Maintains) Executes) main)
     (trust : Trust (linuxOS vvar vdso fa) real
-      (v1Deploy (linuxOS vvar vdso fa) path fp lf gb10Chip agree (fun _ _ _ => v1Maintains) Executes) id main)
+      (v1Deploy (linuxOS vvar vdso fa) path fp lf (gb10Chip F₀) (gb10Chip_agree F₀ _)
+      (fun _ _ _ => v1Maintains) Executes) id main)
     (x : RealRun) (hx : Executes x) :
     ∃ (k0 : LinuxK) (ys : List State) (ks : List LinuxK),
       ys.map userSide = (x.states main).map userSide ∧ ks[0]? = some k0 ∧

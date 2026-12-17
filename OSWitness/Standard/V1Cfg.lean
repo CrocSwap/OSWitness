@@ -20,12 +20,30 @@ open IsaWitness.Chip (MatchesChipFull)
 open IsaWitness.Chip.GB10 (gb10 core)
 set_option autoImplicit false
 
+/-- GB10's EL0 ID view (Doug D2052): `CTR_EL0 = 0x9444c004`, `DCZID_EL0 = 0x4` and
+`CNTFRQ_EL0 = 1000000000`, read by `mrs` at EL0 on all 20 cores (gb10, taskset -c 0..19,
+2026-12-16; CTR as in docs/ledger-research/measure/m7.out), and one feature table `F₀` shared by
+every core. `F₀` is a parameter: only the features GB10Data decides are claimed (through
+`MatchesChipFull`); the rest are unknown but the same on every core. -/
+def gb10IdView (F₀ : ArmFull.Feature → Bool) : OSWitness.Chip.IdView :=
+  ⟨0x9444c004#64, 0x4#64, 1000000000#64, F₀⟩
+
 /-- The GB10 chip: a state is on core `c` when its registers match some core of the GB10 profile
 (IDs, decided features, IMPDEF vector lengths). Its Cortex-X925 and Cortex-A725 tables differ only
 on FEAT_RPRFM (X925 decides it false; A725 leaves it undecided), and the v1 signer has no RPRFM
 instruction: `objdump -d` (GNU binutils 2.42) of signer-1657-p2 (sha256 07fea54d...) has 0 `rprfm`
-and 0 `prfm` lines, and no undecoded word (sve-byte, 2026-12-16). -/
-def gb10Chip : OSWitness.Chip.ChipAssumptions := ⟨fun _ s => MatchesChipFull gb10 s.regs⟩
+and 0 `prfm` lines, and no undecoded word (sve-byte, 2026-12-16).
+
+A core state also shows GB10's EL0 ID view (`gb10IdView F₀`, Doug D2052), so every core of the CPU
+set agrees on it (A-F5, `gb10Chip_agree`). Matching the profile alone does not pin `CTR_EL0`,
+`DCZID_EL0`, `CNTFRQ_EL0` or the features GB10Data leaves undecided (`V1Vacuity.not_agree`). -/
+def gb10Chip (F₀ : ArmFull.Feature → Bool) : OSWitness.Chip.ChipAssumptions :=
+  ⟨fun _ s => MatchesChipFull gb10 s.regs ∧ OSWitness.Chip.idViewOf s = gb10IdView F₀⟩
+
+/-- A-F5 at GB10: every core of any CPU set agrees on the EL0 view. -/
+theorem gb10Chip_agree (F₀ : ArmFull.Feature → Bool) (cpus : List Nat) :
+    (gb10Chip F₀).AgreeOn cpus :=
+  fun _ _ _ _ _ _ h h' => h.2.trans h'.2.symm
 
 /-- A feature every GB10 core decides the same way. -/
 theorem gb10Feat {r : ArmFull.Regs} (m : MatchesChipFull gb10 r) (f : ArmFull.Feature) (v : Bool)
@@ -97,12 +115,13 @@ theorem linuxCfg_software {s : State} (h : LinuxCfg s) (q : v1Observers.Quiet s)
 
 /-- The v1 cycle-start premises at a resume, from the Linux resume invariant, the v1 observer
 policy, the chip and the model's emulator switch (Doug D1702, D1707, D1709). -/
-theorem v1Maintains {vvar vdso : OSWitness.Machine.VA} {fa} {s : State} {k : LinuxK} {tid : Nat}
+theorem v1Maintains {F₀ : ArmFull.Feature → Bool} {vvar vdso : OSWitness.Machine.VA} {fa}
+    {s : State} {k : LinuxK} {tid : Nat}
     (hR : (linuxOS vvar vdso fa).resumeInv s k tid) (hQ : v1Observers.Quiet s)
-    (hC : ∃ c ∈ v1Placement.cpus, gb10Chip.onCore c s)
+    (hC : ∃ c ∈ v1Placement.cpus, (gb10Chip F₀).onCore c s)
     (hE : IsaWitness.Std.Cycle.ModelEmulatorOff s) :
     IsaWitness.Std.Release.OsMaintainedPremises s := by
-  obtain ⟨_, _, m⟩ := hC
+  obtain ⟨_, _, m, _⟩ := hC
   have cfg : LinuxCfg s := hR.2.2.2.1
   have soft := linuxCfg_software cfg hQ
   have atom : ∀ a ∈ IsaWitness.Std.Cycle.kernelMaintainedCfgAtoms, a.holds s.regs = true :=
