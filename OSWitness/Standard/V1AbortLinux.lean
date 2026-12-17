@@ -19,6 +19,11 @@ fault). What the card's join needs at such an entry are its two side conditions 
   (`classifyWith` classifies an abort by its region: resolved or a signal);
 * `linuxOS_not_emulated_of_kind_or_abort`: the card's `hNoEmu` from either an asynchronous entry
   or an abort entry.
+
+Scope (reviewer-2 LOW): `AbortEC` is only the lower-EL instruction and data aborts, the faults a
+non-resident (migrating, reclaimed) page raises. It does NOT cover the other EL0 synchronous
+exceptions (PC alignment `0x22`, SP alignment `0x26`, watchpoints, ...), which no residency change
+causes. Witnesses: `V1AbortLinuxWitness`.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Standard
