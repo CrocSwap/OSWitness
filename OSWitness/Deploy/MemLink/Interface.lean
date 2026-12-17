@@ -44,6 +44,11 @@ variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstrain
 def ExecutesC (P : CycleProj) (tr : Conformance.HwTrace) : Prop :=
   ∃ x j c, D.Executes x ∧ P.obs x j = some c ∧ tr = toIface c.trace
 
+/-- **C2 at the recorded cycles**: `ConformsTraceV2` (D1629/D1631) over the projection's
+traces. -/
+def C2At (C : ChipMemConfig) (P : CycleProj) : Prop :=
+  Conformance.ConformsTraceV2 C (ExecutesC O D P)
+
 /-- **HwISA at the recorded cycles** (D1684, with the result): the hardware ran one Sail cycle from
 the recorded start state (decoder latch cleared) with some memory `m'`, `HwISA` holds, and the
 run ended `.ok` in the recorded end state (up to memory). -/
@@ -118,7 +123,7 @@ def TrustLink (P : CycleProj) (main : Nat) : Prop :=
 /-- **Statement 1** (`sailCycle_of_memmodel`): C2 over the recorded traces, `HwISAC` and the
 log scope make every recorded cycle a Sail cycle against its trace's memory. -/
 def SailCycleOfMemModel : Prop :=
-  ∀ (C : ChipMemConfig) (P : CycleProj), Conformance.ConformsTraceV2 C (ExecutesC O D P) →
+  ∀ (C : ChipMemConfig) (P : CycleProj), C2At O D C P →
     HwISAC O real D P → CovRange O D P →
     ∀ x, D.Executes x → ∀ j c, P.obs x j = some c →
       SailCycleV42 real {c.pre with mem := c.trace.mem}
@@ -126,7 +131,7 @@ def SailCycleOfMemModel : Prop :=
 
 /-- **Statement 2** (`trust_of_link`): `Trust` becomes C2 → HwISA → O-Linux (`TrustLink`). -/
 def TrustOfLink (main : Nat) : Prop :=
-  ∀ (C : ChipMemConfig) (P : CycleProj), Conformance.ConformsTraceV2 C (ExecutesC O D P) →
+  ∀ (C : ChipMemConfig) (P : CycleProj), C2At O D C P →
     HwISAC O real D P → CovRange O D P → TrustLink O real D tidOf P main →
     Trust O real D tidOf main
 end OSWitness.Deploy.MemLink
