@@ -115,6 +115,7 @@ admitted with the registers kept (PC not redirected, as when the 7.0 fixup fails
 here, so this run was not admitted. -/
 theorem linuxOS_silent_rseq_segv_in_cs : ∃ u k tid k' start len abort,
     (linuxOS vvar vdso fa).faults.silent u k tid u k' ∧
+    linuxRseqOf k tid = some (linuxRseq 0#64) ∧
     (linuxRseq 0#64).critical u.mem = some (start, len, abort) ∧
     start ≤ u.regs.pc.toNat ∧ u.regs.pc.toNat < start + len ∧ BitVec.ofNat 64 abort ≠ u.regs.pc ∧
     ¬ RseqWritable (linuxRseqOf k tid) k ∧
@@ -132,7 +133,7 @@ theorem linuxOS_silent_rseq_segv_in_cs : ∃ u k tid k' start len abort,
     rw [crit_cs]
     split <;> (try split) <;> simp
   obtain ⟨k', hs, hnw, h0, h1⟩ := segv_of vvar vdso fa k0 tid u hu
-  exact ⟨u, _, tid, k', 0, 64, 128, hs, crit_cs,
+  exact ⟨u, _, tid, k', 0, 64, 128, hs, rfl, crit_cs,
     (by show (0 : Nat) ≤ (16#64 : BitVec 64).toNat; decide),
     (by show (16#64 : BitVec 64).toNat < 0 + 64; decide),
     (by show BitVec.ofNat 64 128 ≠ (16#64 : BitVec 64); decide), hnw, h0, h1⟩
@@ -142,7 +143,7 @@ PC 16, inside the named section `[0, 64)` with abort address 128, and the `struc
 writable region: the silent event is admitted with PC moved to 128 and the kernel state kept. -/
 theorem linuxOS_silent_rseq_redirect : ∃ u k tid u',
     (linuxOS vvar vdso fa).faults.silent u k tid u' k ∧
-    (linuxRseq 0#64).critical u.mem = some (0, 64, 128) ∧ u.regs.pc = 16#64 ∧
+    linuxRseqOf k tid = some (linuxRseq 0#64) ∧ (linuxRseq 0#64).critical u.mem = some (0, 64, 128) ∧ u.regs.pc = 16#64 ∧
     u'.regs = { u.regs with pc := 128#64 } ∧ RseqWritable (linuxRseqOf k tid) k := by
   obtain ⟨s, k0, tid, -⟩ := B5Witness.linuxLaunch_init_admits
   let k := kRseq k0 (fun _ => some ⟨protPerms 3#64, .anon⟩)
@@ -173,7 +174,7 @@ theorem linuxOS_silent_rseq_redirect : ∃ u k tid u',
     exact fun _ => rfl
   exact ⟨u, k, tid, u',
     ⟨hu, ⟨k.stored, k.lazyFree, silentK_of_writable _ hw hr⟩, fun _ _ => .inl rfl,
-      fun _ _ => .inl rfl, fun _ h => h⟩, crit_cs, rfl, rfl, hw⟩
+      fun _ _ => .inl rfl, fun _ h => h⟩, rfl, crit_cs, rfl, rfl, hw⟩
 
 end OSWitness.Linux
 end
