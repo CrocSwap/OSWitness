@@ -25,8 +25,10 @@ def EventOutcome.kOf {K Tid : Type} : EventOutcome K Tid → Option K
   | .block k' => some k'
   | .terminal _ => none
 
-/-- The call number (X8) and arguments (X0-X5) at an SVC entry. -/
-def callNr (u : UserSide) : Nat := (u.regs.gpr 8).toNat
+/-- The call number and arguments (X0-X5) at an SVC entry. The number is X8 modulo 2^32: arm64
+dispatches on, and seccomp reports (`seccomp_data.nr`), the low 32 bits of X8 (Doug D2191;
+`Linux/CallNrFacts`). -/
+def callNr (u : UserSide) : Nat := (u.regs.gpr 8).toNat % 2 ^ 32
 
 def callArgs (u : UserSide) : Fin 6 → BitVec 64 := fun j => u.regs.gpr ⟨j.val, by omega⟩
 
