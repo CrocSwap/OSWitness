@@ -136,24 +136,30 @@ def SilentSegv (k k' : LinuxK) (tid : Nat) : Prop :=
       if k.sig.blocked tid &&& sigBit 11 ≠ 0#64 ∨ (k.sig.action 11).handler = sigIgn then sigDfl
       else (k.sig.action 11).handler
 
-/-- The kernel-state part of a silent event after the residency change `k1`: kept when the rseq
-kernel fields are writable, else `SIGSEGV` forced (`SilentSegv`). -/
+/-- The kernel-state part of a silent event after the residency change `k1`: `SIGSEGV` forced
+(`SilentSegv`) when the rseq kernel fields are not writable; when they are, kept or `SIGSEGV`
+forced, since a `put_user` to a writable VMA can still fail (OOM, HWPOISON, an unhandled
+userfaultfd range, a shared file page beyond EOF; burn-5 C1). -/
 def SilentK (reg : Option RseqReg) (k : LinuxK) (tid : Nat) (k1 k' : LinuxK) : Prop :=
-  (RseqWritable reg k → k' = k1) ∧ (¬ RseqWritable reg k → SilentSegv k1 k' tid)
+  (RseqWritable reg k → k' = k1 ∨ SilentSegv k1 k' tid) ∧
+    (¬ RseqWritable reg k → SilentSegv k1 k' tid)
 
 /-- With writable rseq kernel fields, the silent kernel state is the residency change. -/
 theorem silentK_of_writable {reg : Option RseqReg} {k : LinuxK} {tid : Nat} (k1 : LinuxK)
     (hw : RseqWritable reg k) : SilentK reg k tid k1 k1 :=
-  ⟨fun _ => rfl, fun h => (h hw).elim⟩
+  ⟨fun _ => .inl rfl, fun h => (h hw).elim⟩
 
 /-- The silent kernel state is the residency change `k1`, or `k1` with only its signal state
 changed. -/
 theorem silentK_sig {reg : Option RseqReg} {k : LinuxK} {tid : Nat} {k1 k' : LinuxK}
     (h : SilentK reg k tid k1 k') : k' = k1 ∨ ∃ s, k' = withSig k1 s := by
-  by_cases hw : RseqWritable reg k
-  · exact .inl (h.1 hw)
-  · obtain ⟨⟨ss, e, -⟩, -⟩ := h.2 hw
-    exact .inr ⟨ss, e⟩
+  have hs : k' = k1 ∨ SilentSegv k1 k' tid := by
+    by_cases hw : RseqWritable reg k
+    · exact h.1 hw
+    · exact .inr (h.2 hw)
+  rcases hs with e | ⟨⟨ss, e, -⟩, -⟩
+  · exact .inl e
+  · exact .inr ⟨ss, e⟩
 
 /-- A silent event (interrupt, preemption, migration): the thread's rseq update (A-F4) and a
 residency change; `rseqOf` is the thread's rseq registration. The residency change keeps content
@@ -162,8 +168,8 @@ writes only 0 to `rseq_cs` (`RseqCsOnlyZero`) (D-SPINE-A, Doug option A).
 The kernel stores to the thread's rseq kernel fields with `put_user` on the way back to user
 (`rseq_update_cpu_node_id`, `rseq_ip_fixup`; `include/linux/rseq_entry.h` in 7.0). When every byte
 of them is writable in the region set (`RseqWritable`; `put_user` faults a writable, non-resident
-page in), the kernel state is the residency change; otherwise the store fails and the kernel forces
-`SIGSEGV` on the thread (`SilentSegv`), which `ReturnToUser` then delivers (Doug D2276). -/
+page in), the kernel state is the residency change or (a store can still fail) `SIGSEGV` forced; otherwise
+the store fails and the kernel forces `SIGSEGV` on the thread (`SilentSegv`), which `ReturnToUser` then delivers (Doug D2276). -/
 def silentWith (rseqOf : LinuxK → Nat → Option RseqReg) (u : UserSide) (k : LinuxK) (tid : Nat)
     (u' : UserSide) (k' : LinuxK) : Prop :=
   RseqUpdate (rseqOf k tid) u u' ∧

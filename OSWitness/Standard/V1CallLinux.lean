@@ -61,9 +61,13 @@ blocked. -/
 theorem handledBlocked_silent {reg : Option RseqReg} {k k1 k' : LinuxK} {tid : Nat}
     (hk1 : k1.sig = k.sig) (h : HandledBlocked k tid) (hK : SilentK reg k tid k1 k') :
     HandledBlocked k' tid := by
-  by_cases hw : RseqWritable reg k
-  · rw [hK.1 hw]; intro n h1 h2; rw [hk1] at h1 h2 ⊢; exact h n h1 h2
-  · obtain ⟨⟨ss, rfl, -, -, -, -, hbl, hact⟩, h11⟩ := hK.2 hw
+  have hs : k' = k1 ∨ SilentSegv k1 k' tid := by
+    by_cases hw : RseqWritable reg k
+    · exact hK.1 hw
+    · exact .inr (hK.2 hw)
+  rcases hs with e | hseg
+  · rw [e]; intro n h1 h2; rw [hk1] at h1 h2 ⊢; exact h n h1 h2
+  · obtain ⟨⟨ss, rfl, -, -, -, -, hbl, hact⟩, h11⟩ := hseg
     intro n h1 h2
     simp only [withSig] at h1 h2 h11 ⊢
     rw [hk1] at hbl hact h11
