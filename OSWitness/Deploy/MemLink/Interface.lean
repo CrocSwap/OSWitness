@@ -134,5 +134,90 @@ def TrustOfLink (main : Nat) : Prop :=
   ∀ (C : ChipMemConfig) (P : CycleProj), C2At O D C P →
     HwISAC O real D P → CovRange O D P → TrustLink O real D tidOf P main →
     Trust O real D tidOf main
+
+/-! ### From a run position (D2311, Doug D2334): the post-seal link
+
+The same link, read from a recorded cycle of the run instead of from launch. The start position
+is a function of the run (`sealPos`), never chosen by a view. The start kernel record is any
+record that meets a start condition `Start` (a hypothesis for the caller, e.g. the seal record),
+not a record the statement chooses. -/
+
+/-- The PC a recorded cycle starts at. -/
+def CycleObs.pc (c : CycleObs) : VA := c.pre.regs._PC
+
+/-- The state a recorded cycle starts in, with its trace's memory. -/
+def CycleObs.start (c : CycleObs) : State := {c.pre with mem := c.trace.mem}
+
+/-- `n` is the first recorded cycle of `x` that starts at `r`. -/
+def FirstAt (P : CycleProj) (r : VA) (x : RealRun) (n : Nat) : Prop :=
+  (∃ c, P.obs x n = some c ∧ c.pc = r) ∧ ∀ m < n, ∀ c, P.obs x m = some c → c.pc ≠ r
+
+/-- The first recorded cycle of `x` that starts at `r` (e.g. the seal routine's return), if any.
+There is at most one first such cycle, so this is a function of the run. -/
+def sealPos (P : CycleProj) (r : VA) (x : RealRun) : Option Nat :=
+  open Classical in
+  if h : ∃ n, FirstAt P r x n then some (Classical.choose h) else none
+
+/-- `sealPos` is one position (`sealPos_unique`). -/
+def SealPosUnique : Prop :=
+  ∀ (P : CycleProj) (r : VA) (x : RealRun) (n m : Nat),
+    sealPos P r x = some n → sealPos P r x = some m → n = m
+
+/-- `sealPos` is the first recorded cycle at `r` (`sealPos_spec`). -/
+def SealPosSpec : Prop :=
+  ∀ (P : CycleProj) (r : VA) (x : RealRun) (n : Nat), sealPos P r x = some n → FirstAt P r x n
+
+/-- Step `i` (a `.cycle` step) is the recorded cycle `n` places after its position. -/
+def RecordedFrom (P : CycleProj) (x : RealRun) (n : Nat) (seq : List RunStep) (i : Nat)
+    (st : RunStep) : Prop :=
+  ∃ c, P.obs x (n + cycleIdx seq i) = some c ∧ st.pre = c.start ∧
+    st.post = {c.post with mem := replayWrites c.trace.log c.trace.mem}
+
+/-- `SeqRunKWith` from the state `s0` instead of from launch: memory and registers start at
+`s0`, and the first step is a cycle. -/
+def SeqRunKFromWith (cyc : List RunStep → Nat → RunStep → Prop) (main : Nat) (s0 : State)
+    (k0 : O.K) (seq : List RunStep) (ks : List O.K) : Prop :=
+  ks.length = seq.length + 1 ∧ ks[0]? = some k0 ∧
+  SCRunWith (cyc seq) (fun i st => ∃ k k', ks[i]? = some k ∧ ks[i + 1]? = some k' ∧
+    (KernelStep O real tidOf k k' st ∨ WakeStep O tidOf k k' st ∨
+      EnvAtomicStep O D tidOf k k' st)) s0.mem seq ∧
+  (∃ st, seq[0]? = some st ∧ st.kind = .cycle ∧ st.pre.regs = s0.regs) ∧
+  (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.n = main) ∧
+  (∀ (i : Nat) (st : RunStep) (r w y : Nat → Prop) (sp : Option Nat), seq[i]? = some st →
+    st.kind = .atomic r w y sp → sp = none) ∧
+  (∀ (i : Nat) (st : RunStep) (k : O.K), seq[i]? = some st → st.kind = .cycle →
+    ks[i]? = some k → ks[i + 1]? = some k) ∧
+  (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.kind = .cycle →
+    st.pre.regs.PSTATE.EL = 0#2 ∧ st.post.regs.PSTATE.EL = 0#2)
+
+/-- `SeqAArch64With` from the state `s0`, for EVERY start record meeting `Start s0`: a sequential
+run from that record to the end of `x`, whose user-side states are the last ones of `x`. -/
+def SeqAArch64From (cyc : List RunStep → Nat → RunStep → Prop) (Start : State → O.K → Prop)
+    (main : Nat) (x : RealRun) (s0 : State) : Prop :=
+  SingleThread main x →
+  ∀ kS, Start s0 kS → ∃ seq ks kf, SeqRunKFromWith O real D tidOf cyc main s0 kS seq ks ∧
+    (threadStates seq main).map userSide <:+ (x.states main).map userSide ∧
+    ks.getLast? = some kf ∧ O.Output kf = x.output
+
+/-- **O-Linux over the projection from a run position** (D2311 S1a): at `pos x` (when the run
+reaches it), the rest of `x` is a sequential run of recorded cycles from the recorded start
+state, for every start record meeting `Start`. Says nothing about a run with `pos x = none`. -/
+def TrustLinkFrom (P : CycleProj) (main : Nat) (pos : RealRun → Option Nat)
+    (Start : State → O.K → Prop) : Prop :=
+  ∀ x, D.Executes x → ∀ n c, pos x = some n → P.obs x n = some c →
+    SeqAArch64From O real D tidOf (RecordedFrom P x n) Start main x c.start
+
+/-- `Trust` from a run position: as `TrustLinkFrom`, with every `.cycle` step a Sail cycle. -/
+def TrustFrom (P : CycleProj) (main : Nat) (pos : RealRun → Option Nat)
+    (Start : State → O.K → Prop) : Prop :=
+  ∀ x, D.Executes x → ∀ n c, pos x = some n → P.obs x n = some c →
+    SeqAArch64From O real D tidOf (fun _ _ st => SailCycleV42 real st.pre st.post) Start main x
+      c.start
+
+/-- **Statement 3** (`trust_of_linkFrom`): `TrustFrom` becomes C2 → HwISA → `TrustLinkFrom`. -/
+def TrustOfLinkFrom (main : Nat) : Prop :=
+  ∀ (C : ChipMemConfig) (P : CycleProj) (pos : RealRun → Option Nat)
+    (Start : State → O.K → Prop), C2At O D C P → HwISAC O real D P → CovRange O D P →
+    TrustLinkFrom O real D tidOf P main pos Start → TrustFrom O real D tidOf P main pos Start
 end OSWitness.Deploy.MemLink
 end
