@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.SigFrame
+public import OSWitness.Linux.Restart
 /-!
 # Linux `rt_sigreturn` (arm64 nr 139) and the Linux `SignalSpec` (C4, B4)
 
@@ -96,6 +97,8 @@ def linuxSignals (vdso : VA) : SignalSpec LinuxK Nat where
   frameFailSig := ⟨11⟩
   dequeue := dequeueWith
   frameFailWrites := frameFailWritesWith
+  /- D2269: Linux's restart table (`arch_do_signal_or_restart`). -/
+  restart := restartUser
 
 end OSWitness.Linux
 end

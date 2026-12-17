@@ -53,6 +53,11 @@ def OSContract.DefaultApplies (k : O.K) (tid : O.Tid) (sig : Signal) (forced : B
   (O.signals.action k sig).handler = 0 ∨
     (forced = true ∧ (O.signals.blocked k tid sig ∨ (O.signals.action k sig).handler = 1))
 
+/-- A signal is about to be delivered to an installed handler (not `SIG_DFL`, not `SIG_IGN`). -/
+def OSContract.HandlerNext (k : O.K) (tid : O.Tid) (sig : Signal) : Prop :=
+  O.Deliverable k tid sig ∧ ¬ O.DefaultApplies k tid sig false ∧
+    (O.signals.action k sig).handler ≠ 1
+
 /-- The default action applies and ends the process. -/
 def OSContract.DefaultKills (k : O.K) (tid : O.Tid) (sig : Signal) (forced : Bool) : Prop :=
   O.DefaultApplies k tid sig forced ∧
@@ -115,10 +120,13 @@ def OSContract.ReturnToUser (u : UserSide) (k : O.K) (tid : O.Tid)
 
 /-- How a call result ends the event. A completed call is framed and edits regions only in its
 `mapEdits`, and keeps the content the process owns (resident or stored) outside its writes and
-map edits, so residency changes during the call are allowed (D1568); a blocked call parks the thread; an interrupted call is re-issued (PC on the `SVC`)
-or returns the interrupted-call errno, after its writes (framed: registers and mappings kept, memory
-changed only in the writes, content kept outside them; D1596). TODO(C4): which of the two, by
-`RestartKind` and `SA_RESTART`; `restartBlock`'s `restart_syscall`. -/
+map edits, so residency changes during the call are allowed (D1568); a blocked call parks the
+thread. An interrupted call is framed after its writes (registers and mappings kept, memory changed
+only in the writes, content kept outside them; D1596) and continues by the OS's restart table
+`signals.restart` (Doug D2269): with no signal about to be delivered to a handler, from
+`restart kind none u'` (it may still be switched out, and a default action still applies through
+`ReturnAs`); otherwise the handler's signal `sig` is delivered from
+`restart kind (some (action sig)) u'`. -/
 def OSContract.CallOutcome (u : UserSide) (k : O.K) (tid : O.Tid) :
     CallResult O.K → EventOutcome O.K O.Tid → Prop
   | .done e u', o => e.FramedSsbs u u' ∧ O.space.RegionsConfined k e ∧
@@ -126,11 +134,13 @@ def OSContract.CallOutcome (u : UserSide) (k : O.K) (tid : O.Tid) :
         O.space.content e.k' u' va = O.space.content k u va) ∧
       O.ReturnToUser u' e.k' tid o
   | .block key, o => O.SwitchFrom u (O.threads.park k tid key) tid o
-  | .restart _ ws u', o => u'.regs = u.regs ∧ MemConfinedRes ws u.mem u'.mem ∧
+  | .restart kind ws u', o => u'.regs = u.regs ∧ MemConfinedRes ws u.mem u'.mem ∧
       MapConfinedRes [] u.map u'.map ∧
       (∀ va, ¬ InBuffers ws va → O.space.content k u' va = O.space.content k u va) ∧
-      (O.ReturnToUser (rewound u') k tid o ∨
-        O.ReturnToUser { u' with regs := (Ret.err O.calls.eintr).regs u'.regs } k tid o)
+      (((∀ sig, ¬ O.HandlerNext k tid sig) ∧
+          O.ReturnToUser (O.signals.restart kind none u') k tid o) ∨
+        ∃ sig, O.HandlerNext k tid sig ∧
+          O.Deliver (O.signals.restart kind (some (O.signals.action k sig)) u') k tid sig false o)
   | .terminal t, o => o = .terminal t
 
 /-- The signal return (D1598): the user side and `K` are restored from the frame

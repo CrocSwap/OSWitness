@@ -55,7 +55,9 @@ theorem callOutcome_resume {u : UserSide} {k : O.K} {tid : O.Tid} {res : CallRes
   | done e u' => obtain ⟨_, _, _, h⟩ := h; exact returnToUser_resume h
   | block key => exact switchFrom_resume h
   | restart _ ws u' =>
-    obtain ⟨_, _, _, _, h | h⟩ := h <;> exact returnToUser_resume h
+    obtain ⟨_, _, _, _, ⟨_, h⟩ | ⟨_, _, h⟩⟩ := h
+    · exact returnToUser_resume h
+    · exact deliver_resume h
   | terminal t => cases h
 
 theorem sigreturnEvent_resume {u : UserSide} {k : O.K} {tid : O.Tid}

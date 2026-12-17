@@ -53,6 +53,12 @@ structure SignalSpec (K Tid : Type) where
   that landed stay written (Linux: `__put_user_error` records the fault and continues, then
   `signal_setup_done(failed)`). The forced `frameFailSig` is delivered from `u₁`. -/
   frameFailWrites : UserSide → K → Tid → Signal → UserSide → Prop
+  /-- C4 (Doug D2269): the continuation of an interrupted call of kind `kind` (`ERESTART*`) at the
+  user side `u` the call left, with no handler about to run (`none`) or before delivering to a
+  handler with disposition `d` (`some d`). It is the OS's restart table (Linux: `restartUser`,
+  arch/arm64/kernel/signal.c:1626-1686): re-issue the call, return the interrupted-call errno, or
+  `restart_syscall`. -/
+  restart : RestartKind → Option Disposition → UserSide → UserSide
 
 end OSWitness.Contract
 end
