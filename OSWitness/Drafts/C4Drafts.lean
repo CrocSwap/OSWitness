@@ -11,7 +11,7 @@ file only states them and checks they type-check against the current spine.
 
 Promoted into the spine: `SignalSpec.restart`, `OSContract.HandlerNext` and the `.restart` arm of
 `CallOutcome` (Contract/Event.lean). The comparison with the pre-D2269 arm is
-`Standard/RestartAdopt.lean`.
+`Standard/V1RestartAdopt.lean`.
 
 ## (d) N1 for call writes to sync words (C4-OBLIGATION-MAP.md, OPEN)
 
