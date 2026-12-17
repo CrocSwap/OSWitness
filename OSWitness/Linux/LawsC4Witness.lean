@@ -35,9 +35,12 @@ theorem linuxOS_silent_rseq_changes : ∃ u k tid u' k' va,
   let k : LinuxK :=
     { k0 with
       lazyFree := fun _ => False
+      regions := fun _ => some ⟨protPerms 3#64, .anon⟩
       rseqReg := fun _ => some (0#64, 32, 0#32) }
   have hcrit : (linuxRseq 0#64).critical (fun _ => some 0#8) = none := by decide
-  refine ⟨u, k, tid, u', k, 4#64, ⟨?_, ⟨k.stored, k.lazyFree, rfl⟩, ?_, ?_, fun _ h => h⟩, ?_,
+  refine ⟨u, k, tid, u', k, 4#64, ⟨?_, ⟨k.stored, k.lazyFree,
+    silentK_of_writable _ (rseqWritable_linux _ _ fun _ _ => ⟨_, rfl, by decide⟩)⟩, ?_, ?_,
+    fun _ h => h⟩, ?_,
     fun h => h⟩
   · show RseqUpdate (some (linuxRseq 0#64)) u u'
     refine ⟨fun va hva => ?_, rfl, ?_, ?_⟩

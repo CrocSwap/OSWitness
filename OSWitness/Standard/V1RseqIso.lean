@@ -74,8 +74,8 @@ theorem isoFields_dequeue {k : LinuxK} {tid : Nat} {sig : Signal} {k' : LinuxK}
 
 theorem isoFields_silent {u : UserSide} {k : LinuxK} {tid : Nat} {u' : UserSide} {k' : LinuxK}
     (h : (linuxOS vvar vdso fa).faults.silent u k tid u' k') : IsoFields k k' := by
-  obtain ⟨_, ⟨st, lz, rfl⟩, _⟩ := h
-  exact isoFields_refl k
+  obtain ⟨_, ⟨st, lz, hK⟩, _⟩ := h
+  rcases silentK_sig hK with rfl | ⟨s, rfl⟩ <;> exact isoFields_refl k
 
 theorem isoFields_resolve {ent : Entry} {k : LinuxK} {tid : Nat} {k' : LinuxK}
     (h : (linuxOS vvar vdso fa).faults.resolve ent k tid k') : IsoFields k k' := by

@@ -68,25 +68,35 @@ def linuxOSR (vvar vdso : VA)
 /-! ## Non-vacuity (reviewer-3 condition 1) -/
 
 /-- Wherever the spine's silent event has a transition, the restricted one has one: keep the
-memory and the residency, take the rseq update's registers. -/
+memory and the residency, take the rseq update's registers and, when the rseq kernel fields are not
+writable, the same forced `SIGSEGV`. -/
 theorem gb10FaultsR_silent_total {u : UserSide} {k : LinuxK} {tid : Nat} {u' : UserSide}
     {k' : LinuxK} (h : (gb10Faults linuxRseqOf).silent u k tid u' k') :
     ∃ u'' k'', gb10FaultsR.silent u k tid u'' k'' := by
-  obtain ⟨hr, _⟩ := h
-  have hc : ∀ va, space.content (space.setResidency k k.stored k.lazyFree)
-      ⟨u'.regs, u.map, u.mem⟩ va = space.content k u va := fun _ => rfl
-  refine ⟨⟨u'.regs, u.map, u.mem⟩, space.setResidency k k.stored k.lazyFree,
-    ⟨?_, ⟨_, _, rfl⟩, fun va _ => Or.inl (hc va), fun _ _ => Or.inl (by rw [funext hc]),
-      fun _ h => h⟩, ?_⟩
-  · change RseqUpdate (linuxRseqOf k tid) u u' at hr
-    change RseqUpdate (linuxRseqOf k tid) u ⟨u'.regs, u.map, u.mem⟩
+  obtain ⟨hr, ⟨st, lz, hK⟩, _⟩ := h
+  have hupd : RseqUpdate (linuxRseqOf k tid) u ⟨u'.regs, u.map, u.mem⟩ := by
+    change RseqUpdate (linuxRseqOf k tid) u u' at hr
     cases hreg : linuxRseqOf k tid with
     | none => rw [hreg] at hr; subst hr; rfl
     | some r =>
       rw [hreg] at hr
       obtain ⟨_, _, _, hc⟩ := hr
       exact ⟨fun _ _ => rfl, rfl, fun _ _ => Or.inl fun _ _ => rfl, hc⟩
-  · exact ⟨fun va _ => .inl (hc va), fun _ _ => .inl (by rw [funext hc]), fun _ h => h⟩
+  by_cases hw : RseqWritable (linuxRseqOf k tid) k
+  · have hc : ∀ va, space.content (space.setResidency k k.stored k.lazyFree)
+        ⟨u'.regs, u.map, u.mem⟩ va = space.content k u va := fun _ => rfl
+    exact ⟨⟨u'.regs, u.map, u.mem⟩, space.setResidency k k.stored k.lazyFree,
+      ⟨hupd, ⟨_, _, silentK_of_writable _ hw⟩, fun va _ => Or.inl (hc va),
+        fun _ _ => Or.inl (by rw [funext hc]), fun _ h => h⟩,
+      ⟨fun va _ => .inl (hc va), fun _ _ => .inl (by rw [funext hc]), fun _ h => h⟩⟩
+  · obtain ⟨⟨ss, e, h1, h2, h3, h4, h5, h6⟩, h11⟩ := hK.2 hw
+    rw [e] at h11
+    have hc : ∀ va, space.content (withSig (space.setResidency k k.stored k.lazyFree) ss)
+        ⟨u'.regs, u.map, u.mem⟩ va = space.content k u va := fun _ => rfl
+    exact ⟨⟨u'.regs, u.map, u.mem⟩, withSig (space.setResidency k k.stored k.lazyFree) ss,
+      ⟨hupd, ⟨_, _, fun h => (hw h).elim, fun _ => ⟨⟨ss, rfl, h1, h2, h3, h4, h5, h6⟩, h11⟩⟩,
+        fun va _ => Or.inl (hc va), fun _ _ => Or.inl (by rw [funext hc]), fun _ h => h⟩,
+      ⟨fun va _ => .inl (hc va), fun _ _ => .inl (by rw [funext hc]), fun _ h => h⟩⟩
 
 /-- Wherever the spine's resolve has a transition, the restricted one has one: the same stored
 bytes and stack reserve, the lazy-free set kept. -/
@@ -257,25 +267,28 @@ theorem linuxQuietLawsR (tid : Nat) (F : VA → Prop) :
         exact hq.handled n h1 h2
   silent := by
     intro k u u' k' hq h
-    obtain ⟨⟨hr, ⟨st, lz, rfl⟩, _⟩, hS⟩ := h
-    refine ⟨⟨?_, fun _ => rfl, fun va hF => ?_⟩,
-      hq.handled, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩, hq.low,
-      fun va hF hl => hq.lazy va hF (hS.2.2 va hl)⟩
-    · change RseqUpdate (linuxRseqOf k tid) u u' at hr
-      unfold linuxRseqOf at hr
-      cases hreg : k.rseqReg tid with
-      | none => rw [hreg] at hr; exact congrArg UserSide.regs hr
-      | some a =>
-        rw [hreg] at hr
-        obtain ⟨_, _, _, hc⟩ := hr
-        rw [critical_none_of_content (hq.rseq a hreg).1] at hc
-        exact hc
-    · rcases hS.1 va (fun a ha => (hq.rseq a ha).2 va hF) with e | ⟨hl, _⟩
-      · exact e
-      · exact absurd hl (hq.lazy va hF)
-    · rcases hS.2.1 a ha with e | e
-      · exact e.trans (hq.rseq a ha).1
-      · exact e
+    obtain ⟨⟨hr, ⟨st, lz, hK⟩, _⟩, hS⟩ := h
+    have hH := handledBlocked_silent (k1 := space.setResidency k st lz) rfl hq.handled hK
+    rcases silentK_sig hK with rfl | ⟨s, rfl⟩
+    all_goals
+      refine ⟨⟨?_, fun _ => rfl, fun va hF => ?_⟩,
+        hH, hq.single, fun a ha => ⟨?_, (hq.rseq a ha).2⟩, hq.low,
+        fun va hF hl => hq.lazy va hF (hS.2.2 va hl)⟩
+      · change RseqUpdate (linuxRseqOf k tid) u u' at hr
+        unfold linuxRseqOf at hr
+        cases hreg : k.rseqReg tid with
+        | none => rw [hreg] at hr; exact congrArg UserSide.regs hr
+        | some a =>
+          rw [hreg] at hr
+          obtain ⟨_, _, _, hc⟩ := hr
+          rw [critical_none_of_content (hq.rseq a hreg).1] at hc
+          exact hc
+      · rcases hS.1 va (fun a ha => (hq.rseq a ha).2 va hF) with e | ⟨hl, _⟩
+        · exact e
+        · exact absurd hl (hq.lazy va hF)
+      · rcases hS.2.1 a ha with e | e
+        · exact e.trans (hq.rseq a ha).1
+        · exact e
   noPeer := by
     intro k u regs tid' hq hm
     change tid' ∈ k.threads at hm

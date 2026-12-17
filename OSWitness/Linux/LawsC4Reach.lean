@@ -48,6 +48,8 @@ private theorem rseqCs_not_cpuId' :
 lazy-free byte. -/
 theorem linuxOS_silent_rseq_at (k : LinuxK) (tid : Nat) (l : Nat) (sg : BitVec 32)
     (hreg : k.rseqReg tid = some (0x100000#64, l, sg)) (hlf : ∀ va, ¬ k.lazyFree va)
+    (hw : ∀ a, (⟨0x100000#64, 32⟩ : Buffer).Contains a →
+      ∃ r, k.regions a = some r ∧ r.perms.write = true)
     (u1 : UserSide) :
     ∃ u u' va, u.regs = u1.regs ∧ u.map = u1.map ∧
       (linuxOS vvar vdso fa).faults.silent u k tid u' k ∧
@@ -60,7 +62,8 @@ theorem linuxOS_silent_rseq_at (k : LinuxK) (tid : Nat) (l : Nat) (sg : BitVec 3
   have hcrit : (linuxRseq 0x100000#64).critical (fun _ => some 0#8) = none := by decide
   have hcs : (0x100000#64 : VA) + 8#64 = 0x100008#64 := by decide
   refine ⟨u, u', 0x100004#64, rfl, rfl,
-    ⟨?_, ⟨k.stored, k.lazyFree, rfl⟩, ?_, ?_, fun _ h => h⟩, ?_, hlf _⟩
+    ⟨?_, ⟨k.stored, k.lazyFree,
+      silentK_of_writable _ (by rw [hro]; exact rseqWritable_linux _ _ hw)⟩, ?_, ?_, fun _ h => h⟩, ?_, hlf _⟩
   · show RseqUpdate (linuxRseqOf k tid) u u'
     rw [hro]
     refine ⟨fun va hva => ?_, rfl, ?_, ?_⟩
@@ -180,7 +183,8 @@ theorem linuxOS_silent_rseq_reachable : ∃ s k0 tid e1 u1 e2 u2 u u' va,
     rw [hk2]
     exact hreg1 a ⟨i, Nat.lt_of_lt_of_le hi (by decide), ha⟩
   obtain ⟨u, u', va, hr1, hm1, hs, hc, hl⟩ :=
-    linuxOS_silent_rseq_at vvar vdso fa e2.k' tid 32 _ hreg' hlf u2
+    linuxOS_silent_rseq_at vvar vdso fa e2.k' tid 32 _ hreg' hlf
+      (fun a ha => ⟨_, hregions a ha, by decide⟩) u2
   exact ⟨s, k0, tid, e1, u1, e2, u2, u, u', va, hinit, rfl, hrow1, hret1, rfl, hrow2, hret2,
     hregions, rfl, hr1, hm1, hs, hc, hl⟩
 

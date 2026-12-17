@@ -3,6 +3,7 @@ module
 public import OSWitness.Linux.State
 public import OSWitness.Contract.Rseq
 public import OSWitness.Linux.Rseq
+public import OSWitness.Linux.RseqRow
 /-!
 # C3 for Linux: classification of EL0 exception entries (TODO C3-1)
 
@@ -101,13 +102,72 @@ def ContentKept (kernel : VA → Prop) (k : LinuxK) (u : UserSide) (k' : LinuxK)
     space.content k' u' va = space.content k u va ∨
       (k.lazyFree va ∧ space.content k' u' va = some 0#8)
 
+/-- The kernel fields of the thread's rseq registration `reg` are writable in the region set of
+`k`: a `put_user` to any of their bytes succeeds. With no registration, nothing is stored. -/
+def RseqWritable (reg : Option RseqReg) (k : LinuxK) : Prop :=
+  match reg with
+  | none => True
+  | some r => ∀ va, InBuffers r.kernelFields va → space.Allows k va .write
+
+/-- Linux's rseq kernel fields lie in the 32-byte `struct rseq` at `area`: when every byte of it is
+in a writable region, they are writable. -/
+theorem rseqWritable_linux (area : VA) (k : LinuxK)
+    (hw : ∀ a, (⟨area, 32⟩ : Buffer).Contains a → ∃ r, k.regions a = some r ∧ r.perms.write = true) :
+    RseqWritable (some (linuxRseq area)) k := by
+  rintro va ⟨b, hb, i, hi, rfl⟩
+  apply hw
+  simp only [linuxRseq, List.mem_cons, List.not_mem_nil, or_false] at hb
+  have off : ∀ (o : Nat), o + i < 32 → (⟨area, 32⟩ : Buffer).Contains
+      (area + BitVec.ofNat 64 o + BitVec.ofNat 64 i) := fun o h =>
+    ⟨o + i, h, by rw [BitVec.add_assoc, BitVec.ofNat_add]⟩
+  rcases hb with rfl | rfl | rfl | rfl | rfl <;> simp only at hi ⊢
+  · exact ⟨i, show i < 32 by omega, rfl⟩
+  · exact off 4 (by omega)
+  · exact off 8 (by omega)
+  · exact off 20 (by omega)
+  · exact off 24 (by omega)
+
+/-- `force_sig(SIGSEGV)` on thread `tid` from `k` (`kernel/signal.c` `force_sig_info_to_task`,
+`HANDLER_CURRENT`): `RseqRow.rseqForcedSegv`, and SIGSEGV's handler becomes `SIG_DFL` if SIGSEGV
+was blocked or ignored, else is kept. -/
+def SilentSegv (k k' : LinuxK) (tid : Nat) : Prop :=
+  rseqForcedSegv k k' tid ∧
+    (k'.sig.action 11).handler =
+      if k.sig.blocked tid &&& sigBit 11 ≠ 0#64 ∨ (k.sig.action 11).handler = sigIgn then sigDfl
+      else (k.sig.action 11).handler
+
+/-- The kernel-state part of a silent event after the residency change `k1`: kept when the rseq
+kernel fields are writable, else `SIGSEGV` forced (`SilentSegv`). -/
+def SilentK (reg : Option RseqReg) (k : LinuxK) (tid : Nat) (k1 k' : LinuxK) : Prop :=
+  (RseqWritable reg k → k' = k1) ∧ (¬ RseqWritable reg k → SilentSegv k1 k' tid)
+
+/-- With writable rseq kernel fields, the silent kernel state is the residency change. -/
+theorem silentK_of_writable {reg : Option RseqReg} {k : LinuxK} {tid : Nat} (k1 : LinuxK)
+    (hw : RseqWritable reg k) : SilentK reg k tid k1 k1 :=
+  ⟨fun _ => rfl, fun h => (h hw).elim⟩
+
+/-- The silent kernel state is the residency change `k1`, or `k1` with only its signal state
+changed. -/
+theorem silentK_sig {reg : Option RseqReg} {k : LinuxK} {tid : Nat} {k1 k' : LinuxK}
+    (h : SilentK reg k tid k1 k') : k' = k1 ∨ ∃ s, k' = withSig k1 s := by
+  by_cases hw : RseqWritable reg k
+  · exact .inl (h.1 hw)
+  · obtain ⟨⟨ss, e, -⟩, -⟩ := h.2 hw
+    exact .inr ⟨ss, e⟩
+
 /-- A silent event (interrupt, preemption, migration): the thread's rseq update (A-F4) and a
 residency change; `rseqOf` is the thread's rseq registration. The residency change keeps content
 outside the thread's `struct rseq` (`ContentKept`), marks no new page lazy-free, and the kernel
-writes only 0 to `rseq_cs` (`RseqCsOnlyZero`) (D-SPINE-A, Doug option A). -/
+writes only 0 to `rseq_cs` (`RseqCsOnlyZero`) (D-SPINE-A, Doug option A).
+The kernel stores to the thread's rseq kernel fields with `put_user` on the way back to user
+(`rseq_update_cpu_node_id`, `rseq_ip_fixup`; `include/linux/rseq_entry.h` in 7.0). When every byte
+of them is writable in the region set (`RseqWritable`; `put_user` faults a writable, non-resident
+page in), the kernel state is the residency change; otherwise the store fails and the kernel forces
+`SIGSEGV` on the thread (`SilentSegv`), which `ReturnToUser` then delivers (Doug D2276). -/
 def silentWith (rseqOf : LinuxK → Nat → Option RseqReg) (u : UserSide) (k : LinuxK) (tid : Nat)
     (u' : UserSide) (k' : LinuxK) : Prop :=
-  RseqUpdate (rseqOf k tid) u u' ∧ (∃ st lz, k' = space.setResidency k st lz) ∧
+  RseqUpdate (rseqOf k tid) u u' ∧
+    (∃ st lz, SilentK (rseqOf k tid) k tid (space.setResidency k st lz) k') ∧
     ContentKept (fun va => ∃ a, k.rseqReg tid = some a ∧ InBuffers (linuxRseq a.1).kernelFields va)
       k u k' u' ∧
     (∀ a, k.rseqReg tid = some a → RseqCsOnlyZero a.1 (space.content k u) (space.content k' u')) ∧
