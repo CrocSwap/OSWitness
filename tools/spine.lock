@@ -48,12 +48,12 @@ cae2ee9a1c86fdc98f2371e75b74f644d6c4f3062a7a53b375405c6eefe3f61d  OSWitness/Depl
 1cb33bba0e313aa38ad4431b7717489526244fa9ec5b436cf4f04829fa97415f  OSWitness/Linux/Auxv.lean
 ec30d15e9dafea2d4b6c37e3d5dfd74bec5eca08851e04a427feb6b90dc508dd  OSWitness/Linux/AuxvLaunch.lean
 081a6b3e48668047a45105974f01f05eb54c0c8ceb44c17edfe4e599d3bfa6c8  OSWitness/Linux/AuxvLaunchFacts.lean
-2b3b3e500d595d47073c6fbea1660f81beadb25e756651a8f6a8a8a0abd27db9  OSWitness/Linux/Calls/B2Witness.lean
+3074d4aeba50c5fe01e555687ea30311e15dec182059798422c49035d7a6b16d  OSWitness/Linux/Calls/B2Witness.lean
 4a53ad58b47fe1f8f49ef628e1a0e6d65beca2f8e9e2e84b32d2ede1725ccce9  OSWitness/Linux/Calls/Brk.lean
 b7933e229c6490f457bfab9d359e5cca4e20bea86f2703ac3435fabef279c6bc  OSWitness/Linux/Calls/BrkFacts.lean
 957c191ac6d7d7e0f0bb0b443727f33ed0066e72fda0a87d8b6ae6df8dfe0713  OSWitness/Linux/Calls/Close.lean
 2a2e52c3ecb2152fbe6de450b21e4a4220c0e0fb510bd0935d44d4e26b1fa11c  OSWitness/Linux/Calls/Common.lean
-068e4ca9650cbdd3b16808e9a26b344f7b215f369323bfc932569ed4d3434d62  OSWitness/Linux/Calls/Fd.lean
+51ed9f5959af72454d8516fd4dd8b70ce9dc130a7b7c27484b29812e97d3fba1  OSWitness/Linux/Calls/Fd.lean
 86994dacc689a6e380d01396490f6f09e244799493c977b654fb475f638ee32c  OSWitness/Linux/Calls/FdFacts.lean
 c7678d56d27c9668273374d28630445cec2e4f4154103324dbcb1e60448b45a3  OSWitness/Linux/Calls/Fstat.lean
 33925ae32dc44e86cc4b8385951611029839c0ab08c696af8aaee51f56a5634b  OSWitness/Linux/Calls/Futex.lean
@@ -84,9 +84,9 @@ e862c1449b0a0d0f55e19d9362696cbfab147baadea1833ed277c45faa52e72d  OSWitness/Linu
 caa8c03ee67f26d7f5636477c44d979a0169e1cb4b7da8b99fdb638037e64584  OSWitness/Linux/Calls/SpaceRowFacts.lean
 369d5113235237bf58fd6163ce91462db80d5b0b4e277b6fdcd7825075d75c55  OSWitness/Linux/Calls/SpaceWitness.lean
 a903723c1423c794095fe2466447f9b1ad7801e483246cc888e0ff329052be03  OSWitness/Linux/Calls/Table.lean
-d9ad9daddbe70ecc0245a6908d41f348ece4907410a3f5ff5acd971c87ae818d  OSWitness/Linux/Calls/TableLaws.lean
+a068f44dfcd1889dcb6b91398298cc517bd9ab22c0f5d8aecc87ff18be6f5a29  OSWitness/Linux/Calls/TableLaws.lean
 64957c34fc5e23f38c2ede18d70d2876bdcfc09235b94a942199b89d09ca6a20  OSWitness/Linux/Calls/TableLawsLift.lean
-878848b7eeb4e57cf7ba0020d166c177a255431a5be886d95e24677c9c03c6d3  OSWitness/Linux/Calls/TableSsbs.lean
+6b02d8be622e6f09d9659c3f7d30db894f3b7048db880cba52edfdd38ca9b8d0  OSWitness/Linux/Calls/TableSsbs.lean
 f9d99248956d1d7cd59e98ce856866e3120b7347904b68b04342dc69b8883dda  OSWitness/Linux/Calls/Unmodelled.lean
 21cd7813fe506d9244bbe24df6344ab8f9f2099bcda85aa278987c571fc8a016  OSWitness/Linux/Calls/UnmodelledFacts.lean
 917e579d89f2fe86f06e729b9d0694dea6f103802fe3af9d4b93da2a8e83def9  OSWitness/Linux/Calls/Write.lean
@@ -104,14 +104,14 @@ c9277de59de93d88ab8ba4f75a416d908339a777071c2bf276ae833b426e455e  OSWitness/Linu
 5951a45b8587dd511b50a99295c604c91715f17b64a7466abafce4ac8497b8e7  OSWitness/Linux/Inv.lean
 8f6a271d049edc7dba6c90263c3c02c1f8c7a06e0ce10c55a86e196365fc86f5  OSWitness/Linux/Kill.lean
 7649ba233da0cca8ed4ed235e503c1018d9f4dc2bf48c433c1bf4363656509f4  OSWitness/Linux/KillFacts.lean
-125fc87fc5d92dfd99653c3115e6992e95e36916241cf10016c7ccbad56d6661  OSWitness/Linux/LaunchWitness.lean
+7976b7f69bab3028cf3ba9a82f10d52439de1a3b6de6ac2cd4bb59f5c40a9b00  OSWitness/Linux/LaunchWitness.lean
 732ab8e0693b5438f0d4afdf24b290bbd3210b0fea7830af21859d0faf376fee  OSWitness/Linux/LawsB3.lean
 ea6346a5f7649141ad3128af00f719e697d724cabf9b0ece90b958a1b4e1d0ef  OSWitness/Linux/LawsB5.lean
 152609734f4bea01b4d94340c209f36583ccf6cbabc478017a551f4aee0705ff  OSWitness/Linux/LifeWitness.lean
 00272de853b8e94262848bcb02d192afe2e7be8df5ee2584792d68b051c25ad5  OSWitness/Linux/OS.lean
 1c958b62e68b086a1215007bc86fda2a25233130b9542e97718c10aa2976f39e  OSWitness/Linux/OSLaws.lean
 6e63df6e095fa50a79d57293f78408767754ae62abd59bc0f004f9efd6505c4c  OSWitness/Linux/Observation.lean
-326c3404f2ef20e1d75205eeae4ba26f4e74d2207003b66ccdb30236beab8937  OSWitness/Linux/ObservationNI.lean
+e9aae01fd2db1cf56150acb4d1aacb63c23d2db7183e810d48857d774b1e1ef3  OSWitness/Linux/ObservationNI.lean
 30b71a81a28a6db7117fcdea6f9693bf11e0acd3c57d8f77f46989cd2b61684e  OSWitness/Linux/Restart.lean
 babded1e73c3818aff9b4940449c557d8447e4b9b22a0512cef8b644b511413e  OSWitness/Linux/RowGhostB5.lean
 2ed592ba93a96e879fd7ea565c492075797d0db9b51fd39fdaed9acf726a8dc3  OSWitness/Linux/Rseq.lean
@@ -126,7 +126,7 @@ c3b09b95fc305703350468f99b19c7aeecda100805c61a9f43240536a51a3d61  OSWitness/Linu
 8aac500eba9685b2d14c81e150b191488b508345444e5eb7b07ebaa1a86f0b1d  OSWitness/Linux/Signals.lean
 8c66bdbde3b1ec92750b2644e6a62ffc37d0ad36ba5fcf9745f8c136a6b6780f  OSWitness/Linux/SignalsFacts.lean
 661cce5e8a037447e7cce2de4aa96e450995b71b2706131918dcc15a82e1d343  OSWitness/Linux/StartupCalls.lean
-1f21aa3025e66cd64bb60c3e9ea4e5d18caed9b8b457b7d2bc0dc97268ca6d41  OSWitness/Linux/State.lean
+8d062c1e0798a230a1c7728ea06dff9f3a6317b3ceee0d292d5142435bf85fc9  OSWitness/Linux/State.lean
 653d0e79c002e1e9a8a18ed4f8ca318d4c5f758d891bcb476adfd6d95781aac5  OSWitness/Linux/StateFacts.lean
 8cf8f0a2d2c4cfd82f10222142ffe111d7ee96a185d89f72497f7a5d68c427b2  OSWitness/Linux/Threads.lean
 ca79d4bbb2bcf17b3a3392844c4fb77eac3506528b503de18cf5d835d06d600d  OSWitness/Linux/ThreadsFacts.lean
@@ -145,7 +145,7 @@ da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Mach
 846a8d0597e2b15d3373e083930a06627388fed11adb0dd35440af480b13eaee  OSWitness/Linux/V1Signals.lean
 60a131176d524260e94ff6df972b8724e62f4f00fedc5b30bf9f3ae98900554b  OSWitness/Standard/V1Abi.lean
 2f836c146deb6ed70ed9a6ed47783d3a63e807b5bada606847960305e254b17c  OSWitness/Standard/V1Call.lean
-1c276291cf33b018d1dec87c05940b20de1877f8f7fac774bc997366af468f34  OSWitness/Standard/V1CallLinux.lean
+43cc947196c1519690f50172e1aa98c73c0dccdf49051055bfcaf7c76cb850bd  OSWitness/Standard/V1CallLinux.lean
 268c2eb9a4b5ab2683965a082f402d0e602e38522fd1d7fc2e5d8f22e40f27f8  OSWitness/Standard/V1CallLinuxR.lean
 db3572a01ee070e73a847d45c7120bcc89abda6c920373432918b78dc34c41fd  OSWitness/Standard/V1Cfg.lean
 755cb220b39253652aaeb9eb3f63283baea50dfe672fbc8d65a75a877a8fa369  OSWitness/Standard/V1Join.lean
@@ -161,3 +161,4 @@ db3572a01ee070e73a847d45c7120bcc89abda6c920373432918b78dc34c41fd  OSWitness/Stan
 # Re-frozen 2026-12-17 (boss, pin-only repin 5 -> isaw 1c781c70b99; burn-3 PASS 07a49f9; D2089) (boss 00:53Z option A, repin 5): ISAWITNESS_PIN -> 1c781c70b99 (immutable, chattr +i package isaw-pkg-1c781c70b99, registry pin e1631c74; adds pipeline EntryReadsView df54f815c, sveb isc-witness)
 # Re-frozen 2026-12-17 (boss, pin-only repin 6 -> isaw 6b7ddd16d67; burn-3 PASS 4e5b252; D2097) (boss 01:17Z, repin 6): ISAWITNESS_PIN -> 6b7ddd16d67 (immutable, chattr +i package isaw-pkg-6b7ddd16d67, registry pin 1efd8c23; adds surge W11L + LtbSealWitnessL 514058685, btypenext TwoRunCycleLdpR 6f1273a73 + ldpScope_stK 0ada11f22)
 # Re-frozen 2026-12-17 (boss, pin-only repin 7 -> isaw 0b97d24afde; burn-3 PASS bc164fe; D2109) (boss 02:14Z GO, repin 7): ISAWITNESS_PIN -> 0b97d24afde (immutable, chattr +i package isaw-pkg-0b97d24afde, registry pin f77607fd; adds btypenext 7e1908540 + ee4d6493d, launch-1 7164f42ba + 0b97d24af, ct-m3 e8d79140f, surge LtbSealWitnessR 8cdae0462)
+# Re-frozen 2026-12-17 (boss, Doug D2103 mlockedAll spine change: LinuxK.mlockedAll set iff mlockall flags = MCL_CURRENT|MCL_FUTURE; 8 files; burn-3 ACCEPT 33fc3fe + ledger ead063e; D2117)
