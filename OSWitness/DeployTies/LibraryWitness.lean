@@ -23,16 +23,29 @@ theorem debugFal : ∃ s : State, ¬ ExtDebugQuiet s := by
   unfold s
   decide +kernel
 
-private noncomputable def blank : UserSide := ⟨(userSide OSWitness.Standard.V1W11M.stM).regs, fun _ => none, fun _ => none⟩
 
-theorem flagSat : ∃ u v : UserSide, HwFlagUpdate u v :=
-  ⟨blank, blank, rfl, rfl, fun _ _ => .inl ⟨rfl, rfl⟩⟩
+private def leaf (pa : Nat) (af : Bool) : OSWitness.Machine.MapEntry :=
+  ⟨pa, ⟨true, true, false⟩, ⟨0xff, 3, false⟩, af, false, none⟩
 
+private noncomputable def mapped (pa : Nat) (af : Bool) : UserSide :=
+  ⟨(userSide OSWitness.Standard.V1W11M.stM).regs,
+   fun va => if va = 0x20000 then some (leaf pa af) else none,
+   fun va => if va = 0x20000 then some 0 else none⟩
+
+/-- AF is set on an existing mapping without changing its target. -/
+theorem flagSat : ∃ u v : UserSide, HwFlagUpdate u v := by
+  refine ⟨mapped 0x40000 false, mapped 0x40000 true, rfl, rfl, ?_⟩
+  intro va _
+  by_cases h : va = 0x20000
+  · subst va
+    exact .inr ⟨leaf 0x40000 false, leaf 0x40000 true, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  · exact .inl ⟨by simp only [mapped, ite_eq_right h], by simp only [mapped, ite_eq_right h]⟩
+
+/-- Same transition except that the PA also changes, which SameUpToHW forbids. -/
 theorem flagFal : ∃ u v : UserSide, ¬ HwFlagUpdate u v := by
-  refine ⟨blank, { blank with mem := fun _ => some 1 }, fun h => ?_⟩
-  have e := congrFun h.2.1 0
-  change some (1 : BitVec 8) = none at e
-  contradiction
+  refine ⟨mapped 0x40000 false, mapped 0x41000 true, fun h => ?_⟩
+  have step := h.2.2 0x20000 (by simp [InBuffers])
+  simp [mapped, SameUpToHW, leaf] at step
 
 end OSWitness.DeployTies
 end

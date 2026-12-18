@@ -25,6 +25,8 @@ probe("clean", src)
 probe("missing field", src.replace("d.observers.tracer", "d.observers.absent"), "absent")
 probe("wrong chip value", src.replace(".FEAT_RME = some false", ".FEAT_RME = some true"), "rfl")
 probe("uncovered field", src.replace("`observers, ", ""), "deployment field coverage mismatch")
+probe("removed flag predicate", src.replace("`OSWitness.Deploy.HwFlagUpdate]", "`Unrelated]"),
+      "unbound deployment predicate")
 probe("uncovered predicate", src.replace("run_meta do",
       "@[deploy_constraint] def planted (b : Bool) : Prop := b = true\nrun_meta do"),
       "unbound deployment predicate")

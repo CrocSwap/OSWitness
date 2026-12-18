@@ -109,5 +109,6 @@ run_meta do
   unless actual.all expected.contains && expected.all actual.contains do
     throwError "deployment field coverage mismatch {actual} vs {expected}"
   let covered : List Name := [`OSWitness.Deploy.ExtDebugQuiet, `OSWitness.Deploy.HwFlagUpdate]
-  for n in deploymentTags.getState (← getEnv) do
+  let existing := #[``ExtDebugQuiet, ``HwFlagUpdate]
+  for n in existing ++ deploymentTags.getState (← getEnv) do
     unless covered.contains n do throwError "unbound deployment predicate {n}"

@@ -95,7 +95,8 @@ set_option autoImplicit false"""]
         "  unless actual.all expected.contains && expected.all actual.contains do",
         '    throwError "deployment field coverage mismatch {actual} vs {expected}"',
         f"  let covered : List Name := {names(defs)}",
-        "  for n in deploymentTags.getState (← getEnv) do",
+        "  let existing := #[``ExtDebugQuiet, ``HwFlagUpdate]",
+        "  for n in existing ++ deploymentTags.getState (← getEnv) do",
         '    unless covered.contains n do throwError "unbound deployment predicate {n}"'])
     return "\n".join(out) + "\n"
 
