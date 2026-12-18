@@ -56,7 +56,7 @@ def meta(p):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--program-root", type=Path, default=Path.cwd())
+    ap.add_argument("--program-root", type=Path, default=Path(os.environ.get("DEPLOY_PROGRAM_ROOT", ".")))
     ap.add_argument("--profile", required=True)
     ap.add_argument("--phase", choices=("pre", "seal", "exit"), required=True)
     ap.add_argument("--image")
