@@ -73,7 +73,8 @@ def module(profile):
         if value:
             lines.append(f"  | {crm}, {op} => 0x{value:x}#64")
     lines += ["  | _, _ => 0#64",
-              f"def ctr := {ctr}#64", f"def dczid := {dczid}#64", f"def cntfrq := {cntfrq}#64",
+              f"def el0 : El0Profile := ⟨{ctr}#64, {dczid}#64, {cntfrq}#64⟩",
+              "def ctr := el0.ctr", "def dczid := el0.dczid", "def cntfrq := el0.cntfrq",
               f"example : cpuIds.length = {len(profile['midrs'])} := by decide +kernel"]
     for i, value in enumerate(profile["midrs"]):
         lines.append(f"example : physicalMidr {i} = some {value}#64 := by decide +kernel")
