@@ -594,7 +594,7 @@ def g_deploylib(root, files):
             findings.append(f"{script} failed: {(r.stdout + r.stderr)[-800:]}")
     return findings
 
-BOUNDARY = "/home/doug/fleet/rw/osw-boundary/boundary.py"
+BOUNDARY = "/home/doug/fleet/tools/enforce/osw-boundary/boundary.py"
 
 
 def g_boundary(root, files):
