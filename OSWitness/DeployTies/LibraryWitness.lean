@@ -1,7 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Deploy.Interface
-import OSWitness.Standard.V1Witness
+import CertiFFI.Card.OS.Standard.V1Witness
 
 /-! Non-vacuity of deployment meanings. The negative states are counterexamples to
 the predicates, without any claim that the deployment admits those states. -/
