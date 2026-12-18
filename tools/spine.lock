@@ -137,15 +137,15 @@ d37a324e6cc9c4b5471126fe7cd48679d243cc6a0fe9db5a450de573fe407cbe  OSWitness/Mach
 edd2fdcd73da453f56dae1a89a3b150fdaa8ef7c003c93393350398f0dbb624d  OSWitness/Machine/MultiCore.lean
 70ed057c439ca5c2acff731f58d503b6017a2ef9e7a8b75fe63b5b89dc363735  OSWitness/Machine/Views.lean
 446bfedda90d980a88f79d7349a79be6a8711c13f7426a29f082e6c2e82c4c4e  OSWitness/Standard/LaunchCfg.lean
-6a60d114d42616e00dac7a4648e02ad43d86b601d89303a71ee7ec15e9c61365  OSWitness/Standard/Statements.lean
-465a65c583acd4118b95f056e1ae68ec1e6180d2e51e0f39aee3a7cc7903b166  tools/gates.py
-ce03286bb7dbfadb2512cc3bc57342a6639be398f5a5f48fe7a4becaaaa4abda  OSWitness/Deploy/V1.lean
+bcf010c851cd2e2631571e89ab895e8a875b68bd813f6022b87fef194c29809d  OSWitness/Standard/Statements.lean
+f3d821db3836c43bab74ac79a83c60dcfbc2c5563c5b6be6a0db33bc575bffe7  tools/gates.py
+82286072ac443eb542062d163c126c2a53d0386057aadc0ab6859462286540fc  OSWitness/Deploy/V1.lean
 4548729269a7e02ab3d5fbf2b2ec9ae3dcd8f2e81b9b459350c9a2f63a839626  OSWitness/Linux/V1Rseq.lean
 c2ecf438bda93ce8ac914b9d05f8e0504ffde81921b2b259f5120f241158855e  OSWitness/Linux/V1Signals.lean
-2f836c146deb6ed70ed9a6ed47783d3a63e807b5bada606847960305e254b17c  OSWitness/Standard/V1Call.lean
-12bf10e4df3c3476d3f64b1c7b0e7f92738a1ea6f32a41555998c910e1c990a9  OSWitness/Standard/V1CallLinux.lean
-41bbf9cb3979b318e008a21faf202de10056cdf9f27aea35cf27b6f8cb21a90c  OSWitness/Standard/V1Cfg.lean
-72e813f03516fad41ab193e7ec218a850ad2f860df6be6759eafad9492cc9efa  OSWitness/Standard/V1SeqView.lean
+3c21ecc9d2c57b996c97b4c8211eff1021416804e36c765df259a8face563a81  OSWitness/Standard/V1Call.lean
+cc853611233e5e5ea1fed0d686232803d35feee3499c9a30852089125ba82425  OSWitness/Standard/V1CallLinux.lean
+77c331da1cc70b1cb019bd3a2f3080d42208d0597b11333885bacdcd65705111  OSWitness/Standard/V1Cfg.lean
+c05da0565ae7e559a71ee979590f8f39cfa643f8dc02036664044ec45cc6fadd  OSWitness/Standard/V1SeqView.lean
 # Re-frozen 2026-12-16 (boss D1953; burn-3 PASS 84b7eb7 17:05Z; Doug D1922 16:28Z 'add the Linux contract trusted statement files to spine.lock', boss 16:37Z): +10 statement-bearing files via a new gates.py FROZEN_STATEMENTS tuple (outside is_spine, D1596) (Deploy/V1, Linux/V1Rseq, Linux/V1Signals, Standard/V1Abi, V1Call, V1CallLinux, V1CallLinuxR, V1Cfg, V1Join, V1SeqView); proof-only V1SeqViewProof/V1RunR/V1Witness/V1CallLinuxA and Drafts stay unlocked. Statements.lean: SeqViewV1 body factored as SeqViewV1Data (abbrev; same statement) for the card TrustV.
 # Re-frozen 2026-12-16 (boss D1953; burn-3 PASS c408b9d 18:30Z, reviewer-2 PASS; Doug D1948 spine package, boss 17:57Z): (1) EnvStep ContentPreserving/LazyZero: setResidency lz ⊆ k.lazyFree; (2) RseqReg.zeroFields + RseqUpdate keeps or clears each zero-only field (Linux rseq_cs, ⟨area+8, 8⟩). Touches FROZEN_FAMILY Linux/Observation.lean (proof: 4-tuple) and Linux/Rseq.lean (linuxRseq zeroFields), FROZEN_STATEMENTS V1CallLinux/V1CallLinuxR (proofs only), Contract/Negatives (proof).
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1962; burn-3 PASS 901ca52 19:00Z) (boss 18:17Z repin cycle): ISAWITNESS_PIN -> c1d315fa873 (immutable, chattr +i package isaw-pkg-c1d315fa873, registry pin a028626f; adds surge card-witness LtbWitness.stC, sveb SvebEnvRebuild, sveb SvebInvSub). Pin-only: lakefile, manifest, gates.py ISAWITNESS_PIN.
@@ -205,12 +205,17 @@ e4581652bb2b6d6c23528fab88363bdf17c338b7ef826097485ff48a82b72612  lakefile.toml
 # D2544 rehearsal for coordinated cut. Ordinary review and signature required.
 024ba8c67394c2e0bba67e9b0e5f70de69702bb195d1aaf6f4fc4744fb047b02  OSWitness/Chip/El0Profile.lean
 28eacabe33d33ed2f5e455ba894c86013cb21d9ec7fe2463026e3a604e99ffa8  OSWitness/Deploy/Maintained.lean
+b4787d22aeac856f41f65b7f734d2f36cb560c8f659640d2aaca2f52811ffc33  OSWitness/Deploy/V1Defs.lean
 c2135226b189d054b3c9add0d73cf7ffe0a41575a00632fdc57af97581500895  OSWitness/DeployTies/LibraryStates.lean
 8c4ea7f792d3170fe216fd18e5e9c65aedbec561921f10b9c40df72143b4ea1b  OSWitness/Linux/VdsoCode.lean
 df1fca027e58a6c1773f719a9523bf0afeb398f29e71dea2963d26b7b332eba1  OSWitness/Linux/VdsoWindows.lean
 6fc07b829e4de3b7ba527ddf1b8130edb34e1c9ed082c63b5f3717b8f7b0054f  OSWitness/Machine/ResumeContext.lean
-0e57ef4fe9fb5c2f3dbb403c7b1a1426ff7a7afaf87ce66dc7fffbf49b525100  OSWitness/Standard/CallEvents.lean
+b4748475154ac80a3a0ecaf8012f0b2b692748579b0c45bca350b2ff68207dbd  OSWitness/Standard/CallEvents.lean
 d3477cc33cd1f5575dc92f5e6b45caed2725d297b6f790f2bc1aa1c659e5aaf6  OSWitness/Standard/CallEventsFacts.lean
+7fcc0910986ba7801a5b1f834a786893e7b95c19f293e414c340f1e9f0b23ea3  OSWitness/Standard/StatementsDefs.lean
+bc59eb9027385fa5336b5c4aaba15b6ddeb08096e748879df16060d7c54abe22  OSWitness/Standard/V1CallDefs.lean
+604f4327990ec49a1ba6f009ebea015d8bc2cbc78d9dd79cd2aa25b2e1f3c4f2  OSWitness/Standard/V1CallLinuxDefs.lean
+dccaa3c6ed823268e0a97d2e3928e82d401f7ba5201844c6777c4202c6bc16fc  OSWitness/Standard/V1CfgDefs.lean
 76c305763765bde1ed300144a8e3cea09590b153861cf077ddf047239ff48354  deploy/checks/IDVIEW/read.c
 cdb6b8d5584db62d5c79936049129dab9a497e6ecf0c145287c1747f8ade2815  deploy/tools/host_view.py
 e5350f240069615e5398217aa4e371838874dc6cbb1d88df50cdce561ecea6e9  tools/generate.py

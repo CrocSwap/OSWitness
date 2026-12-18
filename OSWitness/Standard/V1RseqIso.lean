@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Standard.V1RseqIsoDefs
 public import OSWitness.Linux.LawsB5
 /-!
 # Kernel events keep the rseq isolation fields (Doug 19:50Z, option (a): RseqCsIsolated)
@@ -22,21 +23,11 @@ open OSWitness.Machine OSWitness.Contract OSWitness.Linux
 open IsaWitness.Std (State)
 set_option autoImplicit false
 
-/-- `k'` keeps the four fields of `k` that the rseq isolation fact reads. -/
-def IsoFields (k k' : LinuxK) : Prop :=
-  k'.rseqReg = k.rseqReg ∧ k'.regions = k.regions ∧ k'.syncSet = k.syncSet ∧ k'.owner = k.owner
-
 theorem isoFields_refl (k : LinuxK) : IsoFields k k := ⟨rfl, rfl, rfl, rfl⟩
 
 theorem isoFields_trans {k k₁ k₂ : LinuxK} (h₁ : IsoFields k k₁) (h₂ : IsoFields k₁ k₂) :
     IsoFields k k₂ :=
   ⟨h₂.1.trans h₁.1, h₂.2.1.trans h₁.2.1, h₂.2.2.1.trans h₁.2.2.1, h₂.2.2.2.trans h₁.2.2.2⟩
-
-/-- The outcome's `K`, if the thread resumes or blocks, keeps the fields of `k`. -/
-def OutIso (k : LinuxK) : EventOutcome LinuxK Nat → Prop
-  | .resume _ _ k' => IsoFields k k'
-  | .block k' => IsoFields k k'
-  | .terminal _ => True
 
 theorem outIso_of {k k₁ : LinuxK} {o : EventOutcome LinuxK Nat} (h : IsoFields k k₁)
     (ho : OutIso k₁ o) : OutIso k o := by

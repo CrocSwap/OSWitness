@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Standard.V1CfgDefs
 public import OSWitness.Deploy.V1
 public import OSWitness.Linux.OS
 public import IsaWitness.Chip.Export.DeploymentFacts
@@ -18,16 +19,6 @@ open IsaWitness.Std (State Atom featureAt)
 open IsaWitness.Chip (MatchesChipFull)
 open IsaWitness.Chip.GB10 (gb10 gb10_syncCfg gb10_lse2 gb10_mte2)
 set_option autoImplicit false
-
-/-- The kernel-visible register triple is checked on every CPU during generation.
-The feature parameter still covers decisions the chip profile leaves open. -/
-def gb10IdView (F₀ : ArmFull.Feature → Bool) : OSWitness.Chip.IdView :=
-  ⟨OSWitness.Generated.ctr, OSWitness.Generated.dczid, OSWitness.Generated.cntfrq, F₀⟩
-
-/-- A matching chip profile alone does not imply agreement on the user-visible registers.
-Require the same view on every core in the placement. -/
-def gb10Chip (F₀ : ArmFull.Feature → Bool) : OSWitness.Chip.ChipAssumptions :=
-  ⟨fun _ s => MatchesChipFull gb10 s.regs ∧ OSWitness.Chip.idViewOf s = gb10IdView F₀⟩
 
 /-- A-F5 at GB10: every core of any CPU set agrees on the EL0 view. -/
 theorem gb10Chip_agree (F₀ : ArmFull.Feature → Bool) (cpus : List Nat) :

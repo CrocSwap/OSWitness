@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Standard.V1LaunchViewDefs
 public import OSWitness.Standard.Statements
 public import OSWitness.Deploy.V1
 /-!
@@ -19,13 +20,6 @@ set_option autoImplicit false
 
 variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstraints O)
   (tidOf : Nat → O.Tid)
-
-/-- The run that starts thread `main` at `s` and stops there. -/
-def launchRun (s : State) (k0 : O.K) (main : Nat) : RealRun where
-  init := s.mem
-  start := fun n => if n = main then some s else none
-  states := fun _ => []
-  output := O.Output k0
 
 theorem launchRun_prevState_zero (s : State) (k0 : O.K) (main : Nat) :
     prevState (launchRun O s k0 main) main [] 0 = some s := by
@@ -58,7 +52,6 @@ theorem launchRun_seqView {s : State} {k0 : O.K} {main : Nat}
     (hl : O.launch.init s k0 (tidOf main)) :
     SeqViewV1 O real D tidOf main (launchRun O s k0 main) :=
   seqViewV1_of_data O real D tidOf (launchRun_seqViewData O real D tidOf hl)
-
 
 /-! ## W6e: an environment step in the view -/
 

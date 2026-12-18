@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Standard.V1CallDefs
 public import OSWitness.Standard.Statements
 /-!
 # The call view across kernel events and environment steps (Phase C M1b' J2, J3; D1746)
@@ -33,13 +34,6 @@ set_option autoImplicit false
 
 variable (O : OSContract)
 
-/-- The call's view kept from `(k, u)` to `(k', u')` on the footprint `F`: the registers, the
-regions, and the content at every address of `F`. (`F` excludes what the kernel may write at a
-boundary, e.g. the rseq kernel fields.) -/
-def ViewKept (F : VA → Prop) (k : O.K) (u : UserSide) (k' : O.K) (u' : UserSide) : Prop :=
-  u'.regs = u.regs ∧ (∀ va, O.space.region k' va = O.space.region k va) ∧
-    (∀ va, F va → O.space.content k' u' va = O.space.content k u va)
-
 theorem viewKept_refl (F : VA → Prop) (k : O.K) (u : UserSide) : ViewKept O F k u k u :=
   ⟨rfl, fun _ => rfl, fun _ _ => rfl⟩
 
@@ -47,42 +41,6 @@ theorem viewKept_trans {F : VA → Prop} {k₁ k₂ k₃ : O.K} {u₁ u₂ u₃ 
     (h₁ : ViewKept O F k₁ u₁ k₂ u₂) (h₂ : ViewKept O F k₂ u₂ k₃ u₃) : ViewKept O F k₁ u₁ k₃ u₃ :=
   ⟨h₂.1.trans h₁.1, fun va => (h₂.2.1 va).trans (h₁.2.1 va),
     fun va hF => (h₂.2.2 va hF).trans (h₁.2.2 va hF)⟩
-
-/-- How a quiet event of thread `tid` from `(k, u)` ends: a termination, a block in a quiet kernel
-state (`tid`'s registers saved), or a resume of `tid` with the view kept on `F`, again quiet. -/
-def QuietOutcome (tid : O.Tid) (F : VA → Prop) (Quiet : O.K → UserSide → Prop) (k : O.K)
-    (u : UserSide) (o : EventOutcome O.K O.Tid) : Prop :=
-  (∃ e, o = .terminal e) ∨ (∃ k', o = .block k' ∧ Quiet k' u) ∨
-    (∃ t k', o = .resume t tid k' ∧ ViewKept O F k u k' (userSide t) ∧ Quiet k' (userSide t))
-
-/-- The laws a `Quiet` predicate on kernel states and user sides meets for thread `tid` and the
-footprint `F`. -/
-structure QuietLaws (tid : O.Tid) (F : VA → Prop) (Quiet : O.K → UserSide → Prop) : Prop where
-  /-- A forced delivery, or one of a deliverable signal, terminates or resumes `tid` with the view
-  kept, quiet. -/
-  deliver : ∀ k u sig forced o, Quiet k u → (forced = true ∨ O.Deliverable k tid sig) →
-    O.Deliver u k tid sig forced o →
-    (∃ e, o = .terminal e) ∨
-      (∃ t k', o = .resume t tid k' ∧ ViewKept O F k u k' (userSide t) ∧ Quiet k' (userSide t))
-  /-- A silent fault keeps the view, quiet. -/
-  silent : ∀ k u u' k', Quiet k u → O.faults.silent u k tid u' k' →
-    ViewKept O F k u k' u' ∧ Quiet k' u'
-  /-- `tid` is the only thread. -/
-  noPeer : ∀ k u regs tid', Quiet k u →
-    tid' ∈ O.threads.threads (O.threads.save k tid regs) → tid' = tid
-  /-- Saving `tid`'s registers keeps it quiet. -/
-  save : ∀ k u, Quiet k u → Quiet (O.threads.save k tid u.regs) u
-  /-- A resolved fault (registers, regions and all content kept) keeps it quiet. -/
-  resolve : ∀ ent k u k' u', Quiet k u → O.faults.resolve ent k tid k' → u'.regs = u.regs →
-    (∀ va, O.space.region k' va = O.space.region k va) →
-    (∀ va, O.space.content k' u' va = O.space.content k u va) → Quiet k' u'
-
-/-- How an event of a quiet thread ends, allowing the blocked user side to be any `u'` that the
-event's silent or resolved update produced (registers kept). -/
-def QuietOutcome' (tid : O.Tid) (F : VA → Prop) (Quiet : O.K → UserSide → Prop) (k : O.K)
-    (u : UserSide) (o : EventOutcome O.K O.Tid) : Prop :=
-  (∃ e, o = .terminal e) ∨ (∃ k' u', o = .block k' ∧ u'.regs = u.regs ∧ Quiet k' u') ∨
-    (∃ t k', o = .resume t tid k' ∧ ViewKept O F k u k' (userSide t) ∧ Quiet k' (userSide t))
 
 variable {O} {tid : O.Tid} {F : VA → Prop} {Quiet : O.K → UserSide → Prop}
 

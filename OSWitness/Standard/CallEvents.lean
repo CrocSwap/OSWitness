@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Standard.Statements
+public import OSWitness.Standard.StatementsDefs
 /-! A terminal step is an exit, a seccomp kill or an external kill.
 A thread fault alone has no terminal successor here. -/
 @[expose] public noncomputable section

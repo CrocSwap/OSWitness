@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Standard.V1AbortLinuxDefs
 public import OSWitness.Standard.V1CallLinuxA
 /-!
 # EL0 aborts at the Linux contract: never emulated, never an SVC (D2376 V1)
@@ -29,10 +30,6 @@ causes. Witnesses: `V1AbortLinuxWitness`.
 namespace OSWitness.Standard
 open OSWitness.Machine OSWitness.Contract OSWitness.Linux
 set_option autoImplicit false
-
-/-- An EL0 abort's `ESR.EC`: an instruction abort (`0x20`) or a data abort (`0x24`) from a lower
-Exception level. -/
-def AbortEC (ec : BitVec 6) : Prop := ec = 0x20#6 ∨ ec = 0x24#6
 
 /-- **An entry through the synchronous vector slot with an abort EC is a synchronous abort
 entry.** -/

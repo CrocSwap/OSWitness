@@ -351,11 +351,15 @@ FROZEN_FAMILY = (
 # apply). Proof-only V1 files (V1SeqViewProof, V1CallLinuxA) stay unlocked.
 FROZEN_STATEMENTS = (
     "OSWitness/Deploy/V1.lean",
+    "OSWitness/Deploy/V1Defs.lean",
     "OSWitness/Linux/V1Rseq.lean",
     "OSWitness/Linux/V1Signals.lean",
     "OSWitness/Standard/V1Call.lean",
+    "OSWitness/Standard/V1CallDefs.lean",
     "OSWitness/Standard/V1CallLinux.lean",
+    "OSWitness/Standard/V1CallLinuxDefs.lean",
     "OSWitness/Standard/V1Cfg.lean",
+    "OSWitness/Standard/V1CfgDefs.lean",
     "OSWitness/Standard/V1SeqView.lean",
 )
 
