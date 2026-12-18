@@ -116,7 +116,9 @@ def ThreadView (x : RealRun) (n : Nat) : Prop :=
 
 -- TODO(V5'-witness, Phase B, Standard lane): `Deploy.runGuarantees_of_stacks` is the two-thread
 -- witness conditional on stack-only program hypotheses. Discharging them for a concrete two-thread
--- Sail program is required before any proof of `PerThreadViewSound` is accepted.
+-- Sail program is required before any proof of `PerThreadViewSound` is accepted. Since D2476 its
+-- footprint is tag-closed (`InBuffersT [stack tid]`, stacks disjoint up to top-byte aliases): the
+-- witness must use that footprint, with stacks that differ below bit 56.
 def PerThreadViewSound (main : Nat) : Prop :=
   ∀ x : RealRun, ∀ g : GhostPlan O, DrfScAArch64 O real D tidOf g main x →
     RunGuarantees O real D tidOf g main x →
