@@ -204,7 +204,7 @@ def silentWith (rseqOf : LinuxK → Nat → Option RseqReg) (u : UserSide) (k : 
     (u' : UserSide) (k' : LinuxK) : Prop :=
   RseqUpdate (rseqOf k tid) u u' ∧
     (∃ st lz, SilentK (rseqOf k tid) k tid (space.setResidency k st lz) k' u u') ∧
-    ContentKept (fun va => ∃ a, k.rseqReg tid = some a ∧ InBuffers (linuxRseq a.1).kernelFields va)
+    ContentKept (fun va => ∃ a, k.rseqReg tid = some a ∧ InBuffersT (linuxRseq a.1).kernelFields va)
       k u k' u' ∧
     (∀ a, k.rseqReg tid = some a → RseqCsOnlyZero a.1 (space.content k u) (space.content k' u')) ∧
     ∀ va, k'.lazyFree va → k.lazyFree va

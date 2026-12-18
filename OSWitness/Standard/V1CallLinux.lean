@@ -90,7 +90,7 @@ structure LinuxQuiet (tid : Nat) (F : VA → Prop) (k : LinuxK) (u : UserSide) :
   single : k.threads = [tid]
   rseq : ∀ a, k.rseqReg tid = some a →
     readLE (space.content k u) (a.1 + 8#64) 8 = some 0 ∧
-      ∀ va, F va → ¬ InBuffers (linuxRseq a.1).kernelFields va
+      ∀ va, F va → ¬ InBuffersT (linuxRseq a.1).kernelFields va
   /-- The `rseq_cs` field of the registered area lies in the low half (bit 55 clear), so a
   low-half read frame covers the quiet read (l6-prove, `linuxQuiet_of_memLow`). Real Linux:
   rseq() rejects an area failing `access_ok` (kernel/rseq.c:420), i.e. not below TASK_SIZE.
@@ -104,7 +104,7 @@ kernel fields the content is kept or a lazy-free byte reads `0`; `rseq_cs` is un
 no lazy-free page is added. -/
 def ResidencyRefined (tid : Nat) : Prop :=
   (∀ u k u' k', (gb10Faults linuxRseqOf).silent u k tid u' k' →
-    (∀ va, (∀ a, k.rseqReg tid = some a → ¬ InBuffers (linuxRseq a.1).kernelFields va) →
+    (∀ va, (∀ a, k.rseqReg tid = some a → ¬ InBuffersT (linuxRseq a.1).kernelFields va) →
       space.content k' u' va = space.content k u va ∨
         (k.lazyFree va ∧ space.content k' u' va = some 0#8)) ∧
     (∀ a, k.rseqReg tid = some a →
@@ -295,7 +295,7 @@ theorem readLE_zero : ∀ (p : VA) (n : Nat), readLE (fun _ => some 0#8) p n = s
 fields. -/
 theorem linuxQuiet_nonvacuous (tid : Nat) (area : VA) (r : UserRegs) (m : VA → Option MapEntry)
     (harea : ∀ i < 8, (area + 8#64 + BitVec.ofNat 64 i).getLsbD 55 = false) :
-    LinuxQuiet tid (fun va => ¬ InBuffers (linuxRseq area).kernelFields va) (v1QuietK tid area)
+    LinuxQuiet tid (fun va => ¬ InBuffersT (linuxRseq area).kernelFields va) (v1QuietK tid area)
       ⟨r, m, fun _ => some 0#8⟩ where
   handled := by
     intro n h1 _

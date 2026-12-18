@@ -420,7 +420,7 @@ def wordRule (vvar : VA) (w : Nat) (u u' : UserSide) : Prop :=
 /-- One kernel write to the vvar pages: one aligned 8-byte word, by `wordRule`. -/
 def vvarWordStep (vvar : VA) (u u' : UserSide) : Prop :=
   ∃ w, w % 8 = 0 ∧ w < vvarLen ∧
-    (∀ va, u'.mem va ≠ u.mem va → ∃ i, i < 8 ∧ va = vvar + BitVec.ofNat 64 (w + i)) ∧
+    (∀ va, u'.mem va ≠ u.mem va → ∃ i, i < 8 ∧ TagAlias (vvar + BitVec.ofNat 64 (w + i)) va) ∧
     wordRule vvar w u u'
 
 /-- A byte the kernel keeps up to date: its region is vvar- or kernel-written-backed and read-only. -/

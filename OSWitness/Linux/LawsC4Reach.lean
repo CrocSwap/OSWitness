@@ -69,7 +69,7 @@ theorem linuxOS_silent_rseq_at (k : LinuxK) (tid : Nat) (l : Nat) (sg : BitVec 3
     rw [hro]
     refine ⟨fun va hva => ?_, rfl, ?_, ?_⟩
     · show (if va = 0x100004#64 then some 1#8 else some 0#8) = some 0#8
-      have : va ≠ 0x100004#64 := fun h => hva (h ▸ cpuId_in_fields')
+      have : va ≠ 0x100004#64 := fun h => hva (h ▸ inBuffersT_of_inBuffers cpuId_in_fields')
       simp [this]
     · intro b hb
       simp only [linuxRseq, List.mem_singleton] at hb
@@ -89,7 +89,8 @@ theorem linuxOS_silent_rseq_at (k : LinuxK) (tid : Nat) (l : Nat) (sg : BitVec 3
       rw [hcrit]
   · intro va hva
     refine .inl ?_
-    have : va ≠ 0x100004#64 := fun h => hva ⟨(0x100000#64, l, sg), hreg, h ▸ cpuId_in_fields'⟩
+    have : va ≠ 0x100004#64 := fun h =>
+      hva ⟨(0x100000#64, l, sg), hreg, h ▸ inBuffersT_of_inBuffers cpuId_in_fields'⟩
     show ((if va = 0x100004#64 then some 1#8 else some 0#8) <|> k.stored va) =
       ((some 0#8 : Option (BitVec 8)) <|> k.stored va)
     simp [this]

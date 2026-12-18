@@ -38,12 +38,13 @@ variable (O : OSContract)
 
 /-! ## Faults: N1 confinement of silent events -/
 
-/-- A silent event of `tid` changes user-visible content only in `tid`'s rseq kernel fields, or by
-zeroing a lazy-free byte. -/
+/-- A silent event of `tid` changes user-visible content only in `tid`'s rseq kernel fields (up to
+top-byte aliases, `InBuffersT`: under TBI a store is seen at every alias, D2475), or by zeroing a
+lazy-free byte. -/
 def OSContract.SilentConfined : Prop :=
   ∀ u k tid u' k', O.faults.silent u k tid u' k' → ∀ va,
     O.space.content k' u' va ≠ O.space.content k u va →
-      (∃ r, O.threads.rseq k tid = some r ∧ InBuffers r.kernelFields va) ∨
+      (∃ r, O.threads.rseq k tid = some r ∧ InBuffersT r.kernelFields va) ∨
       (O.space.lazyFree k va ∧ O.space.content k' u' va = some 0#8)
 
 /-! ## VdsoCode: the shape of the deployment obligation (not an OS law) -/

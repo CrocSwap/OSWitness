@@ -35,7 +35,7 @@ def RseqUpdate (reg : Option RseqReg) (u u' : UserSide) : Prop :=
   match reg with
   | none => u' = u
   | some r =>
-    MemConfined r.kernelFields u.mem u'.mem ∧ u'.map = u.map ∧
+    MemConfinedT r.kernelFields u.mem u'.mem ∧ u'.map = u.map ∧
     (∀ b ∈ r.zeroFields, (∀ i < b.len, u'.mem (b.base + BitVec.ofNat 64 i) = u.mem (b.base + BitVec.ofNat 64 i)) ∨
       ∀ i < b.len, u'.mem (b.base + BitVec.ofNat 64 i) = some 0#8) ∧
     match r.critical u.mem with

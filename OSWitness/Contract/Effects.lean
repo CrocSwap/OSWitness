@@ -32,6 +32,18 @@ def Buffer.Contains (b : Buffer) (va : VA) : Prop :=
 
 def InBuffers (bs : List Buffer) (va : VA) : Prop := ∃ b ∈ bs, b.Contains va
 
+/-- `w` and `va` are top-byte aliases: they agree in bits 55..0. With TBI (Linux sets `TCR.TBI0` for
+EL0), an EL0 access reads and writes the same byte at both (IsaWitness `TagInsensitive`, P11), so a
+kernel write at `w` is seen at every alias of `w` (D2474/D2475). -/
+def TagAlias (w va : VA) : Prop := w.toNat % 2 ^ 56 = va.toNat % 2 ^ 56
+
+/-- The top-byte closure of `InBuffers`: some byte of `bs` is an alias of `va` (D2475). -/
+def InBuffersT (bs : List Buffer) (va : VA) : Prop := ∃ w, InBuffers bs w ∧ TagAlias w va
+
+theorem inBuffersT_of_inBuffers {bs : List Buffer} {va : VA} (h : InBuffers bs va) :
+    InBuffersT bs va :=
+  ⟨va, h, rfl⟩
+
 /-- A call's return value: a result in X0, or a negative errno. -/
 inductive Ret where
   | ok (v : BitVec 64)
@@ -48,6 +60,15 @@ def Ret.regs (r : Ret) (u : UserRegs) : UserRegs :=
 /-- Memory writes confined to `bs`. -/
 def MemConfined (bs : List Buffer) (m m' : VA → Option (BitVec 8)) : Prop :=
   ∀ va, ¬ InBuffers bs va → m' va = m va
+
+/-- Memory writes confined to `bs` up to top-byte aliases (`InBuffersT`): what a kernel store to
+`bs` changes in a TBI view (D2475). Weaker than `MemConfined`. -/
+def MemConfinedT (bs : List Buffer) (m m' : VA → Option (BitVec 8)) : Prop :=
+  ∀ va, ¬ InBuffersT bs va → m' va = m va
+
+theorem memConfinedT_of_memConfined {bs : List Buffer} {m m' : VA → Option (BitVec 8)}
+    (h : MemConfined bs m m') : MemConfinedT bs m m' :=
+  fun va hv => h va (fun h' => hv (inBuffersT_of_inBuffers h'))
 
 /-- Two map entries agree up to the hardware AF/dirty-state updates. -/
 def SameUpToHW (e e' : MapEntry) : Prop :=

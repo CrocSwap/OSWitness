@@ -18,8 +18,10 @@ set_option autoImplicit false
 
 variable (O : OSContract)
 
+/-- A kernel update of the vvar pages: confined to the kernel-updated regions up to top-byte aliases
+(`MemConfinedT`: under TBI a store is seen at every alias, D2475). -/
 def VvarUpdate (k : O.K) (u u' : UserSide) : Prop :=
-  u'.regs = u.regs ∧ u'.map = u.map ∧ MemConfined (O.provided.kernelRegions k) u.mem u'.mem ∧
+  u'.regs = u.regs ∧ u'.map = u.map ∧ MemConfinedT (O.provided.kernelRegions k) u.mem u'.mem ∧
     O.provided.timeOK k u u'
 
 def HwFlagUpdate (u u' : UserSide) : Prop :=

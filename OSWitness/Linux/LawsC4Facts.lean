@@ -24,7 +24,7 @@ zeroing lazy-free bytes. -/
 theorem linuxOS_silentConfined : (linuxOS vvar vdso fa).SilentConfined := by
   intro u k tid u' k' h va hne
   obtain ⟨_, _, hkept, _, _⟩ := h
-  by_cases hk : ∃ a, k.rseqReg tid = some a ∧ InBuffers (linuxRseq a.1).kernelFields va
+  by_cases hk : ∃ a, k.rseqReg tid = some a ∧ InBuffersT (linuxRseq a.1).kernelFields va
   · obtain ⟨a, ha, hin⟩ := hk
     refine .inl ⟨linuxRseq a.1, ?_, hin⟩
     show (k.rseqReg tid).map (fun a => linuxRseq a.1) = some (linuxRseq a.1)

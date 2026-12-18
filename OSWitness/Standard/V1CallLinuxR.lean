@@ -294,7 +294,8 @@ theorem linuxQuietLawsR (tid : Nat) (F : VA → Prop) :
           obtain ⟨_, _, _, hc⟩ := hr
           rw [critical_none_of_content (hq.rseq a hreg).1] at hc
           exact hc
-      · rcases hS.1 va (fun a ha => (hq.rseq a ha).2 va hF) with e | ⟨hl, _⟩
+      · rcases hS.1 va (fun a ha h => (hq.rseq a ha).2 va hF (inBuffersT_of_inBuffers h)) with
+          e | ⟨hl, _⟩
         · exact e
         · exact absurd hl (hq.lazy va hF)
       · rcases hS.2.1 a ha with e | e

@@ -56,10 +56,12 @@ theorem kernelRegionsVvar {O : OSContract} {vvar : VA} (hK : O.K = LinuxK)
   intro k _ va
   exact kernelRegionsVvar_at vvar k va
 
-private theorem off_eq {vvar : VA} {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64)
-    (h : vvar + BitVec.ofNat 64 a = vvar + BitVec.ofNat 64 b) : a = b := by
-  have := congrArg BitVec.toNat h
-  simp only [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at this
+private theorem off_eq {vvar : VA} {a b : Nat} (ha : a < 2 ^ 56) (hb : b < 2 ^ 56)
+    (h : TagAlias (vvar + BitVec.ofNat 64 a) (vvar + BitVec.ofNat 64 b)) : a = b := by
+  unfold TagAlias at h
+  have ha' : a < 2 ^ 64 := by omega
+  have hb' : b < 2 ^ 64 := by omega
+  simp only [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha', Nat.mod_eq_of_lt hb'] at h
   have hv := vvar.isLt
   omega
 
@@ -72,7 +74,7 @@ theorem timens_page_fixed {vvar : VA} {u u' : UserSide} (h : vvarWordStep vvar u
   intro ne
   obtain ⟨j, hj, eq⟩ := conf _ ne
   have hw : pageBytes + i = w + j := by
-    refine off_eq ?_ ?_ eq <;> simp [pageBytes, vvarLen, vvarPages] at hi wl ⊢ <;> omega
+    refine (off_eq ?_ ?_ eq).symm <;> simp [pageBytes, vvarLen, vvarPages] at hi wl ⊢ <;> omega
   have lo : pageBytes ≤ w := by simp [pageBytes] at hw hi ⊢; omega
   have hi2 : w < 2 * pageBytes := by simp [pageBytes] at hw hi ⊢; omega
   have nrec : ¬ w < timeRecsEnd := by simp [timeRecsEnd, clockRecs, clockRecBytes, pageBytes] at lo ⊢; omega
