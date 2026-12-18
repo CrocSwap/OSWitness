@@ -140,7 +140,7 @@ da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Mach
 0435f2223a7ca9c5316b3b0a4e151c0f8f0da133c89ac7723320659eb0b58264  OSWitness/Machine/Views.lean
 446bfedda90d980a88f79d7349a79be6a8711c13f7426a29f082e6c2e82c4c4e  OSWitness/Standard/LaunchCfg.lean
 6a60d114d42616e00dac7a4648e02ad43d86b601d89303a71ee7ec15e9c61365  OSWitness/Standard/Statements.lean
-bea2a4e53237a6e3f40af5e51e8d8d4d8164660f7f29dda220f2f1854acfaece  tools/gates.py
+a7ef2089222ba1fc883e6e6c86913bc8ea99cea6986d6f2917f73055017c37f8  tools/gates.py
 17d80f81c3523ad6d70671cd3afe0f862bcc6a6b13165c1ecccaa3eea539325b  OSWitness/Deploy/V1.lean
 4548729269a7e02ab3d5fbf2b2ec9ae3dcd8f2e81b9b459350c9a2f63a839626  OSWitness/Linux/V1Rseq.lean
 846a8d0597e2b15d3373e083930a06627388fed11adb0dd35440af480b13eaee  OSWitness/Linux/V1Signals.lean
@@ -190,3 +190,4 @@ adcb9405aadb6a5c194ca9046b52c62474c1b7087ca19a4ea002c89b30f01b33  OSWitness/Depl
 # Re-frozen 2026-12-17 (boss D2371; repin 14 pin-only ISAWITNESS_PIN -> e43864631b2 (sve-v 8bb3598; burn-3 PASS 18:28Z: ff, additive + Closure.lean proof-only clash fix, store sealed, 0 zombies)): rehashed 0; G-lock OK.
 # Re-frozen 2026-12-18 (boss D2445; repin 15 pin-only, reviewer-2 PASS 02:03Z): ISAWITNESS_PIN -> 97280dfe8e6 (isaw main: ct0 sealwit-ct0 LtbSealWitnessCT0 + CT0FetchScope; sealed store isaw-pkg-97280dfe8e6, registry pin a970068b), lakefile/manifest rev + ISAWITNESS_PIN + gates.py hash row
 # Re-frozen 2026-12-18 (boss D2470; repin 16 = IsaWitness release v0.1, pin-only, reviewer-2 PASS 06:24Z): ISAWITNESS_PIN -> 2ac48d62638 (annotated tag v0.1; sealed store isaw-pkg-2ac48d62638); gates.py pin row only.
+# Re-frozen 2026-12-18 (release v0.2; PENDING boss GO): ISAWITNESS_PIN -> 391c12619ee (sealed store isaw-pkg-391c12619ee); gates.py pin row only.
