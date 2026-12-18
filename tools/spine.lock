@@ -140,7 +140,7 @@ da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Mach
 0435f2223a7ca9c5316b3b0a4e151c0f8f0da133c89ac7723320659eb0b58264  OSWitness/Machine/Views.lean
 446bfedda90d980a88f79d7349a79be6a8711c13f7426a29f082e6c2e82c4c4e  OSWitness/Standard/LaunchCfg.lean
 6a60d114d42616e00dac7a4648e02ad43d86b601d89303a71ee7ec15e9c61365  OSWitness/Standard/Statements.lean
-efb16fbcb63a2d82d25f2bd039a3037814476c16a47bd3c186a1bd7d91babca6  tools/gates.py
+9f460c4844d4a3e618774db3c9da145e61943afdfefa66c93e8d4c43d8806761  tools/gates.py
 17d80f81c3523ad6d70671cd3afe0f862bcc6a6b13165c1ecccaa3eea539325b  OSWitness/Deploy/V1.lean
 4548729269a7e02ab3d5fbf2b2ec9ae3dcd8f2e81b9b459350c9a2f63a839626  OSWitness/Linux/V1Rseq.lean
 846a8d0597e2b15d3373e083930a06627388fed11adb0dd35440af480b13eaee  OSWitness/Linux/V1Signals.lean
@@ -194,6 +194,7 @@ adcb9405aadb6a5c194ca9046b52c62474c1b7087ca19a4ea002c89b30f01b33  OSWitness/Depl
 # Re-frozen 2026-12-18 (release v0.4; boss re-freeze D2500 (Doug D2484)): ISAWITNESS_PIN -> 34ac830062a (sealed store isaw-pkg-34ac830062a); gates.py pin row only.
 # Re-frozen 2026-12-18 (D2484 step 3, tagclose 631f03f = OSWitness tree 67075d9f; boss re-freeze D2500 (Doug D2484)): 14 source rows per D2478-spine.tsv.
 # Re-frozen 2026-12-18 (release v0.5; PENDING boss GO): ISAWITNESS_PIN -> 7c8e184110f (sealed store isaw-pkg-7c8e184110f); gates.py pin row only.
+# Re-frozen 2026-12-18 (release v0.6; PENDING boss GO): ISAWITNESS_PIN -> a231064315e (sealed store isaw-pkg-a231064315e); gates.py and lakefile.toml pin rows only.
 # D2501 D2522 deployment library. Candidate only, pending spine re-freeze.
 5c4cc523d05593afe1dfade2b00af5f3f66de9bab9fdbfcb0192cf9d78233b8a  OSWitness/DeployTies/Attribute.lean
 466c812796513c8dfc48dacf31bc748b9f56a9f7ec9d5ab7a146f026383ca355  OSWitness/DeployTies/LibraryWitness.lean
@@ -205,4 +206,4 @@ db32c0b228cae427cc84e7f803f5c16299ec95c84ada0159299fbd9af266883c  deploy/ruling.
 79bc9b2fced172ed47793e000d7ef0dabede33aefd9047ea40146d40d8770d32  deploy/tools/test-ties.py
 05458569326e1ae12d158294ea564fe3b168499a6e55d1e5aa765b064bdbc25a  deploy/tools/tieslean.py
 3382af265bbbb5ba54e3f61efd036fd4988828baf7653441a8385b1ab77cf3da  deploy/untied.tsv
-0be9e62ae8a0bd2209a00898517fc64323c7e5f59cd260f410e0ea3b917dca95  lakefile.toml
+1038441bf722c7994fa73b309e89b895e961fa14e7314e42c31516dfdc572e43  lakefile.toml
