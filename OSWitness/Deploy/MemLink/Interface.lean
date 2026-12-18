@@ -1,7 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Deploy.Premise
-public import IsaWitness.Release.Export.MemModelC2
+public import IsaWitness.Std.MemModel.Bridge.Export.Core
 /-!
 # The memory-model trust link: interface (D2168)
 
@@ -54,9 +54,9 @@ the recorded start state (decoder latch cleared) with some memory `m'`, `HwISA` 
 run ended `.ok` in the recorded end state (up to memory). -/
 def HwISAC (P : CycleProj) : Prop :=
   ∀ x, D.Executes x → ∀ j c, P.obs x j = some c → ∃ m' : Mem,
-    HwISA (ArmFull.Functions.__TopLevel (real := real) ()) c.trace (resetSeeV42 c.pre) m' ∧
+    HwISA (IsaWitness.Std.Cycle.machineTop real) c.trace (resetSeeV42 c.pre) m' ∧
     withMem c.post.mem
-      (ArmFull.Functions.__TopLevel (real := real) () {resetSeeV42 c.pre with mem := m'}) =
+      (IsaWitness.Std.Cycle.machineTop real {resetSeeV42 c.pre with mem := m'}) =
       .ok () c.post
 
 /-- The bridge's log scope (`Covered`, `InRange`) at the recorded cycles. -/

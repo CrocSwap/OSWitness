@@ -1,7 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Deploy.Env
-public import IsaWitness.Cycle.Interface.StateFacts
+public import OSWitness.Deploy.Maintained
 public import OSWitness.Chip.Interface
 public import OSWitness.Machine.MultiCore
 /-!

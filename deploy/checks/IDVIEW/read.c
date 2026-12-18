@@ -26,6 +26,9 @@ int main(int argc, char **argv) {
             return 1;
         }
         uint64_t ctr, dczid, cntfrq;
+#ifdef OSW_PROFILE
+#include "el0.inc"
+#endif
         __asm__ volatile("mrs %0, ctr_el0\n\tmrs %1, dczid_el0\n\tmrs %2, cntfrq_el0"
                          : "=r"(ctr), "=r"(dczid), "=r"(cntfrq) : : "memory");
         if (!pinned(cpu)) return 1;

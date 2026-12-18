@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import IsaWitness.Chip.Interface.DeploymentProfile
 public import OSWitness.Deploy.Premise
 /-!
 # The v1 standard deployment (DESIGN §7 `standard`, A-F12; lane B6, D1589). DRAFT.
@@ -23,9 +24,8 @@ set_option autoImplicit false
 def v1Observers : ObserverPolicy :=
   { tracer := false, perfUserAccess := false, debugHardware := false, spe := false, brbe := false }
 
-/-- Every CPU of gb10: `/sys/devices/system/cpu/{possible,online}` = `0-19`. That is 10 X925 + 10 A725
-cores, a heterogeneous set; A-F5 agreement on it is `agree`. Not isolated. -/
-def v1Placement : PlacementPolicy := { cpus := List.range 20, isolated := false }
+/-- The complete processor set of the chip profile. -/
+def v1Placement : PlacementPolicy := { cpus := IsaWitness.Chip.GB10.cpuIds, isolated := false }
 
 /-- The stock gb10 memory policy, as measured:
 - `transparent_hugepage/enabled` = `[madvise]`, recorded as `thp := true` (THP not `never`);

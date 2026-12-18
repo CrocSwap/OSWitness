@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import IsaWitness.Arch.Interface.UserView
+public import IsaWitness.Arch.Interface.UserTranslation
 /-!
 # Machine views (DESIGN §3)
 
@@ -75,21 +75,9 @@ structure MapEntry where
   /-- The leaf update (AF set, dirty state) an EL0 write performs, if any. -/
   writeUpdate : Option LeafUpdate
 
-/-- The EL0 data-read translation of `va`. -/
-def readTranslation (s : State) (va : VA) : Option Result :=
-  (cfgAt s va).map fun c =>
-    translate c (memOf s) { fetch := false, read := true, write := false, aligned := true } va
-
-/-- The EL0 instruction-fetch translation of `va`. -/
-def fetchTranslation (s : State) (va : VA) : Option Result :=
-  (cfgAt s va).map fun c =>
-    translate c (memOf s) { fetch := true, read := false, write := false, aligned := true } va
-
-/-- The physical address and attributes of the single successful result. -/
-def okAttrs (r : Result) : Option (Nat × Attrs) :=
-  match r.alts with
-  | [{ outcome := .ok pa a _ _, update := _ }] => some (pa, a)
-  | _ => none
+abbrev readTranslation := IsaWitness.Std.UserTranslation.readTranslation
+abbrev fetchTranslation := IsaWitness.Std.UserTranslation.fetchTranslation
+abbrev okAttrs := IsaWitness.Std.UserTranslation.okAttrs
 
 /-- `userMap s va`: `none` when neither an EL0 read nor an EL0 fetch of `va` succeeds. -/
 def userMap (s : State) (va : VA) : Option MapEntry := do

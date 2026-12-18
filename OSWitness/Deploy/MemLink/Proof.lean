@@ -25,14 +25,15 @@ theorem scRun_iff (atomicOK : Nat → RunStep → Prop) (init : PhysMem) (seq : 
 theorem sailCycle_of_memmodel : SailCycleOfMemModel O real D := by
   intro C P hC2 hisa hcr x hx j c hc
   obtain ⟨m', hI, hok⟩ := hisa x hx j c hc
-  have hU := b3_userCycleSCRun (real := real) C (ExecutesC O D P) hC2 c.trace
-    ⟨x, j, c, hx, hc, rfl⟩ (fun e he => (hcr x hx j c hc e he).1)
-    (fun e he => (hcr x hx j c hc e he).2) (resetSeeV42 c.pre) m' hI
+  have hU : UserCycleSCRun (IsaWitness.Std.Cycle.machineTop real) c.trace (resetSeeV42 c.pre) m' :=
+    b3_userCycleSCRun (real := real) C (ExecutesC O D P) hC2 c.trace
+      ⟨x, j, c, hx, hc, rfl⟩ (fun e he => (hcr x hx j c hc e he).1)
+      (fun e he => (hcr x hx j c hc e he).2) (resetSeeV42 c.pre) m' hI
   unfold SailCycleV42
   have e1 : resetSeeV42 {c.pre with mem := c.trace.mem} =
       {resetSeeV42 c.pre with mem := c.trace.mem} := rfl
   rw [e1, hU.1]
-  generalize ArmFull.Functions.__TopLevel (real := real) ()
+  generalize IsaWitness.Std.Cycle.machineTop real
     {resetSeeV42 c.pre with mem := m'} = r at hok ⊢
   cases r with
   | ok a u =>

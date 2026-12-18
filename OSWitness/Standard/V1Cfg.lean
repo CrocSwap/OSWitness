@@ -2,8 +2,7 @@
 module
 public import OSWitness.Deploy.V1
 public import OSWitness.Linux.OS
-public import IsaWitness.Chip.Interface.GB10
-public import IsaWitness.Chip.Interface.Discharge
+public import IsaWitness.Chip.Export.DeploymentFacts
 /-!
 # The v1 cycle-start premises, derived (Doug D1702, D1707)
 
@@ -17,24 +16,16 @@ namespace OSWitness.Standard.V1Cfg
 open OSWitness.Deploy OSWitness.Deploy.V1 OSWitness.Linux
 open IsaWitness.Std (State Atom featureAt)
 open IsaWitness.Chip (MatchesChipFull)
-open IsaWitness.Chip.GB10 (gb10 core)
+open IsaWitness.Chip.GB10 (gb10 gb10_syncCfg gb10_lse2 gb10_mte2)
 set_option autoImplicit false
 
-/-- GB10's EL0 ID view (Doug D2052): `CTR_EL0 = 0x9444c004`, `DCZID_EL0 = 0x4` and
-`CNTFRQ_EL0 = 1000000000`, read by `mrs` at EL0 on all 20 cores (gb10, taskset -c 0..19,
-2026-12-16; CTR as in docs/ledger-research/measure/m7.out), and one feature table `F₀` shared by
-every core. `F₀` is a parameter: only the features GB10Data decides are claimed (through
-`MatchesChipFull`); the rest are unknown but the same on every core. -/
+/-- The kernel-visible register triple is checked on every CPU during generation.
+The feature parameter still covers decisions the chip profile leaves open. -/
 def gb10IdView (F₀ : ArmFull.Feature → Bool) : OSWitness.Chip.IdView :=
-  ⟨0x9444c004#64, 0x4#64, 1000000000#64, F₀⟩
+  ⟨OSWitness.Generated.ctr, OSWitness.Generated.dczid, OSWitness.Generated.cntfrq, F₀⟩
 
-/-- The GB10 chip: a state is on core `c` when its registers match some core of the GB10 profile
-(IDs, decided features, IMPDEF vector lengths). Its Cortex-X925 and Cortex-A725 tables differ only
-on FEAT_RPRFM (X925 decides it false; A725 leaves it undecided), so a consumer must justify use of that feature separately.
-
-A core state also shows GB10's EL0 ID view (`gb10IdView F₀`, Doug D2052), so every core of the CPU
-set agrees on it (A-F5, `gb10Chip_agree`). Matching the profile alone does not pin `CTR_EL0`,
-`DCZID_EL0`, `CNTFRQ_EL0` or the features GB10Data leaves undecided (`V1Vacuity.not_agree`). -/
+/-- A matching chip profile alone does not imply agreement on the user-visible registers.
+Require the same view on every core in the placement. -/
 def gb10Chip (F₀ : ArmFull.Feature → Bool) : OSWitness.Chip.ChipAssumptions :=
   ⟨fun _ s => MatchesChipFull gb10 s.regs ∧ OSWitness.Chip.idViewOf s = gb10IdView F₀⟩
 
@@ -42,41 +33,6 @@ def gb10Chip (F₀ : ArmFull.Feature → Bool) : OSWitness.Chip.ChipAssumptions 
 theorem gb10Chip_agree (F₀ : ArmFull.Feature → Bool) (cpus : List Nat) :
     (gb10Chip F₀).AgreeOn cpus :=
   fun _ _ _ _ _ _ h h' => h.2.trans h'.2.symm
-
-/-- A feature every GB10 core decides the same way. -/
-theorem gb10Feat {r : ArmFull.Regs} (m : MatchesChipFull gb10 r) (f : ArmFull.Feature) (v : Bool)
-    (h : ∀ i, (core i).implemented f = some v) : featureAt r f = v := by
-  obtain ⟨i, p, _⟩ := m
-  exact p.2.2 f v (h i)
-
-theorem gb10_params {r : ArmFull.Regs} (m : MatchesChipFull gb10 r) :
-    IsaWitness.Std.ImplementationParametersWellFormed r := by
-  have sme := gb10Feat m .FEAT_SME false (fun i => by unfold core; split <;> rfl)
-  have fa := gb10Feat m .FEAT_SME_FA64 false (fun i => by unfold core; split <;> rfl)
-  obtain ⟨i, _, impl⟩ := m
-  have len := impl.1 128 (by
-    change (core i).microarchitecture.maxSveVectorBits = _
-    unfold core; split <;> rfl)
-  simp only [IsaWitness.Std.ImplementationParametersWellFormed,
-    IsaWitness.Std.maximumNonStreamingVectorLength, fa, sme, len, Bool.false_eq_true, ite_false,
-    false_implies, and_true]
-  exact List.mem_cons_self
-
-theorem gb10_syncCfg {r : ArmFull.Regs} (m : MatchesChipFull gb10 r) :
-    IsaWitness.Std.UserView.CycleSynchronousEntryConfig r :=
-  ⟨⟨gb10Feat m .FEAT_AA64EL0 true (fun i => by unfold core; split <;> rfl),
-    gb10Feat m .FEAT_AA32EL0 false (fun i => by unfold core; split <;> rfl),
-    ⟨gb10Feat m .FEAT_AA32EL1 false (fun i => by unfold core; split <;> rfl),
-     gb10Feat m .FEAT_AA32EL2 false (fun i => by unfold core; split <;> rfl),
-     gb10Feat m .FEAT_AA32EL3 false (fun i => by unfold core; split <;> rfl)⟩,
-    gb10Feat m .FEAT_SME false (fun i => by unfold core; split <;> rfl),
-    gb10Feat m .FEAT_RME false (fun i => by unfold core; split <;> rfl),
-    gb10Feat m .FEAT_PFAR false (fun i => by unfold core; split <;> rfl),
-    gb10Feat m .FEAT_BRBE false (fun i => by unfold core; split <;> rfl),
-    gb10Feat m .FEAT_GCS false (fun i => by unfold core; split <;> rfl),
-    gb10_params m⟩,
-   gb10Feat m .FEAT_TME false (fun i => by unfold core; split <;> rfl),
-   gb10Feat m .FEAT_NV2 false (fun i => by unfold core; split <;> rfl)⟩
 
 theorem linuxCfg_software {s : State} (h : LinuxCfg s) (q : v1Observers.Quiet s) :
     IsaWitness.Std.Cycle.KernelMaintainedCfg s.regs := by
@@ -135,8 +91,7 @@ theorem v1Maintains {F₀ : ArmFull.Feature → Bool} {vvar vdso : OSWitness.Mac
       catchQuiet := osec
       cycleReady := ⟨hE, by simpa [IsaWitness.Std.EdesrZero] using edesr⟩
       syncCfg := gb10_syncCfg m
-      memCfg := ⟨gb10Feat m .FEAT_LSE2 true (fun i => by unfold core; split <;> rfl),
-        gb10Feat m .FEAT_MTE2 false (fun i => by unfold core; split <;> rfl), cfg.noAlignCheck⟩
+      memCfg := ⟨gb10_lse2 m, gb10_mte2 m, cfg.noAlignCheck⟩
       pmuUserOff := hQ.2.2.1 rfl
       noStep := hQ.1 rfl
       dataBacked := hR.2.2.2.2 }

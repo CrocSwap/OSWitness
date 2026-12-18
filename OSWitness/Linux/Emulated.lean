@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Generated.Profile
 public import OSWitness.Linux.Faults
 public import OSWitness.Contract.Family.FaultsEmulation
 /-!
@@ -56,31 +57,16 @@ def faultsEmul (midrs : List (BitVec 64)) (idValue : SysRegId → BitVec 64) (ct
     (rseqOf : LinuxK → Nat → Option RseqReg) : FaultSpec LinuxK Nat :=
   faultsWith emulates (emulatedValueWith midrs idValue ctr) rseqOf
 
-/-- GB10 MIDR_EL1 of a Cortex-A725 core (part 0xd87, r0p1). -/
-def midrA725 : BitVec 64 := 0x410fd871#64
-/-- GB10 MIDR_EL1 of a Cortex-X925 core (part 0xd85, r0p1). -/
-def midrX925 : BitVec 64 := 0x410fd851#64
-/-- The MIDRs of GB10's 20 cores (10 A725 and 10 X925). -/
+/-- Physical identifiers from the chip profile. -/
+def midrA725 : BitVec 64 := IsaWitness.Chip.GB10.midrA725
+def midrX925 : BitVec 64 := IsaWitness.Chip.GB10.midrX925
 def gb10Midrs : List (BitVec 64) := [midrA725, midrX925]
 
-/-- GB10 sanitized EL0 view of the emulated ID space (CRm 2..7), registers
-not listed read 0. PFR0 (4,0), PFR1 (4,1), ZFR0 (4,4), DFR0 (5,0), ISAR0-2 (6,0-2), MMFR0-2 (7,0-2). -/
-def gb10IdValue (r : SysRegId) : BitVec 64 :=
-  match r.crm, r.op2 with
-  | 4, 0 => 0x1000100110011#64
-  | 4, 1 => 0x101#64
-  | 4, 4 => 0x110100110021#64
-  | 5, 0 => 0x6#64
-  | 6, 0 => 0x21111110212120#64
-  | 6, 1 => 0x11101100211002#64
-  | 6, 2 => 0x5102#64
-  | 7, 0 => 0x20000111ff000000#64
-  | 7, 1 => 0x100000000000#64
-  | 7, 2 => 0x100000000#64
-  | _, _ => 0#64
+/-- The measured EL0 table already incorporates kernel sanitization.
+Its projection is total and returns zero for unlisted registers. -/
+def gb10IdValue (r : SysRegId) : BitVec 64 := OSWitness.Generated.idValue r.crm r.op2
 
-/-- GB10 `CTR_EL0` user value (`b3-ctr.c`; same on all cores, never trapped on GB10). -/
-def gb10Ctr : BitVec 64 := 0x9444c004#64
+def gb10Ctr : BitVec 64 := OSWitness.Generated.ctr
 
 /-- The Linux C3 spec on GB10 with every core in the CPU set. -/
 def gb10Faults (rseqOf : LinuxK → Nat → Option RseqReg) : FaultSpec LinuxK Nat :=
