@@ -224,7 +224,7 @@ def g_spine(root, files):
 
 SPINE_LOCK = os.path.join("tools", "spine.lock")
 LOCKED_EXTRA = ("tools/gates.py", "lakefile.toml", "OSWitness/DeployTies/Attribute.lean",
-                "OSWitness/DeployTies/LibraryWitness.lean", "deploy/untied.tsv",
+                "OSWitness/DeployTies/LibraryWitness.lean", "deploy/untied.tsv", "deploy/ruling.tsv",
                 "deploy/tools/catalog.py", "deploy/tools/relock.py", "deploy/tools/registry.py",
                 "deploy/tools/tieslean.py", "deploy/tools/test-registry.py", "deploy/tools/test-ties.py")
 

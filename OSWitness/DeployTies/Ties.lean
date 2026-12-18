@@ -10,10 +10,10 @@ open Lean OSWitness.Contract OSWitness.Deploy OSWitness.DeployTies
 set_option autoImplicit false
 
 -- HOST-READOUT-PRIV
--- Untied under PENDING
+-- Untied under D2522
 
 -- FREQ-PIN
--- Untied under PENDING
+-- Untied under D2522
 
 -- NOPERF
 example {O : OSContract} (d : DeploymentConstraints O) : Prop := d.observers.spe = false
@@ -24,43 +24,43 @@ example {O : OSContract} (d : DeploymentConstraints O) : Prop := d.observers.per
 example {O : OSContract} (d : DeploymentConstraints O) : Prop := d.observers.perfUserAccess = false
 
 -- SSB-MITIGATED
--- Untied under PENDING
+-- Untied under D2522
 
 -- R1-COMPACT
--- Untied under PENDING
+-- Untied under D2522
 
 -- R1-NUMABAL
--- Untied under PENDING
+-- Untied under D2522
 
 -- R1-KSM
--- Untied under PENDING
+-- Untied under D2522
 
 -- R1-THP
 example {O : OSContract} (d : DeploymentConstraints O) : Prop := d.memory.thp = false
 
 -- R1-HOTPLUG
--- Untied under PENDING
+-- Untied under D2522
 
 -- NOPTRACE
 example {O : OSContract} (d : DeploymentConstraints O) : Prop := d.observers.tracer = false
 
 -- LAUNCHCFG
--- Untied under PENDING
+-- Untied under D2522
 
 -- SECRET-NOSWAP
--- Untied under PENDING
+-- Untied under D2522
 
 -- VHE
--- Untied under PENDING
+-- Untied under D2522
 
 -- NOFWFIRST
--- Untied under PENDING
+-- Untied under D2522
 
 -- IDVIEW
--- Untied under PENDING
+-- Untied under D2522
 
 -- CC-TR-IRQPUBLIC
--- Untied under PENDING
+-- Untied under D2522
 
 -- EXTDEBUG
 example {O : OSContract} (d : DeploymentConstraints O) : Prop := d.observers.debugHardware = false
@@ -72,28 +72,28 @@ example : IsaWitness.Chip.GB10.implementedX925 .FEAT_RME = some false := rfl
 example : IsaWitness.Chip.GB10.implementedA725 .FEAT_RME = some false := rfl
 
 -- FIRMWARE-EL3
--- Untied under PENDING
+-- Untied under D2522
 
 -- LINUXMAP
--- Untied under PENDING
+-- Untied under D2522
 
 -- TLBMAINT
--- Untied under PENDING
+-- Untied under D2522
 
 -- NORMALLEAF
--- Untied under PENDING
+-- Untied under D2522
 
 -- NORESIDUAL
--- Untied under PENDING
+-- Untied under D2522
 
 -- VDSO
--- Untied under PENDING
+-- Untied under D2522
 
 -- SEALRES-OS
--- Untied under PENDING
+-- Untied under D2522
 
 -- READDESCDISJ
--- Untied under PENDING
+-- Untied under D2522
 
 -- HWAFDBM
 example : IsaWitness.Chip.GB10.implementedX925 .FEAT_HAFDBS = some true := rfl

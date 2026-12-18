@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Generate checked deployment ties. The registry supplies names, never Lean source."""
 import argparse
+import hashlib
 import re
 import runpy
 from pathlib import Path
@@ -34,17 +35,20 @@ def check_modules(repo):
     if actual != want:
         raise ValueError(f"DeployTies module inventory mismatch: {sorted(actual ^ want)}")
 
-def generate(root=ROOT, *, draft=False):
+RULING_SHA = "db32c0b228cae427cc84e7f803f5c16299ec95c84ada0159299fbd9af266883c"
+
+def generate(root=ROOT):
+    signed = root / "ruling.tsv"
+    if hashlib.sha256(signed.read_bytes()).hexdigest() != RULING_SHA:
+        raise ValueError("D2522: signed ruling digest mismatch")
+    approved = table(signed, "entry disposition meaning_or_reason risk")
     rows = table(root / "library.tsv", catalog["ENTRY"] + " lean sat fal")
     untied = table(root / "untied.tsv", "name ruling")
     exceptions = dict(untied)
     if len(exceptions) != len(untied):
         raise ValueError("duplicate exception")
-    for name, ruling in untied:
-        if not re.fullmatch(r"(?:field|entry|def):[A-Za-z0-9_.-]+", name):
-            raise ValueError(f"invalid exception {name}")
-        if not re.fullmatch(r"D[1-9][0-9]*", ruling) and not (draft and ruling == "PENDING"):
-            raise ValueError(f"no ruling for {name}")
+    if untied != [[r[0],"D2522"] for r in approved if r[1] == "untied"]:
+        raise ValueError("D2522: exception inventory differs from signed ruling")
     out = ["""/- SPDX-License-Identifier: Apache-2.0 -/
 module
 import OSWitness.Deploy.Interface

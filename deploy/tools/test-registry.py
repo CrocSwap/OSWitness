@@ -95,3 +95,21 @@ with tempfile.TemporaryDirectory() as tmp:
         else:
             raise SystemExit("unimported module escaped coverage")
         print("PASS unimported module", "with decoy" if decoy else "alone")
+
+with tempfile.TemporaryDirectory() as tmp:
+    copy = Path(tmp) / "deploy"
+    shutil.copytree(root, copy)
+    generate = runpy.run_path(str(root / "tools/tieslean.py"))["generate"]
+    for name, error in (("ruling.tsv", "digest mismatch"), ("untied.tsv", "exception inventory")):
+        path = copy / name
+        original = path.read_bytes()
+        path.write_bytes(original.replace(b"D2522", b"D9999") if name == "untied.tsv" else original+b" ")
+        try:
+            generate(copy)
+        except ValueError as e:
+            if error not in str(e):
+                raise
+        else:
+            raise SystemExit(f"altered {name} accepted")
+        path.write_bytes(original)
+        print("PASS D2522", name)
