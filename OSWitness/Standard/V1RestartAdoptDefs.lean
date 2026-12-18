@@ -2,7 +2,7 @@
 module
 public import OSWitness.Contract.Event
 public import OSWitness.Linux.SigReturn
-public import OSWitness.Linux.OS
+public import OSWitness.Linux.OSDefs
 
 @[expose] public section
 namespace OSWitness.Standard.RestartAdopt

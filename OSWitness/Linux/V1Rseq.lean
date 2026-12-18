@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.Rseq
+public import OSWitness.Linux.V1RseqDefs
 /-!
 # v1 rseq: the kernel writes only `0` to `rseq_cs` (Phase C M1b' J4; D-NIGHT-1216)
 
@@ -19,11 +19,6 @@ is spine-locked, so this is a separate clause rather than a refinement of `linux
 namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
-
-/-- One kernel update of the rseq area at `area` leaves `rseq_cs` unchanged or writes `0`. -/
-def RseqCsCleared (area : VA) (u u' : UserSide) : Prop :=
-  readLE u'.mem (area + 8#64) 8 = readLE u.mem (area + 8#64) 8 ∨
-    readLE u'.mem (area + 8#64) 8 = some 0
 
 /-- With `rseq_cs = 0`, the region names no critical section. -/
 theorem linuxRseq_critical_none (area : VA) (m : VA → Option (BitVec 8))

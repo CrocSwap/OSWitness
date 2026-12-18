@@ -1,7 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.SigFrame
-public import OSWitness.Linux.Restart
+public import OSWitness.Linux.RestartDefs
 /-!
 # Linux `rt_sigreturn` (arm64 nr 139) and the Linux `SignalSpec` (C4, B4)
 

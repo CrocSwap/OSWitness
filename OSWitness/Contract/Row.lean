@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Contract.Effects
+public import OSWitness.Contract.EffectsDefs
 /-!
 # Call rows, the call table and row templates (DESIGN §5 C2). Definitions only.
 

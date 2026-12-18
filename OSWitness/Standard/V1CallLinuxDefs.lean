@@ -1,7 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Standard.V1CallDefs
-public import OSWitness.Linux.OS
+public import OSWitness.Linux.OSDefs
 
 @[expose] public noncomputable section
 namespace OSWitness.Standard

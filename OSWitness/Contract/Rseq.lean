@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Contract.Effects
+public import OSWitness.Contract.EffectsDefs
 /-!
 # Restartable regions (DESIGN §13 A-F4). Definitions only; OS-generic (E4).
 

@@ -1,11 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.Calls.Prctl
-public import OSWitness.Linux.Calls.Sched
-public import OSWitness.Linux.Calls.Read
-public import OSWitness.Linux.Calls.Close
-public import OSWitness.Linux.Calls.Openat
-public import OSWitness.Linux.Calls.Fstat
+public import OSWitness.Linux.Calls.PrctlFactsDefs
 /-!
 # `prctl` and `seccomp`: non-vacuity (A-F11)
 
@@ -53,16 +48,6 @@ theorem prctlRow_keeps_output {i : CallInput LinuxK Nat} {e : CallEffect LinuxK}
     obtain ⟨-, fds, regions, stored, lazyFree, dumpable, filters, strict, startBrk, brk, pk, tg, hk⟩ := hm
     rw [hk]
   · rw [hm.2.1]
-
-/-- Every call lane B2 models with its own row. -/
-def b2Modelled : List Nat :=
-  [nrRead, nrWrite, nrOpenat, nrClose, nrFstat, nrNewfstatat, nrClockGettime, nrClockGetres,
-   nrClockNanosleep, nrUname, nrGetrusage, nrGetcpu, nrGetpid, nrGettid, nrSysinfo, nrPrlimit64,
-   nrGetrandom, nrDup, nrEventfd2, nrEpollCreate1, nrPipe2, nrFcntl, nrIoctl, nrLseek,
-   nrGetdents64, nrReadlinkat, nrGetcwd, nrFaccessat, nrEpollCtl, nrEpollPwait, nrShutdown,
-   nrMlockall, nrWritev, nrSchedSetscheduler, nrSchedGetscheduler, nrSchedGetparam,
-   nrSchedSetaffinity, nrSchedGetaffinity, nrSchedYield, nrSchedGetPriorityMax,
-   nrSchedGetPriorityMin, nrPrctl, nrSeccomp]
 
 /-- No call gets both its own row and the permissive one. -/
 theorem unmodelled_disjoint_b2 : ∀ c ∈ unmodelledCalls, c.nr ∉ b2Modelled := by decide

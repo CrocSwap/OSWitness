@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Linux.Faults
 public import OSWitness.Linux.OS
 public import OSWitness.Linux.ThreadsFacts
 public import OSWitness.Linux.Calls.Table

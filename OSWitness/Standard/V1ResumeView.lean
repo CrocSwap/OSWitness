@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Linux.Faults
 public import OSWitness.Standard.V1CallLinuxA
 /-!
 # Linux admits an interrupt resume into a chosen state (TrustV witness, piece c1)

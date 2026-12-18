@@ -1,11 +1,12 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.Calls.Mmap
-public import OSWitness.Linux.Calls.Munmap
-public import OSWitness.Linux.Calls.Mprotect
-public import OSWitness.Linux.Calls.Brk
-public import OSWitness.Linux.Calls.Madvise
 public import OSWitness.Linux.Calls.Mremap
+public import OSWitness.Linux.Calls.Madvise
+public import OSWitness.Linux.Calls.Brk
+public import OSWitness.Linux.Calls.Mprotect
+public import OSWitness.Linux.Calls.Munmap
+public import OSWitness.Linux.Calls.Mmap
+public import OSWitness.Linux.Calls.SpaceRowFactsDefs
 /-!
 # C1 space rows: frame and kernel-state shape (for the linuxOS table laws)
 
@@ -20,10 +21,6 @@ and used by B5's `FootprintsByCalls`.
 namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
-
-/-- `k'` is `k` with only the space fields replaced. -/
-def SpaceRowEdit (k k' : LinuxK) : Prop :=
-  ∃ R S L T B, k' = { k with regions := R, stored := S, lazyFree := L, stackReserve := T, brk := B }
 
 theorem spaceRowEdit_refl (k : LinuxK) : SpaceRowEdit k k :=
   ⟨k.regions, k.stored, k.lazyFree, k.stackReserve, k.brk, rfl⟩

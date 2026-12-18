@@ -1,11 +1,12 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.Calls.Futex
-public import OSWitness.Linux.RseqRow
-public import OSWitness.Linux.ExitTid
-public import OSWitness.Linux.Exit
-public import OSWitness.Linux.Wait
 public import OSWitness.Linux.Kill
+public import OSWitness.Linux.Wait
+public import OSWitness.Linux.Exit
+public import OSWitness.Linux.ExitTid
+public import OSWitness.Linux.RseqRow
+public import OSWitness.Linux.Calls.Futex
+public import OSWitness.Linux.LifeWitnessDefs
 /-!
 # B5 Lifecycle: positive (satisfiability) witnesses (boss family-freeze requirement)
 
@@ -30,10 +31,6 @@ Reviewer-3 B5 (H1-H3, M3) adds:
 namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
-
-/-- Arguments `a, b, c, d` (the rest 0). -/
-def args4 (a b c d : BitVec 64) : Fin 6 → BitVec 64 := fun j =>
-  if j = 0 then a else if j = 1 then b else if j = 2 then c else if j = 3 then d else 0#64
 
 theorem args4_0 (a b c d : BitVec 64) : args4 a b c d 0 = a := rfl
 theorem args4_1 (a b c d : BitVec 64) : args4 a b c d 1 = b := rfl

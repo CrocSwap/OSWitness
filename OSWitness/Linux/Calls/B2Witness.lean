@@ -1,7 +1,8 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.Calls.PrctlFacts
 public import OSWitness.Linux.Exit
+public import OSWitness.Linux.Calls.PrctlFacts
+public import OSWitness.Linux.Calls.B2WitnessDefs
 /-!
 # Lane B2: positive witnesses and output-flag agreement (burn-3 B2 review)
 
@@ -30,10 +31,6 @@ namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
-/-- The modelled B2 calls whose rows may change `written`. -/
-def b2OutputCalls : List Nat := [nrWrite, nrWritev]
-
-/-! Witnesses and helpers live in `OSWitness.Linux.B2Witness` (G-exec: no public name clashes). -/
 namespace B2Witness
 
 /-- The frame rule from its three parts, with mappings kept. -/
@@ -387,7 +384,6 @@ theorem seccompRow_filter_admits (i : CallInput LinuxK Nat)
   exact Or.inl ⟨prog, i.k.fds, h1, hmax, hp, rfl⟩
 
 /-! ## F-B2-1: output flags agree with `linuxOutputCalls` -/
-
 
 theorem unmodelled_output_listed :
     ∀ c ∈ unmodelledCalls, c.output = true → c.nr ∈ linuxOutputCalls := by decide

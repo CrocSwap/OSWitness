@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Linux.Restart
 public import OSWitness.Standard.V1RestartAdoptDefs
 public import OSWitness.Standard.V1CallLinux
 /-!

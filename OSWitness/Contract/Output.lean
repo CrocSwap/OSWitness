@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Contract.Laws
+public import OSWitness.Contract.OutputDefs
 /-!
 # Observable output is changed only by output calls (burn-3 R3)
 
@@ -15,10 +15,6 @@ open IsaWitness.Std (State)
 set_option autoImplicit false
 
 variable {O : OSContract}
-
-/-- The outcome keeps the output of `k`. -/
-def OSContract.KeepsOutput (O : OSContract) (k : O.K) (o : EventOutcome O.K O.Tid) : Prop :=
-  ∀ k', o.kOf = some k' → O.Output k' = O.Output k
 
 theorem deliverCore_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid}
     {sig : Signal} {forced : Bool} {o : EventOutcome O.K O.Tid}

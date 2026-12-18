@@ -1,5 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Linux.Faults
+public import OSWitness.Contract.Effects
 public import OSWitness.Linux.LawsC4Facts
 /-!
 # A second `SilentConfined` witness: the rseq disjunct (D2049)

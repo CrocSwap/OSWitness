@@ -1,7 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.Signals
-public import OSWitness.Linux.State
+public import OSWitness.Linux.V1SignalsDefs
 /-!
 # v1 signal mask (Doug D1759; Phase C M1b' J4)
 
@@ -17,10 +16,6 @@ the run.
 @[expose] public section
 namespace OSWitness.Linux
 set_option autoImplicit false
-
-/-- Every blockable signal is blocked for thread `tid` (D1759). -/
-def AllBlockableBlocked (k : LinuxK) (tid : Nat) : Prop :=
-  k.sig.blocked tid = ~~~unblockable
 
 theorem allBlockableBlocked_mask : (~~~unblockable : BitVec 64) = 0xfffffffffffbfeff#64 := by
   decide +kernel

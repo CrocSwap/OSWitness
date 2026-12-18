@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.VdsoFacts
+public import OSWitness.Linux.State
 /-!
 # The Linux invariant `O.inv` (D1602; lane B6)
 

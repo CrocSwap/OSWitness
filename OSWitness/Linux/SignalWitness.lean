@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Linux.Faults
 public import OSWitness.Linux.Calls.Sigaction
 public import OSWitness.Linux.Calls.Sigprocmask
 public import OSWitness.Linux.Calls.Sigaltstack

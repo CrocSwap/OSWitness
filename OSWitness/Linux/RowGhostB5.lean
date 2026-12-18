@@ -1,14 +1,15 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.Exit
-public import OSWitness.Linux.ExitTid
-public import OSWitness.Linux.Wait
-public import OSWitness.Linux.Calls.Futex
-public import OSWitness.Linux.RseqRow
-public import OSWitness.Linux.Kill
-public import OSWitness.Linux.Calls.Sigaction
-public import OSWitness.Linux.Calls.Sigprocmask
 public import OSWitness.Linux.Calls.Sigaltstack
+public import OSWitness.Linux.Calls.Sigprocmask
+public import OSWitness.Linux.Calls.Sigaction
+public import OSWitness.Linux.Kill
+public import OSWitness.Linux.RseqRow
+public import OSWitness.Linux.Calls.Futex
+public import OSWitness.Linux.Wait
+public import OSWitness.Linux.ExitTid
+public import OSWitness.Linux.Exit
+public import OSWitness.Linux.RowGhostB5Defs
 /-!
 # B5 rows keep the ghost thread state (for `FootprintsByCalls`, `FootprintCallsDetermined`)
 
@@ -19,10 +20,6 @@ ghost steps change. Every B5 row (and kill/tkill/tgkill) keeps both.
 namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
-
-/-- A row keeps the ghost thread state: footprint owners and the sync set. -/
-def RowKeepsGhost (row : CallRow LinuxK Nat) : Prop :=
-  ∀ i e u', row i (.done e u') → e.k'.owner = i.k.owner ∧ e.k'.syncSet = i.k.syncSet
 
 theorem exitRow_keepsGhost : RowKeepsGhost exitRow := fun _ _ _ h => nomatch h
 

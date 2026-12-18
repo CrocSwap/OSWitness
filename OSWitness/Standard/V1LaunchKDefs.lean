@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.OS
+public import OSWitness.Linux.OSDefs
 public import OSWitness.Standard.LaunchCfg
 public import OSWitness.Deploy.V1Defs
 

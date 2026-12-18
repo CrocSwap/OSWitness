@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Linux.OS
 public import OSWitness.Standard.V1CallLinuxA
 /-!
 # A Linux resume targets an EL0 state (card resume step, l6-prove option (b), boss 18:27Z)

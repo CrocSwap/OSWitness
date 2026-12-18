@@ -1,10 +1,12 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.Calls.Mmap
-public import OSWitness.Linux.Calls.Munmap
-public import OSWitness.Linux.Calls.Mprotect
-public import OSWitness.Linux.Calls.Madvise
 public import OSWitness.Linux.Calls.Brk
+public import OSWitness.Linux.Calls.Madvise
+public import OSWitness.Linux.Calls.Mprotect
+public import OSWitness.Linux.Calls.Munmap
+public import OSWitness.Linux.Calls.Mmap
+public import OSWitness.Contract.Effects
+public import OSWitness.Linux.Calls.SpaceWitnessDefs
 /-!
 # B1 Space: positive (satisfiability) witnesses (burn-3 B1 review, required before freeze)
 
@@ -48,11 +50,6 @@ private theorem dropIn_framed {K : Type} (u : UserSide) (ret : Ret) (b : Buffer)
     | none => left; rfl
     | some m => right; right; exact ⟨m, m, rfl, rfl, sameUpToHW_refl m⟩
 
-/-- mmap's arguments: `A`, one page, `PROT_READ|PROT_WRITE`, `MAP_PRIVATE|MAP_ANONYMOUS`. -/
-def anonArgs (A : VA) : Fin 6 → BitVec 64 := fun j =>
-  if j = 0 then A else if j = 1 then 4096#64 else if j = 2 then 3#64 else if j = 3 then 0x22#64
-  else 0#64
-
 theorem pageRound_4096 : pageRound 4096 = 4096 := by decide
 
 theorem anonArgs_0 (A : VA) : anonArgs A 0 = A := rfl
@@ -86,10 +83,6 @@ theorem mmapRow_anon_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A : VA)
   · refine ⟨⟨.anon, by simp [privateBacking], by simp [anonK, hc]⟩, fun _ => ?_, Or.inl ?_⟩
     · simp [AddrSpaceSpec.content, space, anonK, dropIn, hc]
     · simp [dropIn, hc]
-
-/-- Arguments `addr, len, prot` (the rest 0). -/
-def rangeArgs (A L P : BitVec 64) : Fin 6 → BitVec 64 := fun j =>
-  if j = 0 then A else if j = 1 then L else if j = 2 then P else 0#64
 
 theorem rangeArgs_0 (A L P : BitVec 64) : rangeArgs A L P 0 = A := rfl
 theorem rangeArgs_1 (A L P : BitVec 64) : rangeArgs A L P 1 = L := rfl

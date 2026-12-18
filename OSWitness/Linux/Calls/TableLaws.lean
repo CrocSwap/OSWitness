@@ -1,7 +1,8 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.Calls.Table
 public import OSWitness.Linux.Calls.UnmodelledFacts
+public import OSWitness.Linux.Calls.Table
+public import OSWitness.Linux.Calls.TableLawsDefs
 /-!
 # Table-wide laws for `linuxCalls`: CallsFramed, RegionsFramed, RowsKeepOutput (B2, sve-v B6)
 
@@ -16,24 +17,6 @@ namespace OSWitness.Linux
 namespace TableLaws
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
-
-/-- The output, as `linuxExits` reads it: stdout and stderr objects and what was written. -/
-def OutKept (k k' : LinuxK) : Prop :=
-  k'.written = k.written ∧ k'.stdoutObj = k.stdoutObj ∧ k'.stderrObj = k.stderrObj
-
-/-- The footprint registry (B5 `FootprintsByCalls`): calls never change it. -/
-def OwnerKept (k k' : LinuxK) : Prop := k'.owner = k.owner ∧ k'.syncSet = k.syncSet
-
-/-- A kernel post that keeps the regions, the output and the footprint registry. -/
-def Tame (k k' : LinuxK) : Prop :=
-  k'.regions = k.regions ∧ k'.written = k.written ∧ k'.stdoutObj = k.stdoutObj ∧
-    k'.stderrObj = k.stderrObj ∧ k'.owner = k.owner ∧ k'.syncSet = k.syncSet
-
-/-- What each row's completed results satisfy. `out = true` marks an output call. -/
-def RowGood (out : Bool) (row : CallRow LinuxK Nat) : Prop :=
-  ∀ i e u', row i (.done e u') →
-    e.FramedSsbs i.user u' ∧ space.RegionsConfined i.k e ∧ (out = false → OutKept i.k e.k') ∧
-      OwnerKept i.k e.k'
 
 theorem tame_refl (k : LinuxK) : Tame k k := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 

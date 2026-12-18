@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Linux.Faults
 public import OSWitness.Linux.LawsC4Facts
 /-!
 # Witnesses for both arms of `silentWith` (Doug D2276)
