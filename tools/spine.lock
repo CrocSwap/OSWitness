@@ -191,5 +191,5 @@ adcb9405aadb6a5c194ca9046b52c62474c1b7087ca19a4ea002c89b30f01b33  OSWitness/Depl
 # Re-frozen 2026-12-18 (boss D2445; repin 15 pin-only, reviewer-2 PASS 02:03Z): ISAWITNESS_PIN -> 97280dfe8e6 (isaw main: ct0 sealwit-ct0 LtbSealWitnessCT0 + CT0FetchScope; sealed store isaw-pkg-97280dfe8e6, registry pin a970068b), lakefile/manifest rev + ISAWITNESS_PIN + gates.py hash row
 # Re-frozen 2026-12-18 (boss D2470; repin 16 = IsaWitness release v0.1, pin-only, reviewer-2 PASS 06:24Z): ISAWITNESS_PIN -> 2ac48d62638 (annotated tag v0.1; sealed store isaw-pkg-2ac48d62638); gates.py pin row only.
 # Re-frozen 2026-12-18 (boss D2475; repin 17 = IsaWitness release v0.2, pin-only): ISAWITNESS_PIN -> 391c12619ee (annotated tag v0.2; sealed store isaw-pkg-391c12619ee); gates.py pin row only.
-# Re-frozen 2026-12-18 (release v0.4; PENDING boss GO): ISAWITNESS_PIN -> 34ac830062a (sealed store isaw-pkg-34ac830062a); gates.py pin row only.
-# Re-frozen 2026-12-18 (D2484 step 3, tagclose 631f03f = OSWitness tree 67075d9f; PENDING boss GO): 14 source rows per D2478-spine.tsv.
+# Re-frozen 2026-12-18 (release v0.4; boss re-freeze D2500 (Doug D2484)): ISAWITNESS_PIN -> 34ac830062a (sealed store isaw-pkg-34ac830062a); gates.py pin row only.
+# Re-frozen 2026-12-18 (D2484 step 3, tagclose 631f03f = OSWitness tree 67075d9f; boss re-freeze D2500 (Doug D2484)): 14 source rows per D2478-spine.tsv.
