@@ -74,7 +74,6 @@ def module(profile):
             lines.append(f"  | {crm}, {op} => 0x{value:x}#64")
     lines += ["  | _, _ => 0#64",
               f"def el0 : El0Profile := ⟨{ctr}#64, {dczid}#64, {cntfrq}#64⟩",
-              "def ctr := el0.ctr", "def dczid := el0.dczid", "def cntfrq := el0.cntfrq",
               "end OSWitness.Generated", "end", ""]
     return "\n".join(lines).encode()
 
