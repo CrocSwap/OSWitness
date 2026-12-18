@@ -17,7 +17,7 @@ entry:LINUXMAP	untied	The OS mapping law and its deployment-wide application hav
 entry:TLBMAINT	untied	The TLB-off model has no concrete stale translation event to compare with a live walk.	Effective maintenance remains an external obligation.
 entry:NORMALLEAF	untied	The per-read IsaWitness predicate needs a quantified selection of actual card states and accesses.	A sample cannot establish Normal memory for every read.
 entry:NORESIDUAL	untied	The per-fetch residual condition needs the actual run and resume scope.	Unpredictable fetch behaviour remains excluded by premise.
-entry:VDSO	untied	The byte scan and return closure cover the pinned host image. They do not identify every execution in Lean.	The signer reach and syscall fallback checks stay independent.
+entry:VDSO	untied	The byte scan and return closure cover the pinned host image. They do not identify every execution in Lean.	The program reach and syscall fallback checks stay independent.
 entry:SEALRES-OS	untied	Continuous residency of a locked live mapping is stronger than the sampled present-page evidence.	Do not infer that pages never disappear between samples.
 entry:READDESCDISJ	untied	The disjointness predicate requires physical read and walk addresses across all relevant states.	Host observations cannot exclude transient aliases.
 field:launchCfg	untied	Program-specific launch values and initial footprint.	Consumers must validate their own instance.

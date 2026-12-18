@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """D-IDVIEW numeric projection on GB10. Sample every CPU at launch and exit.
-The signer image facts table has no host ID registers. Read the three values
-from the D-IDVIEW statement naming OSWitness.Standard.V1Cfg.gb10IdView.
+Read the three values from the generated view bound to D-IDVIEW.
 No inference about F0 or intervening states. Trust the host compiler, kernel,
 mounts, supervisor and stable CPU configuration between readings.
 """
 import argparse
 import json
-import re
+import runpy
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-COUNT = 20
+PROFILE = runpy.run_path(str(HERE.parents[1] / "tools/host_view.py"))["read"]()
+COUNT = len(PROFILE["midrs"])
 
 
 def expected():
@@ -23,9 +23,7 @@ def expected():
     row, = [s.split("\t") for s in rows if s.startswith("D-IDVIEW\t")]
     if len(row) != 8 or row[2] != "OSWitness.Standard.V1Cfg.gb10IdView":
         raise ValueError("D-IDVIEW row changed")
-    triple, = re.findall(r"CTR_EL0 = (0x[0-9a-f]+), DCZID_EL0 = (0x[0-9a-f]+), CNTFRQ_EL0 = ([0-9]+) ",
-                         row[3])
-    return [int(v, 0) for v in triple]
+    return PROFILE["view"]
 
 
 def measure():

@@ -13,7 +13,7 @@ from pathlib import Path
 
 KERNEL = "7.0.0-1019-nvidia"
 SIGNATURE = "Ubuntu 7.0.0-1019.19~24.04.2-nvidia 7.0.14"
-VDSO_SHA256 = "37cc48f20a583ec0afdb5ab0be912e061c08bb116d45dbcf123fe275256845ce"  # tools/evidence/vdso/vdso-7.0.0-1019-nvidia.so
+VDSO_SHA256 = "37cc48f20a583ec0afdb5ab0be912e061c08bb116d45dbcf123fe275256845ce"  # tools/kernel_text.py
 
 
 def sample(root):

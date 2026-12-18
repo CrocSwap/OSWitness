@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""D-VHE, GB10. Repeat the unprivileged boot evidence in premises.tsv (1)-(4).
+"""D-VHE, GB10. Repeat the unprivileged boot evidence in the archived D-VHE record (1)-(4).
 The live misc registration in sysfs witnesses kvm_init on this boot (stronger
 than a /dev node alone). With pKVM excluded this requires all CPUs to have
 started at EL2. Both MIDRs implement VH. With no overrides finalise_el2
@@ -12,8 +12,10 @@ real proc/sys/boot mounts and supervisor (including between samples).
 import argparse
 import json
 import re
+import runpy
 import sys
 from pathlib import Path
+HERE = Path(__file__).resolve().parent
 
 KERNEL = "7.0.0-1019-nvidia"
 SIGNATURE = "Ubuntu 7.0.0-1019.19~24.04.2-nvidia 7.0.14"
@@ -48,9 +50,11 @@ def sample(root):
     require(read("proc/bootconfig") == "", "empty bootconfig")
     require(read("sys/class/misc/kvm/dev").strip() == "10:232", "KVM registered (EL2 boot)")
     cpu = "sys/devices/system/cpu"
-    require(read(f"{cpu}/online").strip() == "0-19", "GB10 CPUs online")
-    mids = [read(f"{cpu}/cpu{i}/regs/identification/midr_el1").strip() for i in range(20)]
-    require(all(re.fullmatch(r"0x0*410fd8[57]1", m) for m in mids), "all CPUs implement VHE")
+    expected = runpy.run_path(str(HERE.parents[1] / "tools/host_view.py"))["read"]()["midrs"]
+    require(read(f"{cpu}/online").strip() == f"0-{len(expected)-1}", "GB10 CPUs online")
+    mids = [read(f"{cpu}/cpu{i}/regs/identification/midr_el1").strip() for i in range(len(expected))]
+    require(all(re.fullmatch(r"0x[0-9a-f]+", m) for m in mids) and
+            [int(m, 16) for m in mids] == expected, "physical processor IDs per slot")
     return dict(boot=boot, cmdline=cmd, midrs=mids)
 
 

@@ -15,11 +15,11 @@ ME = os.geteuid()
 
 
 def status(euid, tracer="0", seccomp="2"):
-    return (f"Name:\tsigner\nUid:\t{euid}\t{euid}\t{euid}\t{euid}\nTracerPid:\t{tracer}\n"
+    return (f"Name:\tprocess\nUid:\t{euid}\t{euid}\t{euid}\t{euid}\nTracerPid:\t{tracer}\n"
             f"Seccomp:\t{seccomp}\n")
 
 
-SIGNER_ALLOW = "94,64,98,22"   # tools/facts/signer.tsv filterAllow (exit_group, write, futex, epoll_pwait)
+TEST_ALLOW = "64,93"   # synthetic write and exit
 
 
 def write(d, files):
@@ -28,7 +28,7 @@ def write(d, files):
         open(os.path.join(d, rel), "w").write(t)
 
 
-def run(root, phase, st, pids, allow=SIGNER_ALLOW):
+def run(root, phase, st, pids, allow=TEST_ALLOW):
     return subprocess.run([sys.executable, "-I", CHECK, "--root", root, "--phase", phase, "--state",
                            st, *sum((["--pid", str(p)] for p in pids), []),
                            *(["--filter-allow", allow] if allow is not None else [])],
@@ -45,7 +45,7 @@ def report(name, expect, r, need=()):
         print(r.stdout + r.stderr)
 
 
-def plant(name, expect, files, pids=(), during=None, pre_only=False, need=(), allow=SIGNER_ALLOW):
+def plant(name, expect, files, pids=(), during=None, pre_only=False, need=(), allow=TEST_ALLOW):
     d = tempfile.mkdtemp(prefix="rta-noptrace-")
     try:
         write(d, files)
@@ -75,7 +75,7 @@ plant("root-deployment", "FAIL", dict({SCOPE: "2\n"}, **proc(0)), pids=(PID,), p
 plant("traced-thread", "FAIL", dict({SCOPE: "1\n"}, **proc(ME, "777")), pids=(PID,), pre_only=True,
       need=("TracerPid 777",))
 plant("tracerpid-missing", "FAIL", dict({SCOPE: "1\n", f"proc/{PID}/status": status(ME)},
-      **{f"proc/{PID}/task/{PID}/status": "Name:\tsigner\n"}), pids=(PID,), pre_only=True)
+      **{f"proc/{PID}/task/{PID}/status": "Name:\tprocess\n"}), pids=(PID,), pre_only=True)
 plant("pid-without-threads", "FAIL", {SCOPE: "1\n", f"proc/{PID}/status": status(ME)}, pids=(PID,),
       pre_only=True)
 plant("scope-lowered-during-run", "FAIL", {SCOPE: "2\n"}, during={SCOPE: "1\n"})
@@ -83,7 +83,7 @@ plant("not-under-filter", "FAIL", dict({SCOPE: "1\n", f"proc/{PID}/status": stat
       **{f"proc/{PID}/task/{PID}/status": status(ME, seccomp="0")}),
       pids=(PID,), pre_only=True, need=("Seccomp 0 (need 2",))
 for n, why in ((167, "prctl"), (117, "ptrace"), (221, "execve"), (281, "execveat")):
-    plant(f"allowlist-has-{why}", "FAIL", {SCOPE: "1\n"}, pre_only=True, allow=SIGNER_ALLOW + f",{n}",
+    plant(f"allowlist-has-{why}", "FAIL", {SCOPE: "1\n"}, pre_only=True, allow=TEST_ALLOW + f",{n}",
           need=(f"NO, allows [{n}]",))
 plant("no-filter-allow", "FAIL", {SCOPE: "1\n"}, pre_only=True, allow=None, need=("needs --filter-allow",))
 

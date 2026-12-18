@@ -10,7 +10,7 @@ BOOT = "proc/sys/kernel/random/boot_id"
 SIG = "proc/version_signature"
 files = {BOOT: "11111111-1111-1111-1111-111111111111\n", "proc/sys/kernel/osrelease": "7.0.0-1019-nvidia\n",
          SIG: "Ubuntu 7.0.0-1019.19~24.04.2-nvidia 7.0.14\n"}
-IMG = (HERE.parents[1] / "hosts/gb10/evidence" / "vdso" / "vdso-7.0.0-1019-nvidia.so").read_bytes()
+IMG = runpy.run_path(str(HERE.parents[2] / "tools/kernel_text.py"))["capture"]()
 MAPS = "proc/self/maps"
 MEM = "proc/self/mem"
 files[MAPS] = "00400000-00401000 r-xp 00000000 00:00 0 /bin/x\n00001000-00003000 r-xp 00000000 00:00 0  [vdso]\n"

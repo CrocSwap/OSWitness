@@ -37,7 +37,7 @@ Check, with --pid PID (the deployment at the seal; without --pid FAIL):
     overlapping a secret range (reviewer-2 LOW-2: covers a pre-dumpable --smaps
     reading);
   * after the seal the program cannot undo the locking: the post-seal allowlist --filter-allow
-    N,N,... (a profile parameter from @facts:Signer.filterAllow; without it FAIL) is a SUBSET of
+    N,N,... (a profile parameter from the profile filter allowlist; without it FAIL) is a SUBSET of
     an explicit safe set with no memory-management or exec syscall (reviewer-2 LOW-1).
   * SAME RUN (reviewer-2 LOW, ASLR): the trace has lines from --pid (strace -f prefixes each
     line with its pid), and a recorded --smaps or --secret-from file carries a 'PID <pid>' line
@@ -67,7 +67,7 @@ LINE = re.compile(r"^(?:\d+\s+)?(?:[\d:.]+\s+)?(\w+)\((.*)$")
 
 
 def filter_allow(spec, cond):
-    """The post-seal allowlist (--filter-allow N,N,..., from @facts:Signer.filterAllow) must be a
+    """The post-seal allowlist (--filter-allow N,N,..., from the profile filter allowlist) must be a
     subset of POSTSEAL_SAFE."""
     if spec is None:
         cond(False, "needs --filter-allow (the post-seal syscall allowlist)")
@@ -243,16 +243,16 @@ def main():
         st = dict(l.split(":", 1) for l in open(st_path).read().splitlines() if ":" in l)
         euid, owner = int(st["Uid"].split()[1]), os.stat(st_path).st_uid
         nodump = owner == 0 and euid != 0
-        core = None
+        dump_limit = None
         try:
             print(f"NODE /proc/{a.pid}/limits")
             for l in open(os.path.join(root, f"proc/{a.pid}/limits")):
                 if l.startswith("Max core file size"):
-                    core = l.split()[4]
+                    dump_limit = l.split()[4]
         except OSError:
             pass
-        cond(nodump or core == "0", f"pid {a.pid}: no core dump (non-dumpable: {nodump}; "
-                                    f"RLIMIT_CORE soft {core}) (need one of them)")
+        cond(nodump or dump_limit == "0", f"pid {a.pid}: no core dump (non-dumpable: {nodump}; "
+                                    f"RLIMIT_CORE soft {dump_limit}) (need one of them)")
     if a.trace is None:
         cond(False, "needs --trace (the run's strace -f -y log: lock-before-input order)")
     elif a.pid is not None:

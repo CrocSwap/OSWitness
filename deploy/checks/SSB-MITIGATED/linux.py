@@ -35,11 +35,10 @@ EL0-executable code of the deployment contains an MSR-to-SSBS encoding:
     /proc/self/mem under --root) the same way.
   * dynamic images (burn-3 LOW-2): the first --image is the deployment; its PT_INTERP and every
     DT_NEEDED object (recursively, of every scanned image) must also be given as an --image
-    (matched by basename / soname) and is scanned the same way; otherwise FAIL closed (the
-    signer is static-pie: no PT_INTERP, no DT_NEEDED).
+    (matched by basename / soname) and is scanned the same way; otherwise FAIL closed.
 Required unless the CPU is not affected; without --image, or without a readable [vdso], FAIL.
-CITATION PLAN (reviewer-2 LOW-2): a profile citing this entry for the signer discharges
-NO-PRCTL-POSTSEAL from facts (prctl, 167, not in Signer.filterAllow, statically, as with 293),
+CITATION PLAN (reviewer-2 LOW-2): a profile citing this entry discharges
+NO-PRCTL-POSTSEAL from facts (prctl, 167, not in the filter allowlist, statically, as with 293),
 or uses PR_SPEC_FORCE_DISABLE; not by a bare --assume.
 
 Linux instance, at launch AND at exit:

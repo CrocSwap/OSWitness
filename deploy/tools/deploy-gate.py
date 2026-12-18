@@ -8,7 +8,7 @@ usage: python3 -I deploy-gate.py --profile P --phase pre|seal|exit --record DIR 
                                  [--image PATH (pre)] [--pid PID (seal)]
 PARAMETERS AND THE SEAL PHASE (Doug D2451, R3 P1b): tools/deploy-params.tsv (profile, constraint, arg, value) gives a
 required check its arguments. Values may name $IMAGE (the --image given at pre, kept in pre.json), $PID (the
-deployment's PID, given only at seal) and @facts:Signer.NAME (the static facts value). An arg '@phases' (value a
+deployment's PID, given only at seal) and @facts:Program.NAME (the static facts value). An arg '@phases' (value a
 subset of pre,seal,exit; default pre,exit) says in which phases the gate runs the check; an arg row whose value
 names $PID is passed only at seal. Any value that cannot be resolved (no --image at pre, no --pid at seal, an
 unknown fact) FAILs the check closed.

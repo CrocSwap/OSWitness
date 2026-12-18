@@ -17,7 +17,7 @@ VUL = "sys/devices/system/cpu/vulnerabilities/spec_store_bypass"
 PRCTL = "Mitigation: Speculative Store Bypass disabled via prctl\n"
 FORCE = "Mitigation: Speculative Store Bypass disabled\n"
 CPU = {"proc/cpuinfo": "processor\t: 0\nFeatures\t: fp asimd sb\n",
-       "sys/devices/system/cpu/cpu0/regs/identification/midr_el1": "0x00000000410fd851\n"}
+       "sys/devices/system/cpu/cpu0/regs/identification/midr_el1": "synthetic\n"}
 PID = 4242
 NOP, RET = 0xD503201F, 0xD65F03C0
 MSR_IMM0, MSR_IMM1, MSR_X17, MRS_X3 = 0xD503403F, 0xD503413F, 0xD51B42D1, 0xD53B42C3
@@ -53,7 +53,7 @@ VDSO = vdso([NOP, RET])
 
 
 def thr(tid, v):
-    return {f"proc/{PID}/task/{tid}/status": f"Name:\tsigner\nSpeculation_Store_Bypass:\t{v}\n"}
+    return {f"proc/{PID}/task/{tid}/status": f"Name:\tprocess\nSpeculation_Store_Bypass:\t{v}\n"}
 
 
 def write(d, files):
@@ -88,7 +88,7 @@ def plant(name, expect, files, pids=(), during=None, pre_only=False, image=[(5, 
         write(d, {**CPU, **VDSO, **files})
         img = None
         if image is not None:
-            img = os.path.join(d, "image.elf")
+            img = os.path.join(d, "image")
             if isinstance(image, bytes):
                 open(img, "wb").write(image)
             else:
@@ -112,13 +112,13 @@ plant("prctl-thread-mitigated-assumed", "PASS", F({VUL: PRCTL}, **thr(4242, "thr
       pids=(PID,), assume="NO-PRCTL-POSTSEAL", need=("ASSUMED NO-PRCTL-POSTSEAL",))
 plant("prctl-one-thread-vulnerable", "FAIL", F({VUL: PRCTL}, **thr(4242, "thread force mitigated"),
       **thr(4243, "thread vulnerable")), pids=(PID,), pre_only=True)
-plant("signer-v2-today-thread-vulnerable", "FAIL", F({VUL: PRCTL}, **thr(4242, "thread vulnerable")),
+plant("unmitigated-thread-vulnerable", "FAIL", F({VUL: PRCTL}, **thr(4242, "thread vulnerable")),
       pids=(PID,), pre_only=True)
 plant("prctl-mode-no-pid", "FAIL", {VUL: PRCTL}, pre_only=True)
 plant("prctl-pid-without-threads", "FAIL", {VUL: PRCTL, f"proc/{PID}/cmdline": "x"}, pids=(PID,),
       pre_only=True)
 plant("prctl-status-line-missing", "FAIL", F({VUL: PRCTL}, **{f"proc/{PID}/task/4242/status":
-      "Name:\tsigner\n"}), pids=(PID,), pre_only=True)
+      "Name:\tprocess\n"}), pids=(PID,), pre_only=True)
 plant("prctl-unknown", "FAIL", F({VUL: PRCTL}, **thr(4242, "unknown")), pids=(PID,), pre_only=True)
 plant("force-on-no-pid", "PASS", {VUL: FORCE})
 plant("force-on-globally-mitigated-thread", "PASS", F({VUL: FORCE}, **thr(4242, "globally mitigated")),
@@ -168,7 +168,7 @@ def real(name, expect, ctl, need, extra_thread=False, assume=None):
     os.read(rd, 1)
     d = tempfile.mkdtemp(prefix="rta-ssb-real-")
     try:
-        img = os.path.join(d, "image.elf")
+        img = os.path.join(d, "image")
         mkelf(img, [(5, [NOP, RET])])
         report(name, expect, run("/", "pre", os.path.join(d, "st.json"), (pid,), img, assume), need)
     finally:
@@ -209,6 +209,10 @@ if all(os.path.exists(p) for p in ("/bin/true", LD, LIBC)):
     dyn("dynamic-image-alone", "FAIL", ["/bin/true"], ("not scanned: ['ld-linux-aarch64.so.1', 'libc.so.6']",))
     dyn("dynamic-image-libc-missing", "FAIL", ["/bin/true", LD], ("not scanned: ['libc.so.6']",))
     dyn("dynamic-image-with-every-object", "PASS", ["/bin/true", LD, LIBC], ("image " + LIBC,))
-SIGNER = "/home/doug/fleet/sprint/rta-libuv/signer-1657-p2.elf"
-if os.path.exists(SIGNER):
-    dyn("static-pie-signer-alone", "PASS", [SIGNER], ("interpreter/needed objects none",))
+
+# Exercise a static PIE with no interpreter or shared dependencies.
+with tempfile.TemporaryDirectory() as tmp:
+    exe = os.path.join(tmp, "static-pie")
+    subprocess.run(["/usr/bin/cc", "-x", "c", "-static-pie", "-o", exe, "-"],
+                   input=b"int main(void) { return 0; }", check=True, timeout=15)
+    dyn("static-pie-alone", "PASS", [exe], ("interpreter/needed objects none",))

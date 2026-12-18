@@ -5,7 +5,7 @@ run, the clock of every CPU the deployment may run on is fixed and independent o
 governor, no boost/turbo, no autonomous hardware selection, scaling_min = scaling_max = the CPU's
 nominal frequency, and no throttle event. Grade CT-T. Residual (stated, not prevented): firmware or
 thermal throttling below the OS floor; it is detected by perf_limited and the run is INVALID.
-usage: python3 -I linux.py [--root /] [--cpus 0-19] [--phase pre|exit]
+usage: python3 -I linux.py [--root /] [--cpus CPUSET] [--phase pre|exit]
   pre:  every pin condition holds and perf_limited = 0 (a stale throttle flag must be cleared first)
   exit: the same conditions still hold; perf_limited != 0 on any policy -> VERDICT INVALID (the run
         record is invalid, not a FAIL to retry silently; reviewer-2 LOW-2)

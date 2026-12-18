@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import IsaWitness.Arch.Interface.UserTranslation
+public import IsaWitness.Arch.Export.UserMachine
 /-!
 # Machine views (DESIGN §3)
 

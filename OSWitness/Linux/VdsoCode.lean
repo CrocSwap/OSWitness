@@ -4,9 +4,7 @@ public import OSWitness.Linux.Vdso
 /-!
 # VdsoCode for Linux (Doug D2167, piece P3): the seqlock reader loops of the pinned vDSO
 
-The pinned vDSO image (`vdsoImage`, 8192 bytes, byte-identical to
-`docs/ledger-research/measure/vdso-7.0.0-1019.bin`) holds 5 seqlock retry loops (IsaWitness
-`docs/memmodel/VDSO-SEQLOCK-LIVENESS.md`, `objdump -d`). Each loop reads the sequence word with an
+Five paired-load retry windows are extracted from the local kernel text. Each loop reads the sequence word with an
 `LDR`, has a `DMB ISHLD`, reads the data with `LDP`s, has a second `DMB ISHLD`, and reads the
 sequence word again with an `LDR`, in that order. This file pins the offsets and checks the
 instruction words at them against `vdsoImage` by `decide +kernel`.
@@ -23,11 +21,8 @@ The check is syntactic (burn-5 S3, S4):
   value to the retry path, `CBZ` on `clock_mode` to the syscall fallback). They are allowed; that
   their paths do not use the data read so far is the liveness argument
   (IsaWitness `VDSO-SEQLOCK-LIVENESS.md`) and the IsaWitness side (P5), not this file.
-* Chip dependence. `.altinstructions` patches one 8-byte site inside each window (offsets 0x34c,
-  0x4a8, 0x570, 0x678, 0x804: the ECV counter read `nop; mrs cntvctss_el0`) and one at 0xa88,
-  outside every loop. `vdsoImage` is the image after GB10's patching. No patched word is a load or
-  store, a barrier, or a listed offset (both alternatives are a `nop`/`isb` plus an `mrs`), so the
-  shape holds for either patch outcome. Not proved here: only the patched image is in Lean.
+* Kernel alternatives may patch the counter read. Check the actual mapped bytes and
+  require the complete digest of the reviewed kernel image before extracting offsets.
 -/
 @[expose] public section
 namespace OSWitness.Linux
@@ -72,13 +67,8 @@ structure SeqlockLoop where
   seq2 : Nat
   last : Nat
 
-/-- The 5 loops (`__cvdso_clock_gettime` and `__cvdso_gettimeofday` paths). -/
-def vdsoSeqlockLoops : List SeqlockLoop :=
-  [ ⟨0x338, 0x340, [0x360, 0x364, 0x368], [0x344, 0x35c], 0x36c, 0x370, 0x378⟩,
-    ⟨0x494, 0x49c, [0x4c8, 0x4cc], [0x4a0, 0x4b8, 0x4c0, 0x4c4], 0x4d0, 0x4d4, 0x4dc⟩,
-    ⟨0x55c, 0x564, [0x584, 0x588, 0x58c], [0x568, 0x580], 0x590, 0x594, 0x59c⟩,
-    ⟨0x660, 0x66c, [0x68c, 0x690, 0x694], [0x670, 0x688], 0x698, 0x69c, 0x6a4⟩,
-    ⟨0x7f0, 0x7f8, [0x818, 0x81c, 0x820], [0x7fc, 0x814], 0x824, 0x828, 0x830⟩ ]
+/-- Instantiate the windows derived from the verified image. -/
+def vdsoSeqlockLoops : List SeqlockLoop := OSWitness.Generated.windows SeqlockLoop.mk
 
 /-- The shape of one loop, as a Bool:
 * the words at its offsets have the right encodings, and the offsets are in program order
@@ -99,7 +89,9 @@ def SeqlockLoop.ok (l : SeqlockLoop) : Bool :=
     decide (l.start < l.dmb1) && decide (l.dmb2 < l.seq2) && decide (l.seq2 < l.last) &&
     !l.ldps.isEmpty
 
-/-- Every seqlock loop of the pinned vDSO has the shape the IsaWitness seqlock reader theorem
+theorem vdsoSeqlockLoops_count : vdsoSeqlockLoops.length = 5 := by decide +kernel
+
+/-- Every listed paired-load seqlock loop of the pinned vDSO has the shape the IsaWitness seqlock reader theorem
 assumes: `LDR seq; DMB ISHLD; loads...; DMB ISHLD; LDR seq` (same location), with every memory
 access between the barriers listed. Checked by the kernel over
 `vdsoImage` (`vdsoImageWords`, D2167 P3: a word list, not a hex string, so the kernel can index it;

@@ -10,8 +10,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CPU = "sys/devices/system/cpu"
-BASE = {f"{CPU}/{k}": "0-19\n" for k in ("possible", "present", "online")}
-LINES = [f"{cpu} {0x9444c004} 4 1000000000\n" for cpu in range(20)]
+PROFILE = runpy.run_path(str(HERE.parents[1] / "tools/host_view.py"))["read"]()
+VIEW = PROFILE["view"]
+COUNT = len(PROFILE["midrs"])
+BASE = {f"{CPU}/{k}": f"0-{COUNT-1}\n" for k in ("possible", "present", "online")}
+LINES = [" ".join(map(str, [cpu, *VIEW])) + "\n" for cpu in range(COUNT)]
 # Run under -I as a separate process, replacing only the reader's subprocess boundary.
 STUB = """
 import runpy, sys
@@ -29,9 +32,9 @@ with patch("subprocess.run") as run:
 def tests(check):
     runner = runpy.run_path(str(HERE.parents[1] / "tools" / "host_plants.py"))["plant"]
     plant = functools.partial(runner, check, dict(BASE, mrs="".join(LINES)))
-    plant("all-twenty", "PASS")
-    plant("offline", pre={f"{CPU}/online": "0-18"})
-    plant("extra", pre={f"{CPU}/possible": "0-20"})
+    plant("all-cpus", "PASS")
+    plant("offline", pre={f"{CPU}/online": f"0-{COUNT-2}"})
+    plant("extra", pre={f"{CPU}/possible": f"0-{COUNT}"})
     plant("missing-census", during={f"{CPU}/present": None})
     plant("short", pre={"mrs": "".join(LINES[:-1])})
     plant("duplicate", pre={"mrs": "".join(LINES[:-1] + [LINES[0]])})

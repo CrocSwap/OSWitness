@@ -32,6 +32,11 @@ def main():
     reject("reordered", host.uniform, 2, [line(1, 0), line(0, 0)])
     reject("heterogeneous EL0", host.uniform, 2, [line(0, 1), line(1, 0)])
     reject("short register row", host.uniform, 1, ["0"])
+    kernel = generate.kernel_text
+    data = kernel.capture()
+    reject("kernel byte drift", kernel.module, bytes([data[0] ^ 1]) + data[1:])
+    reject("truncated", kernel.module, data[:-1])
+    reject("missing windows", kernel.windows, [0] * 2048)
     files = generate.outputs()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "out"
@@ -54,6 +59,10 @@ def main():
         extra.touch()
         reject("extra", generate.verify, root, files)
         extra.unlink()
+        alias = root.parent / "alias"
+        alias.symlink_to(root.parent)
+        for existing in (True, False):
+            reject("linked ancestor", generate.generate, alias / ("out" if existing else "new"), existing)
         generate.generate(root, True)
 
 

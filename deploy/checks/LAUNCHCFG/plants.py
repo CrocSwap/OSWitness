@@ -99,7 +99,7 @@ print(f"PLANT relative-cmd-refused FAIL {0 if r.returncode == 0 else 1} "
 import shutil
 d = tempfile.mkdtemp(prefix="rta-lc-key-", dir="/var/tmp" if os.path.isdir("/var/tmp") else None)
 try:
-    key = os.path.join(d, "signer.key")
+    key = os.path.join(d, "process.key")
     open(key, "wb").write(os.urandom(32))
     os.chmod(key, 0o400)
     KB = B + ["--key-fd", "5", "--key-file", key]
@@ -147,7 +147,7 @@ try:
     if os.path.isdir("/dev/shm") and os.access("/dev/shm", os.W_OK):
         shm = tempfile.mkdtemp(prefix="rta-lc-key-", dir="/dev/shm")
         try:
-            sk = os.path.join(shm, "signer.key")
+            sk = os.path.join(shm, "process.key")
             open(sk, "wb").write(os.urandom(32))
             os.chmod(sk, 0o400)
             kplant("key-file-on-tmpfs-refused", "FAIL", B + ["--key-fd", "5", "--key-file", sk],
@@ -179,7 +179,7 @@ try:
     if os.path.isdir("/dev/shm") and os.access("/dev/shm", os.W_OK):
         shm = tempfile.mkdtemp(prefix="rta-lc-key-", dir="/dev/shm")
         try:
-            sk = os.path.join(shm, "signer.key")
+            sk = os.path.join(shm, "process.key")
             open(sk, "wb").write(os.urandom(32))
             os.chmod(sk, 0o400)
             kplant("keypath-on-tmpfs-refused", "FAIL", B + ["--key-file", sk], ["/bin/ls", sk],
@@ -190,7 +190,7 @@ try:
     wd = os.path.join(d, "open")
     os.mkdir(wd)
     os.chmod(wd, 0o777)     # group/other-writable, not sticky: another uid could swap the key
-    wk = os.path.join(wd, "signer.key")
+    wk = os.path.join(wd, "process.key")
     open(wk, "wb").write(os.urandom(32))
     os.chmod(wk, 0o400)
     kplant("keypath-dir-other-writable-refused", "FAIL", B + ["--key-file", wk], ["/bin/ls", wk],
@@ -201,8 +201,8 @@ try:
     os.chmod(wd, 0o700)
     lk = os.path.join(d, "linkdir")
     os.symlink(wd, lk)       # a symlinked ANCESTOR (the file itself is not a link)
-    kplant("keypath-symlinked-parent-refused", "FAIL", B + ["--key-file", lk + "/signer.key"],
-           ["/bin/ls", lk + "/signer.key"], lambda r: True, need="is not canonical")
+    kplant("keypath-symlinked-parent-refused", "FAIL", B + ["--key-file", lk + "/process.key"],
+           ["/bin/ls", lk + "/process.key"], lambda r: True, need="is not canonical")
     kplant("key-fd-without-file-refused", "FAIL", B + ["--key-fd", "5"], ["/bin/true"],
            lambda r: r.returncode == 0)
 finally:

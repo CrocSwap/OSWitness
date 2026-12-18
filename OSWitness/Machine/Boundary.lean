@@ -2,7 +2,7 @@
 module
 public import OSWitness.Machine.Views
 public import IsaWitness.Cycle.Interface.Boundary
-public import IsaWitness.Cycle.Interface.MachinePrimitives
+public import IsaWitness.Cycle.Export.MachinePrimitives
 /-!
 # Boundaries (DESIGN §3)
 

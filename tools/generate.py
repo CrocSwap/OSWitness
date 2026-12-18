@@ -9,6 +9,7 @@ import tempfile
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import host_profile as host
+import kernel_text
 
 DEFAULT = host.ROOT / ".lake/osw"
 
@@ -17,9 +18,10 @@ def outputs():
     profile = host.checked(host.capture())
     files = {
         "OSWitness/Generated/Profile.lean": host.module(profile),
+        "OSWitness/Generated/Vdso.lean": kernel_text.module(kernel_text.capture()),
         "profile.json": host.canonical(profile),
     }
-    inputs = ["lean-toolchain", "tools/generate.py", "tools/host_profile.py",
+    inputs = ["tools/kernel_text.py", "lean-toolchain", "tools/generate.py", "tools/host_profile.py",
               "deploy/checks/IDVIEW/read.c"]
     receipt = {
         "inputs": {p: sha256((host.ROOT / p).read_bytes()).hexdigest() for p in inputs},
@@ -48,10 +50,10 @@ def verify(root, files):
 
 
 def generate(root, check):
+    if root.absolute() != root.resolve():
+        raise ValueError("output must not traverse links")
     files = outputs()
     if not check and not root.exists():
-        if root.absolute() != root.resolve():
-            raise ValueError("write target must not traverse links")
         root.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=root.parent) as td:
             work = Path(td) / "stage"

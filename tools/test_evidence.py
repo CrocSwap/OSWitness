@@ -22,7 +22,20 @@ with tempfile.TemporaryDirectory() as name:
             raise RuntimeError((label, result.stdout, result.stderr))
         print("PASS", label)
 
+    host = Path("deploy/hosts/gb10/premises.tsv")
+    for src, dst in ((source, root), (Path(sys.argv[1]), archived)):
+        (dst / host).parent.mkdir(parents=True)
+        shutil.copyfile(src / host, dst / host)
     run("baseline", False)
+    for label, name, target, replacement in (
+        ("host citation", root / host, "/D-VHE/3]", "/D-VHE/5]"),
+        ("host verdict", root / host, "pending", "accepted"),
+        ("host evidence", archived / host, "pending", "accepted"),
+    ):
+        original = name.read_text()
+        name.write_text(original.replace(target, replacement, 1))
+        run(label)
+        name.write_text(original)
     path = root / relative / "signals.tsv"
     text = path.read_text()
     ref = "[v0.2/signals/OSWitness.Linux.frameBytes/2]"

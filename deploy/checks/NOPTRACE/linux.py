@@ -29,7 +29,7 @@ closed: the tracer and dumpable facts are per process):
 itself: PR_SET_DUMPABLE 1 or PR_SET_PTRACER ANY (prctl 167), PTRACE_TRACEME (ptrace 117), an exec
 resetting dumpability (execve 221, execveat 281)): none of these four syscalls is in the
 deployment's post-seal allowlist, --filter-allow N,N,... (a profile parameter from the static
-facts, @facts:Signer.filterAllow for the signer); every thread is under a filter (Seccomp 2).
+facts, the profile filter allowlist); every thread is under a filter (Seccomp 2).
 Without --filter-allow the check FAILs.
 ROOT TRUST (reviewer-2 LOW-1): ptrace_scope is read at launch and exit; a transient root change
 between the two, and any CAP_SYS_PTRACE holder, are the row's root trust.
@@ -43,7 +43,7 @@ POSTSEAL_DENY = (117, 167, 221, 281)   # arm64: ptrace, prctl, execve, execveat
 
 def filter_allow(spec, deny, cond, why):
     """The deployment's post-seal syscall allowlist (--filter-allow N,N,..., a profile parameter
-    taken from the static facts, e.g. @facts:Signer.filterAllow): none of `deny` may be in it."""
+    taken from the static facts, e.g. the profile filter allowlist): none of `deny` may be in it."""
     if spec is None:
         cond(False, f"needs --filter-allow (the post-seal syscall allowlist): {why}")
         return

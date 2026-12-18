@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Plants for R1-NUMABAL/linux.py: a fake root shaped like GB10 (numa_balancing 0, node0 only); each plant runs pre, applies a
+"""Plants for R1-NUMABAL/linux.py: a fake root with four CPUs (numa_balancing 0, node0 only); each plant runs pre, applies a
 change, runs exit, and states the exit verdict (or the pre verdict, for a pre-only plant). Prints
 'PLANT <name> <expected> <rc> VERDICT <v>'."""
 import os, shutil, subprocess, sys, tempfile
 
 CHECK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "linux.py")
 BASE = {"proc/sys/kernel/numa_balancing": "0\n",
-        "sys/devices/system/node/node0/cpulist": "0-19\n", "sys/devices/system/node/possible": "0\n"}
+        "sys/devices/system/node/node0/cpulist": "0-3\n", "sys/devices/system/node/possible": "0\n"}
 
 
 def write(d, files):

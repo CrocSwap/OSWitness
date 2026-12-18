@@ -10,6 +10,34 @@ KEYS = "f07ab6d6dcb97e33d32d32c29c6e53e0bcb90260ae98719ac03e0b5985f66a19"
 ARCHIVE = "19953e099e1300af2d048cb5a17f1c6c8261e7234f08b3de87d7ec65acf2f6b6"
 
 
+HOST = Path("deploy/hosts/gb10/premises.tsv")
+HOST_SHA = "25d2356e6d34fde495f086c9ba202f8bc65576f21f3c69985d9dde00f8fb67ca"
+
+
+def premises(root, show):
+    path = root / HOST
+    if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != HOST_SHA:
+        raise ValueError("wrong archived host premises")
+    old = path.read_text().splitlines()
+    current = (Path(__file__).resolve().parents[1] / HOST).read_text().splitlines()
+    if old[0] != current[0]:
+        raise ValueError("host premise schema changed")
+    hits = []
+    for a, b in zip(old[1:], current[1:], strict=True):
+        x, y = a.split("\t"), b.split("\t")
+        if len(y) != 8 or any(x[i] != y[i] for i in (0, 1, 2, 4, 6, 7)):
+            raise ValueError("changed premise identity, owner, verdict or level")
+        if b.count("[v0.2") != 2:
+            raise ValueError("host citation count")
+        for i in (3, 5):
+            if f"[v0.2/premises/{x[0]}/{i}]" not in y[i] or not x[i]:
+                raise ValueError("missing host reference")
+            if x[0] == show:
+                hits.append((i, x[i]))
+    print("Verified", len(old) - 1, "archived host premises")
+    return hits
+
+
 def archive(root):
     """Hash paths and lengths as well as contents. Reject extra and missing records."""
     h = hashlib.sha256()
@@ -28,7 +56,7 @@ def verify(root, show=None):
     if digest != ARCHIVE:
         raise ValueError("incorrect evidence bundle")
     keys = set()
-    hits = []
+    hits = premises(root, show)
     ledger = Path(__file__).resolve().parents[1] / LEDGER
     if any(p.is_symlink() for p in ledger.glob("*.tsv")):
         raise ValueError("linked ledger")

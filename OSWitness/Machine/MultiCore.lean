@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import IsaWitness.Arch.Interface.AccessEvent
+public import IsaWitness.Arch.Export.UserMachine
 public import OSWitness.Machine.Boundary
 /-!
 # Interleaved runs and data races (DESIGN §13 A-F7b, D1555). Definitions only.

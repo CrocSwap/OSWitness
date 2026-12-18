@@ -19,3 +19,7 @@ Each Linux ledger row is keyed by its qualified clause. A citation of the form
 Use `python3 -I tools/verify_evidence.py ARCHIVE_ROOT` with the v0.2 ledger bundle in its original relative layout. The command verifies the complete bundle digest, each citation and its verdict. Add `--show QUALIFIED_CLAUSE` to inspect the archived fields locally. Keep the output outside the checkout.
 
 The source probes in docs can be run separately to investigate kernel behavior. A launch check may observe the same value before and after execution without proving it held continuously. The remaining trust obligation belongs in the deployment record.
+
+Include deploy/hosts/gb10/premises.tsv from the same v0.2 archive. The premises key is the deployment ID. Field 3 preserves the original statement and field 5 the evidence. For instance, use `--show D-VHE` to review the original analysis and compare it to the current profile. The new wording and locks require ordinary review and signing.
+
+Before building, run `python3 -I tools/generate.py` on the deployment host. This creates local sources below .lake/osw and checks the pinned digests for the canonical CPU view and kernel text. Replay with `--check` before admission. The CPU view is measured at EL0. Its physical processor slots are separately checked against the chip profile. The kernel text is read from the generating process, decoded as little-endian words and checked for the five paired-load retry windows. Keep the generated sources and receipt local.

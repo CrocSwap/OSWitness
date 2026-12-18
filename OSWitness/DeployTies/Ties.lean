@@ -1,7 +1,8 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 import OSWitness.Deploy.Interface
-import IsaWitness.Chip.Interface.GB10Data
+import IsaWitness.Chip.Export.DeploymentFacts
+import OSWitness.DeployTies.LibraryStates
 meta import OSWitness.DeployTies.Attribute
 import OSWitness.DeployTies.LibraryWitness
 meta import Lean
@@ -68,8 +69,8 @@ example : ∃ s : IsaWitness.Std.State, OSWitness.Deploy.ExtDebugQuiet s := debu
 example : ∃ s : IsaWitness.Std.State, ¬ OSWitness.Deploy.ExtDebugQuiet s := debugFal
 
 -- NORME
-example : IsaWitness.Chip.GB10.implementedX925 .FEAT_RME = some false := rfl
-example : IsaWitness.Chip.GB10.implementedA725 .FEAT_RME = some false := rfl
+example := (show IsaWitness.Chip.GB10.implementedX925 .FEAT_RME = some _ from IsaWitness.Chip.GB10.X925_RME)
+example := (show IsaWitness.Chip.GB10.implementedA725 .FEAT_RME = some _ from IsaWitness.Chip.GB10.A725_RME)
 
 -- FIRMWARE-EL3
 -- Untied under D2522
@@ -96,10 +97,10 @@ example : IsaWitness.Chip.GB10.implementedA725 .FEAT_RME = some false := rfl
 -- Untied under D2522
 
 -- HWAFDBM
-example : IsaWitness.Chip.GB10.implementedX925 .FEAT_HAFDBS = some true := rfl
-example : IsaWitness.Chip.GB10.implementedA725 .FEAT_HAFDBS = some true := rfl
-example : IsaWitness.Chip.GB10.implementedX925 .FEAT_HAFT = some false := rfl
-example : IsaWitness.Chip.GB10.implementedA725 .FEAT_HAFT = some false := rfl
+example := (show IsaWitness.Chip.GB10.implementedX925 .FEAT_HAFDBS = some _ from IsaWitness.Chip.GB10.X925_HAFDBS)
+example := (show IsaWitness.Chip.GB10.implementedA725 .FEAT_HAFDBS = some _ from IsaWitness.Chip.GB10.A725_HAFDBS)
+example := (show IsaWitness.Chip.GB10.implementedX925 .FEAT_HAFT = some _ from IsaWitness.Chip.GB10.X925_HAFT)
+example := (show IsaWitness.Chip.GB10.implementedA725 .FEAT_HAFT = some _ from IsaWitness.Chip.GB10.A725_HAFT)
 example : ∃ u v : UserSide, OSWitness.Deploy.HwFlagUpdate u v := flagSat
 example : ∃ u v : UserSide, ¬ OSWitness.Deploy.HwFlagUpdate u v := flagFal
 

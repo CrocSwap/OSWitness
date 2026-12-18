@@ -16,9 +16,9 @@ import os, shutil, signal, subprocess, sys, tempfile
 
 CHECK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "linux.py")
 PID = 4242
-ALLOW = "94,64,98,22"   # tools/facts/signer.tsv filterAllow
+ALLOW = "64,93"   # synthetic write and exit
 ME = os.geteuid()
-KEY = "/run/signer/key.bin"
+KEY = "/run/process/key.bin"
 
 
 def vma(lo, hi, locked, name=""):
@@ -39,10 +39,10 @@ TRACE = tr("openat(AT_FDCWD, \"/etc/ld.so.cache\", O_RDONLY) = 3</etc/ld.so.cach
            f"openat(AT_FDCWD, \"{KEY}\", O_RDONLY) = 3<{KEY}>", READ, SEAL)
 
 
-def files(smaps, core="0", trace=TRACE):
+def files(smaps, dump_limit="0", trace=TRACE):
     return {f"proc/{PID}/smaps": smaps,
-            f"proc/{PID}/status": f"Name:\tsigner\nUid:\t{ME}\t{ME}\t{ME}\t{ME}\n",
-            f"proc/{PID}/limits": f"Max core file size        {core}            unlimited  bytes\n",
+            f"proc/{PID}/status": f"Name:\tprocess\nUid:\t{ME}\t{ME}\t{ME}\t{ME}\n",
+            f"proc/{PID}/limits": f"Max core file size        {dump_limit}            unlimited  bytes\n",
             "proc/swaps": "Filename Type Size Used Priority\n/swap.img file 16 8 -1\n",
             "trace.txt": trace}
 
@@ -130,7 +130,7 @@ plant("input-other-path-only", "FAIL",
 plant("no-trace", "FAIL", files(LOCKED), trace=False, need=("needs --trace",))
 plant("total-locked-over-bound", "FAIL", files(vma(0x10000, 0x10000 + (9 << 20), True)),
       need=("need <= 8388608",))
-plant("core-dump-possible", "FAIL", files(LOCKED, core="unlimited"),
+plant("core-dump-possible", "FAIL", files(LOCKED, dump_limit="unlimited"),
       need=("RLIMIT_CORE soft unlimited",))
 for sc in ("229", "215", "214", "221"):   # munlock, munmap, brk, execve
     plant(f"allowlist-has-{sc}", "FAIL", files(LOCKED), allow=ALLOW + "," + sc,
