@@ -47,15 +47,14 @@ theorem sigprocmask_setmask_admits (u : UserSide) (k : LinuxK) (tid : Nat) (set 
 `act` returns 0 and installs the action. -/
 theorem sigaction_install_admits (u : UserSide) (k : LinuxK) (tid : Nat) (n : Nat) (act : VA)
     (h f r m : Nat) (valid : validSig n = true) (notKO : kernelOnly n = false)
-    (hmut : (k.sig.action n).flags &&& saImmutable = 0#64) (hact : act ≠ 0#64)
-    (r32 : readLE (space.content k u) act 32 ≠ none)
+    (hmut : (k.sig.action n).flags &&& saImmutable = 0#64) (_hact : act ≠ 0#64)
+    (_r32 : readLE (space.content k u) act 32 ≠ none)
     (rh : readLE (space.content k u) act 8 = some h)
     (rf : readLE (space.content k u) (act + 8#64) 8 = some f)
     (rr : readLE (space.content k u) (act + 16#64) 8 = some r)
     (rm : readLE (space.content k u) (act + 24#64) 8 = some m) (small : n < 2 ^ 32) :
     ∃ e u', sigactionRow ⟨args4 (BitVec.ofNat 64 n) act 0#64 8#64, u, k, tid⟩ (.done e u') ∧
       e.k' = installAction k n (dispOf h f r m) := by
-  clear hact r32
   have hn : intArg (BitVec.ofNat 64 n) = n := by
     simp only [intArg, BitVec.extractLsb'_toNat, BitVec.toNat_ofNat]
     rw [Nat.mod_eq_of_lt (show n < 2 ^ 64 by omega), Nat.shiftRight_zero, Nat.mod_eq_of_lt small]
