@@ -564,19 +564,14 @@ def g_deploylib(root, files):
     root = Path(root).resolve()
     tools = root / "deploy/tools"
     findings = []
-    # All downstream modules that can introduce deployment tags must be
-    # imported by Ties so the Lean environment sees their declarations.
-    modules = {rel[:-5].replace(os.sep, "."): imports for rel, imports, _ in files
-               if layer_of(rel) == "DeployTies"}
-    todo, seen = ["OSWitness.DeployTies.Ties"], set()
-    while todo:
-        name = todo.pop()
-        if name in seen:
-            continue
-        seen.add(name)
-        todo.extend(modules.get(name, []))
-    if set(modules) - seen:
-        findings.append(f"DeployTies modules missing from coverage: {sorted(set(modules) - seen)}")
+    # The generator emits direct imports for the full, locked module inventory.
+    # Never infer coverage by scanning import-looking lines in source text.
+    scripts = tools / "tieslean.py"
+    import runpy
+    try:
+        runpy.run_path(str(scripts))["check_modules"](root)
+    except (OSError, ValueError) as e:
+        findings.append(str(e))
     for script, opts in (("registry.py", []), ("test-registry.py", []), ("tieslean.py", ["--check"])):
         start = time.perf_counter()
         try:

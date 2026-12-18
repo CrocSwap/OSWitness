@@ -75,3 +75,23 @@ with tempfile.TemporaryDirectory() as tmp:
 for path in ("deploy-params.tsv", "facts/toy.tsv", "programs/toy/premises.tsv"):
     plant("deleted " + path, path + ": locked input missing", drop=path)
 plant("duplicate phases", "duplicate @phases", dup=True)
+
+with tempfile.TemporaryDirectory() as tmp:
+    repo = Path(tmp)
+    inventory = runpy.run_path(str(root / "tools/tieslean.py"))
+    target = repo / "OSWitness/DeployTies"
+    target.mkdir(parents=True)
+    for mod in [*inventory["MODULES"], "Ties"]:
+        (target / (mod + ".lean")).touch()
+    inventory["check_modules"](repo)
+    (target / "Unimported.lean").touch()
+    for decoy in ("", 'def decoy := "text\nimport OSWitness.DeployTies.Unimported\n"'):
+        (target / "LibraryWitness.lean").write_text(decoy)
+        try:
+            inventory["check_modules"](repo)
+        except ValueError as e:
+            if "Unimported.lean" not in str(e):
+                raise
+        else:
+            raise SystemExit("unimported module escaped coverage")
+        print("PASS unimported module", "with decoy" if decoy else "alone")
