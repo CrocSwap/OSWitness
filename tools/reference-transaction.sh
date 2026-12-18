@@ -28,7 +28,7 @@ while read -r old new ref; do
   t=$(mktemp -d /tmp/osw-gate.XXXXXX) || exit 1
   git show "$new:tools/gates.py" > "$t/tools-gates.py" || exit 1
   # Do not pass the parent repository context into worktree or dependency probes.
-  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR
+  unset LEAN_PATH LEAN_SRC_PATH GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR
   w=""
   while read -r key val; do
     case $key in

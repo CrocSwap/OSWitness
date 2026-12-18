@@ -3,7 +3,7 @@
 Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation. Prints the cost of each."""
 import argparse, json, os, re, sys, time
 
-ISAWITNESS_PIN = "a231064315ec3008735486009477af810a0c79b2"
+ISAWITNESS_PIN = "6938451aeaa9d18dca497fdc8aa83551e47475b0"
 LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard", "DeployTies"]
 # DESIGN §9: what each package may import inside OSWitness (strictly downward).
 ALLOWED = {
@@ -231,6 +231,7 @@ def g_spine(root, files):
 
 SPINE_LOCK = os.path.join("tools", "spine.lock")
 LOCKED_EXTRA = ("OSWitness/DeployTies/LibraryStates.lean", "OSWitness/Linux/VdsoCode.lean",
+                "OSWitness/Linux/VdsoWindows.lean",
                 "tools/host_profile.py", "tools/generate.py", "tools/kernel_text.py",
                 "deploy/tools/host_view.py", "deploy/checks/IDVIEW/read.c",
                 "tools/gates.py", "lakefile.toml", "OSWitness/DeployTies/Attribute.lean",
