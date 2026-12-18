@@ -132,13 +132,13 @@ lowest-numbered pending signal first, so a default kill may precede a handler; b
 def OSContract.CallOutcome (u : UserSide) (k : O.K) (tid : O.Tid) :
     CallResult O.K → EventOutcome O.K O.Tid → Prop
   | .done e u', o => e.FramedSsbs u u' ∧ O.space.RegionsConfined k e ∧
-      (∀ va, ¬ InBuffers e.writes va → ¬ InBuffers e.mapEdits va →
+      (∀ va, ¬ InBuffersT e.writes va → ¬ InBuffersT e.mapEdits va →
         O.space.content e.k' u' va = O.space.content k u va) ∧
       O.ReturnToUser u' e.k' tid o
   | .block key, o => O.SwitchFrom u (O.threads.park k tid key) tid o
   | .restart kind ws u', o => u'.regs = u.regs ∧ MemConfinedRes ws u.mem u'.mem ∧
       MapConfinedRes [] u.map u'.map ∧
-      (∀ va, ¬ InBuffers ws va → O.space.content k u' va = O.space.content k u va) ∧
+      (∀ va, ¬ InBuffersT ws va → O.space.content k u' va = O.space.content k u va) ∧
       (((∀ sig, ¬ O.HandlerNext k tid sig) ∧
           O.ReturnToUser (O.signals.restart kind none u') k tid o) ∨
         (∃ sig, O.HandlerNext k tid sig ∧

@@ -206,7 +206,9 @@ theorem transplant_mem_in {base : UserSide} {regs : UserRegs} {ws : List Buffer}
 theorem transplant_framed {K : Type} (base : UserSide) (e : CallEffect K) (u' : UserSide)
     (hs : e.ssbs = none := by rfl) :
     e.Framed base (transplant base (e.ret.regs base.regs) e.writes u') := by
-  refine ⟨hs, by rw [hs]; rfl, fun va hva => Or.inl (by simp [transplant, hva]), fun va _ => ?_⟩
+  refine ⟨hs, by rw [hs]; rfl, fun va hva => Or.inl ?_, fun va _ => ?_⟩
+  · have h' : ¬ InBuffers e.writes va := fun h => hva (inBuffersT_of_inBuffers h)
+    simp [transplant, h']
   show base.map va = none ∨ base.map va = none ∨
     ∃ x y, base.map va = some x ∧ base.map va = some y ∧ SameUpToHW x y
   cases h : base.map va with

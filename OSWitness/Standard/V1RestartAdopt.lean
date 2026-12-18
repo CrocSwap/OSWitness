@@ -30,7 +30,7 @@ variable (O : OSContract)
 def RestartArmPre (u : UserSide) (k : O.K) (tid : O.Tid) (ws : List Buffer) (u' : UserSide)
     (o : EventOutcome O.K O.Tid) : Prop :=
   u'.regs = u.regs ∧ MemConfinedRes ws u.mem u'.mem ∧ MapConfinedRes [] u.map u'.map ∧
-    (∀ va, ¬ InBuffers ws va → O.space.content k u' va = O.space.content k u va) ∧
+    (∀ va, ¬ InBuffersT ws va → O.space.content k u' va = O.space.content k u va) ∧
     (O.ReturnToUser (rewound u') k tid o ∨
       O.ReturnToUser { u' with regs := (Ret.err O.calls.eintr).regs u'.regs } k tid o)
 

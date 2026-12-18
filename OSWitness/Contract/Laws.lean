@@ -156,7 +156,10 @@ def OSContract.SameButSync (k k' : O.K) : Prop :=
   O.provided.kernelRegions k' = O.provided.kernelRegions k
 
 /-- A-F7c: declare moves `bs` (inside `tid`'s own footprint) to `syncLocs`, recorded as `tid`'s;
-retire moves `tid`'s own declared locations back. Other threads' footprints are kept. -/
+retire moves `tid`'s own declared locations back. Other threads' footprints are kept. These are
+set-level bookkeeping over raw VAs (not content). Convention (D2475): a content clause over such a
+set uses its top-byte interior or closure (`InBuffersT`), since under TBI a store is seen at every
+alias. -/
 def OSContract.SyncGhostFrame : Prop :=
   (∀ k tid bs, (∀ va, InBuffers bs va → O.threads.footprint k tid va) →
     let k' := O.threads.declare k tid bs

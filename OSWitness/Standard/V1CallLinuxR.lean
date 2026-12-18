@@ -41,7 +41,7 @@ set_option autoImplicit false
 /-- The refined silent clause for thread `tid` (the content and `rseq_cs` part of
 `ResidencyRefined`, plus no new lazy-free page). -/
 def SilentClause (u : UserSide) (k : LinuxK) (tid : Nat) (u' : UserSide) (k' : LinuxK) : Prop :=
-  (∀ va, (∀ a, k.rseqReg tid = some a → ¬ InBuffers (linuxRseq a.1).kernelFields va) →
+  (∀ va, (∀ a, k.rseqReg tid = some a → ¬ InBuffersT (linuxRseq a.1).kernelFields va) →
     space.content k' u' va = space.content k u va ∨
       (k.lazyFree va ∧ space.content k' u' va = some 0#8)) ∧
   (∀ a, k.rseqReg tid = some a →
@@ -294,8 +294,7 @@ theorem linuxQuietLawsR (tid : Nat) (F : VA → Prop) :
           obtain ⟨_, _, _, hc⟩ := hr
           rw [critical_none_of_content (hq.rseq a hreg).1] at hc
           exact hc
-      · rcases hS.1 va (fun a ha h => (hq.rseq a ha).2 va hF (inBuffersT_of_inBuffers h)) with
-          e | ⟨hl, _⟩
+      · rcases hS.1 va (fun a ha => (hq.rseq a ha).2 va hF) with e | ⟨hl, _⟩
         · exact e
         · exact absurd hl (hq.lazy va hF)
       · rcases hS.2.1 a ha with e | e

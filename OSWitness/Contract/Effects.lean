@@ -98,15 +98,17 @@ structure CallEffect (K : Type) where
   `ssbd_prctl_set`). -/
   ssbs : Option (BitVec 1) := none
 
-/-- Memory changes outside `bs` only in residency: a byte becomes or stops being resident (`none`
-on one side). Its content is kept through `stored` (checked by the event, `CallOutcome`). -/
+/-- Memory changes outside `bs` (up to top-byte aliases, `InBuffersT`: under TBI a kernel store to
+`bs` is seen at every alias, D2475) only in residency: a byte becomes or stops being resident
+(`none` on one side). Its content is kept through `stored` (checked by the event, `CallOutcome`). -/
 def MemConfinedRes (bs : List Buffer) (m m' : VA → Option (BitVec 8)) : Prop :=
-  ∀ va, ¬ InBuffers bs va → m' va = m va ∨ m va = none ∨ m' va = none
+  ∀ va, ¬ InBuffersT bs va → m' va = m va ∨ m va = none ∨ m' va = none
 
 /-- Mapping changes outside `rs` only in residency (a page faulted in or reclaimed: present on one
-side only), or in the hardware AF/DBM state of a mapping present on both sides. -/
+side only), or in the hardware AF/DBM state of a mapping present on both sides. `rs` is closed under
+top-byte aliases (`InBuffersT`): a page-table edit for `rs` is seen at every alias (D2475). -/
 def MapConfinedRes (rs : List Buffer) (m m' : VA → Option MapEntry) : Prop :=
-  ∀ va, ¬ InBuffers rs va →
+  ∀ va, ¬ InBuffersT rs va →
     m va = none ∨ m' va = none ∨ ∃ e e', m va = some e ∧ m' va = some e' ∧ SameUpToHW e e'
 
 /-- The frame rule for a completed call: X0 is the return, the other registers (including the

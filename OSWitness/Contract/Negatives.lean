@@ -57,9 +57,10 @@ theorem block_keeps_output (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid
   callOutcome_keeps h (by intro e u' he; cases he) c
 
 /-- D1568/F1: residency changes are allowed during a call, but a framed call never changes the
-permissions (or PA, attributes) of a page present before and after it outside its `mapEdits`. -/
+permissions (or PA, attributes) of a page present before and after it outside its `mapEdits` (up to
+top-byte aliases, D2475). -/
 theorem framed_keeps_perms {K : Type} {e : CallEffect K} {u u' : UserSide} (h : e.Framed u u')
-    {va : VA} (hva : ¬ InBuffers e.mapEdits va) {m m' : MapEntry} (hm : u.map va = some m)
+    {va : VA} (hva : ¬ InBuffersT e.mapEdits va) {m m' : MapEntry} (hm : u.map va = some m)
     (hm' : u'.map va = some m') : m'.perms = m.perms ∧ m'.pa = m.pa := by
   rcases h.2.2.2 va hva with h0 | h0 | ⟨e1, e2, h1, h2, hs⟩
   · rw [hm] at h0; cases h0

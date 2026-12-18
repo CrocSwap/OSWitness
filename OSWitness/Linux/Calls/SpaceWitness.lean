@@ -41,7 +41,7 @@ private theorem dropIn_framed {K : Type} (u : UserSide) (ret : Ret) (b : Buffer)
     · right; right; simp [dropIn, hc]
     · left; simp [dropIn, hc]
   · intro va hva
-    have hc : ¬ b.Contains va := fun h => hva ((inBuffers_single b va).2 h)
+    have hc : ¬ b.Contains va := fun h => hva (inBuffersT_of_inBuffers ((inBuffers_single b va).2 h))
     simp only [dropIn, hc, ite_false]
     cases h : u.map va with
     | none => left; rfl
