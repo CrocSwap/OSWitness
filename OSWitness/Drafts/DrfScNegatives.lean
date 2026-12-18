@@ -57,7 +57,8 @@ theorem contentWrite_not_exempt {seq : List RunStep} {ks : List O.K} {i p : Nat}
 
 /-- burn-3 V5', D1570: two-or-more-thread non-vacuity. Each thread's footprint is its own
 stack, up to top-byte aliases (`InBuffersT`, D2476: under TBI a stack write is seen at every
-alias), the stacks are disjoint and there are no synchronization locations. Then `FootprintsDisjoint` holds
+alias), the stacks are disjoint and there are no synchronization locations. Then
+`FootprintsDisjoint` holds
 (a legal multi-thread contract), and the run guarantees hold for any program whose cycles write only
 the running thread's stack and whose calls declare writes only there (stack-only writes). -/
 theorem runGuarantees_of_stacks {real : Type} [SailReal real] {D : DeploymentConstraints O}
