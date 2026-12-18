@@ -171,6 +171,8 @@ def check(root, plants=True, program=None):
         ph = {}
         for p_, c_, arg, val in prm:
             if arg == "@phases":
+                if (p_, c_) in ph:
+                    bad.append(f"deploy-params.tsv ({p_}, {c_}): duplicate @phases")
                 s = set(val.split(","))
                 if not s or not s <= {"pre", "seal", "exit"}: bad.append(f"deploy-params.tsv ({p_}, {c_}): @phases {val!r} not a subset of pre,seal,exit")
                 ph[(p_, c_)] = s

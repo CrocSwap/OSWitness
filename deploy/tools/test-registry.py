@@ -13,7 +13,7 @@ catalog = runpy.run_path(str(root / "tools/catalog.py"))
 digest = sha256((root / "lock.tsv").read_bytes()).hexdigest()
 
 def plant(name, expected="", *, entry="TOY", row="D-TOY", base="linux-gb10-base",
-          lock=digest, omit="", edit="", cite="D-TOY", cc="CC-TR-IRQPUBLIC"):
+          lock=digest, omit="", edit="", drop="", dup=False, cite="D-TOY", cc="CC-TR-IRQPUBLIC"):
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp) / "tools"
         def put(file, text):
@@ -33,9 +33,16 @@ def plant(name, expected="", *, entry="TOY", row="D-TOY", base="linux-gb10-base"
         emit("deploy-programs","profile program extends osw_release lock_sha",
              ["toy","toy",base,"v0.1",lock])
         emit("claims","claim a b c note",["toy","-","-","-",cc])
+        phases = [["toy","TOY","@phases","pre,seal,exit"]]
+        if dup:
+            phases.append(["toy","TOY","@phases","pre,exit"])
+        emit("deploy-params","profile constraint arg value",*phases)
+        put("facts/toy.tsv", "key\tvalue\n")
         emit("lock","kind path sha256",*[
             ["file",str(f.relative_to(tmp)),sha256(f.read_bytes()).hexdigest()]
             for f in t.rglob("*") if f.is_file() and str(f.relative_to(t)) != omit])
+        if drop:
+            (t / drop).unlink()
         if edit:
             (t / edit).write_text("# edited after lock\n")
         bad = check(root, False, tmp)
@@ -64,3 +71,7 @@ with tempfile.TemporaryDirectory() as tmp:
     if not any("entry shadows host premise" in e for e in check(copy, False)):
         raise SystemExit("relocked host collision escaped")
     print("PASS entry shadows host premise")
+
+for path in ("deploy-params.tsv", "facts/toy.tsv", "programs/toy/premises.tsv"):
+    plant("deleted " + path, path + ": locked input missing", drop=path)
+plant("duplicate phases", "duplicate @phases", dup=True)

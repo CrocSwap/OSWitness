@@ -61,6 +61,14 @@ def resolve(root, program=None):
     inputs.extend(t.glob("program-gates/*/*.py"))
     inputs.extend(t.glob("facts/*.tsv"))
     inputs.extend(t / f for f in ("claims.tsv", "deploy-params.tsv", "release.tsv") if (t / f).exists())
+    # A disappeared locked file must not turn into an optional default.
+    listed = {str(f.relative_to(t.parent)) for f in inputs}
+    for key in locked:
+        if key.startswith(("tools/program-gates/", "tools/facts/")) or (
+            key.startswith("tools/programs/") and key.endswith("/premises.tsv")
+        ) or key in {"tools/claims.tsv", "tools/deploy-params.tsv", "tools/release.tsv"}:
+            if key not in listed:
+                raise ValueError(f"{key}: locked input missing")
     for path in inputs:
         key = str(path.relative_to(t.parent))
         if key not in locked:
