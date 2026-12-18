@@ -4,9 +4,10 @@ Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation
 import argparse, json, os, re, sys, time
 
 ISAWITNESS_PIN = "7c8e184110f9d2c00c80dd08eb9eb277cf20658c"
-LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard", "Drafts"]
+LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard", "Drafts", "DeployTies"]
 # DESIGN §9: what each package may import inside OSWitness (strictly downward).
 ALLOWED = {
+    "DeployTies": {"Standard", "Deploy", "Contract", "Machine", "Chip"},
     "Machine": set(),
     "Chip": {"Machine"},
     "Contract": {"Machine", "Chip"},
@@ -17,7 +18,7 @@ ALLOWED = {
     "Drafts": {"Standard", "Deploy", "Linux", "Contract", "Machine", "Chip", "Drafts"},
 }
 # Packages that may import IsaWitness directly ("adapters over IsaWitness"): the rest see it through Machine.
-ISA_DIRECT = {"Machine", "Chip", "Deploy", "Standard", "Drafts"}
+ISA_DIRECT = {"Machine", "Chip", "Deploy", "Standard", "Drafts", "DeployTies"}
 # G-vocab: exact names (not substrings: ELF program headers stay legal) and namespace components.
 # IsaWitness's dependencies at ISAWITNESS_PIN, as they appear inherited in OSWitness's manifest.
 INHERITED_PIN = {"IsaWitnessModel": {"type": "path", "dir": ".lake/packages/IsaWitness/model", "url": None, "rev": None}}
@@ -222,7 +223,10 @@ def g_spine(root, files):
     return v
 
 SPINE_LOCK = os.path.join("tools", "spine.lock")
-LOCKED_EXTRA = (os.path.join("tools", "gates.py"),)
+LOCKED_EXTRA = ("tools/gates.py", "lakefile.toml", "OSWitness/DeployTies/Attribute.lean",
+                "OSWitness/DeployTies/LibraryWitness.lean", "deploy/untied.tsv",
+                "deploy/tools/catalog.py", "deploy/tools/relock.py", "deploy/tools/registry.py",
+                "deploy/tools/tieslean.py", "deploy/tools/test-registry.py", "deploy/tools/test-ties.py")
 
 # Family freeze (Doug D1667, 2026-12-16): the six reviewed Phase B families (Contract/Family + Linux
 # instance, Lean files as of main b174459) are hash-locked like the spine. New files may be added; changing
@@ -552,7 +556,41 @@ def g_exec(root, files):
         v.append("semantic check did not complete: " + " | ".join(out.strip().splitlines()[-3:]))
     return v
 
-GATES = [("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger),
+def g_deploylib(root, files):
+    """The land hook requires a current Lake build including DeployTies.Ties.
+    Check the source used by that build and exercise all library checks."""
+    import subprocess
+    from pathlib import Path
+    root = Path(root).resolve()
+    tools = root / "deploy/tools"
+    findings = []
+    # All downstream modules that can introduce deployment tags must be
+    # imported by Ties so the Lean environment sees their declarations.
+    modules = {rel[:-5].replace(os.sep, "."): imports for rel, imports, _ in files
+               if layer_of(rel) == "DeployTies"}
+    todo, seen = ["OSWitness.DeployTies.Ties"], set()
+    while todo:
+        name = todo.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        todo.extend(modules.get(name, []))
+    if set(modules) - seen:
+        findings.append(f"DeployTies modules missing from coverage: {sorted(set(modules) - seen)}")
+    for script, opts in (("registry.py", []), ("test-registry.py", []), ("tieslean.py", ["--check"])):
+        start = time.perf_counter()
+        try:
+            r = subprocess.run([sys.executable, "-I", str(tools / script), *opts], cwd=root,
+                               text=True, capture_output=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            findings.append(f"{script}: {e}")
+            continue
+        print(f"  deploy/{script} {time.perf_counter()-start:.4f} s")
+        if r.returncode:
+            findings.append(f"{script} failed: {(r.stdout + r.stderr)[-800:]}")
+    return findings
+
+GATES = [("G-deploylib", g_deploylib), ("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger),
          ("G-spine", g_spine), ("G-lock", g_lock), ("G-exec", g_exec)]
 
 def main():
