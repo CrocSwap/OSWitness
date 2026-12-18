@@ -25,19 +25,23 @@ rc=0
 while read -r old new ref; do
   [ "$ref" = refs/heads/main ] || continue
   [ "$new" = "$z" ] && { echo "OSWitness: deleting main is refused" >&2; rc=1; continue; }
-  t=$(mktemp -d /tmp/osw-gate.XXXXXX)
-  git archive "$new" tools/gates.py | tar -x -C "$t"
+  t=$(mktemp -d /tmp/osw-gate.XXXXXX) || exit 1
+  git show "$new:tools/gates.py" > "$t/tools-gates.py" || exit 1
+  # Do not pass the parent repository context into worktree or dependency probes.
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR
   w=""
   while read -r key val; do
     case $key in
       worktree) cand=$val ;;
-      HEAD) if [ "$val" = "$new" ] && [ -z "$(git -C "$cand" status --porcelain 2>/dev/null)" ] && pkgs_ok "$cand" &&
+      HEAD) if [ "$val" = "$new" ] && [ -z "$(git -C "$cand" status --porcelain 2>/dev/null)" ] &&
+               python3 -I /home/doug/fleet/rw/osw-boundary/boundary.py "$cand" --preflight "$new" &&
+               pkgs_ok "$cand" &&
                (cd "$cand" && timeout 60 "$lake" build --no-build >/dev/null 2>&1); then w=$cand; break; fi ;;
     esac
   done < <(git worktree list --porcelain)
   if [ -z "$w" ]; then
     echo "OSWitness: main update to $new REFUSED: no clean, built worktree at $new with pinned packages (build it, then land from there)" >&2; rc=1
-  elif ! out=$(python3 -I "$t/tools/gates.py" --root "$w" 2>&1); then
+  elif ! out=$(python3 -I "$t/tools-gates.py" --root "$w" 2>&1); then
     echo "OSWitness: main update to $new REFUSED, gates failed (root $w):" >&2; echo "$out" >&2; rc=1
   fi
   rm -rf "$t"

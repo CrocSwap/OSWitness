@@ -18,6 +18,7 @@ def outputs():
     profile = host.checked(host.capture())
     files = {
         "OSWitness/Generated/Profile.lean": host.module(profile),
+        "OSWitness/Generated/ProfileChecks.lean": host.checks(profile),
         "OSWitness/Generated/Vdso.lean": kernel_text.module(kernel_text.capture()),
         "profile.json": host.canonical(profile),
     }

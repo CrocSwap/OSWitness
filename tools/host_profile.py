@@ -75,8 +75,15 @@ def module(profile):
     lines += ["  | _, _ => 0#64",
               f"def el0 : El0Profile := ⟨{ctr}#64, {dczid}#64, {cntfrq}#64⟩",
               "def ctr := el0.ctr", "def dczid := el0.dczid", "def cntfrq := el0.cntfrq",
-              f"example : cpuIds.length = {len(profile['midrs'])} := by decide +kernel"]
+              "end OSWitness.Generated", "end", ""]
+    return "\n".join(lines).encode()
+
+
+def checks(profile):
+    checked(profile)
+    lines = ["module", "import OSWitness.Generated.Profile", "open IsaWitness.Chip.GB10",
+             f"example : cpuIds.length = {len(profile['midrs'])} := by decide +kernel"]
     for i, value in enumerate(profile["midrs"]):
         lines.append(f"example : physicalMidr {i} = some {value}#64 := by decide +kernel")
-    lines += ["end OSWitness.Generated", "end", ""]
+    lines += [""]
     return "\n".join(lines).encode()

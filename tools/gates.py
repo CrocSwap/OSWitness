@@ -541,6 +541,8 @@ def g_exec(root, files):
         for m in re.finditer(r"DeploymentConstraints\.mk\b", src):
             v.append(f"{rel}:{src.count(chr(10), 0, m.start()) + 1}: DeploymentConstraints.mk (use named fields)")
     mods = sorted(rel[:-5].replace(os.sep, ".") for rel, _, _ in files if layer_of(rel) != "Drafts")
+    mods += ["OSWitness.Generated.Profile", "OSWitness.Generated.ProfileChecks",
+             "OSWitness.Generated.Vdso"]
     olean = lambda m: os.path.join(root, ".lake", "build", "lib", "lean", *m.split(".")) + ".olean"
     missing = [m for m in mods if not os.path.exists(olean(m))]
     if missing:
@@ -591,12 +593,29 @@ def g_deploylib(root, files):
             findings.append(f"{script} failed: {(r.stdout + r.stderr)[-800:]}")
     return findings
 
-GATES = [("G-deploylib", g_deploylib), ("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger),
+BOUNDARY = "/home/doug/fleet/rw/osw-boundary/boundary.py"
+
+
+def g_boundary(root, files):
+    """The independent policy and reviewed manifest live outside the candidate."""
+    import subprocess
+    try:
+        result = subprocess.run([sys.executable, "-I", BOUNDARY, os.path.realpath(root)],
+                                capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return [str(exc)]
+    if result.returncode:
+        return [(result.stdout + result.stderr).strip() or "boundary admission failed"]
+    return []
+
+
+GATES = [("G-boundary", g_boundary), ("G-deploylib", g_deploylib), ("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger),
          ("G-spine", g_spine), ("G-lock", g_lock), ("G-exec", g_exec)]
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--root", default="."); ap.add_argument("--only")
     a = ap.parse_args()
+    if a.only and a.only not in dict(GATES): ap.error("unknown gate")
     t0 = time.perf_counter(); files = parse(a.root); tp = time.perf_counter() - t0
     print(f"parse: {len(files)} files {tp:.4f} s")
     bad = 0
@@ -606,6 +625,7 @@ def main():
         print(f"{name}: {'OK' if not v else 'FAIL ' + str(len(v))} {dt:.4f} s")
         for x in v: print("  " + x)
         bad += len(v)
+        if v and name == "G-boundary": break
     print(f"total {time.perf_counter() - t0:.4f} s")
     sys.exit(1 if bad else 0)
 
