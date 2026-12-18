@@ -101,7 +101,9 @@ def OSContract.FootprintCallsDetermined : Prop :=
       (∀ tid va, O.threads.footprint e₁.k' tid va ↔ O.threads.footprint e₂.k' tid va) ∧
       (∀ va, O.threads.syncLocs e₁.k' va ↔ O.threads.syncLocs e₂.k' va)
 
-/-- A-F7b: a completed call writes only inside the buffers it declares. -/
+/-- A-F7b: a completed call writes only inside the buffers it declares. The inclusion is between
+declared buffer sets (raw VAs); it implies the inclusion of their top-byte closures, the bytes a
+call may actually change under TBI (`InBuffersT`, D2475/D2476; `rowWritesDeclaredT`). -/
 def OSContract.RowWritesDeclared : Prop :=
   ∀ n row, O.calls.row n = some row → ∀ i e u', row i (.done e u') →
     ∀ va, InBuffers e.writes va → InBuffers (O.calls.writesOf n i.args) va

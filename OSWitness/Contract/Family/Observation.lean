@@ -162,6 +162,15 @@ theorem row_writes_declared (L : O.Laws) (n : Nat) (row : CallRow O.K O.Tid)
     InBuffers (O.calls.writesOf n i.args) va :=
   L.rowWritesDeclared n row hrow i e u' hr va hva
 
+/-- The same over top-byte closures: every byte a completed row may change (`InBuffersT e.writes`)
+is a top-byte alias of a declared write (D2476). -/
+theorem rowWritesDeclaredT (L : O.Laws) (n : Nat) (row : CallRow O.K O.Tid)
+    (hrow : O.calls.row n = some row) (i : CallInput O.K O.Tid) (e : CallEffect O.K)
+    (u' : UserSide) (hr : row i (.done e u')) (va : VA) (hva : InBuffersT e.writes va) :
+    InBuffersT (O.calls.writesOf n i.args) va :=
+  let ⟨w, hw, ht⟩ := hva
+  ⟨w, L.rowWritesDeclared n row hrow i e u' hr w hw, ht⟩
+
 /-! ## Noninterference up to residency (design §2, gap (a))
 
 `SameOutside` fixes `K`. A secret on a page that is non-resident at the call lives in the

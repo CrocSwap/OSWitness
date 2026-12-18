@@ -226,10 +226,11 @@ def OSContract.CycleGuarantee (k : O.K) (tid : O.Tid) (s s' : State) : Prop :=
 
 /-- A-F7 guarantee for one call: the buffers call `nr` with `args` declares it writes lie in the
 caller's footprint or the synchronization locations after the call (`k'`, so `mmap` may write its
-new range). -/
+new range). Over their top-byte closure (`InBuffersT`, D2476): under TBI a write to a buffer is seen
+at every alias of it, which therefore must be the caller's too. -/
 def OSContract.CallGuarantee (k' : O.K) (tid : O.Tid) (nr : Nat) (args : Fin 6 → BitVec 64) :
     Prop :=
-  ∀ va, InBuffers (O.calls.writesOf nr args) va →
+  ∀ va, InBuffersT (O.calls.writesOf nr args) va →
     O.threads.footprint k' tid va ∨ O.threads.syncLocs k' va
 
 end OSWitness.Contract

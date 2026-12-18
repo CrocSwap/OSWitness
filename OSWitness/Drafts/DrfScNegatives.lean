@@ -55,15 +55,16 @@ theorem contentWrite_not_exempt {seq : List RunStep} {ks : List O.K} {i p : Nat}
   · rw [hs] at hs'; rw [hk] at hk1; cases hs'; cases hk1; exact hr h
   · rw [hs] at hs'; rw [hk] at hk1; rw [hk'] at hk2; cases hs'; cases hk1; cases hk2; exact hn hw
 
-/-- burn-3 V5', D1570: two-or-more-thread non-vacuity. Each thread's footprint is its own stack, the
-stacks are disjoint and there are no synchronization locations. Then `FootprintsDisjoint` holds
+/-- burn-3 V5', D1570: two-or-more-thread non-vacuity. Each thread's footprint is its own
+stack, up to top-byte aliases (`InBuffersT`, D2476: under TBI a stack write is seen at every
+alias), the stacks are disjoint and there are no synchronization locations. Then `FootprintsDisjoint` holds
 (a legal multi-thread contract), and the run guarantees hold for any program whose cycles write only
 the running thread's stack and whose calls declare writes only there (stack-only writes). -/
 theorem runGuarantees_of_stacks {real : Type} [SailReal real] {D : DeploymentConstraints O}
     {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun} {g : GhostPlan O} (stack : O.Tid → Buffer)
-    (hf : ∀ k tid va, O.threads.footprint k tid va ↔ InBuffers [stack tid] va)
+    (hf : ∀ k tid va, O.threads.footprint k tid va ↔ InBuffersT [stack tid] va)
     (hs : ∀ k va, ¬ O.threads.syncLocs k va)
-    (hd : ∀ tid tid' va, tid ≠ tid' → InBuffers [stack tid] va → ¬ InBuffers [stack tid'] va)
+    (hd : ∀ tid tid' va, tid ≠ tid' → InBuffersT [stack tid] va → ¬ InBuffersT [stack tid'] va)
     (hc : ∀ k0 seq ks (i : Nat) (st : RunStep), SCRunK O real D tidOf g x k0 seq ks → seq[i]? = some st →
       st.kind = .cycle → ∀ va, userMem st.post va ≠ userMem st.pre va →
         InBuffers [stack (tidOf st.n)] va)
@@ -74,8 +75,10 @@ theorem runGuarantees_of_stacks {real : Type} [SailReal real] {D : DeploymentCon
   refine ⟨⟨fun k _ tid tid' va hne h1 h2 => hd tid tid' va hne ((hf k tid va).1 h1) ((hf k tid' va).1 h2),
     fun k _ _ va h => absurd h (hs k va)⟩, ?_⟩
   intro k0 seq ks _ hr i st k k' hi _ _
-  refine ⟨fun hcy => ⟨fun va hva => Or.inl ((hf k _ va).2 (hc k0 seq ks i st hr hi hcy va hva)), ?_⟩,
-    fun _ t ht _ va hva => Or.inl ((hf k' _ va).2 (hw k0 seq ks i st t hr hi ht va hva))⟩
+  refine ⟨fun hcy => ⟨fun va hva => Or.inl ((hf k _ va).2
+      (inBuffersT_of_inBuffers (hc k0 seq ks i st hr hi hcy va hva))), ?_⟩,
+    fun _ t ht _ va ⟨w, hwv, hta⟩ => Or.inl ((hf k' _ va).2
+      ⟨w, hw k0 seq ks i st t hr hi ht w hwv, hta⟩)⟩
   intro e _ p va me _ hsync
   exact absurd hsync (hs _ _)
 
