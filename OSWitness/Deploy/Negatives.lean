@@ -42,19 +42,19 @@ theorem peer_not_in_own (h : O.FootprintsDisjoint) {k : O.K} (hi : O.inv k) {tid
 /-- V1: a translation-table walk read is never a data access, so walks never race. -/
 theorem walk_not_data {pa size : Nat} {va : Option Nat} {tag : Bool} {p : Nat} :
     ¬ readsPA (.memRead pa size va (.AK_ttw ()) tag) p := by
-  simp [readsPA, DataKind]
+  simp [readsPA, IsaWitness.Std.AccessEvent.readsPA, IsaWitness.Std.AccessEvent.DataKind]
 
 /-- A-F7e (D1573): an acquire exclusive (LDAXR) or an acquire LSE atomic is not a synchronizing
 access; only the LDAR/STLR family is. -/
 theorem acquireExclusive_not_sync {pa : Nat} {sz : Nat} {va : Option Nat} {tag : Bool}
     (h : isSyncAccess (.memRead pa sz va (.AK_explicit ⟨.AV_exclusive, .AS_rel_or_acq⟩) tag)) :
     False := by
-  simp [isSyncAccess] at h
+  simp [isSyncAccess, IsaWitness.Std.AccessEvent.isSyncAccess] at h
 
 theorem acquireRmw_not_sync {pa : Nat} {sz : Nat} {va : Option Nat} {tag : Bool}
     (h : isSyncAccess (.memRead pa sz va (.AK_explicit ⟨.AV_atomic_rmw, .AS_rel_or_acq⟩) tag)) :
     False := by
-  simp [isSyncAccess] at h
+  simp [isSyncAccess, IsaWitness.Std.AccessEvent.isSyncAccess] at h
 
 /-- DRAFT 5c: the instruction class admits LDAR/STLR (all sizes) and excludes LDLAR/STLLR (LOR).
 Encodings: LDAR X0,[X0] 0xC8DFFC00; STLR X0,[X0] 0xC89FFC00; LDARB 0x08DFFC00; STLRH 0x489FFC00;
@@ -63,7 +63,8 @@ theorem ldarStlrClass_examples :
     ldarStlrClass 0xC8DFFC00#32 ∧ ldarStlrClass 0xC89FFC00#32 ∧ ldarStlrClass 0x08DFFC00#32 ∧
     ldarStlrClass 0x489FFC00#32 ∧ ¬ ldarStlrClass 0xC8DF7C00#32 ∧ ¬ ldarStlrClass 0xC89F7C00#32 ∧
     ¬ ldarStlrClass 0xC85FFC00#32 := by
-  simp only [ldarStlrClass]; decide
+  unfold ldarStlrClass IsaWitness.Std.AccessEvent.ldarStlrClass
+  decide
 
 /-- D1580, burn-3 T1: a sequential run never spawns a thread. -/
 theorem seqRunK_no_spawn {real : Type} [SailReal real] {D : DeploymentConstraints O}
