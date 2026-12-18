@@ -6,6 +6,7 @@ import re
 
 LEDGER = Path("OSWitness/Linux/Ledger")
 REF = re.compile(r"\[v0\.2/(\w+)/([.\w]+)/([0-9]+)\]")
+KEYS = "f07ab6d6dcb97e33d32d32c29c6e53e0bcb90260ae98719ac03e0b5985f66a19"
 ARCHIVE = "19953e099e1300af2d048cb5a17f1c6c8261e7234f08b3de87d7ec65acf2f6b6"
 
 
@@ -26,16 +27,28 @@ def verify(root, show=None):
     digest, files = archive(root)
     if digest != ARCHIVE:
         raise ValueError("incorrect evidence bundle")
-    count, hits = 0, 0
+    keys = set()
+    hits = []
+    ledger = Path(__file__).resolve().parents[1] / LEDGER
+    if any(p.is_symlink() for p in ledger.glob("*.tsv")):
+        raise ValueError("linked ledger")
+    if {p.name for p in ledger.glob("*.tsv")} != set(files):
+        raise ValueError("wrong ledger table set")
     for name, original in files.items():
         old = {l.split("\t")[0]: l.split("\t") for l in original}
         if len(old) != len(original):
             raise ValueError("duplicate archived row")
-        for line in (Path(__file__).resolve().parents[1] / LEDGER / name).read_text().splitlines()[1:]:
+        seen = set()
+        for line in (ledger / name).read_text().splitlines()[1:]:
             cells = line.split("\t")
+            if cells[0] in seen:
+                raise ValueError("duplicate clause")
+            seen.add(cells[0])
             for i, field in enumerate(cells):
-                if "[v0.2/" not in field:
+                if "[v0.2" not in field:
                     continue
+                if field.count("[v0.2") != 1:
+                    raise ValueError("ambiguous citation")
                 ref, = REF.findall(field)
                 if ref != (Path(name).stem, cells[0], str(i)):
                     raise ValueError("wrong evidence key")
@@ -43,12 +56,15 @@ def verify(root, show=None):
                 if not value or old[cells[0]][3:5] != cells[3:5]:
                     raise ValueError("missing evidence or changed verdict")
                 if cells[0] == show:
-                    print(i, value)
-                    hits += 1
-                count += 1
-    if not count or (show and not hits):
+                    hits.append((i, value))
+                keys.add((name, cells[0], i))
+    if hashlib.sha256(repr(sorted(keys)).encode()).hexdigest() != KEYS:
+        raise ValueError("incomplete or unexpected citations")
+    if show and not hits:
         raise ValueError("no matching references")
-    print("Verified", count, "archived fields")
+    for i, value in hits:
+        print(i, value)
+    print("Verified", len(keys), "archived fields")
 
 
 if __name__ == "__main__":
