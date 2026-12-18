@@ -18,8 +18,10 @@ G="$(dirname "$0")/deploy-gate.py"
 python3 -I "$G" --profile "$P" --phase pre --record "$R" ${IMG:+--image "$IMG"} || { echo "deploy gate: pre FAIL, launch refused (record $R)" >&2; exit 3; }
 # A fresh nonce binds THIS launch's record to the command (reviewer-2 LOW: a stale RTA_GATE_RECORD in a shell
 # must not let rc-run.sh skip the gate): rc-run.sh accepts the record only if pre.nonce equals RTA_GATE_NONCE.
-N=$(cat /proc/sys/kernel/random/uuid) && printf '%s\n' "$N" > "$R/pre.nonce" || { echo "deploy gate: nonce write failed, launch refused" >&2; exit 3; }
+N=$(cat "$R/pre.nonce") && [ -n "$N" ] || { echo "deploy gate: nonce read failed, launch refused" >&2; exit 3; }
 RTA_GATE_RECORD="$R" RTA_GATE_NONCE="$N" "$@"; rc=$?   # the command sees the record (rc-run.sh: run under the gate exactly once)
-python3 -I "$G" --profile "$P" --phase exit --record "$R"
+[ ! -e "$R/verdict" ] || exit 4
+RTA_GATE_NONCE="$N" python3 -I "$G" --profile "$P" --phase exit --record "$R"
+status=$?
 v=$(cat "$R/verdict" 2>/dev/null || echo FAIL)
-case "$v" in PASS) exit $rc ;; INVALID) exit 5 ;; *) exit 4 ;; esac
+case "$v" in PASS) [ "$status" = 0 ] || exit 4; exit $rc ;; INVALID) exit 5 ;; *) exit 4 ;; esac

@@ -67,7 +67,24 @@ def main():
     a = ap.parse_args()
     root = os.path.abspath(a.root)
     os.makedirs(a.record, exist_ok=True)
+    import uuid
+    record = Path(a.record)
+    if a.phase == "pre":
+        if any(record.iterdir()):
+            raise SystemExit("deployment record must be empty")
+        with (record / "pre.nonce").open("x") as out:
+            out.write(str(uuid.uuid4()) + "\n")
+    nonce = (record / "pre.nonce").read_text().strip()
+    if not nonce or os.environ.get("RTA_GATE_NONCE", nonce) != nonce and a.phase != "pre":
+        raise SystemExit("wrong launch nonce")
     program = a.program_root.resolve()
+    binding = dict(nonce=nonce, program=str(program), profile=a.profile, root=root, os=a.os,
+                   library=(LIB / "lock.tsv").read_text(), inputs=(program/"tools/lock.tsv").read_text())
+    import hashlib
+    for key in ("library", "inputs"):
+        binding[key] = hashlib.sha256(binding[key].encode()).hexdigest()
+    with (record / (a.phase + ".started")).open("x"):
+        pass
     TOOLS = program / "tools"
     check = runpy.run_path(str(LIB / "tools/registry.py"))["check"]
     errors = check(LIB, False, program)
@@ -86,6 +103,8 @@ def main():
     pre = None
     if a.phase in ("seal", "exit"):
         pre = json.load(open(os.path.join(a.record, "pre.json")))
+        if pre.get("binding") != binding or pre.get("verdict") != "PASS":
+            raise SystemExit("wrong deployment or failed pre")
         if pre.get("profile") != a.profile:
             raise SystemExit("pre.json is for another profile")
         if a.phase == "seal" and pre.get("verdict") != "PASS":
@@ -125,7 +144,7 @@ def main():
                 v = v.replace("@facts:" + fk, fact(fk))
             out += [arg, v]
         return out
-    rec, verdict = {"profile": a.profile, "phase": a.phase, "time": time.time(), "checks": {}}, "PASS"
+    rec, verdict = {"binding": binding, "profile": a.profile, "phase": a.phase, "time": time.time(), "checks": {}}, "PASS"
     if a.phase == "pre":
         rec["image"] = os.path.abspath(a.image) if a.image else None
     if a.phase == "seal":
@@ -133,6 +152,8 @@ def main():
     if a.phase == "exit" and any("seal" in phases[c] for c in req):
         sv = os.path.join(a.record, "seal.verdict")
         sok = os.path.exists(sv) and open(sv).read().strip() == "PASS"
+        seal = json.loads((record / "seal.json").read_text()) if (record / "seal.json").exists() else {}
+        sok = sok and seal.get("phase") == "seal" and seal.get("binding") == binding and seal.get("verdict") == "PASS"
         print(f"{'PASS' if sok else 'FAIL'} seal phase recorded PASS (the profile has seal-phase checks)")
         if not sok:
             verdict = "FAIL"
