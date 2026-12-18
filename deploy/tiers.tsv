@@ -1,0 +1,3 @@
+profile	tier	note
+linux-gb10-base	base	GB10 Linux host requirements
+linux-gb10-elevated	elevated	GB10 Linux host requirements including operator controls

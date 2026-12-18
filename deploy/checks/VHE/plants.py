@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+import functools
+import runpy
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+runner = runpy.run_path(str(HERE.parents[1] / "tools" / "host_plants.py"))["plant"]
+CMD = "proc/cmdline"
+BOOT = "proc/sys/kernel/random/boot_id"
+CONFIG = "boot/config-7.0.0-1019-nvidia"
+CPU = "sys/devices/system/cpu"
+MIDS = [f"{CPU}/cpu{i}/regs/identification/midr_el1" for i in range(20)]
+KVM = "sys/class/misc/kvm/dev"
+files = {CMD: "quiet splash\n", BOOT: "11111111-1111-1111-1111-111111111111\n",
+         "proc/sys/kernel/osrelease": "7.0.0-1019-nvidia\n", KVM: "10:232\n",
+         CONFIG: 'CONFIG_CMDLINE="console=ttyAMA0"\nCONFIG_CMDLINE_FROM_BOOTLOADER=y\nCONFIG_KVM=y\nCONFIG_BOOT_CONFIG=y\n',
+         "proc/bootconfig": "", f"{CPU}/online": "0-19\n"}
+files["proc/version_signature"] = "Ubuntu 7.0.0-1019.19~24.04.2-nvidia 7.0.14\n"
+files.update({m: "0x00000000410fd871\n" if i < 10 else "0x410fd851\n" for i, m in enumerate(MIDS)})
+plant = functools.partial(runner, HERE / "linux.py", files)
+plant("gb10", "PASS")
+plant("missing-registration", pre={KVM: None})
+plant("wrong-device", pre={KVM: "10:233"})
+plant("other-kernel", pre={"proc/sys/kernel/osrelease": "7.0.1"})
+plant("forced-cmdline", pre={CONFIG: files[CONFIG] + "CONFIG_CMDLINE_FORCE=y\n"})
+plant("empty-command", pre={CMD: ""})
+plant("protected", pre={CMD: "quiet kvm-arm.mode=protected"})
+plant("nvhe", pre={CMD: "kvm_arm.mode=nvhe"})
+plant("vh-override", pre={CMD: "id_aa64mmfr1.vh=0"})
+plant("hvhe-override", pre={CMD: "arm64_sw.hvhe=1"})
+plant("bootconfig", pre={"proc/bootconfig": "kernel.foo=1"})
+plant("offline", pre={f"{CPU}/online": "0-18"})
+plant("unknown-last", pre={MIDS[-1]: "0x410fd821"})
+plant("missing-mid", during={MIDS[7]: None})
+plant("new-boot", during={BOOT: files[BOOT].replace("1", "2")})
+plant("midr-swap", during={MIDS[-1]: "0x410fd871"})
+plant("missing-signature", pre={"proc/version_signature": None})
+plant("same-release-other-upload", pre={"proc/version_signature": files["proc/version_signature"].replace("24.04.2", "24.04.1")})
+plant("signature-exit", during={"proc/version_signature": "Ubuntu 7.0.0-1019.19~24.04.2-nvidia 7.0.15"})

@@ -1,0 +1,16 @@
+profile	constraint	note
+linux-gb10-base	NOPERF	D-NOPERF's LAUNCH CHECK, at launch and at exit (rc-run.sh)
+linux-gb10-base	VHE	D-VHE boot evidence at launch and exit
+linux-gb10-base	NOFWFIRST	D-NOFWFIRST ACPI and device census at launch and exit
+linux-gb10-base	IDVIEW	D-IDVIEW per-CPU register triple at launch and exit
+linux-gb10-base	R1-NUMABAL	D-R1-NUMABAL's LAUNCH CHECK, at launch and at exit (boss D2448 R3 P1)
+linux-gb10-base	R1-KSM	D-R1-KSM's LAUNCH CHECK, at launch and at exit (boss D2448 R3 P1)
+linux-gb10-base	R1-HOTPLUG	D-R1-HOTPLUG's LAUNCH CHECK, at launch and at exit (boss D2448 R3 P1)
+linux-gb10-elevated	NOPERF	D-NOPERF's LAUNCH CHECK, at launch and at exit (rc-run.sh)
+linux-gb10-elevated	VHE	D-VHE boot evidence at launch and exit
+linux-gb10-elevated	NOFWFIRST	D-NOFWFIRST ACPI and device census at launch and exit
+linux-gb10-elevated	IDVIEW	D-IDVIEW per-CPU register triple at launch and exit
+linux-gb10-elevated	R1-COMPACT	D-R1-COMPACT's LAUNCH CHECK, at launch and at exit (boss D2448 R3 P1)
+linux-gb10-elevated	R1-NUMABAL	D-R1-NUMABAL's LAUNCH CHECK, at launch and at exit (boss D2448 R3 P1)
+linux-gb10-elevated	R1-KSM	D-R1-KSM's LAUNCH CHECK, at launch and at exit (boss D2448 R3 P1)
+linux-gb10-elevated	R1-HOTPLUG	D-R1-HOTPLUG's LAUNCH CHECK, at launch and at exit (boss D2448 R3 P1)

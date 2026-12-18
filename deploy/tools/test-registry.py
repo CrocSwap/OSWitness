@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Consumer dry run and fail-closed cases. No changes to the library under test."""
+from hashlib import sha256
+from pathlib import Path
+import runpy
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+check = runpy.run_path(str(root / "tools/registry.py"))["check"]
+catalog = runpy.run_path(str(root / "tools/catalog.py"))
+digest = sha256((root / "lock.tsv").read_bytes()).hexdigest()
+
+def plant(name, expected="", *, entry="TOY", row="D-TOY", base="linux-gb10-base",
+          lock=digest, cite="D-TOY", cc="CC-TR-IRQPUBLIC"):
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp) / "tools"
+        def put(file, text):
+            path = t / file
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        def emit(file, cols, *rows):
+            put(file + ".tsv", "\t".join(cols.split()) + "\n" + "".join("\t".join(r) + "\n" for r in rows))
+        emit("premises", catalog["HOST"])
+        emit("programs/toy/premises", catalog["HOST"]+" tie relation",
+             [row,"deployment-premise","-","toy","toy","-","pending","program","-","-"])
+        emit("program-gates", catalog["ENTRY"], [entry,"program-gate","toy check","functional",
+             "linux=tools/program-gates/TOY/linux.py",cite,"cited:"+cite,"base","program"])
+        for file in ("linux.py", "plants.py"):
+            put("program-gates/TOY/"+file, "# fixture\n")
+        emit("program-profiles", catalog["PROFILE"], ["toy",entry,"toy fixture"])
+        emit("deploy-programs","profile program extends osw_release lock_sha",
+             ["toy","toy",base,"v0.1",lock])
+        emit("claims","claim a b c note",["toy","-","-","-",cc])
+        emit("lock","kind path sha256",*[
+            ["file",str(f.relative_to(tmp)),sha256(f.read_bytes()).hexdigest()]
+            for f in t.rglob("*") if f.is_file()])
+        bad = check(root, False, tmp)
+        if (not expected and bad) or (expected and not any(expected in x for x in bad)):
+            raise SystemExit(f"{name}: expected {expected or 'clean'}, got {bad}")
+        print(f"PASS {name}: {expected or 'clean'}")
+
+plant("second program")
+plant("entry shadows policy","duplicate entry id NOPERF",entry="NOPERF")
+plant("host premise shadow","duplicate premise id D-VHE",row="D-VHE")
+plant("CC shadow","duplicate CC id CC-TR-IRQPUBLIC",entry="CC-TR-IRQPUBLIC")
+plant("foreign row","must cite a program-set row",cite="D-LAUNCHSTATE")
+plant("unknown base","unknown library profile",base="absent")
+plant("obsolete lock","stale deploy lock",lock="0"*64)
+plant("orphan","an orphan",cc="-")
+plant("unknown CC","not a claim-condition",cc="CC-BOGUS")
