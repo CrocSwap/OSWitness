@@ -1,7 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Machine.Views
-public import IsaWitness.Cycle.Interface.L6Boundary
+public import IsaWitness.Cycle.Interface.Boundary
 public import IsaWitness.Cycle.Interface.CycleStmt
 /-!
 # Boundaries (DESIGN §3)
