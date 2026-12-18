@@ -7,14 +7,9 @@ public import OSWitness.Linux.LifeWitness
 public import OSWitness.Linux.Emulated
 public import OSWitness.Linux.FaultsFacts
 /-!
-# B3/B4: positive (satisfiability) witnesses on the v1 census paths (boss freeze requirement)
+# Signal and fault witnesses
 
-Each theorem: for the census input, the row (or relation) admits the kernel's actual outcome.
-- signer `rt_sigprocmask(SIG_SETMASK, &full, NULL, 8)` (census §4): returns 0, mask
-  0xfffffffffffbfeff;
-- signer `rt_sigaction(sig, &act, NULL, 8)` installs (census §2: SIGSEGV/SIGBUS `segv_handler`,
-  SIGPIPE `SIG_IGN`): returns 0 with `installAction`;
-- signer `sigaltstack(&ss, NULL)` (census §3): returns what `do_sigaltstack` returns;
+The signal rows admit mask updates, handler installation and alternate stacks.
 - C3: a data abort on a PROT_NONE page (E2 guard page) is SIGSEGV; an emulated `MRS MIDR_EL1` (E2)
   is classified emulated with a value; a resolved fault and a silent step exist.
 -/
@@ -36,7 +31,7 @@ private theorem retOnly_framed {K : Type} (u : UserSide) (ret : Ret) (k' : K) :
 
 -- `args4` and `args4_0..3`: from `Linux.LifeWitness` (one definition; integrator, sve-v).
 
-/-- Census §4: `rt_sigprocmask(SIG_SETMASK, set, NULL, 8)` with a readable `set` returns 0 and
+/-- `rt_sigprocmask(SIG_SETMASK, set, NULL, 8)` with a readable `set` returns 0 and
 installs the new mask. -/
 theorem sigprocmask_setmask_admits (u : UserSide) (k : LinuxK) (tid : Nat) (set : VA) (v : Nat)
     (_hset : set ≠ 0#64) (rd : readLE (space.content k u) set 8 = some v) :
@@ -48,7 +43,7 @@ theorem sigprocmask_setmask_admits (u : UserSide) (k : LinuxK) (tid : Nat) (set 
   refine ⟨rfl, Or.inr ⟨v, _, rd, ?_, rfl⟩, Or.inl ⟨rfl, rfl, rfl⟩⟩
   simp [newMask, intArg, args4]
 
-/-- Census §2: `rt_sigaction(n, act, NULL, 8)` for a valid, not kernel-only signal with a readable
+/-- `rt_sigaction(n, act, NULL, 8)` for a valid, not kernel-only signal with a readable
 `act` returns 0 and installs the action. -/
 theorem sigaction_install_admits (u : UserSide) (k : LinuxK) (tid : Nat) (n : Nat) (act : VA)
     (h f r m : Nat) (valid : validSig n = true) (notKO : kernelOnly n = false)
@@ -60,6 +55,7 @@ theorem sigaction_install_admits (u : UserSide) (k : LinuxK) (tid : Nat) (n : Na
     (rm : readLE (space.content k u) (act + 24#64) 8 = some m) (small : n < 2 ^ 32) :
     ∃ e u', sigactionRow ⟨args4 (BitVec.ofNat 64 n) act 0#64 8#64, u, k, tid⟩ (.done e u') ∧
       e.k' = installAction k n (dispOf h f r m) := by
+  clear hact r32
   have hn : intArg (BitVec.ofNat 64 n) = n := by
     simp only [intArg, BitVec.extractLsb'_toNat, BitVec.toNat_ofNat]
     rw [Nat.mod_eq_of_lt (show n < 2 ^ 64 by omega), Nat.shiftRight_zero, Nat.mod_eq_of_lt small]
@@ -70,7 +66,7 @@ theorem sigaction_install_admits (u : UserSide) (k : LinuxK) (tid : Nat) (n : Na
   exact ⟨rfl, valid, by simp [notKO], hmut, Or.inr ⟨h, f, r, m, rh, rf, rr, rm, rfl⟩,
     Or.inl ⟨trivial, trivial, trivial⟩⟩
 
-/-- Census §3: `sigaltstack(ss, NULL)` with a readable `ss` returns `do_sigaltstack`'s result. -/
+/-- `sigaltstack(ss, NULL)` with a readable `ss` returns `do_sigaltstack`'s result. -/
 theorem sigaltstack_admits (u : UserSide) (k : LinuxK) (tid : Nat) (ss : VA) (sp fl sz : Nat)
     (hss : ss ≠ 0#64) (r24 : readLE (space.content k u) ss 24 ≠ none)
     (rsp : readLE (space.content k u) ss 8 = some sp)

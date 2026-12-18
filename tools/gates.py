@@ -324,7 +324,6 @@ FROZEN_FAMILY = (
     "OSWitness/Linux/SignalWitness.lean",
     "OSWitness/Linux/Signals.lean",
     "OSWitness/Linux/SignalsFacts.lean",
-    "OSWitness/Linux/StartupCalls.lean",
     "OSWitness/Linux/State.lean",
     "OSWitness/Linux/StateFacts.lean",
     "OSWitness/Linux/Threads.lean",

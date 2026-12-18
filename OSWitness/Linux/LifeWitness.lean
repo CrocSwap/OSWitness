@@ -9,7 +9,7 @@ public import OSWitness.Linux.Kill
 /-!
 # B5 Lifecycle: positive (satisfiability) witnesses (boss family-freeze requirement)
 
-Each row on the v1 startup path admits the kernel's real outcome:
+Each row admits the kernel's real outcome:
 - `futex(U, FUTEX_WAKE_PRIVATE, V)` with no waiter returns 0 (and exercises F7: op 129 is WAKE);
 - `rseq(R, 32, 0, SIG)` on a thread without a registration returns 0 and registers `R`;
 - `set_tid_address(T)` returns the caller's id and records `T`;
@@ -20,9 +20,9 @@ Each row on the v1 startup path admits the kernel's real outcome:
 Reviewer-3 B5 (H1-H3, M3) adds:
 - `waitid` with no child fails with ECHILD and writes the siginfo (H1);
 - `futex(U, FUTEX_WAIT_PRIVATE, V)` blocks when the word's content equals `V`, resident or not (H2a);
-- `clone3` with the signer's startup flags 0x3d0f00 succeeds, its arguments read from the content
+- `clone3` with CLONE_THREAD succeeds, its arguments read from the content
   (H3a), and creates the thread (M2);
-- `tgkill(pid, tid, SIGABRT)` (the signer's abort path) and `kill(pid, sig)` on the own process queue
+- `tgkill(pid, tid, SIGABRT)` and `kill(pid, sig)` on the own process queue
   the signal;
 - `rseq` unregister returns 0 and clears the registration.
 -/
@@ -66,8 +66,8 @@ theorem futexRow_wakePrivate_admits (u : UserSide) (k : LinuxK) (tid : Nat) (U V
   refine ⟨⟨.ok 0#64, [], [], { k with waiting := k.waiting }, none⟩, keepU u (.ok 0#64), ?_, rfl⟩
   unfold futexRow
   dsimp only
-  rw [if_neg (fun h => h (futex_wakePrivate_dispatched U V)), futexCmd_wakePrivate,
-    if_neg (by decide), if_pos (Or.inl rfl)]
+  rw [ite_eq_right (fun h => h (futex_wakePrivate_dispatched U V)), futexCmd_wakePrivate,
+    ite_eq_right (by decide), ite_eq_left (Or.inl rfl)]
   exact ⟨_, _, rfl, rfl, rfl, keepU_framed u _ _ _ _, ⟨_, rfl, fun t h => absurd rfl h⟩,
     Or.inl ⟨0#64, rfl, Nat.zero_le _⟩⟩
 
@@ -139,19 +139,16 @@ theorem futexRow_waitPrivate_block_admits (u : UserSide) (k : LinuxK) (tid : Nat
     unfold futexClockRt at h; rw [args4_1] at h; exact absurd h (by decide)
   unfold futexRow
   dsimp only
-  rw [if_neg (fun h => h hd), futexCmd_waitPrivate, if_pos (Or.inl rfl)]
+  rw [ite_eq_right (fun h => h hd), futexCmd_waitPrivate, ite_eq_left (Or.inl rfl)]
   exact Or.inl ⟨rfl, hw⟩
 
-/-- The signer's startup `clone3` flags (census): VM, FS, FILES, SIGHAND, THREAD, SYSVSEM, SETTLS,
-PARENT_SETTID, CHILD_CLEARTID. -/
-def signerCloneFlags : BitVec 64 := BitVec.ofNat 64 0x3d0f00
-
 open Classical in
-/-- `clone3(A, 88)` with the signer's flags returns a fresh id `v` and creates thread `v`, the
-`clone_args` read from the content (reviewer-3 B5-H3a, M3; M2's new-thread state). -/
-theorem clone3Row_signer_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A : VA)
+/-- A successful clone3 with CLONE_THREAD may create a fresh thread with its arguments
+read from the parent's address space. -/
+theorem clone3Row_thread_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A : VA)
+    (fl : Nat) (hthread : (BitVec.ofNat 64 fl).getLsbD 16 = true)
     (pf ct pt st ss tl : Nat) (v : BitVec 64)
-    (h0 : readLE (space.content k u) A 8 = some 0x3d0f00)
+    (h0 : readLE (space.content k u) A 8 = some fl)
     (h8 : readLE (space.content k u) (A + 8#64) 8 = some pf)
     (h16 : readLE (space.content k u) (A + 16#64) 8 = some ct)
     (h24 : readLE (space.content k u) (A + 24#64) 8 = some pt)
@@ -162,18 +159,17 @@ theorem clone3Row_signer_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A : VA)
     ∃ e u', clone3Row ⟨args4 A 88#64 0#64 0#64, u, k, tid⟩ (.done e u') ∧ e.ret = .ok v ∧
       e.k'.threads = v.toNat :: k.threads := by
   let sp : BitVec 64 := if st = 0 then 0#64 else BitVec.ofNat 64 (st + ss)
-  let k' : LinuxK := { cloneNewThread k tid v.toNat signerCloneFlags
-    (cloneChildRegs u.regs signerCloneFlags sp (BitVec.ofNat 64 tl))
-    (if signerCloneFlags.getLsbD 21 = true then some (BitVec.ofNat 64 ct) else none) with fds := k.fds }
+  let k' : LinuxK := { cloneNewThread k tid v.toNat (BitVec.ofNat 64 fl)
+    (cloneChildRegs u.regs (BitVec.ofNat 64 fl) sp (BitVec.ofNat 64 tl))
+    (if (BitVec.ofNat 64 fl).getLsbD 21 = true then some (BitVec.ofNat 64 ct) else none) with fds := k.fds }
   refine ⟨⟨.ok v, [⟨BitVec.ofNat 64 pt, 4⟩], [], k', none⟩, keepU u (.ok v),
-    Or.inl ⟨0x3d0f00, pf, ct, pt, st, ss, tl, h0, h8, h16, h24, h40, h48, h56,
+    Or.inl ⟨fl, pf, ct, pt, st, ss, tl, h0, h8, h16, h24, h40, h48, h56,
       Or.inr ⟨_, _, rfl, keepU_framed u _ _ _ _, rfl, hv0, hvt, fun b hb => ?_, k.fds,
-        fun _ h => absurd rfl h, fun _ => rfl, fun h => absurd h (by decide)⟩⟩, rfl, rfl⟩
+        fun _ h => absurd rfl h, fun _ => rfl, fun h => absurd (hthread.symm.trans h) (by decide)⟩⟩, rfl, rfl⟩
   simp only [List.mem_singleton] at hb
   simp [hb]
 
-/-- `tgkill(P, T, SIGABRT)` to a thread of the own process queues SIGABRT on it (the signer's abort
-path). -/
+/-- `tgkill(P, T, SIGABRT)` to a thread of the own process queues SIGABRT on it. -/
 theorem tgkillRow_abort_admits (u : UserSide) (k : LinuxK) (tid : Nat) (P T : BitVec 64)
     (hP : 0 < sintArg P) (hPk : sintArg P = (k.pid : Int)) (hT : 0 < sintArg T)
     (hTk : (sintArg T).toNat ∈ k.threads) :
@@ -185,7 +181,7 @@ theorem tgkillRow_abort_admits (u : UserSide) (k : LinuxK) (tid : Nat) (P T : Bi
   have h60 : ¬ sintArg (6#64) = 0 := by decide
   refine ⟨⟨.ok 0#64, [], [], _, none⟩, keepU u (.ok 0#64),
     Or.inl ⟨hP, _, _, rfl, keepU_framed u _ _ _ _, rfl, rfl, rfl, hok, hT, ?_⟩, rfl, rfl⟩
-  rw [if_neg]
+  rw [ite_eq_right]
   · show SentThr k _ (sintArg T).toNat (sintArg (6#64)).toNat
     rw [h6]; exact Or.inr rfl
   · rintro (h | h | ⟨g, hg, hne⟩)
@@ -202,7 +198,7 @@ theorem killRow_self_admits (u : UserSide) (k : LinuxK) (tid : Nat) (P S : BitVe
     hS, ?_⟩, rfl, rfl⟩
   show (if sintArg S = 0 ∨ sintArg P = -1 ∨ (0 < sintArg P ∧ sintArg P ≠ (k.pid : Int) ∧
     (sintArg P).toNat ∉ k.threads) then _ = k else SentProc k _ (sintArg S).toNat)
-  rw [if_neg]
+  rw [ite_eq_right]
   · exact Or.inr rfl
   · rintro (h | h | ⟨-, hne, -⟩)
     · exact hS0 h

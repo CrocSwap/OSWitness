@@ -36,48 +36,12 @@ def v1Placement : PlacementPolicy := { cpus := List.range 20, isolated := false 
 - `vm.nr_hugepages` = 0. -/
 def v1Memory : MemoryPolicy := { thp := true, overcommit := 0, swap := true, hugepages := 0 }
 
-/-- The signer's launch (D1578):
-- argv = [path], env = {}, stdin = /dev/null (fds 0, 1, 2 open), cwd = /;
-- static PIE, so `ld.so` reads no files;
-- no inherited blocked or ignored signals;
-- no synchronization locations, since the program is single-threaded (A-F12).
-
-- `rlimits`: the only limit the signer reads is `RLIMIT_STACK` (resource 3 on arm64): soft 8 MiB,
-  hard `RLIM64_INFINITY` (`prlimit64(0, RLIMIT_STACK, NULL, {rlim_cur=8192*1024,
-  rlim_max=RLIM64_INFINITY})`, `val/signer-single-1578.strace` line 7). Other limits are not recorded.
-
-- `dumpable0 = true`, `filters0 = []` (D2129): the signer is not setuid/setgid and has no file
-  capabilities, and is launched by its owner through `env -i`, so `begin_new_exec` sets
-  `SUID_DUMP_USER`; no filter is installed before the exec. Measured at the first instruction (gdb
-  `starti`, two runs): Seccomp 0, NoNewPrivs 0, CapEff 0, SigBlk 0, SigIgn 0, one thread
-  (`inheritedMask = 0`, `inheritedIgnored = 0` are linked too, D2132; runtime-arch,
-  rta-trustv/evidence-v1-launchstate-2026-12-17.md, addendum and addendum2: the mask and ignored values
-  re-measured without gdb via /proc/self/status, 3 runs).
-
-The main thread's footprint is B5's, so it is a parameter. -/
+/-- Single-process launch policy. The executable path and launch footprint are parameters.
+The environment is empty and standard file descriptors are inherited. -/
 def v1LaunchCfg (path : List UInt8) (footprint0 : State → List Buffer) : LaunchConfig :=
   { argv := [path], env := [], openFds := [0, 1, 2], rlimits := [(3, 8192 * 1024, 2 ^ 64 - 1)], inheritedMask := 0,
     inheritedIgnored := 0, files := [], footprint0 := footprint0, syncLocs0 := fun _ => [],
     dumpable0 := true, filters0 := [] }
-
-/-- The program `standard` v1 launches, pinned by its SHA-256 (D1662, Doug 2026-12-16): `signer-1657-p2.elf`,
-the registered signer recipe (D1578) relinked with `-Wl,--wrap=initialize_libuv` and a no-op
-`__wrap_initialize_libuv` (runtime-arch m13, `docs/ledger-research/measure/m13-libuv-probe.md`,
-`m13/SHA256SUMS`; the baseline rebuild reproduces the previous pin `872a9eb9…3d3e` byte for byte).
-- It is single-threaded by construction: libuv's event loop and its thread are never created. m13 (10
-  runs, `strace -f`): 1 task, 0 clone/clone3, 0 epoll. The static call graph reaches no `lean_uv_*` and
-  no Task creator.
-- The seal (`PR_SET_NO_NEW_PRIVS`, `seccomp(SET_MODE_FILTER, TSYNC)`) and the output (the registered
-  vector, sha256 `741ce57c…8abb8b`) are those of the previous pin. Its syscall sequence is the previous
-  one minus the libuv block.
-- Recipe: `specs/programs/v1-signer/07fea54d/source/` (`reproduce.sh`). It reproduces this sha byte for
-  byte, including from a fresh clone (runtime-arch, main 2fe1864).
-- Re-census, `docs/ledger-research/measure/m14-repin.md`: 10 `strace -f` runs with 1 task and 0 clone/fork,
-  the registered output, and the seal (Threads 1, NoNewPrivs 1, Seccomp 2, 1 filter). 27 syscalls observed:
-  `872a`'s minus clone3, epoll_*, eventfd2, pipe2, faccessat, getcpu and sched_yield.
-  `docs/syscall-census.tsv` and `docs/signal-census.md` are regenerated for it.
-- Not yet installed under `/usr/local/libexec/armcert/` (needs root; Doug). -/
-def signerSha256 : String := "07fea54d0a1d74009ad284990221ff3095157781a0a836fbd4c360f24d9bbadf"
 
 /-- `GLIBC_TUNABLES=`, as the bytes an environment entry starts with. -/
 def glibcTunablesPrefix : List UInt8 := "GLIBC_TUNABLES=".toUTF8.toList

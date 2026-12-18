@@ -8,7 +8,7 @@ public import OSWitness.Linux.Calls.Brk
 /-!
 # B1 Space: positive (satisfiability) witnesses (burn-3 B1 review, required before freeze)
 
-Each row admits the kernel's real outcome on the signer's paths (mimalloc):
+Each row admits the kernel's real outcome:
 - `mmap(A, 4096, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0)` at a free aligned `A`
   returns `A`, records one anonymous read-write page that reads as zero (not yet faulted in);
 - `munmap(A, n)` of an aligned, non-stack-reserve range returns 0 and drops its pages;
@@ -119,8 +119,7 @@ open Classical in
 private def reprotectK (k : LinuxK) (P : BitVec 64) (b : Buffer) : LinuxK :=
   { k with regions := fun va => if b.Contains va then (k.regions va).map (reprotect P) else k.regions va }
 
-/-- `mprotect(A, L, P)` of an aligned, fully recorded range returns 0 and reprotects every page
-(the signer's case is `P = PROT_READ` on a read-write range). -/
+/-- `mprotect(A, L, P)` of an aligned, fully recorded range returns 0 and reprotects every page. -/
 theorem mprotectRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L P : BitVec 64)
     (hA : A.toNat % pageSize = 0)
     (rec : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va ≠ none)

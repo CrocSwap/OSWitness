@@ -8,16 +8,16 @@ public import OSWitness.Linux.Exit
 Each `*_admits` theorem shows that a row admits the real outcome. For any final user state the
 frame rule allows (X0 = return, memory changed only in the declared writes, mappings kept), the
 row holds of the kernel's result. Negatives cannot catch an over-constrained row, and these can.
-Rows on the signer's path:
+Covered rows include
 
 * `write(fd, buf, count)` on an open, writable, non-discarding object returns `count` and
-  appends the `count` bytes at `buf` (the signer's `write(1, sig, 64)` is `count = 64`).
+  appends the `count` bytes at `buf`.
 * A short write of `0 < n ≤ count` bytes is admitted too (`writeRow_admits_short`).
 * `read` on a readable descriptor returns any `n ≤ count` with the buffer written; EOF is `n = 0`.
 * `close` of an open descriptor returns 0 and drops it.
 * `openat` returns the lowest free descriptor, bound with the requested access.
 * `clock_gettime` returns 0 with the timespec written; `getrandom` returns any `n ≤ count`.
-* Every other row the signer reaches (census target 1) has a witness for its observed call too:
+* Additional successful cases cover
   eventfd2, epoll_create1/ctl/pwait, pipe2, faccessat, mlockall, getcpu, sysinfo, prlimit64 (read-only),
   readlinkat, fstat, getpid, gettid, sched_yield, writev, prctl (THP, DUMPABLE, NO_NEW_PRIVS) and the
   seccomp filter install.
@@ -77,8 +77,7 @@ theorem writeRow_admits_faultIn (i : CallInput LinuxK Nat) (d : FileDesc)
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
   exact ⟨bytes, hlen, hc, rfl⟩
 
-/-- A short write: `n` bytes accepted (`0 < n ≤ count`) and those `n` bytes appended. The signer
-loops on short writes. -/
+/-- A short write: `n` bytes accepted (`0 < n ≤ count`) and those `n` bytes appended. -/
 theorem writeRow_admits_short (i : CallInput LinuxK Nat) (d : FileDesc)
     (hfd : i.k.fds (fdArg (i.args 0)) = some d) (hw : d.writable = true)
     (hnd : i.k.discards d.obj = false) (n : BitVec 64) (hpos : 0 < n.toNat)
@@ -137,9 +136,7 @@ theorem getrandomRow_admits (i : CallInput LinuxK Nat) (n : BitVec 64)
     getrandomRow i (.done ⟨.ok n, [⟨i.args 0, (i.args 1).toNat⟩], [], i.k, none⟩ u') :=
   Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, fun _ hb => List.mem_singleton.mp hb, hn⟩
 
-/-! ## Witnesses for the other rows the signer reaches (census target 1; boss family-freeze rule)
-
-Generic forms first. Each instance names the census call it covers. -/
+/-! ## Descriptor and query witnesses -/
 
 theorem keepRow_admits (out : (Fin 6 → BitVec 64) → List Buffer)
     (ok : CallInput LinuxK Nat → BitVec 64 → Prop) (errnos : List Nat) (i : CallInput LinuxK Nat)
@@ -313,7 +310,7 @@ theorem writevRow_admits (i : CallInput LinuxK Nat) (d : FileDesc)
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
   exact ⟨bytes, hlen, rfl⟩
 
-/-! ### `prctl` and `seccomp` on the signer's path -/
+/-! ### `prctl` and `seccomp` -/
 
 /-- Any option other than 53 keeps SSBS. -/
 theorem prctlSsbs_none {i : CallInput LinuxK Nat} {e : CallEffect LinuxK}

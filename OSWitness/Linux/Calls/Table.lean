@@ -36,9 +36,7 @@ public import OSWitness.Contract.Laws
   otherwise (kernel/seccomp.c:1056-1084; arm64 defines no `__NR_uprobe`/`__NR_uretprobe`). With no
   filters, everything is allowed. With filters, the action is `filterAction filters n args`, a
   parameter: `seccompFilters` holds the programs as opaque words, and there is no BPF interpreter.
-  TODO(B2/B6): define the v1 classifier from the signer's one filter (signal-census §6, decoded
-  from `v1_filter` @0x549f0: an allow list, else KILL_PROCESS) and pin it in Deploy/V1 like
-  `signerSha256`, so the over-approximation disappears for the signer.
+  The deployment consumer supplies the classifier for its own filters.
 * Footprints, v1: `readsOf` and `writesOf` are `allMemory` for EVERY row: every entry of
   `linuxRowList` (all B2, C1, B4 and B5 rows, and restart_syscall) and every unmodelled row. That
   over-approximates soundly, and `RowWritesDeclared`/`RowReadsDeclared` hold outright
