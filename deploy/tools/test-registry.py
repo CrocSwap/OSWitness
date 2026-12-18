@@ -5,6 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 import runpy
 import tempfile
+import shutil
 
 root = Path(__file__).resolve().parents[1]
 check = runpy.run_path(str(root / "tools/registry.py"))["check"]
@@ -12,7 +13,7 @@ catalog = runpy.run_path(str(root / "tools/catalog.py"))
 digest = sha256((root / "lock.tsv").read_bytes()).hexdigest()
 
 def plant(name, expected="", *, entry="TOY", row="D-TOY", base="linux-gb10-base",
-          lock=digest, cite="D-TOY", cc="CC-TR-IRQPUBLIC"):
+          lock=digest, omit="", edit="", cite="D-TOY", cc="CC-TR-IRQPUBLIC"):
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp) / "tools"
         def put(file, text):
@@ -34,7 +35,9 @@ def plant(name, expected="", *, entry="TOY", row="D-TOY", base="linux-gb10-base"
         emit("claims","claim a b c note",["toy","-","-","-",cc])
         emit("lock","kind path sha256",*[
             ["file",str(f.relative_to(tmp)),sha256(f.read_bytes()).hexdigest()]
-            for f in t.rglob("*") if f.is_file()])
+            for f in t.rglob("*") if f.is_file() and str(f.relative_to(t)) != omit])
+        if edit:
+            (t / edit).write_text("# edited after lock\n")
         bad = check(root, False, tmp)
         if (not expected and bad) or (expected and not any(expected in x for x in bad)):
             raise SystemExit(f"{name}: expected {expected or 'clean'}, got {bad}")
@@ -49,3 +52,15 @@ plant("unknown base","unknown library profile",base="absent")
 plant("obsolete lock","stale deploy lock",lock="0"*64)
 plant("orphan","an orphan",cc="-")
 plant("unknown CC","not a claim-condition",cc="CC-BOGUS")
+
+plant("unlocked premise", "premises.tsv is not lock-listed", omit="programs/toy/premises.tsv")
+plant("tampered program check", "linux.py: program lock mismatch", edit="program-gates/TOY/linux.py")
+with tempfile.TemporaryDirectory() as tmp:
+    copy = Path(tmp) / "deploy"
+    shutil.copytree(root, copy)
+    library = copy / "library.tsv"
+    library.write_text(library.read_text().replace("\nEXTDEBUG\t", "\nD-VHE\t"))
+    (copy / "lock.tsv").write_text(runpy.run_path(str(root / "tools/relock.py"))["render"](copy))
+    if not any("entry shadows host premise" in e for e in check(copy, False)):
+        raise SystemExit("relocked host collision escaped")
+    print("PASS entry shadows host premise")

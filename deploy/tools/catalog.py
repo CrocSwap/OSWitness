@@ -39,6 +39,8 @@ def resolve(root, program=None):
     if len(ids) != len(lib):
         raise ValueError("duplicate library id")
     by_host = {r[0] for r in hosts}
+    if ids & by_host:
+        raise ValueError(f"entry shadows host premise: {sorted(ids & by_host)}")
     for r in lib:
         if r[5] != "-" and r[5] not in by_host:
             raise ValueError(f"{r[0]}: missing host premise")
@@ -49,6 +51,22 @@ def resolve(root, program=None):
     if not program:
         return reg, profiles, tiers, hosts, {}, {}, set()
     t = Path(program).resolve() / "tools"
+    files = [r for r in table(t / "lock.tsv", "kind path sha256") if r[0] == "file"]
+    locked = {path: digest for _, path, digest in files}
+    if len(files) != len(locked):
+        raise ValueError("duplicate program lock path")
+    inputs = [t / (name + ".tsv") for name in
+              ("program-gates", "program-profiles", "deploy-programs", "premises")]
+    inputs.extend(t.glob("programs/*/premises.tsv"))
+    inputs.extend(t.glob("program-gates/*/*.py"))
+    inputs.extend(t.glob("facts/*.tsv"))
+    inputs.extend(t / f for f in ("claims.tsv", "deploy-params.tsv", "release.tsv") if (t / f).exists())
+    for path in inputs:
+        key = str(path.relative_to(t.parent))
+        if key not in locked:
+            raise ValueError(f"{key} is not lock-listed")
+        if path.resolve() != path or not path.is_file() or sha256(path.read_bytes()).hexdigest() != locked[key]:
+            raise ValueError(f"{key}: program lock mismatch")
     local = table(t / "program-gates.tsv", ENTRY)
     models = table(t / "premises.tsv", HOST)
     prog_of = {}
@@ -72,10 +90,6 @@ def resolve(root, program=None):
                 raise ValueError(f"{r[0]}: invalid program level")
             prog_of[r[0]] = path.parent.name
             models.append(r)
-    locked = {r[1] for r in table(t / "lock.tsv", "kind path sha256") if r[0] == "file"}
-    for name in ("program-gates", "program-profiles", "deploy-programs", "premises"):
-        if f"tools/{name}.tsv" not in locked:
-            raise ValueError(f"{name}.tsv is not lock-listed")
     own = table(t / "program-profiles.tsv", PROFILE)
     dprog, combined, grades = {}, [], []
     tier = {p: tr for p, tr, _ in tiers}
