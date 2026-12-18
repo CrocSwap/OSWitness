@@ -4,9 +4,7 @@ public import OSWitness.Deploy.Premise
 /-!
 # The v1 standard deployment (DESIGN §7 `standard`, A-F12; lane B6, D1589). DRAFT.
 
-The concrete policies are measured or declared, and each value cites where it comes from:
-- signer launch inputs: D1578 REPORT, gb10 `~/fleet/sprint/single-thread-1578`;
-- the CPU set and memory policy: read on gb10 (kernel 7.0.0-1019-nvidia) on 2026-12-15.
+The launch policy constrains a caller-supplied path and initial footprint.
 
 What other lanes owe stays an explicit parameter of `v1Deploy`, never a `sorry`:
 - the main thread's launch footprint (B5 launch; its grounding is `Premise.LaunchGround`, D2055);
@@ -70,25 +68,8 @@ register on CPU `c`. The kernel then has the system capability `ARM64_SSBS`, and
 returns early (arch/arm64/kernel/process.c:547-563). Without it, a context switch rewrites PSTATE.SSBS
 from the task's spectre-v4 mitigation state, which breaks "a switch resumes the saved registers" for SSBS.
 
-Evidence on gb10 (kernel 7.0.0-1019-nvidia, 2026-12-15):
-- the 20 CPUs are 10 Cortex-X925 (MIDR 410fd851) and 10 Cortex-A725 (MIDR 410fd871), read by MRS pinned
-  to each CPU; both cores implement FEAT_SSBS (Arm TRMs);
-- the register can NOT be read from EL0: both cores are on the erratum-3194386 list
-  (cpu_errata.c `erratum_spec_ssbs_list`), so the kernel masks SSBS out of the EL0 view
-  (cpufeature.c:2418-2424). The EL0 read gives `0x101`, SSBS = 0, on every CPU, and HWCAP `ssbs` is
-  absent; neither shows the hardware value;
-- runtime-arch's observation table: docs/ledger-research/phase-b/b7-observation.tsv;
-- behaviour: docs/B7-ditprobe.out and docs/B7-ditprobe-repeat.out set SSBS = 0 at EL0 and read it back as 0 after a 20 ms nanosleep
-  context switch. Without `ARM64_SSBS`, `spectre_v4_enable_task_mitigation` would have set it from the
-  task's mitigation state (not requested under `prctl` mode, so SSBS = 1).
-
-The launcher check is therefore the kernel's capability, not an EL0 read.
-- EL1 evidence (Doug, root, 2026-12-15; docs/ledger-research/measure/ssbs-dmesg-doug-20261215.txt):
-  every logged boot of gb10 (2025-07-02 twice, 2026-10-20 three times, in `/var/log/kern.log*`) has
-  "CPU features: detected: Speculative Store Bypassing Safe (SSBS)", which is `ARM64_SSBS`, and "SSBS not
-  fully self-synchronizing", which is the erratum-3194386 workaround.
-- Caveat: the current boot (2026-10-25) has no captured line (`journalctl -k -b 0` is empty and dmesg has
-  rotated). It is the same hardware, and the capability is detected from the raw ID registers.
+Check the kernel capability separately. EL0 masks SSBS for CPUs affected by erratum 3194386
+(cpufeature.c, lines 2418–2424). A masked read does not establish the EL1 value.
 -/
 def V1CpusHaveSsbs (pfr1El1 : Nat → BitVec 64) : Prop :=
   ∀ c ∈ v1Placement.cpus, (pfr1El1 c).extractLsb' 4 4 ≠ 0#4

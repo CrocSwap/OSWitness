@@ -1,3 +1,5 @@
 # OSWitness
 
-General-purpose OS contract for AArch64 userland over IsaWitness. Design: docs/DESIGN.md (Doug decisions D1536-D1542). Depends only on IsaWitness. No push without Doug.
+OS contracts and deployment constraints for AArch64 user space over IsaWitness.
+
+See [the dependency and evidence guide](docs/DESIGN.md) for the scope of each library and how to resolve archived Linux ledger citations.

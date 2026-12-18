@@ -1,5 +1,0 @@
-239a240,243
-> 
-> /* D1657 probe P2: initialize_libuv is a no-op. */
-> void __wrap_initialize_libuv(void);
-> void __wrap_initialize_libuv(void) {}

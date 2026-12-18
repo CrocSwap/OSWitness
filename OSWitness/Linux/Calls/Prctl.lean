@@ -5,9 +5,8 @@ public import OSWitness.Linux.Rseq
 /-!
 # `prctl` (arm64 nr 167) and `seccomp` (nr 277) (lane B2, D1589)
 
-The census options are `PR_SET_DUMPABLE` (4), `PR_SET_NO_NEW_PRIVS` (38), `PR_SET_THP_DISABLE` (41)
-and `PR_GET_TAGGED_ADDR_CTRL` (56), plus `seccomp(SECCOMP_SET_MODE_FILTER, TSYNC, fprog)` (the
-signer's seal). Each gets an exact row. Any other `prctl` option may change only the fields in its
+The modelled options are `PR_SET_DUMPABLE` (4), `PR_SET_NO_NEW_PRIVS` (38), `PR_SET_THP_DISABLE` (41)
+and `PR_GET_TAGGED_ADDR_CTRL` (56), plus `seccomp(SECCOMP_SET_MODE_FILTER, TSYNC, fprog)`. Each gets an exact row. Any other `prctl` option may change only the fields in its
 change set (`PrctlOther`). **Integration rule:** a lane that adds a `LinuxK` field some other
 `prctl` option changes (e.g. the tagged-address control, A-F3) must add it to `PrctlOther`;
 otherwise the row claims the field is kept.

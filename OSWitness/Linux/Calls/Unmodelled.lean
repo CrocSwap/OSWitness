@@ -4,8 +4,7 @@ public import OSWitness.Linux.Calls.Common
 /-!
 # Implemented but unmodelled calls (lane B2, D1589; boss: never ENOSYS for an implemented call)
 
-Linux 7.0.0-1019 implements every call listed here. The signer links each one, but no census
-run reaches it (evidence `static-linked`), so v1 does not model its semantics. Each gets the most
+Linux 7.0.0-1019 implements every call listed here. Each gets the most
 permissive row the frozen spine allows. It may complete with any return, write any user memory
 (declared reads and writes are the whole address space) and edit any mapping inside its
 `mapEdits`. It may change in `K` only the descriptors, the regions inside `mapEdits` (A-F1),
@@ -25,7 +24,7 @@ structure UnmodelledCall where
   name : String
   output : Bool
 
-/-- The `static-linked` census calls outside lanes B1, B4 and B5 (docs/syscall-census.tsv). -/
+/-- Implemented calls with permissive effects under this kernel contract. -/
 def unmodelledCalls : List UnmodelledCall := [
   ⟨24, "dup3", false⟩,
   ⟨26, "inotify_init1", false⟩,

@@ -1,2 +1,0 @@
-cpu0 CTR_EL0=0x9444c004 ns/read: MIDR_EL1(trapped control)=91.4 CTR_EL0=0.4 CNTVCT_EL0=18.7 CNTFRQ_EL0=0.6 TPIDR_EL0(hw control)=0.5
-cpu5 CTR_EL0=0x9444c004 ns/read: MIDR_EL1(trapped control)=66.8 CTR_EL0=0.3 CNTVCT_EL0=13.2 CNTFRQ_EL0=0.3 TPIDR_EL0(hw control)=0.3

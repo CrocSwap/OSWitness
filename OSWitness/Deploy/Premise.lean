@@ -97,7 +97,7 @@ def EnvAtomicStep (k k' : O.K) (st : RunStep) : Prop :=
     -- lazy zeroing and rseq updates write memory or mappings only).
     st.post.regs = st.pre.regs ∧
     -- Doug 14:0xZ (spine change 2): an environment effect never changes the thread's saved
-    -- registers (operating rule: no ptrace or debugger attach to the signer; row D-NOPTRACE).
+    -- registers (operating rule: no ptrace or debugger attach to the process; row D-NOPTRACE).
     O.threads.saved k' (tidOf st.n) = O.threads.saved k (tidOf st.n) ∧
     (∀ p, reads p ↔ Changed st p) ∧ (∀ p, writes p ↔ Changed st p) ∧ (∀ p, ¬ sync p)
 

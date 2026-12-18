@@ -76,36 +76,21 @@ Gaps, which are design decisions:
 
 The views already carry them: `UserRegs.dit`/`ssbs` (`Machine/Views.lean:26-36`, A-F3). Their Linux behaviour:
 
-| Path | Spine/B4 statement | Kernel source (7.0.0-1019) | GB10 measurement |
-|---|---|---|---|
-| syscall return | the frame rule keeps every register except X0 (`Ret.regs`, `Effects.lean:45,92`) | `kernel_entry` sets kernel DIT=1 (`entry.S:199`); the user value comes back from SPSR on eret | preserved, 4/4 combinations |
-| restart | `u'.regs = u.regs` (`Event.lean:125`) | same | n/a (same path) |
-| IRQ / preemption / migration | silent: `RseqUpdate` keeps the registers apart from an rseq abort's PC (`Rseq.lean:26`) | same entry/exit; `ssbs_thread_switch` returns early when every CPU has SSBS (`process.c:547-563`) | preserved over a 0.3 s busy loop and a 20 ms sleep, on both X925 (cpu 18) and A725 (cpu 0) |
-| fault → handler | handler entry: `u'.regs = {u.regs with gpr, sp, pc}`, so DIT/SSBS are inherited (`SigFrame.lean:152`) | `setup_return` changes only BTYPE, TCO, ZA/SM (`signal.c:1512-1527`) | handler sees the thread's DIT/SSBS (SIGSEGV) |
-| signal → handler | same | same | handler sees the thread's DIT/SSBS (SIGUSR1) |
-| sigreturn | restored from the frame's saved pstate (`PstateSaved`, `SigFrame.lean:111-116`, D1598) | `restore_sigframe` reads `pstate` (`signal.c:1030`); `valid_native_regs` clears only RES0 bits, not 24 or 12 (`ptrace.c:2460-2500`) | restores the saved values even when the handler flipped both |
+| Path | Spine/B4 statement | Kernel source (7.0.0-1019) |
+|---|---|--- |
+| syscall return | the frame rule keeps every register except X0 (`Ret.regs`, `Effects.lean:45,92`) | `kernel_entry` sets kernel DIT=1 (`entry.S:199`); the user value comes back from SPSR on eret |
+| restart | `u'.regs = u.regs` (`Event.lean:125`) | same |
+| IRQ / preemption / migration | silent: `RseqUpdate` keeps the registers apart from an rseq abort's PC (`Rseq.lean:26`) | same entry/exit; `ssbs_thread_switch` returns early when every CPU has SSBS (`process.c:547-563`) |
+| fault → handler | handler entry: `u'.regs = {u.regs with gpr, sp, pc}`, so DIT/SSBS are inherited (`SigFrame.lean:152`) | `setup_return` changes only BTYPE, TCO, ZA/SM (`signal.c:1512-1527`) |
+| signal → handler | same | same |
+| sigreturn | restored from the frame's saved pstate (`PstateSaved`, `SigFrame.lean:111-116`, D1598) | `restore_sigframe` reads `pstate` (`signal.c:1030`); `valid_native_regs` clears only RES0 bits, not 24 or 12 (`ptrace.c:2460-2500`) |
 
-Measurements: `docs/B7-ditprobe.c` and `docs/B7-ditprobe.out` (GB10, `taskset -c 18` and `-c 0`).
+Reproduce register observations with the two C probes in this directory.
 Signal rule for DIT: **the handler runs with the interrupted thread's DIT** (and SSBS), and sigreturn
 restores the frame's values. A CT1 proof therefore keeps DIT=1 across handlers with no OS work, and a handler
 that clears DIT does not leak that change past sigreturn, unless it edits the frame's pstate on purpose.
 
-SSBS-specific findings:
-- seccomp: `seccomp(SET_MODE_FILTER)` without `SPEC_ALLOW` calls `arch_seccomp_spec_mitigate`
-  (`kernel/seccomp.c:460-461`). arm64 defines none, so the generic no-op runs, and the signer's seal leaves SSBS
-  unchanged. Measured: caller and peer thread keep SSBS=1, and the speculation state stays 0x3
-  (`docs/B7-seccompssbs.c/.out`).
-- **Finding F-B7-1:** `prctl(PR_SET_SPECULATION_CTRL, PR_SPEC_STORE_BYPASS, …)` rewrites the task's SSBS in
-  `pt_regs` (`proton-pack.c:749` → `spectre_v4_enable_task_mitigation` → `__update_pstate_ssbs`). A done
-  result cannot express this: the spine frame rule fixes every register but X0. So `PrctlOther` is wrong for
-  that option. It is not on the v1 path (the census prctl options are 4/38/41/56, DESIGN §7 v1 conditions), so
-  v1 is unaffected. In general, either the deployment excludes it (current state), or the spine frame would
-  need a "PSTATE.SSBS may change" disjunct, which is a spine change for Doug. **No v1 action; flagged.**
-- Deployment dependency: preservation across context switch relies on the `ARM64_SSBS` cap (every CPU
-  implements SSBS: X925 and A725 both do). On a heterogeneous system without it,
-  `spectre_v4_enable_task_mitigation` forces SSBS from the mitigation state (`process.c:547-563`). The B7
-  Linux theorem takes this as a named deployment condition (GB10 evidence: the measurement plus
-  `/sys/.../spec_store_bypass` = "disabled via prctl").
+The kernel may mask SSBS in its user view. Require the deployment condition on context switch and exclude prctl operations that can change saved PSTATE unless the frame rule explicitly covers them.
 
 ## 4. CT2, the OS half: kernel writes confined to declared writes
 

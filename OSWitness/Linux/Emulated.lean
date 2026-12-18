@@ -63,8 +63,7 @@ def midrX925 : BitVec 64 := 0x410fd851#64
 /-- The MIDRs of GB10's 20 cores (10 A725 and 10 X925). -/
 def gb10Midrs : List (BitVec 64) := [midrA725, midrX925]
 
-/-- GB10 sanitized EL0 view of the emulated ID space (CRm 2..7), measured on every core of the
-pinned build (`docs/ledger-research/measure/b3-idregs.c`, `.out`): identical on cpus 0-19; registers
+/-- GB10 sanitized EL0 view of the emulated ID space (CRm 2..7), registers
 not listed read 0. PFR0 (4,0), PFR1 (4,1), ZFR0 (4,4), DFR0 (5,0), ISAR0-2 (6,0-2), MMFR0-2 (7,0-2). -/
 def gb10IdValue (r : SysRegId) : BitVec 64 :=
   match r.crm, r.op2 with

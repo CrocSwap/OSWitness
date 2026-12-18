@@ -4,19 +4,19 @@ public import OSWitness.Linux.Calls.Sigaction
 public import OSWitness.Linux.Calls.Sigprocmask
 public import OSWitness.Linux.Calls.Sigaltstack
 /-!
-# C4 for Linux, the signal calls: census checks and negatives
+# C4 for Linux, the signal calls: mask checks and negatives
 -/
 @[expose] public section
 namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
-/-- Census §4: `SIG_SETMASK` of the full set gives 0xfffffffffffbfeff (all but SIGKILL, SIGSTOP). -/
+/-- `SIG_SETMASK` of the full set gives 0xfffffffffffbfeff (all but SIGKILL, SIGSTOP). -/
 theorem census_full_mask (old : BitVec 64) :
     newMask 2 old (BitVec.allOnes 64) = some 0xfffffffffffbfeff#64 := by
   simp [newMask]; decide
 
-/-- Census §2: the signer's SIGSEGV/SIGBUS flags `SA_ONSTACK | SA_SIGINFO` survive `UAPI_SA_FLAGS`. -/
+/-- SIGSEGV/SIGBUS flags `SA_ONSTACK | SA_SIGINFO` survive `UAPI_SA_FLAGS`. -/
 theorem census_segv_flags : 0x08000004#64 &&& uapiSaFlags = 0x08000004#64 := by decide
 
 /-- `SA_IMMUTABLE` is never installed from user space. -/
@@ -53,9 +53,9 @@ theorem altstack_small_refused {cur : AltStack} {usp sp : BitVec 64} {fl : BitVe
   · simp
   · split
     · simp
-    · simp [same, nodis, small]
+    · simp
 
-/-- Census §3: the signer's 16 KiB alternate stack is accepted. -/
+/-- A 16 KiB alternate stack is accepted. -/
 theorem census_altstack_ok {cur : AltStack} {usp sp : BitVec 64}
     (off : onSigStack cur usp = false) :
     altStackUpdate cur usp sp 0#32 0x4000 = .inr ⟨sp, 0x4000, 0#32⟩ ∨

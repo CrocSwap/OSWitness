@@ -6,10 +6,7 @@ public import OSWitness.Linux.State
 # v1 signal mask (Doug D1759; Phase C M1b' J4)
 
 `AllBlockableBlocked k tid`: thread `tid` blocks every blockable signal; only SIGKILL and SIGSTOP
-(`unblockable`) stay unblocked (mask `fffffffffffbfeff`). The v1 signer sets this mask in its
-pre-seal start-up and again in `v1_seal` (after glibc's thread start-up), and never unblocks. That
-is a deployment fact recorded with evidence in the ledger (m14/m15 strace mask, m13 call graph),
-not proved here. The function-card join (M1b') cites it to exclude signal delivery during a call:
+(`unblockable`) stay unblocked (mask `fffffffffffbfeff`). The deployment must establish this mask for each relevant thread.
 SIGKILL ends the run, and SIGSTOP/SIGCONT resume silently.
 
 Caveat (runtime-arch; signal.c:1294-1311): a forced synchronous fault on a blocked signal unblocks

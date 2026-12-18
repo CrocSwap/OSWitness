@@ -30,9 +30,7 @@ def gb10IdView (F₀ : ArmFull.Feature → Bool) : OSWitness.Chip.IdView :=
 
 /-- The GB10 chip: a state is on core `c` when its registers match some core of the GB10 profile
 (IDs, decided features, IMPDEF vector lengths). Its Cortex-X925 and Cortex-A725 tables differ only
-on FEAT_RPRFM (X925 decides it false; A725 leaves it undecided), and the v1 signer has no RPRFM
-instruction: `objdump -d` (GNU binutils 2.42) of signer-1657-p2 (sha256 07fea54d...) has 0 `rprfm`
-and 0 `prfm` lines, and no undecoded word (sve-byte, 2026-12-16).
+on FEAT_RPRFM (X925 decides it false; A725 leaves it undecided), so a consumer must justify use of that feature separately.
 
 A core state also shows GB10's EL0 ID view (`gb10IdView F₀`, Doug D2052), so every core of the CPU
 set agrees on it (A-F5, `gb10Chip_agree`). Matching the profile alone does not pin `CTR_EL0`,

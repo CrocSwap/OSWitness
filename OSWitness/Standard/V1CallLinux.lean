@@ -8,15 +8,12 @@ public import OSWitness.Linux.V1Rseq
 
 `linuxQuietLaws`: for the GB10 Linux contract, thread `tid` and a footprint `F`, the predicate
 `LinuxQuiet tid F` meets `QuietLaws`. `LinuxQuiet` says:
-- every signal with a handler is blocked and kills by default (`HandledBlocked`). For the v1 signer
-  the handled signals are SIGSEGV and SIGBUS (runtime-arch m14/gdb: SigCgt = {7, 11}), both
-  blocked by `AllBlockableBlocked` (D1759) and core by default. A forced blocked signal takes its
+- every signal with a handler is blocked and kills by default (`HandledBlocked`). A forced blocked signal takes its
   default (spine `DefaultApplies`, Linux `force_sig_info_to_task`), so no handler runs;
 - `tid` is the only thread;
 - if rseq is registered, `rseq_cs` reads `0` in the thread's content, and `F` avoids the rseq
   kernel fields (burn-3: explicit);
-- `F` avoids the lazy-free pages. For v1 the lazy-free set is empty after the seal: mimalloc's
-  purge is off and `madvise` is not on the post-seal filter (runtime-arch, m14).
+- `F` avoids the lazy-free pages.
 
 One hypothesis, `ResidencyRefined tid`, is the model refinement queued for Doug (one re-freeze of
 `Linux/Faults.lean`, with `RseqCsCleared`; burn-3 and runtime-arch confirmed the finding). Its
@@ -168,7 +165,7 @@ theorem linux_deliverCore {k : LinuxK} {tid : Nat} {u : UserSide} {sig : Signal}
     unfold deliverWith at hd
     dsimp only at hd
     by_cases hn : (k.sig.action sig.num).handler = sigDfl ∨ (k.sig.action sig.num).handler = sigIgn
-    · rw [if_pos hn] at hd
+    · rw [ite_eq_left hn] at hd
       obtain ⟨hu, hs, _, ha, hb, _⟩ := hd
       exact .inr ⟨t, k', ho, hu, hs, ha, hb⟩
     · exact absurd (hk (fun e => hn (.inl e)) (fun e => hn (.inr e))) hnk
@@ -306,7 +303,7 @@ theorem linuxQuiet_nonvacuous (tid : Nat) (area : VA) (r : UserRegs) (m : VA →
   single := rfl
   rseq := by
     intro a ha
-    simp only [v1QuietK, if_true, Option.some.injEq] at ha
+    simp only [v1QuietK, ite_true, Option.some.injEq] at ha
     subst ha
     refine ⟨?_, fun _ h => h⟩
     have : space.content (v1QuietK tid area) ⟨r, m, fun _ => some 0#8⟩ = fun _ => some 0#8 := by
@@ -314,7 +311,7 @@ theorem linuxQuiet_nonvacuous (tid : Nat) (area : VA) (r : UserRegs) (m : VA →
     rw [this]; exact readLE_zero _ 8
   low := by
     intro a ha
-    simp only [v1QuietK, if_true, Option.some.injEq] at ha
+    simp only [v1QuietK, ite_true, Option.some.injEq] at ha
     subst ha
     exact harea
   lazy := fun _ _ h => h

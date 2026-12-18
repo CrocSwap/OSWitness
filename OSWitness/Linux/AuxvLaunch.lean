@@ -16,7 +16,7 @@ it on entry (arch/arm64/kernel/entry.S:49-50 `kernel_ventry`) and on switch (pro
 arch/arm64/kernel/fpsimd.c `fpsimd_flush_thread`). PSTATE.DIT is 0; PSTATE.SSBS follows the
 Spectre-v4 policy (arch/arm64/kernel/proton-pack.c:656-666, called from `start_thread`
 processor.h:340): 1 when the mitigation is off, or under the dynamic policy for a task without
-`TIF_SSBD`; measured 1 after exec on GB10 (docs/B7-ditprobe.out:2). Two deployment conditions
+`TIF_SSBD`; verify after exec with the B7 probe. Two deployment conditions
 make it 1: the kernel's Spectre-v4 policy is not forced on (no `ssbd=force-on`), and the launcher
 has not set `PR_SPEC_DISABLE` for SSB (`TIF_SSBD` survives exec unless `PR_SPEC_DISABLE_NOEXEC`,
 process.c:846-849). `start_thread_common` sets PSTATE to `PSR_MODE_EL0t`: EL0, AArch64, no

@@ -18,8 +18,7 @@ PSTATE.SSBS. This file covers the other events that return to user:
   delivery wrote, the thread gets back the DIT and SSBS it had when the signal arrived, whatever the
   handler did to the live bits (`sigreturn_restores_dit_ssbs`).
 
-GB10 evidence: `docs/B7-ditprobe.c` and `docs/B7-ditprobe.out` (Cortex-X925 and Cortex-A725), with
-every DIT/SSBS combination preserved across these paths.
+Reproduce the register observations with the B7 probes in docs.
 
 Deployment condition (named, not a premise): the model's context switch (`SwitchFrom`) resumes the
 saved registers. Linux does that for SSBS only when every CPU implements FEAT_SSBS (the `ARM64_SSBS`

@@ -6,7 +6,7 @@ OSWitness. Source list: IsaWitness `docs/memmodel/C4-DESIGN-DRAFT.md` §1 plus b
 
 Standing caveat: OSWitness v1 trusts only the single-threaded premise `Deploy.SeqAArch64`, plus
 `ExecSingleThread`. The multi-threaded run relation `Drafts.SCRunK` and its premise
-`Drafts.DrfScAArch64` are a v2 draft and are NOT trusted (Z1: the 872a signer is racy). Every
+`Drafts.DrfScAArch64` are a v2 draft and are NOT trusted. Every
 multi-threaded C1-C3 consumer therefore stays conditional on that draft. This map says which OSWitness
 clause discharges each hypothesis once a multi-threaded premise is trusted.
 
@@ -27,5 +27,4 @@ clause discharges each hypothesis once a multi-threaded premise is trusted.
 
 Not stated, by decision (burn-5 H1(ii); boss flag 20261217T061446): a futex wait/wake ordering law
 (`SwitchFrom` skips waiting threads). No C1-C3 consumer needs the `WAKE -> woken` edge, and the guard
-would restrict the model's behaviours, adding trust. The rejected patch is kept in GB10
-`~/fleet/rw/osw-conc/.scratch/p4-guard.patch`.
+would restrict the model’s behaviours, adding trust.

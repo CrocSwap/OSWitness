@@ -1,8 +1,0 @@
-fffff7a00000-fffff7b20000 r--p 00000000 103:02 10420966                  /home/doug/fleet/rw/osw-ledger/.scratch/z1/signer-872a.elf
-fffff7b2f000-fffff7e3a000 r-xp 0011f000 103:02 10420966                  /home/doug/fleet/rw/osw-ledger/.scratch/z1/signer-872a.elf
-fffff7e49000-fffff7e65000 rw-p 00429000 103:02 10420966                  /home/doug/fleet/rw/osw-ledger/.scratch/z1/signer-872a.elf
-fffff7e74000-fffff7e7e000 rw-p 00444000 103:02 10420966                  /home/doug/fleet/rw/osw-ledger/.scratch/z1/signer-872a.elf
-fffff7e7e000-fffff7eb9000 rw-p 00000000 00:00 0 
-fffff7ffa000-fffff7ffe000 r--p 00000000 00:00 0                          [vvar]
-fffff7ffe000-fffff8000000 r-xp 00000000 00:00 0                          [vdso]
-fffffffdf000-1000000000000 rw-p 00000000 00:00 0                         [stack]

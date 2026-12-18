@@ -4,8 +4,7 @@ public import OSWitness.Linux.Calls.Sigaltstack
 /-!
 # Linux signal delivery on arm64 (C4, B4; ledger F5)
 
-`arch/arm64/kernel/signal.c` for the pinned build; layout measured on GB10
-(`docs/ledger-research/measure/b4-frame.c`, `b4-lr.c`, `b4-frame.out`).
+`arch/arm64/kernel/signal.c` for the pinned build; see the archived frame measurements for this kernel.
 
 **Placement** (`get_sigframe`, `:1404`): the top is `sigsp(sp)` (the alternate stack top when the
 action has `SA_ONSTACK`, an alternate stack is set and the thread is not on it), the frame record

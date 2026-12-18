@@ -60,8 +60,7 @@ structure LinuxCfg (s : State) : Prop where
 
 /-- Data memory at every EL0 resume is backed RAM and the page tables are protected (Doug D1709):
 IsaWitness `DataMemoryBacked`. Linux maps page-table pages only in the kernel's linear map, never at
-EL0, and E0E = 0 (`INIT_SCTLR_EL1_MMU_ON`, `CONFIG_CPU_LITTLE_ENDIAN=y`); the v1 signer maps no
-device memory. That every mapped RAM byte is in the model's memory is a model premise. Evidence per
+EL0, and E0E = 0 (`INIT_SCTLR_EL1_MMU_ON`, `CONFIG_CPU_LITTLE_ENDIAN=y`). The deployment excludes device mappings. That every mapped RAM byte is in the model's memory is a model premise. Evidence per
 field: the `linuxResumeInv` row of `Ledger/provided.tsv`. -/
 def LinuxMemBacked (s : State) : Prop := IsaWitness.Std.Cycle.DataMemoryBacked s
 
