@@ -17,31 +17,31 @@
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1906; burn-3 PASS 4d97562 15:35Z): ISAWITNESS_PIN -> 7cefc1652 (recovered IsaWitness, D1898; immutable package isaw-pkg-7cefc16528a); gates.py pin row only.
 # Re-frozen 2026-12-16 (boss, B6 standing instruction D1913; burn-3 PASS 1a35ac3 16:05Z): ISAWITNESS_PIN -> c464cd60c57 (immutable package isaw-pkg-c464cd60c57); gates.py pin row only.
 4d62efc9fc5ce9f7b0567587ac8a1355938e799813f37ceee13df067f330969e  OSWitness/Chip/Interface.lean
-d279698a989d20c5c632e4b78a60ea01bfcb6131bf64ce9c3add719af7bef947  OSWitness/Contract/Effects.lean
-955bccc077f49c3648d5e2f33ddc7322b9117e8621f2ff5e3caa910efd264718  OSWitness/Contract/Event.lean
+dfa4fdf7d0cf8ef7dda9f37e5a9f1236cd4f7e5645cda93f3d5e79a1d48b7465  OSWitness/Contract/Effects.lean
+77104899312e59efb44d857a0d612da5772468ea478d4248f47aef7168850d11  OSWitness/Contract/Event.lean
 bd8c4dd8e511db948b18be56dfe2c71dd220d68c828cb42182120753387f8566  OSWitness/Contract/Family/Exits.lean
 6e7ccd1ca486b263adff28d2dcb3b44ba66872e0b9d6d6899f31d2685fb1458a  OSWitness/Contract/Family/Faults.lean
 f5602f01c8999d23be260f021bb0e4b3d4ec9fc34f3894c2ec8faedc5319ec77  OSWitness/Contract/Family/FaultsEmulation.lean
 c90fa1bfc20459488f12a71bbd9c79e6e2195db59a664976ede2bdaf97200b0c  OSWitness/Contract/Family/FaultsNegatives.lean
 f7d5a08943cf4369908aa617d4b6cca15c8b9463f0c70d88375f1d114c856237  OSWitness/Contract/Family/Launch.lean
 5ada5fe11a4fd0ef918d45caf7eee49dd45178a2b60a87e10931009e2fde4efd  OSWitness/Contract/Family/LaunchNegatives.lean
-6de5a9c8231fe39586989f0fced63ef4cfeffae6ad9e2d6281f89c8882b32bc3  OSWitness/Contract/Family/Observation.lean
+e783132065ecb4979404c494ebf757cf9532359b4fd98986075754068a56d2df  OSWitness/Contract/Family/Observation.lean
 633f9365ed067312482c885020d3673c5de04f088dee72cd704cc9547b665f32  OSWitness/Contract/Family/Provided.lean
 d1882b5bdb0e6f82f73f806fcb463538a1fa5181e242038684aa2e0458103700  OSWitness/Contract/Family/ProvidedNegatives.lean
 6931ea5307a621f0cc08e99ed2e671d2f0a8c9cf99898d1a653b80b6e1bd0b8f  OSWitness/Contract/Family/Signals.lean
 c459d656adcf4f6567529675bb6d8a6a2590fdd740cf34956993da0255dd72fd  OSWitness/Contract/Family/Space.lean
 66d9a92801d12bc6b2786a3a84a047161f01a2a1a3c5d11f898fa4ecac9efcb4  OSWitness/Contract/Family/Threads.lean
-f92155807a0d61fa2be50e211de03952bdda080b8e477688e44923ac7f0b46fb  OSWitness/Contract/Laws.lean
-655c5841a3e5cda57397959d402dcb20edec62978b10b25f97aba72afb95f02a  OSWitness/Contract/Negatives.lean
+2911d2766fdc10b45441845a89c84ceeca2aea26f87b4233da2faad746be72be  OSWitness/Contract/Laws.lean
+f812d4c44a89018587546d55b06a77389c8b02600e3ab15f1cc62f71190520cc  OSWitness/Contract/Negatives.lean
 c7fac6c8bd9cba5f024b08c7d9ffccd428ec6194bc35147905f6dc1c61b849dd  OSWitness/Contract/Outcome.lean
 dd692d8ad60752fbf9cfad1873107c2a89db4cf818d4903467253b5b9a1386b7  OSWitness/Contract/Output.lean
 356837e14b5289765a0e391b59329503cc19bd700ccd330c3efe3b1053d64150  OSWitness/Contract/Resume.lean
 e70766b92ae445ab9a33e3f59021614951f7c08988369dac309af6bcc07a34e1  OSWitness/Contract/Row.lean
-e632ea54ca98d980d264e01c2ee6745e186e77b73202d2d161e339a43bafcc89  OSWitness/Contract/Rseq.lean
+a44a6b9365bd7c894c41367d720174d4a3ff06587846e3e14f2b268b8f4b404d  OSWitness/Contract/Rseq.lean
 6f1071f29798e743f3312ba3ed45a0308d3494045a0e376629cb6efff8791040  OSWitness/Contract/SpaceDefs.lean
 930b541dadb49da48763ae851bcbe78a048d5508ed29b38afde6eb25210002d8  OSWitness/Contract/Spec.lean
 7fb86475b593bbd4ae613ac4cb762786e19132f9a81040d4a2f5093747d4f9e9  OSWitness/Contract/SpineFields.lean
-cae2ee9a1c86fdc98f2371e75b74f644d6c4f3062a7a53b375405c6eefe3f61d  OSWitness/Deploy/Env.lean
+9e02cfe363646276fe1614645c764b8c9fd1993a2081c27947d9faef8f671499  OSWitness/Deploy/Env.lean
 e68eb3ac540fde126885c83c10534314b5424496458849056540953c6aa92130  OSWitness/Deploy/Interface.lean
 2807a07d38ac7c93a520cc7c82614ca94d33315f5dd5be14ee9aa1e2dc617df9  OSWitness/Deploy/Negatives.lean
 5ea6213eaf14e9a16803142acbfae7798567d5b5902abd5b2cb6d5f97ea07e87  OSWitness/Deploy/Premise.lean
@@ -82,7 +82,7 @@ e331d4b5094851cc65a1afdbcf0abe868da299b145a62fb8d0ffdc039797f297  OSWitness/Linu
 e862c1449b0a0d0f55e19d9362696cbfab147baadea1833ed277c45faa52e72d  OSWitness/Linux/Calls/Sigaltstack.lean
 3f4891f8c719f649200f7180c9e920e585065b355e6c61cf57d64af03d535a74  OSWitness/Linux/Calls/Sigprocmask.lean
 caa8c03ee67f26d7f5636477c44d979a0169e1cb4b7da8b99fdb638037e64584  OSWitness/Linux/Calls/SpaceRowFacts.lean
-369d5113235237bf58fd6163ce91462db80d5b0b4e277b6fdcd7825075d75c55  OSWitness/Linux/Calls/SpaceWitness.lean
+1a0d409ed5d744909e687abe8bc932e179431b34fdc531dfbbe28b7487ca8c2d  OSWitness/Linux/Calls/SpaceWitness.lean
 a903723c1423c794095fe2466447f9b1ad7801e483246cc888e0ff329052be03  OSWitness/Linux/Calls/Table.lean
 a068f44dfcd1889dcb6b91398298cc517bd9ab22c0f5d8aecc87ff18be6f5a29  OSWitness/Linux/Calls/TableLaws.lean
 64957c34fc5e23f38c2ede18d70d2876bdcfc09235b94a942199b89d09ca6a20  OSWitness/Linux/Calls/TableLawsLift.lean
@@ -99,7 +99,7 @@ f100a1133c4f53d80f40cff41ef5fcce90dee567229a25bea05a2ed763ba6ff6  OSWitness/Linu
 e57b70afe0ff7256602b16d1963aefc1fdd800adee1a9b32e51a04f45fb0804e  OSWitness/Linux/ExitFacts.lean
 3df22d26fcd3b035db15df048403bb9e52091f9cf088a849b6ea67ef88c91a6c  OSWitness/Linux/ExitTid.lean
 8f556a21a4658decf3f0556e1e6df5c9b50f51baf5338bd6aa687ea2f622f48a  OSWitness/Linux/ExitTidFacts.lean
-6df64ee441f68bbd70ab51bd79f6e023ee86740842b693258984996a1279b5a7  OSWitness/Linux/Faults.lean
+91663ae89e9c6c9385bf7ffff31f6e5007f3d46ae8fbee62c4d46ef8bea7e3a9  OSWitness/Linux/Faults.lean
 c9277de59de93d88ab8ba4f75a416d908339a777071c2bf276ae833b426e455e  OSWitness/Linux/FaultsFacts.lean
 5951a45b8587dd511b50a99295c604c91715f17b64a7466abafce4ac8497b8e7  OSWitness/Linux/Inv.lean
 8f6a271d049edc7dba6c90263c3c02c1f8c7a06e0ce10c55a86e196365fc86f5  OSWitness/Linux/Kill.lean
@@ -130,8 +130,8 @@ d2913fa06f19e5ca32994ed9a5f61c42f1e12913027daf86ba92c141d368ecd1  OSWitness/Linu
 653d0e79c002e1e9a8a18ed4f8ca318d4c5f758d891bcb476adfd6d95781aac5  OSWitness/Linux/StateFacts.lean
 8cf8f0a2d2c4cfd82f10222142ffe111d7ee96a185d89f72497f7a5d68c427b2  OSWitness/Linux/Threads.lean
 ca79d4bbb2bcf17b3a3392844c4fb77eac3506528b503de18cf5d835d06d600d  OSWitness/Linux/ThreadsFacts.lean
-0584a38b805c8d19e641bc37ffd19f23ba5450346a9e341a46317cd252819cbb  OSWitness/Linux/Vdso.lean
-46c4fe307bf89066275c95a09e5eed3e788b395610f6e709c49c4ac3339ae91b  OSWitness/Linux/VdsoFacts.lean
+c4cd4449c8af225bf971459db7f21e02f85b5ff9776be14d5e528678d9a33765  OSWitness/Linux/Vdso.lean
+1aee99cf5326b5ada0647817b7b876adf72a0bfd54d9ef668c7333c8be32699f  OSWitness/Linux/VdsoFacts.lean
 0a9eb919069120e44f52769a628d7198bab9a85054b8547c5e0f744e5269b9bf  OSWitness/Linux/Wait.lean
 a2788eda8ae0e354dfe86336a0ae94a734c749a47f1340b8a740889c4a8986ff  OSWitness/Linux/WaitFacts.lean
 3d0bdf0c4045ae96fdef4cec7262717c2cd4544030ab11afb5c6efb8c3bcb57b  OSWitness/Machine/Boundary.lean
@@ -146,8 +146,8 @@ da6d25ecd1241cded746741f38f0111e8247244a8c4f6c1c79923a01837fea1c  OSWitness/Mach
 846a8d0597e2b15d3373e083930a06627388fed11adb0dd35440af480b13eaee  OSWitness/Linux/V1Signals.lean
 60a131176d524260e94ff6df972b8724e62f4f00fedc5b30bf9f3ae98900554b  OSWitness/Standard/V1Abi.lean
 2f836c146deb6ed70ed9a6ed47783d3a63e807b5bada606847960305e254b17c  OSWitness/Standard/V1Call.lean
-baa450419eef82168ee87257f3f23b8b6b2da8ef33d61fe1bb3f3a05e3df7430  OSWitness/Standard/V1CallLinux.lean
-dc36d2a1cb6afc7ca03cb63f8d311dd48c083a3bbba1e317ab307be742b8fad1  OSWitness/Standard/V1CallLinuxR.lean
+56c95b1f85ec84d012ae59239b1c5a4a35975e0ec9eee31174627c9051773236  OSWitness/Standard/V1CallLinux.lean
+2809e1589cb0c1caa06b80144a11b6d67c95daac150c6b12a8c1cda3d01e4705  OSWitness/Standard/V1CallLinuxR.lean
 db3572a01ee070e73a847d45c7120bcc89abda6c920373432918b78dc34c41fd  OSWitness/Standard/V1Cfg.lean
 755cb220b39253652aaeb9eb3f63283baea50dfe672fbc8d65a75a877a8fa369  OSWitness/Standard/V1Join.lean
 72e813f03516fad41ab193e7ec218a850ad2f860df6be6759eafad9492cc9efa  OSWitness/Standard/V1SeqView.lean
@@ -168,7 +168,7 @@ db3572a01ee070e73a847d45c7120bcc89abda6c920373432918b78dc34c41fd  OSWitness/Stan
 # Re-frozen 2026-12-17 (boss, pin-only repin 10 -> isaw cfa8e5b75; burn-3 PASS cc9d57d; D2163) (boss 05:30Z GO, D2122 R1 batched repin): ISAWITNESS_PIN -> cfa8e5b75 (immutable, chattr +i package isaw-pkg-cfa8e5b756f, registry pin a27c86d6; adds irqwitness 379185717, btypenext f81619a18, tworun b8d06ccf0 + c35626221, launch-1 8220df891; additive, 68 files)
 # Re-frozen 2026-12-17 (boss D2184; Doug D2167 C4 + D2168/D2176 trust link; burn-3 ACCEPT c4-p1 b99416d + memlink 5d895c4/cb7da90, burn-5 PASS; land branch 8c49350; ONE re-freeze for conc c4-p1 b99416d + irqw memlink cb7da90 + isaw repin 11): ISAWITNESS_PIN -> 49aba6e84 (immutable, chattr +i package isaw-pkg-49aba6e84f5, registry pin 98d83d09; adds surge LtbSealWitnessR2 8fd0121a2 + SvcCycle d4b9df5ea; additive, 19 files); NEW SPINE FILES hashed (Contract/LawsC4, Deploy/MemLink/Interface+Proof)
 # Re-frozen 2026-12-17 (boss D2198; Doug D2191 callNr = (gpr 8) mod 2^32 + D2192 vDSO as generated word list; burn-3 ACCEPT dc39c11): rehashed Contract/Event.lean, Linux/Vdso.lean
-983bbd79f4819a68cdfa83ef78c3d18f13eb57788d4a12905ebf1f17ba027364  OSWitness/Contract/LawsC4.lean
+7cfeafd29d525c94ad3b0c64d95d08f9ed72dc969cf096761151df96ae9c8f2a  OSWitness/Contract/LawsC4.lean
 adcb9405aadb6a5c194ca9046b52c62474c1b7087ca19a4ea002c89b30f01b33  OSWitness/Deploy/MemLink/Interface.lean
 15d6f0b8c1f30d3a2cab9d4f18636a2cde40dbac586c9407a0fcf66f565215a1  OSWitness/Deploy/MemLink/Proof.lean
 # Re-frozen 2026-12-17 (boss, pin-only repin 12 -> isaw 142c67db0e7; burn-3 PASS e475b63 10:18Z; D2233) (boss 10:23Z GO, repin 12): ISAWITNESS_PIN -> 142c67db0e7 (immutable, chattr +i package isaw-pkg-142c67db0e7, registry pin e3a94a9d; adds D2169 SvcCycleAF dd1635c4d, OsMaintainedSeeReset 5b6ffedd7/69e844bbf, W1Seal 2deed62bd, IscSealWitnessV2 876119a4e, D2189 allowlist 8d092043b; fast-forward, 36 files added (32 .lean + 4 tools), 4 tools/ files modified by additions only, no .lean modified; burn-3 PASS 10:18Z)
@@ -192,3 +192,4 @@ adcb9405aadb6a5c194ca9046b52c62474c1b7087ca19a4ea002c89b30f01b33  OSWitness/Depl
 # Re-frozen 2026-12-18 (boss D2470; repin 16 = IsaWitness release v0.1, pin-only, reviewer-2 PASS 06:24Z): ISAWITNESS_PIN -> 2ac48d62638 (annotated tag v0.1; sealed store isaw-pkg-2ac48d62638); gates.py pin row only.
 # Re-frozen 2026-12-18 (boss D2475; repin 17 = IsaWitness release v0.2, pin-only): ISAWITNESS_PIN -> 391c12619ee (annotated tag v0.2; sealed store isaw-pkg-391c12619ee); gates.py pin row only.
 # Re-frozen 2026-12-18 (release v0.4; PENDING boss GO): ISAWITNESS_PIN -> 34ac830062a (sealed store isaw-pkg-34ac830062a); gates.py pin row only.
+# Re-frozen 2026-12-18 (D2484 step 3, tagclose 631f03f = OSWitness tree 67075d9f; PENDING boss GO): 14 source rows per D2478-spine.tsv.
