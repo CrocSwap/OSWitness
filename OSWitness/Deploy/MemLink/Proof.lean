@@ -77,15 +77,5 @@ theorem trust_of_linkFrom (main : Nat) : TrustOfLinkFrom O real D tidOf main := 
     exact sailCycle_of_memmodel O real D C P hC2 hisa hcr x hx _ c hc
   | atomic r w y sp => exact h
 
-theorem sealPos_spec : SealPosSpec := by
-  intro P r x n h
-  unfold sealPos at h
-  split at h
-  · rename_i hx; cases h; exact Classical.choose_spec hx
-  · cases h
-
-theorem sealPos_unique : SealPosUnique := by
-  intro P r x n m hn hm; rw [hn] at hm; cases hm; rfl
-
 end OSWitness.Deploy.MemLink
 end

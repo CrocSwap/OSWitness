@@ -138,7 +138,7 @@ def TrustOfLink (main : Nat) : Prop :=
 /-! ### From a run position (D2311, Doug D2334): the post-seal link
 
 The same link, read from a recorded cycle of the run instead of from launch. The start position
-is a function of the run (`sealPos`), never chosen by a view. The start kernel record is any
+is a function of the run, never chosen by a view. The start kernel record is any
 record the statement chooses with the run, meeting a condition `Start` that may read the run, the
 record and the chosen suffix (e.g. the seal record that ends the pre-seal view, the split of the
 run's states, and the body facts of the suffix). -/
@@ -148,25 +148,6 @@ def CycleObs.pc (c : CycleObs) : VA := c.pre.regs._PC
 
 /-- The state a recorded cycle starts in, with its trace's memory. -/
 def CycleObs.start (c : CycleObs) : State := {c.pre with mem := c.trace.mem}
-
-/-- `n` is the first recorded cycle of `x` that starts at `r`. -/
-def FirstAt (P : CycleProj) (r : VA) (x : RealRun) (n : Nat) : Prop :=
-  (∃ c, P.obs x n = some c ∧ c.pc = r) ∧ ∀ m < n, ∀ c, P.obs x m = some c → c.pc ≠ r
-
-/-- The first recorded cycle of `x` that starts at `r` (e.g. the seal routine's return), if any.
-There is at most one first such cycle, so this is a function of the run. -/
-def sealPos (P : CycleProj) (r : VA) (x : RealRun) : Option Nat :=
-  open Classical in
-  if h : ∃ n, FirstAt P r x n then some (Classical.choose h) else none
-
-/-- `sealPos` is one position (`sealPos_unique`). -/
-def SealPosUnique : Prop :=
-  ∀ (P : CycleProj) (r : VA) (x : RealRun) (n m : Nat),
-    sealPos P r x = some n → sealPos P r x = some m → n = m
-
-/-- `sealPos` is the first recorded cycle at `r` (`sealPos_spec`). -/
-def SealPosSpec : Prop :=
-  ∀ (P : CycleProj) (r : VA) (x : RealRun) (n : Nat), sealPos P r x = some n → FirstAt P r x n
 
 /-- Step `i` (a `.cycle` step) is the recorded cycle `n` places after its position. -/
 def RecordedFrom (P : CycleProj) (x : RealRun) (n : Nat) (seq : List RunStep) (i : Nat)

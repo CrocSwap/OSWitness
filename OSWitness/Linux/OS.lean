@@ -9,8 +9,7 @@ public import OSWitness.Linux.Exit
 public import OSWitness.Linux.RseqRow
 public import OSWitness.Linux.Calls.Table
 public import OSWitness.Contract.Resume
-public import IsaWitness.Cycle.Interface.Vocab
-public import IsaWitness.Arch.Interface.Memory.Store
+public import OSWitness.Machine.ResumeContext
 /-!
 # The Linux contract `linuxOS` (lane B6, integrator; boss 2026-12-15, D1654)
 

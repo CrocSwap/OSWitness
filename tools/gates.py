@@ -4,7 +4,7 @@ Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation
 import argparse, json, os, re, sys, time
 
 ISAWITNESS_PIN = "a231064315ec3008735486009477af810a0c79b2"
-LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard", "Drafts", "DeployTies"]
+LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard", "DeployTies"]
 # DESIGN §9: what each package may import inside OSWitness (strictly downward).
 ALLOWED = {
     "DeployTies": {"Standard", "Deploy", "Contract", "Machine", "Chip"},
@@ -14,11 +14,9 @@ ALLOWED = {
     "Deploy": {"Contract", "Machine", "Chip"},
     "Linux": {"Contract", "Machine", "Chip"},
     "Standard": {"Deploy", "Linux", "Contract", "Machine", "Chip"},
-    # v2 drafts (D1580): untrusted, not spine; nothing imports them.
-    "Drafts": {"Standard", "Deploy", "Linux", "Contract", "Machine", "Chip", "Drafts"},
 }
 # Packages that may import IsaWitness directly ("adapters over IsaWitness"): the rest see it through Machine.
-ISA_DIRECT = {"Machine", "Chip", "Deploy", "Standard", "Drafts", "DeployTies"}
+ISA_DIRECT = {"Machine", "Chip", "Deploy", "Standard", "DeployTies"}
 # G-vocab: exact names (not substrings: ELF program headers stay legal) and namespace components.
 # IsaWitness's dependencies at ISAWITNESS_PIN, as they appear inherited in OSWitness's manifest.
 INHERITED_PIN = {"IsaWitnessModel": {"type": "path", "dir": ".lake/packages/IsaWitness/model", "url": None, "rev": None}}
@@ -147,6 +145,13 @@ def g_vocab(root, files):
                     v.append(f"{rel}: {full} in banned namespace {c}")
     return v
 
+# These exact build inputs are replayed independently of tracked source checks.
+GENERATED_INPUTS = {
+    "Chip": {"OSWitness.Generated.Profile"},
+    "Linux": {"OSWitness.Generated.Vdso"},
+}
+
+
 def g_layer(root, files):
     v = []
     for rel, imports, _ in files:
@@ -156,6 +161,8 @@ def g_layer(root, files):
         for i in imports:
             if i.startswith("OSWitness."):
                 tgt = i.split(".")[1]
+                if i in GENERATED_INPUTS.get(me, ()):
+                    continue
                 if tgt != me and tgt not in ALLOWED[me]:
                     v.append(f"{rel}: {me} imports {i} ({tgt} is not below {me})")
             elif i.startswith("IsaWitness") or i in ("Sail", "ArmFull") or i.startswith(("Sail.", "ArmFull.")):
@@ -223,7 +230,10 @@ def g_spine(root, files):
     return v
 
 SPINE_LOCK = os.path.join("tools", "spine.lock")
-LOCKED_EXTRA = ("tools/gates.py", "lakefile.toml", "OSWitness/DeployTies/Attribute.lean",
+LOCKED_EXTRA = ("OSWitness/DeployTies/LibraryStates.lean", "OSWitness/Linux/VdsoCode.lean",
+                "tools/host_profile.py", "tools/generate.py", "tools/kernel_text.py",
+                "deploy/tools/host_view.py", "deploy/checks/IDVIEW/read.c",
+                "tools/gates.py", "lakefile.toml", "OSWitness/DeployTies/Attribute.lean",
                 "OSWitness/DeployTies/LibraryWitness.lean", "deploy/untied.tsv", "deploy/ruling.tsv",
                 "deploy/tools/catalog.py", "deploy/tools/relock.py", "deploy/tools/registry.py",
                 "deploy/tools/tieslean.py", "deploy/tools/test-registry.py", "deploy/tools/test-ties.py")
@@ -337,17 +347,14 @@ FROZEN_FAMILY = (
 # Statement freeze (Doug 16:28Z, boss 16:37Z, 2026-12-16): the v1 instance files that carry trusted
 # statements (definitions the premises, the claim or the card consume) are hash-locked like the spine.
 # They stay outside is_spine (D1596: they name Linux instance definitions, so G-spine's body rule does not
-# apply). Proof-only V1 files (V1SeqViewProof, V1RunR, V1Witness, V1CallLinuxA) and Drafts stay unlocked.
+# apply). Proof-only V1 files (V1SeqViewProof, V1CallLinuxA) stay unlocked.
 FROZEN_STATEMENTS = (
     "OSWitness/Deploy/V1.lean",
     "OSWitness/Linux/V1Rseq.lean",
     "OSWitness/Linux/V1Signals.lean",
-    "OSWitness/Standard/V1Abi.lean",
     "OSWitness/Standard/V1Call.lean",
     "OSWitness/Standard/V1CallLinux.lean",
-    "OSWitness/Standard/V1CallLinuxR.lean",
     "OSWitness/Standard/V1Cfg.lean",
-    "OSWitness/Standard/V1Join.lean",
     "OSWitness/Standard/V1SeqView.lean",
 )
 

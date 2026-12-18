@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Generated.Profile
+public import OSWitness.Chip.El0Profile
 public import OSWitness.Linux.Faults
 public import OSWitness.Contract.Family.FaultsEmulation
 /-!

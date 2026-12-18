@@ -2,7 +2,7 @@
 module
 public import OSWitness.Deploy.Interface
 public import IsaWitness.ModelIface.Step.Export.UserMappedPage
-public import OSWitness.Generated.Profile
+public import OSWitness.Chip.El0Profile
 
 /-! Non-vacuity of deployment meanings. The negative states are counterexamples to
 the predicates, without any claim that the deployment admits those states. -/
