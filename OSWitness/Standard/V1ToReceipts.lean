@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Standard.V1SealStep
+public import IsaWitness.Std.MemModel.SinglePE
 
 /-! # D2667 stage 2: real paths to receipts (`toReceipts`), one direction
 
@@ -393,6 +394,37 @@ theorem toReceipts (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 →
   intro k₀ s₀ seq ks ls kf sf hX hp
   exact ⟨_, pathReceipt_ok hX hp, rfl, rfl, rfl, rfl, fun _ => rfl,
     fun _ _ h => pathReceipt_source h⟩
+
+/-! ## The planned memory direction -/
+
+open IsaWitness.Std.MemModel IsaWitness.Std.MemModel.Bridge in
+/-- **D2667: the memory direction.** On the real cycles, C2 conformance, single-threadedness,
+walk-write separation (`CoveredTTW armCls`) and range give `ReadsLatest`. Each real cycle's
+trace is executed, so C2 gives a consistent realizing execution. O-B3b (IW
+`singlePE_obligationV2`) makes it single-PE, hence `Sequential`. Then every read's source is the
+latest earlier write (`srcf_eq_src_seq`), whose value is Sail's byte (`toExec_val_ttw`), as in
+IW `obs_eq_replay_seq` with `CoveredTTW` in place of `Covered`. -/
+theorem readsLatest_of_planned (M : RealSys) (C : ChipMemConfig) : PlannedMemEquiv M C := by
+  intro hC2 hprem k st c src k' hst
+  obtain ⟨hst1, hcov, hrange⟩ := hprem k st c src k' hst
+  refine ⟨hst1, ?_⟩
+  let cyc : Conformance.HwTrace → Prop :=
+    fun tr => ∃ k st c src k', M.step k st (some c, src) k' ∧ tr = toIface c.trace
+  have hx : cyc (toIface c.trace) := ⟨k, st, c, src, k', hst, rfl⟩
+  have hfmt : SailFormat cyc := by
+    rintro tr ⟨_, _, c', _, _, _, h⟩
+    exact ⟨c'.trace, h⟩
+  obtain ⟨ex, hreal, hcons⟩ := hC2 (toIface c.trace) hx
+  obtain ⟨hsp⟩ := singlePE_obligationV2 C.variant cyc hfmt (toIface c.trace) ex hx hst1 hreal
+  have hwf : ex.WellFormed C.variant := hreal.1.2.2.2.2.2.2.2.2.2.2.2
+  have hseq : SinglePE.Sequential C.variant ex :=
+    SinglePE.singlePE_consistent_implies_sequential C.variant ex hsp hwf hcons
+  obtain ⟨srcf, hv, rfl⟩ := realizesV2_bridge C.variant c.trace ex hreal
+  intro i hr
+  rw [← hv.val i hr, Thread.srcf_eq_src_seq C.variant hv hseq i hr]
+  have h2 := Thread.toExec_val_ttw Thread.armCls c.trace.log c.trace.mem hcov hrange i
+  simp only [Thread.evVal, hr, Bool.false_eq_true, ite_false] at h2
+  exact h2
 
 end OSWitness.Standard.SealStep
 end
