@@ -12,14 +12,15 @@ adequacy premises about the real machine replace the receipt rows. Every theorem
    cycle label with the memory events, EL0 to EL0, record kept), or one atomic action under the
    F1-F5 laws: `KernelStep`, `WakeStep`, `EnvAtomicStep` or `ReparkStep`, with no spawn.
 2. `Path`: finite paths of `SealStep` with their records and labels. `CardForm` is the card's
-   shape: from every `X k₀ s₀`, along every path, the conclusion at every entry state.
+   shape: from every `X k₀ s₀`, along every path, the conclusion at every entry state. That is
+   safety at prefix endpoints only: no continuation, window or output claim.
 3. `RealSys` and `Adequate`: the real machine's observed steps from a state, and the per-step
-   premises. A hardware step is a Sail step (pointwise HwISAC). Its reads return the latest
-   write in the current memory (`ReadsLatest`, single-thread stepwise memory). A kernel step
-   meets its contract. `PlannedMemEquiv` states the planned route from SealC2At, walk-write
+   premises, each a separate field: shape and replay label, pointwise HwISAC, the Sail step
+   (more than HwISAC), reads return the latest write (`ReadsLatest`, reads only), and a kernel
+   step meets its contract. `PlannedMemEquiv` states the planned route from SealC2At, walk-write
    coverage and range to `ReadsLatest` (IW `exec_val_ttw`).
-4. `ToReceipts` and `FromReceipts`: the equivalence with today's receipt form, so
-   `structLink`/`sealLink` are reused unchanged.
+4. `ToReceipts`: paths to today's receipt form, one direction, so `structLink`/`sealLink` are
+   reused unchanged. The converse is dropped (r2, V 9868).
 5. Rows: see `D2660-note.md`.
 6. `ExecutesPaths`: `D.Executes` stays a field (21 uses). One premise identifies it with the
    real paths from X states, and this replaces `Covers`. -/
@@ -90,11 +91,15 @@ structure RealSys where
 /-- The real paths. -/
 abbrev RealPath (M : RealSys) := PathOf M.step
 
-/-- Each read of a hardware cycle returns the latest write in the current memory: every
-observed byte value is the Sail value from the cycle's start memory (`c.start.mem =
-c.trace.mem`, single thread). -/
+/-- Each READ of a hardware cycle returns the latest write in the current memory: every observed
+read byte is the Sail value from the cycle's start memory (`c.start.mem = c.trace.mem`). The
+trace is single-threaded. Writes are not constrained: the bridge uses the Sail value of a
+write whatever `obs` says (IW `Trace.evOfT`, `ExecIface.obs_eq_replay_seq`; V 4991). Fetches
+and table-walk reads are not in `bytesOfLog` (classified byte accesses only). -/
 def ReadsLatest (c : CycleObs) : Prop :=
-  ∀ i, c.trace.obs i = (Thread.bytesOfLog Thread.armCls c.trace.log c.trace.mem 0 0)[i].val
+  c.trace.singleThreaded ∧
+    ∀ i, (Thread.bytesOfLog Thread.armCls c.trace.log c.trace.mem 0 0)[i].isWrite = false →
+      c.trace.obs i = (Thread.bytesOfLog Thread.armCls c.trace.log c.trace.mem 0 0)[i].val
 
 /-- HwISAC at one cycle (the pointwise form of `SealHwISAC`). -/
 def PointwiseHwISAC (c : CycleObs) : Prop :=
@@ -102,12 +107,17 @@ def PointwiseHwISAC (c : CycleObs) : Prop :=
     withMem c.post.mem
       (IsaWitness.Std.Cycle.machineTop real {resetSeeV42 c.pre with mem := m'}) = .ok () c.post
 
-/-- **(3)** Per-step adequacy. A hardware step is a user cycle whose Sail step is the
-observed one (pointwise HwISAC). Its reads return the latest write. A kernel, wake,
-environment or repark step meets its contract. -/
+/-- **(3)** Per-step adequacy, local to one observed step. Each field is a separate
+premise. `sail` is MORE than pointwise HwISAC: it asserts the Sail step itself, and the replay
+`Label` (V 9868 (3)). `mem` is read-only (`ReadsLatest`) and is not used to derive `sail`.
+Coverage (that `M.step` is all the steps) is not here: it is the whole-run adapter
+`ExecutesPaths`. -/
 structure Adequate (M : RealSys) : Prop where
-  hw : ∀ k st c k', M.step k st (some c) k' →
-    UserCycle real main st c ∧ PointwiseHwISAC real c ∧ k' = k
+  shape : ∀ k st c k', M.step k st (some c) k' →
+    st.n = main ∧ st.kind = .cycle ∧ st.env = false ∧ Label st (some c) ∧
+      st.pre.regs.PSTATE.EL = 0#2 ∧ st.post.regs.PSTATE.EL = 0#2 ∧ k' = k
+  isa : ∀ k st c k', M.step k st (some c) k' → PointwiseHwISAC real c
+  sail : ∀ k st c k', M.step k st (some c) k' → SailCycleV42 real st.pre st.post
   mem : ∀ k st c k', M.step k st (some c) k' → ReadsLatest c
   kernel : ∀ k st k', M.step k st none k' → AtomicAction vvar vdso fa real D tidOf main k k' st
 
@@ -119,11 +129,12 @@ def RealIsModel (M : RealSys) : Prop :=
 /-- The planned memory equivalence: on the real cycles, C2 conformance, walk-write coverage and
 range give `ReadsLatest` (O-B3b, then IW `exec_val_ttw` per log). The converse is not
 claimed. -/
-def PlannedMemEquiv (M : RealSys) (C : ChipMemConfig)
-    (covTTW : List Sail.ConcurrencyInterfaceV1.Event → Prop) : Prop :=
+def PlannedMemEquiv (M : RealSys) (C : ChipMemConfig) : Prop :=
   let cyc := fun tr => ∃ k st c k', M.step k st (some c) k' ∧ tr = toIface c.trace
   Conformance.ConformsTraceV2 C cyc →
-    (∀ k st c k', M.step k st (some c) k' → covTTW c.trace.log ∧ ∀ e ∈ c.trace.log, Thread.InRange e) →
+    (∀ k st c k', M.step k st (some c) k' →
+      Thread.CoveredTTW Thread.armCls c.trace.log ∧ ∀ e ∈ c.trace.log, Thread.InRange e ∧
+        c.trace.singleThreaded) →
     ∀ k st c k', M.step k st (some c) k' → ReadsLatest c
 
 /-! ## 4. Equivalence with the receipt form -/
@@ -135,14 +146,11 @@ def runOf (s₀ : State) (seq : List RunStep) (kf : LinuxK) : RealRun where
   states := fun n => if n = main then threadStates seq main else []
   output := (linuxOS vvar vdso fa).Output kf
 
-/-- The source of each raw action, read from its kind and its label (a repark is marked
-separately in `Obs.repark`). -/
-def sourceOf (st : RunStep) (o : Option CycleObs) (k : LinuxK) (k' : LinuxK) : Source → Prop
-  | .user => o.isSome
-  | .entry t => o = none ∧ EntryStep real st.pre t ∧ KernelStep (linuxOS vvar vdso fa) real tidOf k k' st
-  | .wake a b => o = none ∧ k.saved (tidOf st.n) = some a ∧ WakeRegs a b
-  | .environment => o = none ∧ st.env = true
-  | .repark => o = none ∧ ReparkStep (linuxOS vvar vdso fa) tidOf k k' st
+/-- The source recorded for a raw action is its actual one: a label exactly for a user cycle, and
+the receipt's own local law at that source (`Local`). For `.entry t`, `t` is the actual entry
+state of the kernel step; for `.wake a b`, the actual saved and restored registers (V 9868 (2)). -/
+def sourceOf (st : RunStep) (o : Option CycleObs) (k k' : LinuxK) (src : Source) : Prop :=
+  (o.isSome ↔ src = .user) ∧ Local vvar vdso fa real D tidOf k k' st src
 
 /-- A live receipt of a real path from an X state. -/
 def PathReceipt (M : RealSys) (X : LinuxK → State → Prop) (b : Receipt) : Prop :=
@@ -151,31 +159,40 @@ def PathReceipt (M : RealSys) (X : LinuxK → State → Prop) (b : Receipt) : Pr
       (∀ i, b.labels i = (os[i]?).join) ∧
       b.run = runOf vvar vdso fa main b.start b.history.seq kf ∧
       ∀ i st o k k', b.history.seq[i]? = some st → os[i]? = some o → b.history.ks[i]? = some k →
-        b.history.ks[i + 1]? = some k' → sourceOf vvar vdso fa real tidOf st o k k' (b.history.source i)
+        b.history.ks[i + 1]? = some k' → sourceOf vvar vdso fa real D tidOf st o k k' (b.history.source i)
 
-/-- **(6)** `Executes` stays a field. This one premise identifies it with the runs of real
-paths from X states, and it replaces `Covers` and the receipt source. -/
+/-- **(6)** `Executes` stays a field. This whole-run adapter, outside local adequacy (V 9868 (4)),
+identifies it with the runs of real paths from X states. It replaces `Covers` and the receipt
+source. -/
 def ExecutesPaths (M : RealSys) (X : LinuxK → State → Prop) : Prop :=
   ∀ x, D.Executes x ↔ ∃ k₀ s₀ seq ks os kf sf, X k₀ s₀ ∧ RealPath M k₀ s₀ seq ks os kf sf ∧
     x = runOf vvar vdso fa main s₀ seq kf
 
-/-- **(4a)** From paths to receipts: under adequacy and `ExecutesPaths`, the real paths give a
-receipt source, with repark marks read from the steps, that satisfies `StructInputs`. Every
-actual receipt is a live path receipt. So `structLink` gives `LinkFacts` with no receipt
-rows. -/
+/-- The fixed atomic law of a receipt: the step's own contract at its records. -/
+def stepOK (b : Receipt) (i : Nat) (st : RunStep) : Prop :=
+  ∃ k k', b.history.ks[i]? = some k ∧ b.history.ks[i + 1]? = some k' ∧
+    AtomicAction vvar vdso fa real D tidOf main k k' st
+
+/-- **(4a)** From paths to receipts (r2). Under adequacy and `ExecutesPaths`, there is a receipt
+source with the fixed atomic law `stepOK` such that EVERY real path from an X state is an actual
+receipt with exactly its raw actions, records and labels. Every actual receipt is a live path
+receipt whose sources are the actual ones. The source satisfies `StructInputs`, so
+`structLink`/`sealLink` and their consumers are reused unchanged. -/
 def ToReceipts (M : RealSys) (X : LinuxK → State → Prop) (filters : List (List Nat))
     (termFP : LinuxK → Nat → Nat → Prop) : Prop :=
   Adequate vvar vdso fa real D tidOf main M → ExecutesPaths vvar vdso fa D main M X →
     SealCut tidOf main filters X → Policy fa filters →
-    ∃ S : Obs, S.termFP = termFP ∧ (∀ b, S.actual b → PathReceipt vvar vdso fa real tidOf main M X b) ∧
+    ∃ S : Obs, S.termFP = termFP ∧ S.atomicOK = stepOK vvar vdso fa real D tidOf main ∧
+      (∀ k₀ s₀ seq ks os kf sf, X k₀ s₀ → RealPath M k₀ s₀ seq ks os kf sf →
+        ∃ b, S.actual b ∧ b.kernel = k₀ ∧ b.start = s₀ ∧ b.history.seq = seq ∧
+          b.history.ks = ks ∧ ∀ i, b.labels i = (os[i]?).join) ∧
+      (∀ b, S.actual b → PathReceipt vvar vdso fa real D tidOf main M X b) ∧
       StructInputs vvar vdso fa real D tidOf main filters S X
 
-/-- **(4b)** From receipts to paths: every actual receipt under `StructInputs` is a model path
-from its cut, with the receipt's records and labels. -/
-def FromReceipts (S : Obs) (X : LinuxK → State → Prop) (filters : List (List Nat)) : Prop :=
-  StructInputs vvar vdso fa real D tidOf main filters S X → ∀ b, S.actual b →
-    ∃ kf sf, Path vvar vdso fa real D tidOf main b.kernel b.start b.history.seq b.history.ks
-      ((List.range b.history.seq.length).map b.labels) kf sf
+/-! **(4b)** dropped (V 9868 (1)): a receipt's `CutExec`/`SCRun` fixes only registers and
+memory continuity between steps, not whole-state equality, so an actual receipt is not a
+`Path` (which chains `st.pre = s` on full states). A converse would need explicit continuity
+in `CutExec` or a separate register/memory path. It is not claimed. -/
 
 end OSWitness.Standard.SealStep
 end
