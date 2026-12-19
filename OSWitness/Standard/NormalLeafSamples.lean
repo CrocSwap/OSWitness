@@ -5,13 +5,14 @@ public import OSWitness.Standard.NormalLeafExample
 
 @[expose] public section
 namespace OSWitness.Standard.NormalLeaf
+open IsaWitness.Chip.GB10 (gb10)
 open OSWitness.Deploy.NormalLeaf
 set_option autoImplicit false
 
-/-- One varying feature line and nineteen identical lines. The raw count
+/-- One varying feature line and identical remaining lines. The raw count
 can be varied independently of the list of tokenized feature lines. -/
 def sample (row : List String) : CpuSample :=
-  ⟨20, row :: List.replicate 19 ["fp", "asimd"]⟩
+  ⟨gb10.peCount, row :: List.replicate (gb10.peCount - 1) ["fp", "asimd"]⟩
 
 def control : Inputs :=
   ⟨selection, some (sample ["fp"]), some (sample ["fp"])⟩

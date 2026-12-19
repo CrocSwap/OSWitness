@@ -1,9 +1,11 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import IsaWitness.Chip.Interface.DeploymentProfile
 public import OSWitness.Deploy.NormalLeafRead
 
 @[expose] public section
 namespace OSWitness.Deploy.NormalLeaf
+open IsaWitness.Chip.GB10 (gb10)
 set_option autoImplicit false
 
 /-- Parsed CPU records from one endpoint. Preserve the number of processor
@@ -15,8 +17,8 @@ structure CpuSample where
 
 /-- The checker rejects any feature token beginning with lowercase mte. -/
 def CpuSample.check (s : CpuSample) : Bool :=
-  s.processors == 20 && s.features.length == 20 &&
-    s.features.all fun row => row.all fun token => !((token.toList.take 3 == ['m', 't', 'e']))
+  s.processors == gb10.peCount && s.features.length == gb10.peCount &&
+    s.features.all fun row => row.all fun token => !(token.toList.take 3 == ['m', 't', 'e'])
 
 /-- After checking both counts independently, compare sets of token lists.
 The checker normalizes whitespace and ignores duplicate rows and CPU order. -/
