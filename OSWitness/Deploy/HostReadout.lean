@@ -8,7 +8,12 @@ set_option autoImplicit false
 
 /-- HOST-READOUT-PRIV. The caller supplies every available OS and driver
 read capability, including unused ones, with accurate principal and channel
-classification. Activity statistics and self-timing have separate policies. -/
+classification. Only the deployment’s own supervisor qualifies. Classify
+each facet of mixed interfaces separately. The clock channel includes
+delivered and reference cycles, averages and throttle indicators. Thermal
+includes package and SoC sensors and fan proxies. Electrical includes
+power, energy, current and voltage for SoC, CPU and GPU domains.
+Activity statistics and self-timing have separate policies. -/
 inductive Principal where
   | root | supervisor | other (id : Nat)
   deriving DecidableEq
