@@ -14,22 +14,22 @@ variable {O : OSContract} {real : Type} [SailReal real] {D : DeploymentConstrain
   {seq : List RunStep} {ks : List O.K} {s₀ : State} {tid : O.Tid} {main : Nat}
 
 /-- Boundary i is the cut at zero, otherwise the preceding raw post. -/
-def boundary (s : State) (xs : List RunStep) : Nat → Option State
+def cutBoundary (s : State) (xs : List RunStep) : Nat → Option State
   | 0 => some s
   | j+1 => xs[j]?.map (·.post)
 
 theorem boundary_after {i : Nat} {a : RunStep} (ha : seq[i]? = some a) :
-    boundary s₀ seq (i+1) = some a.post := by simp [boundary, ha]
+    cutBoundary s₀ seq (i+1) = some a.post := by simp [cutBoundary, ha]
 
 theorem boundary_last (s : State) (xs : List RunStep) :
-    ∃ t, boundary s xs xs.length = some t := by
+    ∃ t, cutBoundary s xs xs.length = some t := by
   generalize he : xs.length = n
   cases n with
   | zero => exact ⟨s, rfl⟩
   | succ i => exact ⟨_, boundary_after (List.getElem?_eq_getElem (l := xs) (i := i) (by omega))⟩
 
 theorem Boundaries.before (b : Boundaries O real D tid main s₀ seq ks)
-    {i : Nat} {a : RunStep} {s : State} (hp : boundary s₀ seq i = some s)
+    {i : Nat} {a : RunStep} {s : State} (hp : cutBoundary s₀ seq i = some s)
     (ha : seq[i]? = some a) : SameRM s a.pre := by
   cases i with
   | zero =>
@@ -44,7 +44,7 @@ endpoints. At zero length the state and record coincide. -/
 theorem Boundaries.segment (b : Boundaries O real D tid main s₀ seq ks)
     (hlen : ks.length = seq.length + 1) {i j : Nat} {s t : State} {k l : O.K}
     (seg : EnvSeg seq i j) (hj : j ≤ seq.length)
-    (hi : boundary s₀ seq i = some s) (ht : boundary s₀ seq j = some t)
+    (hi : cutBoundary s₀ seq i = some s) (ht : cutBoundary s₀ seq j = some t)
     (hk : ks[i]? = some k) (hl : ks[j]? = some l) :
     EnvChain O D tid k s l t := by
   by_cases eq : i = j

@@ -22,7 +22,7 @@ def AtStart (seq : List RunStep) (lo : Nat) : Prop :=
 /-- Source segment in the raw list for the pre-action of own step i. -/
 def Segment (O : OSContract) (main : Nat) (s₀ : State) (seq : List RunStep)
     (ks : List O.K) (i : Nat) (k : O.K) (s : State) (l : O.K) (p : State) : Prop :=
-  ∃ lo j a, AtStart seq lo ∧ EnvSeg seq lo j ∧ boundary s₀ seq lo = some s ∧ ks[lo]? = some k ∧
+  ∃ lo j a, AtStart seq lo ∧ EnvSeg seq lo j ∧ cutBoundary s₀ seq lo = some s ∧ ks[lo]? = some k ∧
     seq[j]? = some a ∧ a.env = false ∧ ownIdx main seq j = i ∧
     ks[j]? = some l ∧ a.pre = p
 
@@ -32,9 +32,9 @@ def Tail (O : OSContract) (D : DeploymentConstraints O) (tid : O.Tid)
     (main : Nat) (s₀ : State) (seq : List RunStep) (ks view : List O.K)
     (kf : O.K) (finish : State) : Prop :=
   let ys := threadStates seq main
-  ks[seq.length]? = some kf ∧ boundary s₀ seq seq.length = some finish ∧
+  ks[seq.length]? = some kf ∧ cutBoundary s₀ seq seq.length = some finish ∧
   ∃ lo k s, view[ys.length]? = some k ∧ (s₀ :: ys)[ys.length]? = some s ∧
-    AtStart seq lo ∧ ks[lo]? = some k ∧ boundary s₀ seq lo = some s ∧ ownIdx main seq lo = ys.length ∧
+    AtStart seq lo ∧ ks[lo]? = some k ∧ cutBoundary s₀ seq lo = some s ∧ ownIdx main seq lo = ys.length ∧
     EnvSeg seq lo seq.length ∧ EnvChain O D tid k s kf finish
 
 structure IndexedView (O : OSContract) (real : Type) [SailReal real]
@@ -59,7 +59,7 @@ private theorem tail_start
     (first : view[0]? = ks[0]?)
     (hk : view[(threadStates seq main).length]? = some k)
     (hs : (s₀ :: threadStates seq main)[(threadStates seq main).length]? = some s) :
-    ∃ lo, AtStart seq lo ∧ lo ≤ seq.length ∧ ks[lo]? = some k ∧ boundary s₀ seq lo = some s ∧
+    ∃ lo, AtStart seq lo ∧ lo ≤ seq.length ∧ ks[lo]? = some k ∧ cutBoundary s₀ seq lo = some s ∧
       ownIdx main seq lo = (threadStates seq main).length := by
   generalize hn : (threadStates seq main).length = n at hk hs ⊢
   cases n with
@@ -97,7 +97,7 @@ theorem IndexedView.sameAction
     (b : Boundaries O real D tid main s₀ seq ks) {i : Nat}
     (hs : (s₀ :: threadStates seq main)[i]? = some s) (ht : (threadStates seq main)[i]? = some t)
     (hk : view[i]? = some k) (hl : view[i+1]? = some l) :
-    ∃ lo j a kp, AtStart seq lo ∧ EnvSeg seq lo j ∧ boundary s₀ seq lo = some s ∧ ks[lo]? = some k ∧
+    ∃ lo j a kp, AtStart seq lo ∧ EnvSeg seq lo j ∧ cutBoundary s₀ seq lo = some s ∧ ks[lo]? = some k ∧
       seq[j]? = some a ∧ a.env = false ∧ ownIdx main seq j = i ∧
       ks[j]? = some kp ∧ EnvChain O D tid k s kp a.pre ∧ a.post = t ∧
       ks[j+1]? = some l ∧ StepOK O real D tid kp l a := by

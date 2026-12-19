@@ -23,7 +23,7 @@ variable {effects : LinuxK → Nat → Stop → Prop} {ending : Option Stop} {f 
 def EndingAt (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction) (real : Type) [SailReal real] (tid : Nat)
     (effects : LinuxK → Nat → Stop → Prop) (s₀ : State) (x : RealRun) (h : History)
     (ending : Option Stop) : Prop :=
-  ∀ k s, h.ks[h.seq.length]? = some k → boundary s₀ h.seq h.seq.length = some s →
+  ∀ k s, h.ks[h.seq.length]? = some k → cutBoundary s₀ h.seq h.seq.length = some s →
     Endpoint (linuxOS vvar vdso fa) real tid effects k s x ending
 
 structure LinkFromCut (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction) (real : Type) [SailReal real]
