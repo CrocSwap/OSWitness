@@ -17,8 +17,8 @@ InvLaws.lean.
   (the read-only vvar- and kernel-written-backed bytes, wherever they are mapped). It holds at every
   `k`, with no invariant (Vdso/VdsoFacts, sve-c, main 2695f86; `linuxOS_kernelRegionsVvar` in OS.lean).
 
-TODO(B6): the `FootprintsDisjoint` part, once B5's thread footprints are settled; the four Inv laws,
-once the Linux `OSContract` is assembled.
+TODO(B6): the `FootprintsDisjoint` part, once B5's thread footprints are settled. The four Inv laws
+are proved in InvLaws.lean (D2656 C4).
 -/
 @[expose] public section
 namespace OSWitness.Linux

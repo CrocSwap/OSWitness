@@ -15,8 +15,8 @@ private because it is a proof auxiliary with no kernel claim. It lives here, dow
 
 Not fields (D2659): a parked thread has saved registers, and an rseq registration belongs to a
 listed thread. `InvEvent` quantifies over any `tid`, and no row checks that the caller is
-listed. Also an open contract item (D2659), with no row change: the seccomp prctl rows
-(SET_MODE_FILTER without the no_new_privs/strict check, SET_MODE_STRICT with filters) are more
+listed. Also an open contract item (D2659), with no row change: `seccompRow` (Calls/Prctl.lean:138-142;
+SET_MODE_FILTER without the no_new_privs/strict check, SET_MODE_STRICT with filters) is more
 permissive than Linux. That is conservative, and the seal path takes mode and no_new_privs from X.
 -/
 @[expose] public noncomputable section
