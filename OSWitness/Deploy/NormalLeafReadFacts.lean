@@ -4,10 +4,21 @@ public import OSWitness.Deploy.NormalLeafRead
 
 public section
 namespace OSWitness.Deploy.NormalLeaf
-open OSWitness.Machine IsaWitness.Std.Translate IsaWitness.Release.Export
+open OSWitness.Machine IsaWitness.Std.Translate
 open IsaWitness.Std (State)
 set_option autoImplicit false
 variable {h : RunHistory} {sel : Selection} {tid : Nat} {pos : RunPoint} {s : State} {x : VA}
+
+theorem ReadAt.normal (ok : ReadAt s x) {c : Cfg} (cfg : cfgAt s x = some c)
+    {level a : Nat} {d : BitVec 64} {t : TablePerms}
+    (leaf : (translate c (memOf s) ⟨false, true, false, true⟩ x).leaf = some (level, a, d, t)) :
+    (c.attrs ⟨false, true, false, true⟩ d.toNat).device = false := by
+  obtain ⟨_, _, _, _, _, _, hc, hl, hd⟩ := ok
+  rw [cfg] at hc
+  cases hc
+  rw [leaf] at hl
+  cases hl
+  exact hd
 
 theorem Reads.selected (ok : Reads h sel) (pick : sel tid pos x) :
     ∃ state, h.atPoint tid pos = some state ∧ ReadAt state x := by
@@ -26,8 +37,8 @@ theorem Reads.allReadable (ok : Reads h sel)
     (cover : ∀ t p state a, h.atPoint t p = some state →
       (el0ReadPA? state a).isSome = true → sel t p a) :
     h.Throughout fun _ _ state => ∀ a, (el0ReadPA? state a).isSome = true →
-      ReadReadyView.NormalLeaf state a :=
-  ⟨ok.2.2.1, fun t p state hs a ha => (ok.2.2.2 t p state hs a (cover t p state a hs ha)).2.2⟩
+      ReadAt state a :=
+  ⟨ok.2.2.1, fun t p state hs a ha => ok.2.2.2 t p state hs a (cover t p state a hs ha)⟩
 
 theorem missing (pick : sel tid pos x) (absent : h.atPoint tid pos = none) : ¬ Reads h sel := by
   intro ok
@@ -47,7 +58,7 @@ theorem device (pick : sel tid pos x) (atPos : h.atPoint tid pos = some s)
     (leaf : (translate c (memOf s) ⟨false, true, false, true⟩ x).leaf = some (level, a, d, t))
     (dev : (c.attrs ⟨false, true, false, true⟩ d.toNat).device = true) : ¬ Reads h sel := by
   intro ok
-  have normal := (ok.2.2.2 tid pos s atPos x pick).2.2 c cfg level a d t leaf
+  have normal := (ok.2.2.2 tid pos s atPos x pick).normal cfg leaf
   rw [dev] at normal
   contradiction
 

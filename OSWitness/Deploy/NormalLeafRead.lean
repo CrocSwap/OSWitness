@@ -1,13 +1,12 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Deploy.RunHistory
-public import IsaWitness.Release.Interface.NormalLeaf
+public import IsaWitness.Arch.Export.UserMachine
 
 @[expose] public noncomputable section
 namespace OSWitness.Deploy.NormalLeaf
 open OSWitness.Machine IsaWitness.Std.Translate
 open IsaWitness.Std (State)
-open IsaWitness.Release.Export
 set_option autoImplicit false
 
 /-- The supplied selection includes each byte at its original virtual address.
@@ -18,9 +17,9 @@ abbrev Selection := Nat → RunPoint → VA → Prop
 successful EL0 data translation. This excludes vacuous uses of NormalLeaf. -/
 def ReadAt (s : State) (x : VA) : Prop :=
   (el0ReadPA? s x).isSome = true ∧
-  (∃ c, cfgAt s x = some c ∧
-    (translate c (memOf s) ⟨false, true, false, true⟩ x).leaf.isSome = true) ∧
-  ReadReadyView.NormalLeaf s x
+  ∃ c level addr d t, cfgAt s x = some c ∧
+    (translate c (memOf s) ⟨false, true, false, true⟩ x).leaf = some (level, addr, d, t) ∧
+    (c.attrs ⟨false, true, false, true⟩ d.toNat).device = false
 
 /-- Nonempty reads with a recorded state for each selected occurrence.
 OPEN: selection of all relevant EL0 reads, attribution to the run, and
