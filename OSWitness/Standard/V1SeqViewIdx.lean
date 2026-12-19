@@ -109,11 +109,11 @@ theorem seqView_coreIdx (tid : O.Tid) (main : Nat) (seq : List RunStep) :
         refine ⟨k', st.pre, .done hfst, ?_⟩
         rcases hst with ⟨h, -⟩ | ⟨-, h⟩
         · simp [henv] at h
-        · rcases h with ⟨hcy, he0, he1, rfl⟩ | h | h | ⟨hel, r, r', hsv, hw, hra⟩
+        · rcases h with ⟨hcy, he0, he1, rfl⟩ | h | h | h
           · exact .inl ⟨hcy, he0, he1, rfl⟩
           · exact .inr (.inl h)
           · exact .inr (.inr (.inl h))
-          · exact .inr (.inr (.inr ⟨hel, r, hsv, .inl ⟨r', hw, hra⟩⟩))
+          · exact .inr (.inr (.inr h))
       refine ⟨k' :: ks'', by simp [hl''], rfl, ?_, ?_,
         kl, sl, kf, pl, by simpa using hkl, by simpa using hsl, hcl, by simpa using hkf⟩
       · intro i b hb
@@ -341,11 +341,11 @@ theorem seqView_coreW_gen (tid : O.Tid) (main : Nat) (seq : List RunStep) :
           ?_⟩
         rcases hst with ⟨h, -⟩ | ⟨-, h⟩
         · simp [henv] at h
-        · rcases h with ⟨hcy, he0, he1, rfl⟩ | h | h | ⟨hel, r, r', hsv, hw, hra⟩
+        · rcases h with ⟨hcy, he0, he1, rfl⟩ | h | h | h
           · exact .inl ⟨hcy, he0, he1, rfl⟩
           · exact .inr (.inl h)
           · exact .inr (.inr (.inl h))
-          · exact .inr (.inr (.inr ⟨hel, r, hsv, .inl ⟨r', hw, hra⟩⟩))
+          · exact .inr (.inr (.inr h))
       · intro i a b ka kb ha hb hka hkb
         cases i with
         | zero =>

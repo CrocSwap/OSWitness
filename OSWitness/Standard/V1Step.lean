@@ -19,9 +19,10 @@ def StepOK (tid : O.Tid) (ka kb : O.K) (st : RunStep) : Prop :=
       st.post.regs.PSTATE.EL = 0#2 ∧ kb = ka) ∨
     (∃ t, EntryStep real st.pre t ∧ O.Event st.pre t ka tid (.resume st.post tid kb)) ∨
     (∃ t, EntryStep real st.pre t ∧ O.Event st.pre t ka tid (.block kb) ∧ st.post = t) ∨
-    (st.pre.regs.PSTATE.EL ≠ 0#2 ∧ ∃ r r', O.threads.saved ka tid = some r ∧ WakeRegs r r' ∧
-      O.ReturnAs ⟨r', (userSide st.pre).map, (userSide st.pre).mem⟩ ka tid
-        (.resume st.post tid kb))))
+    (st.pre.regs.PSTATE.EL ≠ 0#2 ∧ ∃ r, O.threads.saved ka tid = some r ∧
+      ((∃ r', WakeRegs r r' ∧ O.ReturnAs ⟨r', (userSide st.pre).map, (userSide st.pre).mem⟩
+          ka tid (.resume st.post tid kb)) ∨
+        (st.post = st.pre ∧ kb = ka)))))
 
 
 end OSWitness.Standard

@@ -24,7 +24,7 @@ def Action (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     (k l : LinuxK) (st : RunStep) : Prop :=
   let O := linuxOS vvar vdso fa
   (st.kind = .cycle ∧ l = k) ∨ KernelStep O real tidOf k l st ∨
-    WakeStep O tidOf k l st ∨ EnvAtomicStep O D tidOf k l st
+    WakeStep O tidOf k l st ∨ EnvAtomicStep O D tidOf k l st ∨ ReparkStep O tidOf k l st
 
 /-- One record per boundary, including the cut. No quantification over
 unobserved intermediate k's in place of the two adjacent records. -/
@@ -53,7 +53,7 @@ theorem action_frame (pol : Policy fa filters)
     (hf : k.seccompFilters = filters) (hs : k.seccompStrict = false)
     (h : Action vvar vdso fa real D tidOf k l st) :
     Frame k l ∧ ∀ m, ¬ st.spawns m := by
-  rcases h with ⟨hc, rfl⟩ | h | h | h
+  rcases h with ⟨hc, rfl⟩ | h | h | h | h
   · exact ⟨Frame.refl l, by simp [RunStep.spawns, hc]⟩
   · obtain ⟨_, _, _, _, sp, ha, t, he, ho, _, _, _, spawn⟩ := h
     have f : Frame k l := by
@@ -76,6 +76,8 @@ theorem action_frame (pol : Policy fa filters)
     exact ⟨returnAs_frame hr, by simp [RunStep.spawns, ha]⟩
   · obtain ⟨_, _, _, _, ha, _, henv, _⟩ := h
     exact ⟨env_frame henv, by simp [RunStep.spawns, ha]⟩
+  · obtain ⟨_, _, _, _, ha, _, _, _, rfl, _⟩ := h
+    exact ⟨Frame.refl _, by simp [RunStep.spawns, ha]⟩
 
 theorem Path.frame (path : Path vvar vdso fa real D tidOf k₀ seq ks)
     (pol : Policy fa filters) (hf : k₀.seccompFilters = filters) (hs : k₀.seccompStrict = false)

@@ -36,13 +36,17 @@ theorem Local.cycle {src : Source} (h : Local vvar vdso fa real D tidOf k l st s
     obtain ⟨_, _, _, _, _, _, _, _, _, ha, _⟩ := h
     rw [hc] at ha
     cases ha
+  | repark =>
+    obtain ⟨_, _, _, _, ha, _⟩ := h
+    rw [hc] at ha
+    cases ha
 
 /-- The initial memory is the cut's own memory. Retain the original list
 and every adjacent kernel pair, even when the list has no own action. -/
-theorem Observed.runV0 (obs : Observed real atomicOK s₀ k₀ main x h)
+theorem Observed.run (obs : Observed real atomicOK s₀ k₀ main x h)
     (laws : Ystep vvar vdso fa real D tidOf h) (pol : Policy fa filters)
     (cut : Cut tidOf main filters x k₀ h.seq) :
-    SeqRunKV0 (linuxOS vvar vdso fa) real D tidOf main x k₀ h.seq h.ks := by
+    SeqRunK (linuxOS vvar vdso fa) real D tidOf main x k₀ h.seq h.ks := by
   have path := obs.path laws
   refine ⟨obs.length, obs.first, ?_, cut.starts,
     fun _ _ hi => cut.onlyMain path pol hi, ?_, ?_, ?_⟩
@@ -112,10 +116,14 @@ theorem Observed.boundaries (obs : Observed real atomicOK s₀ k₀ main x h)
     | wake r r' =>
       rw [src] at law
       obtain ⟨he, hel, hs, hw, hr, _⟩ := law
-      exact .inr ⟨he, .inr (.inr (.inr ⟨hel, r, r', hs, hw, hr⟩))⟩
+      exact .inr ⟨he, .inr (.inr (.inr ⟨hel, r, hs, .inl ⟨r', hw, hr⟩⟩))⟩
     | environment =>
       rw [src] at law
       exact .inl ⟨law.1, law.2.2.2.1, law.2.1, law.2.2.1⟩
+    | repark =>
+      rw [src] at law
+      obtain ⟨he, _, _, _, _, hel, _, ⟨r, hsv⟩, rfl, hpost, _⟩ := law
+      exact .inr ⟨he, .inr (.inr (.inr ⟨hel, r, hsv, .inr ⟨hpost, rfl⟩⟩))⟩
   · intro i a b ha hb
     have hr := regs i (i+1) a b ha hb (by omega) (by rw [only i a ha, only _ b hb])
       (fun _ _ h₁ h₂ _ => by omega)
@@ -138,13 +146,6 @@ theorem SeqRunKV0.toSeqRunK {O : OSContract} {real : Type} [SailReal real] {D : 
   · exact hs
   · obtain ⟨⟨k, k', hk, hk', hor⟩, fr⟩ := hs
     exact ⟨⟨k, k', hk, hk', hor.elim Or.inl fun h => Or.inr (h.elim Or.inl fun h => Or.inr (Or.inl h))⟩, fr⟩
-
-/-- The cut history as a sequential run in the D2642 form. -/
-theorem Observed.run (obs : Observed real atomicOK s₀ k₀ main x h)
-    (laws : Ystep vvar vdso fa real D tidOf h) (pol : Policy fa filters)
-    (cut : Cut tidOf main filters x k₀ h.seq) :
-    SeqRunK (linuxOS vvar vdso fa) real D tidOf main x k₀ h.seq h.ks :=
-  SeqRunKV0.toSeqRunK (obs.runV0 laws pol cut)
 
 end OSWitness.Standard.V1ProcessFrame
 end

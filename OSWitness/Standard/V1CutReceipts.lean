@@ -19,6 +19,7 @@ inductive Source where
   | entry (t : State)
   | wake (saved restored : UserRegs)
   | environment
+  | repark
 
 /-- Raw observations. Birth is independently indexed so that omitting a
 creation from the atomic labels cannot discharge the correspondence check. -/
@@ -70,6 +71,7 @@ def Local (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     WakeRegs a b ∧ O.ReturnAs ⟨b, (userSide st.pre).map, (userSide st.pre).mem⟩ k tid
       (.resume st.post tid l) ∧
     ∃ r w y, st.kind = .atomic r w y none ∧ ChangedOnly st r w y
+  | .repark => ReparkStep O tidOf k l st
   | .environment =>
     st.env = true ∧ st.post.regs = st.pre.regs ∧ l.saved tid = k.saved tid ∧
     D.envEffects k tid (userSide st.pre) l (userSide st.post) ∧
@@ -103,7 +105,8 @@ theorem Local.action {src : Source} (hr : Local vvar vdso fa real D tidOf k l st
     exact .inr (.inr (.inl ⟨he, r, w, y, hk, hel, a, b, hs, hw, ho, ha⟩))
   | environment =>
     obtain ⟨he, hg, hs, hd, hsc, hw, r, w, y, hk, ha⟩ := hr
-    exact .inr (.inr (.inr ⟨he, r, w, y, hk, hd, hsc, hw, hg, hs, ha⟩))
+    exact .inr (.inr (.inr (.inl ⟨he, r, w, y, hk, hd, hsc, hw, hg, hs, ha⟩)))
+  | repark => exact .inr (.inr (.inr (.inr hr)))
 
 theorem Observed.path (obs : Observed real atomicOK s₀ k₀ main x h)
     (laws : Ystep vvar vdso fa real D tidOf h) :
