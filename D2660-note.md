@@ -41,7 +41,7 @@ Survive unchanged:
 - Deploy.Trust and Deploy.EndingCovers: launch domain, separate from the seal path.
 - The terminal part of EndLaws (kill or exit endings). Paths here are live, so a
   terminal step needs its own constructor (not stated).
-New premises: `Adequate` (3 fields) and `ExecutesPaths` (1).
+New premises: `Adequate` (5 local fields: shape with Label, isa, sail, mem, kernel) and `ExecutesPaths` (1, whole-run).
 
 ## (6) Executes
 `DeploymentConstraints.Executes` is a field with 21 uses: Trust, TrustV0, EndingCovers,
@@ -57,3 +57,8 @@ derived for that instance with no structure change.
 - `CardForm` is prefix-endpoint safety only.
 - `M.step` may be empty: non-vacuity needs `ExecutesPaths` plus an actual execution.
 - Peers and spawns are excluded by `AtomicAction` (no spawn) and `st.n = main`; truthful local observation is assumed, not derived.
+
+## Scope (V f363)
+- `ExecutesPaths` is an iff on erased runs: it does not ensure coverage of physical steps or labels or distinct histories, and the nil path gives `D.Executes` even with `M.step` empty. Truthful coverage stays external.
+- `Local` gives compatible entry/wake witnesses, not observed identity (`M.step` carries no such data).
+- `ToReceipts` gives `StructInputs` only, not `LinkInputs` (C2, TTW, range). No full equivalence and no retirement.

@@ -133,8 +133,8 @@ def PlannedMemEquiv (M : RealSys) (C : ChipMemConfig) : Prop :=
   let cyc := fun tr => ∃ k st c k', M.step k st (some c) k' ∧ tr = toIface c.trace
   Conformance.ConformsTraceV2 C cyc →
     (∀ k st c k', M.step k st (some c) k' →
-      Thread.CoveredTTW Thread.armCls c.trace.log ∧ ∀ e ∈ c.trace.log, Thread.InRange e ∧
-        c.trace.singleThreaded) →
+      c.trace.singleThreaded ∧ Thread.CoveredTTW Thread.armCls c.trace.log ∧
+        (∀ e ∈ c.trace.log, Thread.InRange e)) →
     ∀ k st c k', M.step k st (some c) k' → ReadsLatest c
 
 /-! ## 4. Equivalence with the receipt form -/
