@@ -9,8 +9,10 @@ open OSWitness.Machine IsaWitness.Std.Translate
 open IsaWitness.Std (State)
 set_option autoImplicit false
 
-/-- Linux 4 KiB virtual page number, ignoring the top byte for selection.
-The translation itself receives the original address, including any tag. -/
+/-- Linux 4 KiB page number in the lower user address space. Selection
+uses the low 56 bits so a tagged alias cannot escape coverage. The actual
+translation uses the original address and the configured TBI and TBID settings.
+The caller supplies the address-space scope and page-number convention. -/
 def page (va : VA) : Nat := (va.toNat % 2^56) / 4096
 
 /-- Raw per-occurrence observations. The page indices of live, locked and
@@ -46,13 +48,18 @@ def AtState (input : Inputs) (tid : Nat) (pos : RunPoint) (s : State) : Prop :=
       ∀ va a, page va = vpn → input.access tid pos va a →
         backing s va a = some (pfn * 4096 + va.toNat % 4096)
 
+/-- Reject dangling observations, even when another demand is valid. -/
+def Indexed (h : RunHistory) (input : Inputs) : Prop :=
+  ∀ tid pos, ((∃ vpn, Selected input tid pos vpn) ∨
+    (∃ va a, input.access tid pos va a)) → ∃ s, h.atPoint tid pos = some s
+
 /-- Require a real demand in the selected scope, which may begin after
 launch. Frame identity can change across points, including during migration.
 Endpoint samples do not supply the intervening observations. -/
 def Holds (h : RunHistory) (input : Inputs) : Prop :=
   (∃ tid pos s va a, h.atPoint tid pos = some s ∧ Selected input tid pos (page va) ∧
     input.access tid pos va a ∧ (a.read || a.write || a.fetch) = true) ∧
-  h.Throughout (AtState input)
+  Indexed h input ∧ h.Throughout (AtState input)
 
 end OSWitness.Deploy.SealResidency
 end
