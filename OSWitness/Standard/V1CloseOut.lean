@@ -99,5 +99,45 @@ theorem SeqRunK.atomic_frame {main : Nat} {x : RealRun} {k0 : O.K} {seq : List R
     exact ⟨(hr p).2 hp, (hw p).2 hp⟩
   · exact absurd (by rw [hpost]) hp
 
+/-! ### C3 · core migration, the OSW side
+
+OSW's records and raw actions carry no processing element: `SeqRunK`, `KernelStep` and the
+cycle law say nothing about where an action ran. A deployment binds PEs through an assignment
+`pe i` per raw action. Linux migrates a thread only inside the kernel, so two consecutive user
+cycles run on one PE (`StaysInUser`). A chip fact needed per cycle (`OnPE`) then follows from the
+PE of the run's first cycle when no atomic action intervenes (`onPE_of_allCycles`, the witness
+case), and needs every reachable PE otherwise. -/
+
+/-- The PE changes only at an atomic (kernel, wake, environment or repark) action. -/
+def StaysInUser (seq : List RunStep) (pe : Nat → Nat) : Prop :=
+  ∀ i a b, seq[i]? = some a → seq[i + 1]? = some b → a.kind = .cycle → b.kind = .cycle →
+    pe (i + 1) = pe i
+
+/-- Every cycle of `seq` runs on a PE satisfying `C`. -/
+def OnPE (C : Nat → Prop) (seq : List RunStep) (pe : Nat → Nat) : Prop :=
+  ∀ i a, seq[i]? = some a → a.kind = .cycle → C (pe i)
+
+theorem onPE_of_all {C : Nat → Prop} {seq : List RunStep} {pe : Nat → Nat} (h : ∀ q, C q) :
+    OnPE C seq pe := fun _ _ _ _ => h _
+
+/-- **C3.** In a run of cycles only, a PE assignment that stays put in user mode is constant, so
+a chip fact at the first cycle's PE holds at every cycle. -/
+theorem onPE_of_allCycles {C : Nat → Prop} {seq : List RunStep} {pe : Nat → Nat}
+    (all : ∀ (i : Nat) (a : RunStep), seq[i]? = some a → a.kind = .cycle) (stay : StaysInUser seq pe)
+    (h0 : C (pe 0)) : OnPE C seq pe := by
+  have const : ∀ i, i < seq.length → pe i = pe 0 := by
+    intro i
+    induction i with
+    | zero => intro _; rfl
+    | succ i ih =>
+      intro hi
+      have ha := List.getElem?_eq_getElem (l := seq) (i := i) (by omega)
+      have hb := List.getElem?_eq_getElem (l := seq) (i := i + 1) hi
+      rw [stay i _ _ ha hb (all i _ ha) (all (i + 1) _ hb), ih (by omega)]
+  intro i a ha _
+  have hi : i < seq.length := (List.getElem?_eq_some_iff.mp ha).1
+  rw [const i hi]
+  exact h0
+
 end OSWitness.Deploy
 end
