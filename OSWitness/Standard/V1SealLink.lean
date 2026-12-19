@@ -23,7 +23,7 @@ over every finite prefix.
   accepted local step contracts, inputs of the link.
 * `CutExec`: the externally fixed execution at the cut (SCRun on the representable list with
   the source-indexed `atomicOK`, initialization, first record, births, StartsAt, live and
-  unique start slots). It never contains `KernelStep`, `OwnStep`, a view, a window or a link
+  unique start slots, first-register match). It never contains `KernelStep`, `OwnStep`, a view, a window or a link
   conclusion. `Corresponds` (signed) supplies the occurrence correspondence, `Aligned` and
   every slot's ordered states. `EndLaws` is the observed end of each receipt (V HOLD 741f).
 * The AF/dirty walk-write slot: `TTWCovered covTTW` states that every recorded user-cycle log
@@ -69,12 +69,16 @@ def LocalLaws : Prop :=
 
 /-- The fixed execution at the cut, for every actual receipt: the accepted SCRun with the
 source-indexed `atomicOK`, the run's initial memory and start, the first kernel record, the
-record count and the independently indexed births (`Observed`), the raw start convention
-(`StartsAt`), and the start slots: every started slot is live in the cut record and slots
-are attributed to distinct threads. -/
+record count and the independently indexed births (`Observed`), the raw first-register
+match (a started thread's first raw action starts at its start registers; `StartsAt`'s spawn
+half is derived from birth attribution, §3.1), and the start slots: every started slot is live
+in the cut record and slots are attributed to distinct threads. -/
 def CutExec : Prop :=
   ∀ b, S.actual b → Observed real (S.atomicOK b) b.start b.kernel main b.run b.history ∧
-    StartsAt b.run.start b.history.seq ∧
+    (∀ (i : Nat) (st : RunStep) (s : State), b.history.seq[i]? = some st →
+      b.run.start st.n = some s →
+      (∀ (m : Nat) (c : RunStep), m < i → b.history.seq[m]? = some c → c.n ≠ st.n) →
+      st.pre.regs = s.regs) ∧
     (∀ i s, b.run.start i = some s → tidOf i ∈ b.kernel.threads) ∧
     (∀ i j s t, b.run.start i = some s → b.run.start j = some t → tidOf i = tidOf j → i = j)
 
@@ -104,16 +108,16 @@ def Prefixes : Prop :=
     ∀ i, i < n → b'.history.source i = b.history.source i ∧ b'.labels i = b.labels i ∧
       (S.repark b' i ↔ S.repark b i)
 
-/-- The AF/dirty walk-write slot in the user-cycle step, with the range bound: every recorded
-user-cycle log of an actual receipt satisfies `covTTW`, and each of its events is in range.
-`covTTW` is instantiated by IW D2640 `CoveredTTW armCls` at the repin. -/
+/-- The AF/dirty walk-write slot in the user-cycle step: every recorded user-cycle log of an
+actual receipt satisfies `covTTW` (IW D2640 `CoveredTTW armCls` at the repin). Classification
+and range stay the separate proof target `SealCovRange` (DESIGN §4.0), an input here. -/
 def TTWCovered (covTTW : List Sail.ConcurrencyInterfaceV1.Event → Prop) : Prop :=
-  ∀ b, S.actual b → ∀ j c, sealObs b j = some c →
-    covTTW c.trace.log ∧ ∀ e ∈ c.trace.log, Thread.InRange e
+  ∀ b, S.actual b → ∀ j c, sealObs b j = some c → covTTW c.trace.log
 
 /-- The inputs of the link, all fixed before any receipt: coverage of `D.Executes`, the seal
 predicate at every actual cut, the seal record's configuration and the filter policy, the
-C2 and HwISA clauses on the actual receipts, TTW coverage and range, the signed occurrence
+C2 and HwISA clauses on the actual receipts, TTW coverage, `SealCovRange` (its own proof
+target), the signed occurrence
 correspondence (`Corresponds`, with `Aligned` and every slot's ordered states), the local
 laws, the cut execution, the end laws and prefix closure. -/
 structure LinkInputs (X : LinuxK → State → Prop) (C : ChipMemConfig)
@@ -125,6 +129,7 @@ structure LinkInputs (X : LinuxK → State → Prop) (C : ChipMemConfig)
   c2 : SealC2At S.actual C
   isa : SealHwISAC S.actual real
   ttw : TTWCovered S covTTW
+  covRange : SealCovRange S.actual
   corresponds : Corresponds S.actual main
   laws : LocalLaws vvar vdso fa real D tidOf S
   exec : CutExec real tidOf main S
