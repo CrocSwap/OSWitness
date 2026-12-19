@@ -41,5 +41,13 @@ The TLB-off model itself gives no evidence for the stale case. -/
 def Holds {T : Type} (h : HostInterval (List (Use T))) : Prop :=
   h.Throughout fun uses => ∀ u ∈ uses, Allowed u
 
+/-- Separate stronger check for a present current mapping. Supply the
+actual bytes of the same read or fetch through either translation at the
+use time. A cleared PTE needs a separate frame argument. Faithful memory
+attribution and coverage of every use remain external. -/
+def SameRead {T : Type} (u : Use T) (read : T → Option (List UInt8)) : Prop :=
+  Allowed u ∧ ∃ t bytes, u.current = some t ∧ read u.used = some bytes ∧
+    bytes ≠ [] ∧ read t = some bytes
+
 end OSWitness.Deploy.TlbMaintenance
 end
