@@ -18,18 +18,18 @@ theorem v1LaunchEvidence (vvar vdso : VA) (fa) (path : List UInt8)
     (fp : State → List Buffer) (chip agree mt runs) :
     ∃ s k tid, LaunchEvidence vvar vdso fa
       (v1Deploy (linuxOS vvar vdso fa) path fp chip agree mt runs)
-      ⟨[path], [], [0, 1, 2], fun r => if r = 3 then (8388608, 2^64 - 1) else (0, 0), []⟩
+      ⟨[path], [], [0, 1, 2], fun r => if r = 3 then (8192 * 1024, 2 ^ 64 - 1) else (0, 0), []⟩
       s k tid := by
   classical
   obtain ⟨s, old, tid, hr, _, hb, bt, dit, ssbs, _⟩ := B5Witness.linuxLaunch_init_admits
   let k := { launchKFor s tid with
     fds := fun fd => if fd = 0 then some ⟨0, true, false⟩ else (launchKFor s tid).fds fd
-    rlimits := fun r => if r = 3 then (8388608, 2^64 - 1) else (0, 0)
+    rlimits := fun r => if r = 3 then (8192 * 1024, 2 ^ 64 - 1) else (0, 0)
     owner := fun va => if InBuffers (fp s) va then some tid else none }
   refine ⟨s, k, tid, ⟨rfl, rfl, rfl, rfl, ?_⟩, ?_, fun _ _ _ _ => rfl,
     launchKFor_launchCfgK path fp s tid, ?_, ?_⟩
   · intro r soft hard mem
-    change (r, soft, hard) ∈ [(3, 8388608, 2^64 - 1)] at mem
+    change (r, soft, hard) ∈ [(3, 8192 * 1024, 2 ^ 64 - 1)] at mem
     have eq := List.mem_singleton.mp mem
     cases eq
     rfl
