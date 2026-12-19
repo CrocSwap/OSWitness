@@ -5,26 +5,52 @@ import argparse
 import hashlib
 import re
 import runpy
+from enum import Enum
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 catalog = runpy.run_path(str(ROOT / "tools/catalog.py"))
 table = catalog["table"]
-# Both directions quantify over the actual arguments of the bound predicate.
+# Signatures live in this reviewed generator. A registry row selects a key,
+# never a binder, an argument expression or a Lean type.
+class Domain(Enum):
+    STATE = "IsaWitness.Std.State"
+    USER = "UserSide"
+    PLACEMENT = "PlacementPolicy"
+    CPU = "Nat"
+
+
 SCOPES = {
-    "def:OSWitness.Deploy.ExtDebugQuiet": "s : IsaWitness.Std.State",
-    "env:OSWitness.Deploy.HwFlagUpdate": "u v : UserSide",
+    "def:OSWitness.Deploy.ExtDebugQuiet": ((Domain.STATE, ("s",)),),
+    "env:OSWitness.Deploy.HwFlagUpdate": ((Domain.USER, ("u", "v")),),
 }
 NAME = r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*"
+
+
+def binders(groups):
+    """Render the quantifiers and application from the same ordered groups."""
+    if not groups:
+        raise ValueError("empty deployment scope")
+    variables, quantifiers = [], []
+    for domain, names in groups:
+        if not isinstance(domain, Domain) or not isinstance(names, tuple) or not names:
+            raise ValueError("invalid deployment binder group")
+        for name in names:
+            if not re.fullmatch(r"[a-z][A-Za-z0-9_]*", name) or name in variables:
+                raise ValueError("invalid or repeated deployment argument")
+            variables.append(name)
+        quantifiers.append(f"∃ {' '.join(names)} : {domain.value}, ")
+    return "".join(quantifiers), " ".join(variables)
+
 
 def obligation(tie, sat, fal):
     if tie not in SCOPES or not all(re.fullmatch(NAME, x) for x in (sat, fal)):
         raise ValueError(f"{tie}: require known signature and two witness names")
-    scope = SCOPES[tie]
-    args = scope.split(" : ")[0]
+    scope, args = binders(SCOPES[tie])
     term = tie.split(":")[1] + " " + args
-    return [f"example : ∃ {scope}, {neg}{term} := {proof}"
-            for neg, proof in [("",sat), ("¬ ",fal)]]
+    return [f"example : {scope}{neg}{term} := {proof}"
+            for neg, proof in [("", sat), ("¬ ", fal)]]
+
 
 MODULES = {"LibraryStates": "import", "Attribute": "meta import", "LibraryWitness": "import"}
 

@@ -113,3 +113,31 @@ with tempfile.TemporaryDirectory() as tmp:
             raise SystemExit(f"altered {name} accepted")
         path.write_bytes(original)
         print("PASS D2522", name)
+
+# Use two domains to catch misplaced quantifiers and lost argument groups.
+domain = inventory["Domain"]
+binders = inventory["binders"]
+placement = (domain.PLACEMENT, ("policy",))
+cpu = (domain.CPU, ("cpu",))
+if binders((placement, cpu)) != ("∃ policy : PlacementPolicy, ∃ cpu : Nat, ", "policy cpu"):
+    raise SystemExit("heterogeneous signature lost a binder or changed argument order")
+print("PASS heterogeneous deployment signature")
+
+
+def rejects(label, fn, *args):
+    try:
+        fn(*args)
+    except ValueError:
+        print("PASS", label)
+        return
+    raise SystemExit(f"accepted {label}")
+
+
+rejects("empty signature", binders, ())
+rejects("empty argument group", binders, ((domain.USER, ()),))
+rejects("raw type", binders, (("Nat", ("n",)),))
+rejects("duplicate argument", binders, (cpu, cpu))
+rejects("argument syntax", binders, ((domain.CPU, ("n : Nat",)),))
+rejects("unknown predicate", inventory["obligation"], "def:Unknown", "pos", "neg")
+rejects("witness syntax", inventory["obligation"], "def:OSWitness.Deploy.ExtDebugQuiet",
+        "by trivial", "debugFal")
