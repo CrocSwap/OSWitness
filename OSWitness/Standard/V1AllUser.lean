@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Standard.V1CutLink
+public import OSWitness.Standard.V1SealK
 
 /-! D2656 O3 · a history of EL0 user cycles with no kernel event, for the joint witness.
 The cycles are hypotheses (`UserChain`). The program instance supplies them downstream, with
@@ -176,6 +177,21 @@ theorem allUser (D : DeploymentConstraints (linuxOS vvar vdso fa)) (filters : Li
     rw [ks_at hl]
     rfl
   exact ⟨obs, law, cut, obs.project law pol cut lab last⟩
+
+/-- **D2656 O3 at the seal record.** `allUser` at `sealK p`: the record facts are `sealK`'s, and the
+filter program is `p.filter`. -/
+theorem allUserSeal (D : DeploymentConstraints (linuxOS vvar vdso fa)) (p : SealK.Pins)
+    (pol : Policy fa [p.filter]) (atomicOK : Nat → RunStep → Prop)
+    (effects : LinuxK → Nat → Stop → Prop) {s : State} {ss : List State}
+    (chain : UserChain real s ss) (f : Labels) (lab : Aligned (userSteps s ss) f) :
+    Observed real atomicOK s (SealK.sealK p) 0 (userRun (linuxOS vvar vdso fa) s ss (SealK.sealK p))
+      (userHistory s ss (SealK.sealK p)) ∧
+    Ystep vvar vdso fa real D id (userHistory s ss (SealK.sealK p)) ∧
+    Cut id 0 [p.filter] (userRun (linuxOS vvar vdso fa) s ss (SealK.sealK p)) (SealK.sealK p)
+      (userSteps s ss) ∧
+    LinkFromCut vvar vdso fa real D id 0 effects s (SealK.sealK p)
+      (userRun (linuxOS vvar vdso fa) s ss (SealK.sealK p)) (userHistory s ss (SealK.sealK p)) f none :=
+  allUser D [p.filter] pol atomicOK effects (SealK.sealK p) rfl rfl rfl chain f lab
 
 end OSWitness.Standard.V1ProcessFrame
 end
