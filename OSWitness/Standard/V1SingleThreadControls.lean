@@ -50,14 +50,16 @@ theorem reject_hidden {vvar vdso : VA} {fa} {real : Type} [SailReal real]
 
 /-- A nonempty list with one named environment action, two kernel records
 and no own post. The deployment condition is v1Deploy_envStep. -/
-theorem oneEnvironment (vvar vdso : VA) (fa) (real : Type) [SailReal real]
+theorem oneEnvironmentData (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     (D : DeploymentConstraints (linuxOS vvar vdso fa))
     (henv : ∀ k tid u l v, EnvStep (linuxOS vvar vdso fa) k tid u l v → D.envEffects k tid u l v)
     (filters : List (List Nat)) (pol : Policy fa filters) :
     ∃ s k x, ∃ h : History, Cut id 0 filters x k h.seq ∧
       Observed real (fun _ a => a.env = true) s k 0 x h ∧
       Ystep vvar vdso fa real D id h ∧ h.seq.length = 1 ∧
-      SingleThread 0 x ∧ ∀ i m, ¬ h.birth i m := by
+      SingleThread 0 x ∧ (∀ i m, ¬ h.birth i m) ∧
+      (∀ (i : Nat) (a : RunStep), h.seq[i]? = some a → a.env = true) ∧
+      h.ks[h.seq.length]? = some k ∧ (linuxOS vvar vdso fa).Output k = x.output := by
   obtain ⟨s, l, _, _⟩ := B5Witness.linuxLaunch_init_admits
   let O := linuxOS vvar vdso fa
   let k := { l with threads := [0], seccompFilters := filters, seccompStrict := false }
@@ -120,7 +122,23 @@ theorem oneEnvironment (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     · intro n
       simp [threadStates, st, x, launchRun]
   exact ⟨s, k, x, h, cut, obs, law, rfl, cut.single (obs.path law) pol,
-    obs.noBirth law pol cut.installed cut.mode⟩
+    obs.noBirth law pol cut.installed cut.mode, by
+      intro i a ha
+      cases i <;> simp [h] at ha
+      subst a
+      rfl, rfl, rfl⟩
+
+theorem oneEnvironment (vvar vdso : VA) (fa) (real : Type) [SailReal real]
+    (D : DeploymentConstraints (linuxOS vvar vdso fa))
+    (henv : ∀ k tid u l v, EnvStep (linuxOS vvar vdso fa) k tid u l v → D.envEffects k tid u l v)
+    (filters : List (List Nat)) (pol : Policy fa filters) :
+    ∃ s k x, ∃ h : History, Cut id 0 filters x k h.seq ∧
+      Observed real (fun _ a => a.env = true) s k 0 x h ∧
+      Ystep vvar vdso fa real D id h ∧ h.seq.length = 1 ∧
+      SingleThread 0 x ∧ ∀ i m, ¬ h.birth i m := by
+  obtain ⟨s, k, x, h, cut, obs, law, len, single, births, _⟩ :=
+    oneEnvironmentData vvar vdso fa real D henv filters pol
+  exact ⟨s, k, x, h, cut, obs, law, len, single, births⟩
 
 end OSWitness.Standard.V1ProcessFrame
 end
