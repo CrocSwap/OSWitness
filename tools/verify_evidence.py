@@ -13,6 +13,28 @@ ARCHIVE = "19953e099e1300af2d048cb5a17f1c6c8261e7234f08b3de87d7ec65acf2f6b6"
 HOST = Path("deploy/hosts/gb10/premises.tsv")
 HOST_SHA = "25d2356e6d34fde495f086c9ba202f8bc65576f21f3c69985d9dde00f8fb67ca"
 
+# Verdict changes Doug signed after the v0.2 archive. Only pending -> accepted, only these ids.
+SIGNED = "D2633"
+SIGNED_LEDGER = {"OSWitness.Linux." + c for c in (
+    "ContentKept", "RseqCsOnlyZero", "RseqWritable", "SilentSegv", "SilentK", "RseqRedirect",
+    "leBytes", "vdsoWord", "dmbIshld", "ldrUImmClass", "ldpSOffClass", "SeqlockLoop.ok",
+    "vdsoSeqlockLoops", "ldStGroup", "ldrLocFields")}
+SIGNED_HOST = {
+    "D-EXTDEBUG", "D-VHE", "D-NORME", "D-NOFWFIRST", "D-NOPERF", "D-IDVIEW", "D-FIRMWARE-EL3",
+    "D-NORMALLEAF", "D-READDESCDISJ", "D-NORESIDUAL", "D-TLBMAINT", "D-HWAFDBM", "D-LINUXMAP",
+    "D-R1-COMPACT", "D-R1-NUMABAL", "D-R1-KSM", "D-R1-THP", "D-R1-HOTPLUG", "D-SEALRES-OS",
+    "D-NOPTRACE", "D-VDSO"}
+
+
+def host_signed(x, y):
+    return (x[0] in SIGNED_HOST and x[6].startswith("pending")
+            and y[6] == f"accepted (Doug {SIGNED} signed batch; was: {x[6]})")
+
+
+def ledger_signed(clause, old, new):
+    return (clause in SIGNED_LEDGER and old[3] == new[3]
+            and old[4] == "pending" and new[4] == "accepted")
+
 
 def premises(root, show):
     path = root / HOST
@@ -25,7 +47,8 @@ def premises(root, show):
     hits = []
     for a, b in zip(old[1:], current[1:], strict=True):
         x, y = a.split("\t"), b.split("\t")
-        if len(y) != 8 or any(x[i] != y[i] for i in (0, 1, 2, 4, 6, 7)):
+        if len(y) != 8 or any(x[i] != y[i] for i in (0, 1, 2, 4, 7)) or (
+                x[6] != y[6] and not host_signed(x, y)):
             raise ValueError("changed premise identity, owner, verdict or level")
         if b.count("[v0.2") != 2:
             raise ValueError("host citation count")
@@ -81,7 +104,8 @@ def verify(root, show=None):
                 if ref != (Path(name).stem, cells[0], str(i)):
                     raise ValueError("wrong evidence key")
                 value = old[cells[0]][i]
-                if not value or old[cells[0]][3:5] != cells[3:5]:
+                if not value or (old[cells[0]][3:5] != cells[3:5]
+                                 and not ledger_signed(cells[0], old[cells[0]], cells)):
                     raise ValueError("missing evidence or changed verdict")
                 if cells[0] == show:
                     hits.append((i, value))

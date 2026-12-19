@@ -29,7 +29,8 @@ with tempfile.TemporaryDirectory() as name:
     run("baseline", False)
     for label, name, target, replacement in (
         ("host citation", root / host, "/D-VHE/3]", "/D-VHE/5]"),
-        ("host verdict", root / host, "pending", "accepted"),
+        ("host verdict", root / host, "accepted (Doug D2633", "rejected (Doug D2633"),
+        ("host unsigned citation", root / host, "accepted (Doug D2633", "accepted (Doug D2634"),
         ("host evidence", archived / host, "pending", "accepted"),
     ):
         original = name.read_text()
@@ -65,3 +66,13 @@ with tempfile.TemporaryDirectory() as name:
     run("extra table")
     extra.unlink()
     run("restored", False)
+    # A signed id may only move pending -> accepted.
+    signed = root / relative / "provided.tsv"
+    text = signed.read_text()
+    row, = [l for l in text.splitlines() if l.startswith("OSWitness.Linux.vdsoSeqlockLoops\t")]
+    fields = row.split("\t")
+    fields[4] = "rejected"
+    signed.write_text(text.replace(row, "\t".join(fields)))
+    run("signed id, wrong verdict")
+    signed.write_text(text)
+    run("restored signed", False)
