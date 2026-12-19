@@ -58,3 +58,20 @@ theorem cpuFal : ∃ p : PlacementPolicy, ∃ n : Nat, ¬ permitsCpu p n :=
 """
 body += "\n".join(ties["obligation"](key, "cpuSat", "cpuFal")) + "\n"
 probe("heterogeneous witness pair", body)
+
+
+def mutate(label, fragment, replacement, error):
+    if body.count(fragment) != 1:
+        raise SystemExit(f"{label}: probe fixture drift")
+    probe(label, body.replace(fragment, replacement), error)
+
+
+mutate("positive proof in negative slot", " := cpuFal", " := cpuSat", "Type mismatch")
+mutate("negative proof in positive slot", " := cpuSat", " := cpuFal", "Type mismatch")
+mutate("missing CPU binder", "∃ cpu : Nat, permitsCpu", "permitsCpu", "Unknown identifier")
+mutate("swapped domains", "permitsCpu policy cpu := cpuSat",
+       "permitsCpu cpu policy := cpuSat", "Application type mismatch")
+mutate("positive example off placement", "[0], false⟩, 0", "[1], false⟩, 0", "unsolved goals")
+mutate("negative example on placement", "[0], false⟩, 1", "[1], false⟩, 1", "unsolved goals")
+for value in ("True", "False"):
+    mutate("membership constant " + value, "cpu ∈ policy.cpus", value, "unsolved goals")
