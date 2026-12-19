@@ -2,11 +2,12 @@
 module
 public import OSWitness.Standard.V1SealLink
 
-/-! D2660 · design note, statements only (no proofs, not for main). The goal is to remove the
+/-! D2660/D2667 · the seal path as a transition system. Statements here; `toReceipts` and
+`readsLatest_of_planned` are proved in V1ToReceipts.lean. The goal is to remove the
 execution object from the hypotheses. The seal path becomes a transition system over
 `(LinuxK, State)`. The card quantifies over its finite paths from every X state, and per-step
-adequacy premises about the real machine replace the receipt rows. Every theorem here is a
-`Prop` (a `def`), stated and not proved.
+adequacy premises about the real machine replace the receipt rows. `ToReceipts` gives
+`StructInputs` only: `LinkInputs` still needs its hardware fields.
 
 1. `SealStep`: one step of the main thread. Either a user cycle (its Sail step, its hardware
    cycle label with the memory events, EL0 to EL0, record kept), or one atomic action under the
@@ -15,9 +16,9 @@ adequacy premises about the real machine replace the receipt rows. Every theorem
    shape: from every `X k₀ s₀`, along every path, the conclusion at every entry state. That is
    safety at prefix endpoints only: no continuation, window or output claim.
 3. `RealSys` and `Adequate`: the real machine's observed steps from a state, and the per-step
-   premises, each a separate field: shape and replay label, pointwise HwISAC, the Sail step
-   (more than HwISAC), reads return the latest write (`ReadsLatest`, reads only), and a kernel
-   step meets its contract. `PlannedMemEquiv` states the planned route from SealC2At, walk-write
+   premises, six separate fields: shape with the replay label, pointwise HwISAC, the Sail step
+   (asserted on its own), reads return the latest write (`ReadsLatest`, reads only), a kernel
+   step meets its contract, and the observed source is the step's own. `PlannedMemEquiv` states the planned route from SealC2At, walk-write
    coverage and range to `ReadsLatest` (IW `exec_val_ttw`).
 4. `ToReceipts`: paths to today's receipt form, one direction, so `structLink`/`sealLink` are
    reused unchanged. The converse is dropped (r2, V 9868).
@@ -110,11 +111,13 @@ def PointwiseHwISAC (c : CycleObs) : Prop :=
     withMem c.post.mem
       (IsaWitness.Std.Cycle.machineTop real {resetSeeV42 c.pre with mem := m'}) = .ok () c.post
 
-/-- **(3)** Per-step adequacy, local to one observed step. Each field is a separate
-premise. `sail` is MORE than pointwise HwISAC: it asserts the Sail step itself, and the replay
-`Label` (V 9868 (3)). `mem` is read-only (`ReadsLatest`) and is not used to derive `sail`.
-Coverage (that `M.step` is all the steps) is not here: it is the whole-run adapter
-`ExecutesPaths`. -/
+/-- **(3)** Per-step adequacy, local to one observed step, six separate premises. `shape`: the
+step's thread, kind, EL0 to EL0, the record kept, and the replay `Label` of its observed cycle.
+`isa`: pointwise HwISAC. `sail`: the Sail step `SailCycleV42` itself, asserted on its own (not
+derived from `isa` or `mem`; V 9868 (3)). `mem`: `ReadsLatest`, reads only. `kernel`: an atomic
+step meets its contract. `obs`: the observed source is the step's own (entry state, wake
+registers). Coverage is not here. `ExecutesPaths` is the whole-run adapter, and it is erased
+(runs only): it cannot establish truthful coverage of the physical steps, which stays external. -/
 structure Adequate (M : RealSys) : Prop where
   shape : ∀ k st c src k', M.step k st (some c, src) k' →
     st.n = main ∧ st.kind = .cycle ∧ st.env = false ∧ Label st (some c) ∧
