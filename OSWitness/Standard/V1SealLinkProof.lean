@@ -22,7 +22,10 @@ open IsaWitness.Std (State)
 set_option autoImplicit false
 
 open Classical in
-/-- The history of `b` with each marked repark as its source. -/
+/-- The history of `b` with each marked repark as its source. A mark overrides the recorded
+source at its index. Marks are not a census of reparks: an unmarked index may carry
+`Source.repark` from the receipt itself, so no exhaustive repark count follows from `S.repark`
+alone (V db69). -/
 def relabel (S : Obs) (b : Receipt) : History :=
   { b.history with source := fun i => if S.repark b i then .repark else b.history.source i }
 
@@ -84,6 +87,22 @@ theorem sealLink {C : IsaWitness.Std.MemModel.ChipMemConfig}
     {covTTW : List Sail.ConcurrencyInterfaceV1.Event → Prop} :
     SealLink vvar vdso fa real D tidOf main filters S X C covTTW :=
   StructLink.link structLink
+
+/-! ## Binding the walk-write slot (IW D2640, IW 4c0a6dad6) -/
+
+/-- The AF/dirty walk-write slot at the IW predicate: every recorded user-cycle log satisfies
+`Thread.CoveredTTW Thread.armCls` (IW D2640). -/
+abbrev TTWCoveredArm (S : Obs) : Prop :=
+  TTWCovered S (IsaWitness.Std.MemModel.Bridge.Thread.CoveredTTW
+    IsaWitness.Std.MemModel.Bridge.Thread.armCls)
+
+/-- **The link at the IW walk-write predicate.** `sealLink` with `covTTW` bound to
+`Thread.CoveredTTW Thread.armCls`. The four hardware clauses stay separate targets. -/
+theorem sealLinkArm {C : IsaWitness.Std.MemModel.ChipMemConfig} :
+    SealLink vvar vdso fa real D tidOf main filters S X C
+      (IsaWitness.Std.MemModel.Bridge.Thread.CoveredTTW
+        IsaWitness.Std.MemModel.Bridge.Thread.armCls) :=
+  sealLink
 
 end OSWitness.Standard.SealLink
 end
