@@ -1,26 +1,24 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Deploy.ReadDescDisj
-public import IsaWitness.Cycle.Export.UserReadMapping
 
 public section
 namespace OSWitness.Standard.ReadDescDisj
 open OSWitness.Deploy OSWitness.Deploy.ReadDescDisj
 open IsaWitness.Std.Translate
-open IsaWitness.Cycle.Export.UserReadMapping
 set_option autoImplicit false
 
 /-- With complete selections, the deployment relation covers every IW
 read/walk pair, including those outside the executed instruction trace. -/
 theorem throughout {h : RunHistory} {input : Inputs}
     (ok : Holds h input) (cover : Complete h input) :
-    h.Throughout fun _ _ s => ReadDescDisjoint s := by
+    h.Throughout fun _ _ s =>
+      AtState s (fun _ => True) (fun y => ∃ c, cfgAt s y = some c) := by
   refine ⟨ok.1, ?_⟩
-  intro t p s hs x y c pa cfg rd
+  rintro t p s hs y ⟨c,cfg⟩
   obtain ⟨rx, wy⟩ := cover t p s hs
   obtain ⟨d, hd, safe⟩ := ok.2 t p s hs y (wy y c cfg)
-  cases Option.some.inj (hd.symm.trans cfg)
-  exact safe x (rx x pa rd) pa rd ⟨false, true, false, true⟩
+  exact ⟨d, hd, fun x _ pa rd => safe x (rx x pa rd) pa rd⟩
 
 /-- Reject an overlap using raw inputs, before constructing any witness.
 No condition on the outcome of the walk is required. -/

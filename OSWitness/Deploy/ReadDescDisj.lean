@@ -1,7 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Deploy.RunHistory
-public import IsaWitness.Arch.Interface.Translate.View
+public import IsaWitness.Arch.Export.UserMachine
 
 @[expose] public noncomputable section
 namespace OSWitness.Deploy.ReadDescDisj
