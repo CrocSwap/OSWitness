@@ -70,8 +70,9 @@ def LocalLaws : Prop :=
 /-- The fixed execution at the cut, for every actual receipt: the accepted SCRun with the
 source-indexed `atomicOK`, the run's initial memory and start, the first kernel record, the
 record count and the independently indexed births (`Observed`), the raw first-register
-match (a started thread's first raw action starts at its start registers; `StartsAt`'s spawn
-half is derived from birth attribution, §3.1), and the start slots: every started slot is live
+match (a started thread's first raw action starts at its start registers), birth attribution
+(an action of a slot with no start follows a recorded birth of that slot; with `Observed.births`
+this gives `StartsAt`, §3.1, V 405f), and the start slots: every started slot is live
 in the cut record and slots are attributed to distinct threads. -/
 def CutExec : Prop :=
   ∀ b, S.actual b → Observed real (S.atomicOK b) b.start b.kernel main b.run b.history ∧
@@ -79,6 +80,8 @@ def CutExec : Prop :=
       b.run.start st.n = some s →
       (∀ (m : Nat) (c : RunStep), m < i → b.history.seq[m]? = some c → c.n ≠ st.n) →
       st.pre.regs = s.regs) ∧
+    (∀ (j : Nat) (st : RunStep), b.history.seq[j]? = some st → b.run.start st.n = none →
+      ∃ i, i < j ∧ b.history.birth i st.n) ∧
     (∀ i s, b.run.start i = some s → tidOf i ∈ b.kernel.threads) ∧
     (∀ i j s t, b.run.start i = some s → b.run.start j = some t → tidOf i = tidOf j → i = j)
 
