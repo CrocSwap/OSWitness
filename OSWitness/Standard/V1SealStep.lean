@@ -64,11 +64,11 @@ def SealStep (k : LinuxK) (st : RunStep) (o : Option CycleObs) (k' : LinuxK) : P
 
 /-- Finite paths over any step relation `R`, from `(k, s)` to `(kf, sf)`, with raw actions,
 the records before each action and at the end, and the labels. -/
-inductive PathOf (R : LinuxK → RunStep → Option CycleObs → LinuxK → Prop) :
-    LinuxK → State → List RunStep → List LinuxK → List (Option CycleObs) → LinuxK → State → Prop
+inductive PathOf {L : Type} (R : LinuxK → RunStep → L → LinuxK → Prop) :
+    LinuxK → State → List RunStep → List LinuxK → List L → LinuxK → State → Prop
   | nil (k : LinuxK) (s : State) : PathOf R k s [] [k] [] k s
-  | cons {k k' kf : LinuxK} {s sf : State} {st : RunStep} {o : Option CycleObs}
-      {rest : List RunStep} {ks : List LinuxK} {os : List (Option CycleObs)} :
+  | cons {k k' kf : LinuxK} {s sf : State} {st : RunStep} {o : L}
+      {rest : List RunStep} {ks : List LinuxK} {os : List L} :
       st.pre = s → R k st o k' → PathOf R k' st.post rest ks os kf sf →
       PathOf R k s (st :: rest) (k :: ks) (o :: os) kf sf
 
@@ -84,9 +84,12 @@ def CardForm (X : LinuxK → State → Prop) (Entry : State → Prop)
 
 /-! ## 3. The real machine and per-step adequacy -/
 
-/-- The real machine: its observed steps of the main thread from a record and state. -/
+/-- The real machine: its observed steps of the main thread from a record and state. A step's
+label is its hardware cycle observation (for a user cycle) and its OBSERVED source: `.user`, the
+actual entry state `t` of a kernel event, the actual saved and restored registers of a wake, an
+environment step or a repark (r3, D2667). -/
 structure RealSys where
-  step : LinuxK → RunStep → Option CycleObs → LinuxK → Prop
+  step : LinuxK → RunStep → Option CycleObs × Source → LinuxK → Prop
 
 /-- The real paths. -/
 abbrev RealPath (M : RealSys) := PathOf M.step
@@ -113,29 +116,35 @@ premise. `sail` is MORE than pointwise HwISAC: it asserts the Sail step itself, 
 Coverage (that `M.step` is all the steps) is not here: it is the whole-run adapter
 `ExecutesPaths`. -/
 structure Adequate (M : RealSys) : Prop where
-  shape : ∀ k st c k', M.step k st (some c) k' →
+  shape : ∀ k st c src k', M.step k st (some c, src) k' →
     st.n = main ∧ st.kind = .cycle ∧ st.env = false ∧ Label st (some c) ∧
       st.pre.regs.PSTATE.EL = 0#2 ∧ st.post.regs.PSTATE.EL = 0#2 ∧ k' = k
-  isa : ∀ k st c k', M.step k st (some c) k' → PointwiseHwISAC real c
-  sail : ∀ k st c k', M.step k st (some c) k' → SailCycleV42 real st.pre st.post
-  mem : ∀ k st c k', M.step k st (some c) k' → ReadsLatest c
-  kernel : ∀ k st k', M.step k st none k' → AtomicAction vvar vdso fa real D tidOf main k k' st
+  isa : ∀ k st c src k', M.step k st (some c, src) k' → PointwiseHwISAC real c
+  sail : ∀ k st c src k', M.step k st (some c, src) k' → SailCycleV42 real st.pre st.post
+  mem : ∀ k st c src k', M.step k st (some c, src) k' → ReadsLatest c
+  kernel : ∀ k st src k', M.step k st (none, src) k' →
+    AtomicAction vvar vdso fa real D tidOf main k k' st
+  /-- The observed source is a label exactly for a user cycle, and meets its local law: the
+  observed entry state is the kernel event's, the observed registers are the wake's. -/
+  obs : ∀ k st o src k', M.step k st (o, src) k' →
+    (o.isSome ↔ src = .user) ∧ Local vvar vdso fa real D tidOf k k' st src
 
 /-- Adequacy makes every real path a model path. -/
 def RealIsModel (M : RealSys) : Prop :=
   Adequate vvar vdso fa real D tidOf main M → ∀ k s seq ks os kf sf,
-    RealPath M k s seq ks os kf sf → Path vvar vdso fa real D tidOf main k s seq ks os kf sf
+    RealPath M k s seq ks os kf sf →
+      Path vvar vdso fa real D tidOf main k s seq ks (os.map Prod.fst) kf sf
 
 /-- The planned memory equivalence: on the real cycles, C2 conformance, walk-write coverage and
 range give `ReadsLatest` (O-B3b, then IW `exec_val_ttw` per log). The converse is not
 claimed. -/
 def PlannedMemEquiv (M : RealSys) (C : ChipMemConfig) : Prop :=
-  let cyc := fun tr => ∃ k st c k', M.step k st (some c) k' ∧ tr = toIface c.trace
+  let cyc := fun tr => ∃ k st c src k', M.step k st (some c, src) k' ∧ tr = toIface c.trace
   Conformance.ConformsTraceV2 C cyc →
-    (∀ k st c k', M.step k st (some c) k' →
+    (∀ k st c src k', M.step k st (some c, src) k' →
       c.trace.singleThreaded ∧ Thread.CoveredTTW Thread.armCls c.trace.log ∧
         (∀ e ∈ c.trace.log, Thread.InRange e)) →
-    ∀ k st c k', M.step k st (some c) k' → ReadsLatest c
+    ∀ k st c src k', M.step k st (some c, src) k' → ReadsLatest c
 
 /-! ## 4. Equivalence with the receipt form -/
 
@@ -146,26 +155,20 @@ def runOf (s₀ : State) (seq : List RunStep) (kf : LinuxK) : RealRun where
   states := fun n => if n = main then threadStates seq main else []
   output := (linuxOS vvar vdso fa).Output kf
 
-/-- The source recorded for a raw action is its actual one: a label exactly for a user cycle, and
-the receipt's own local law at that source (`Local`). For `.entry t`, `t` is the actual entry
-state of the kernel step; for `.wake a b`, the actual saved and restored registers (V 9868 (2)). -/
-def sourceOf (st : RunStep) (o : Option CycleObs) (k k' : LinuxK) (src : Source) : Prop :=
-  (o.isSome ↔ src = .user) ∧ Local vvar vdso fa real D tidOf k k' st src
-
-/-- A live receipt of a real path from an X state. -/
+/-- A live receipt of a real path from an X state: its raw actions, records, labels and
+sources are exactly the path's, and its sources are the OBSERVED ones (r3, D2667). -/
 def PathReceipt (M : RealSys) (X : LinuxK → State → Prop) (b : Receipt) : Prop :=
   X b.kernel b.start ∧ b.ending = none ∧ (∀ i m, ¬ b.history.birth i m) ∧
-    ∃ os kf sf, RealPath M b.kernel b.start b.history.seq b.history.ks os kf sf ∧
-      (∀ i, b.labels i = (os[i]?).join) ∧
-      b.run = runOf vvar vdso fa main b.start b.history.seq kf ∧
-      ∀ i st o k k', b.history.seq[i]? = some st → os[i]? = some o → b.history.ks[i]? = some k →
-        b.history.ks[i + 1]? = some k' → sourceOf vvar vdso fa real D tidOf st o k k' (b.history.source i)
+    ∃ ls kf sf, RealPath M b.kernel b.start b.history.seq b.history.ks ls kf sf ∧
+      (∀ i, b.labels i = ((ls[i]?).map Prod.fst).join) ∧
+      (∀ i l, ls[i]? = some l → b.history.source i = l.2) ∧
+      b.run = runOf vvar vdso fa main b.start b.history.seq kf
 
 /-- **(6)** `Executes` stays a field. This whole-run adapter, outside local adequacy (V 9868 (4)),
 identifies it with the runs of real paths from X states. It replaces `Covers` and the receipt
 source. -/
 def ExecutesPaths (M : RealSys) (X : LinuxK → State → Prop) : Prop :=
-  ∀ x, D.Executes x ↔ ∃ k₀ s₀ seq ks os kf sf, X k₀ s₀ ∧ RealPath M k₀ s₀ seq ks os kf sf ∧
+  ∀ x, D.Executes x ↔ ∃ k₀ s₀ seq ks ls kf sf, X k₀ s₀ ∧ RealPath M k₀ s₀ seq ks ls kf sf ∧
     x = runOf vvar vdso fa main s₀ seq kf
 
 /-- The fixed atomic law of a receipt: the step's own contract at its records. -/
@@ -173,20 +176,21 @@ def stepOK (b : Receipt) (i : Nat) (st : RunStep) : Prop :=
   ∃ k k', b.history.ks[i]? = some k ∧ b.history.ks[i + 1]? = some k' ∧
     AtomicAction vvar vdso fa real D tidOf main k k' st
 
-/-- **(4a)** From paths to receipts (r2). Under adequacy and `ExecutesPaths`, there is a receipt
+/-- **(4a)** From paths to receipts (r3). Under adequacy and `ExecutesPaths`, there is a receipt
 source with the fixed atomic law `stepOK` such that EVERY real path from an X state is an actual
-receipt with exactly its raw actions, records and labels. Every actual receipt is a live path
-receipt whose sources are the actual ones. The source satisfies `StructInputs`, so
+receipt with exactly its raw actions, records, labels and observed sources. Every actual receipt
+is a live path receipt. The source satisfies `StructInputs`, so
 `structLink`/`sealLink` and their consumers are reused unchanged. -/
 def ToReceipts (M : RealSys) (X : LinuxK → State → Prop) (filters : List (List Nat))
     (termFP : LinuxK → Nat → Nat → Prop) : Prop :=
   Adequate vvar vdso fa real D tidOf main M → ExecutesPaths vvar vdso fa D main M X →
     SealCut tidOf main filters X → Policy fa filters →
     ∃ S : Obs, S.termFP = termFP ∧ S.atomicOK = stepOK vvar vdso fa real D tidOf main ∧
-      (∀ k₀ s₀ seq ks os kf sf, X k₀ s₀ → RealPath M k₀ s₀ seq ks os kf sf →
+      (∀ k₀ s₀ seq ks ls kf sf, X k₀ s₀ → RealPath M k₀ s₀ seq ks ls kf sf →
         ∃ b, S.actual b ∧ b.kernel = k₀ ∧ b.start = s₀ ∧ b.history.seq = seq ∧
-          b.history.ks = ks ∧ ∀ i, b.labels i = (os[i]?).join) ∧
-      (∀ b, S.actual b → PathReceipt vvar vdso fa real D tidOf main M X b) ∧
+          b.history.ks = ks ∧ (∀ i, b.labels i = ((ls[i]?).map Prod.fst).join) ∧
+          ∀ i l, ls[i]? = some l → b.history.source i = l.2) ∧
+      (∀ b, S.actual b → PathReceipt vvar vdso fa main M X b) ∧
       StructInputs vvar vdso fa real D tidOf main filters S X
 
 /-! **(4b)** dropped (V 9868 (1)): a receipt's `CutExec`/`SCRun` fixes only registers and
