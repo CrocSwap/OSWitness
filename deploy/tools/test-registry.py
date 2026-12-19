@@ -113,3 +113,56 @@ with tempfile.TemporaryDirectory() as tmp:
             raise SystemExit(f"altered {name} accepted")
         path.write_bytes(original)
         print("PASS D2522", name)
+
+# Use two domains to catch misplaced quantifiers and lost argument groups.
+domain = inventory["Domain"]
+binders = inventory["binders"]
+placement = (domain.PLACEMENT, ("policy",))
+cpu = (domain.CPU, ("cpu",))
+if binders((placement, cpu)) != ("∃ policy : PlacementPolicy, ∃ cpu : Nat, ", "policy cpu"):
+    raise SystemExit("heterogeneous signature lost a binder or changed argument order")
+print("PASS heterogeneous deployment signature")
+
+
+def rejects(label, fn, *args):
+    try:
+        fn(*args)
+    except ValueError:
+        print("PASS", label)
+        return
+    raise SystemExit(f"accepted {label}")
+
+
+rejects("empty signature", binders, ())
+rejects("empty argument group", binders, ((domain.USER, ()),))
+rejects("raw type", binders, (("Nat", ("n",)),))
+rejects("duplicate argument", binders, (cpu, cpu))
+rejects("argument syntax", binders, ((domain.CPU, ("n : Nat",)),))
+rejects("unknown predicate", inventory["obligation"], "def:Unknown", "pos", "neg")
+rejects("witness syntax", inventory["obligation"], "def:OSWitness.Deploy.ExtDebugQuiet",
+        "by trivial", "debugFal")
+
+with tempfile.TemporaryDirectory() as tmp:
+    copy = Path(tmp) / "deploy"
+    shutil.copytree(root, copy)
+    library = copy / "library.tsv"
+    original = library.read_text()
+    ext = next(row for row in original.splitlines() if row.startswith("EXTDEBUG\t"))
+    for label, old, new, reason in (
+        ("wrong entry", ext, ext.replace("EXTDEBUG\t", "WRONGID\t", 1), "unexpected deployment predicate"),
+        ("duplicate entry", ext, ext+"\n"+ext, "duplicate entry"),
+        ("lost predicate", ext, ext.rsplit(";def:", 1)[0]+"\t-\t-", "missing deployment predicates"),
+        ("reversed proofs", "debugSat\tdebugFal", "debugFal\tdebugSat", "matching witness pair"),
+        ("missing negative", "flagSat\tflagFal", "flagSat\t-", "matching witness pair"),
+    ):
+        if original.count(old) != 1:
+            raise SystemExit(f"{label}: fixture drift")
+        library.write_text(original.replace(old, new))
+        try:
+            generate(copy)
+        except ValueError as error:
+            if reason not in str(error):
+                raise
+            print("PASS", label)
+        else:
+            raise SystemExit(f"accepted {label}")

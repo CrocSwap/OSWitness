@@ -37,3 +37,41 @@ for p in ("ExtDebugQuiet","HwFlagUpdate"):
         bad = bad.replace("set_option autoImplicit false",
                           f"set_option autoImplicit false\ndef badPredicate {vars} : Prop := {val}")
         probe(p+" constant "+val, bad, "Type mismatch")
+
+# Inject one signature only into this process. The active inventory and
+# DeploymentConstraints remain unchanged.
+domain = ties["Domain"]
+signature = ties["Signature"]
+key = "def:permitsCpu"
+ties["SCOPES"][key] = signature("PROBE",
+    ((domain.PLACEMENT, ("policy",)), (domain.CPU, ("cpu",))), "cpuSat", "cpuFal")
+body = """module
+import OSWitness.Deploy.Interface
+open OSWitness.Deploy
+set_option autoImplicit false
+def permitsCpu (policy : PlacementPolicy) (cpu : Nat) : Prop :=
+  cpu ∈ policy.cpus
+theorem cpuSat : ∃ p : PlacementPolicy, ∃ n : Nat, permitsCpu p n :=
+  ⟨⟨[0], false⟩, 0, by simp [permitsCpu]⟩
+theorem cpuFal : ∃ p : PlacementPolicy, ∃ n : Nat, ¬ permitsCpu p n :=
+  ⟨⟨[0], false⟩, 1, by simp [permitsCpu]⟩
+"""
+body += "\n".join(ties["obligation"](key, "cpuSat", "cpuFal")) + "\n"
+probe("heterogeneous witness pair", body)
+
+
+def mutate(label, fragment, replacement, error):
+    if body.count(fragment) != 1:
+        raise SystemExit(f"{label}: probe fixture drift")
+    probe(label, body.replace(fragment, replacement), error)
+
+
+mutate("positive proof in negative slot", " := cpuFal", " := cpuSat", "Type mismatch")
+mutate("negative proof in positive slot", " := cpuSat", " := cpuFal", "Type mismatch")
+mutate("missing CPU binder", "∃ cpu : Nat, permitsCpu", "permitsCpu", "Unknown identifier")
+mutate("swapped domains", "permitsCpu policy cpu := cpuSat",
+       "permitsCpu cpu policy := cpuSat", "Application type mismatch")
+mutate("positive example off placement", "[0], false⟩, 0", "[1], false⟩, 0", "unsolved goals")
+mutate("negative example on placement", "[0], false⟩, 1", "[1], false⟩, 1", "unsolved goals")
+for value in ("True", "False"):
+    mutate("membership constant " + value, "cpu ∈ policy.cpus", value, "unsolved goals")
