@@ -116,7 +116,7 @@ theorem cloneTerminal (vvar vdso : VA) (k : LinuxK) (u : UserSide) (tid : Nat)
   rw [eq] at h
   cases mode : k.seccompStrict <;> rw [mode] at h <;> exact h
 
-@[expose] def input (u : UserSide) (n : BitVec 64) : UserSide :=
+@[expose] def rowPolicySvcInput (u : UserSide) (n : BitVec 64) : UserSide :=
   {u with regs := {u.regs with gpr := fun i =>
     if i.val = 8 then n else BitVec.ofNat 64 ([1,0,1,0,0,0].getD i.val 0)}}
 include deny in
@@ -127,34 +127,34 @@ theorem svcControls (yesWrite : fa [prog] 64 (fun i => BitVec.ofNat 64 ([1, 0, 1
     (vvar vdso : VA) (k : LinuxK) (tid : Nat) (u : UserSide)
     (installed : k.seccompFilters = [prog]) (mode : k.seccompStrict = false) :
     let O := linuxOS vvar vdso fa
-    (∃ k', O.SvcEvent (input u 64) k tid (.block k') ∧ k'.threads = k.threads ∧
+    (∃ k', O.SvcEvent (rowPolicySvcInput u 64) k tid (.block k') ∧ k'.threads = k.threads ∧
       k'.seccompFilters = k.seccompFilters ∧ k'.seccompStrict = false) ∧
-    O.SvcEvent (input u 220) k tid (.terminal (.killed O.calls.sigsys true)) ∧
-    O.SvcEvent (input u 435) k tid (.terminal (.killed O.calls.sigsys true)) := by
+    O.SvcEvent (rowPolicySvcInput u 220) k tid (.terminal (.killed O.calls.sigsys true)) ∧
+    O.SvcEvent (rowPolicySvcInput u 435) k tid (.terminal (.killed O.calls.sigsys true)) := by
   intro O
-  have yes : O.calls.seccomp k (callNr (input u 64)) (callArgs (input u 64)) = .allow :=
+  have yes : O.calls.seccomp k (callNr (rowPolicySvcInput u 64)) (callArgs (rowPolicySvcInput u 64)) = .allow :=
     by
-      have args : callArgs (input u 64) = fun i => BitVec.ofNat 64 ([1,0,1,0,0,0].getD i.val 0) := by
+      have args : callArgs (rowPolicySvcInput u 64) = fun i => BitVec.ofNat 64 ([1,0,1,0,0,0].getD i.val 0) := by
         funext i
-        simp only [callArgs, input, ite_eq_right (show i.val ≠ 8 by omega)]
+        simp only [callArgs, rowPolicySvcInput, ite_eq_right (show i.val ≠ 8 by omega)]
       rw [args]
       change linuxSeccomp fa k 64 _ = .allow
       simp only [linuxSeccomp, installed, mode, Bool.false_eq_true, ↓reduceIte, List.cons_ne_nil]
       exact yesWrite
-  have no (n : BitVec 64) (h : callNr (input u n) = nrClone ∨ callNr (input u n) = nrClone3) :
-      O.SvcEvent (input u n) k tid (.terminal (.killed O.calls.sigsys true)) := by
-    have d := denied deny k installed (callArgs (input u n)) _ h
+  have no (n : BitVec 64) (h : callNr (rowPolicySvcInput u n) = nrClone ∨ callNr (rowPolicySvcInput u n) = nrClone3) :
+      O.SvcEvent (rowPolicySvcInput u n) k tid (.terminal (.killed O.calls.sigsys true)) := by
+    have d := denied deny k installed (callArgs (rowPolicySvcInput u n)) _ h
     rw [mode] at d
-    change O.calls.seccomp k (callNr (input u n)) (callArgs (input u n)) = _ at d
+    change O.calls.seccomp k (callNr (rowPolicySvcInput u n)) (callArgs (rowPolicySvcInput u n)) = _ at d
     unfold OSContract.SvcEvent
     rw [d]
     rfl
   refine ⟨?_, no _ (.inl rfl), no _ (.inr rfl)⟩
   let key := 0
-  refine ⟨O.threads.save (O.threads.park k tid key) tid (input u 64).regs, ?_, rfl, rfl, mode⟩
+  refine ⟨O.threads.save (O.threads.park k tid key) tid (rowPolicySvcInput u 64).regs, ?_, rfl, rfl, mode⟩
   unfold OSContract.SvcEvent
   rw [yes]
-  change ∃ r, writeRow ⟨callArgs (input u 64), input u 64, k, tid⟩ r ∧ O.CallOutcome _ _ _ r _
+  change ∃ r, writeRow ⟨callArgs (rowPolicySvcInput u 64), rowPolicySvcInput u 64, k, tid⟩ r ∧ O.CallOutcome _ _ _ r _
   exact ⟨.block key, .inr (.inl ⟨key, rfl⟩), .inl rfl⟩
 
 end OSWitness.Standard.V1ProcessFrame
