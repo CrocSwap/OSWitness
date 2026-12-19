@@ -42,20 +42,9 @@ variable (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64
 
 /-! ## The invariant laws (D1602)
 
-`LinuxInv` has no fields yet (Inv.lean), so all four laws hold at once. They are stated here so that
-each field added later must be proved preserved. -/
-
-theorem linuxOS_invLaunch : (linuxOS vvar vdso fa).InvLaunch :=
-  fun _ _ _ _ => ⟨⟩
-
-theorem linuxOS_invEvent : (linuxOS vvar vdso fa).InvEvent :=
-  fun _ _ _ _ _ _ _ _ _ => ⟨⟩
-
-theorem linuxOS_invGhost : (linuxOS vvar vdso fa).InvGhost :=
-  fun _ _ _ _ _ => ⟨⟩
-
-theorem linuxOS_invResidency : (linuxOS vvar vdso fa).InvResidency :=
-  fun _ _ _ _ => ⟨⟩
+`LinuxInv` has one field (`nodup`, D2656 C4). The four laws need the row sweep, which is
+downstream of this file, so they are in InvLaws.lean (`linuxOS_invLaunch`, `linuxOS_invEvent`,
+`linuxOS_invGhost`, `linuxOS_invResidency`). -/
 
 /-! ## The resume laws (R1, D1654) -/
 

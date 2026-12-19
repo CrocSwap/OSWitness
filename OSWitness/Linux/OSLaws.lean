@@ -3,6 +3,7 @@ module
 public import OSWitness.Linux.LawsB3
 public import OSWitness.Linux.LawsB5
 public import OSWitness.Linux.Calls.TableLawsLift
+public import OSWitness.Linux.InvLaws
 /-!
 # `Laws` for `linuxOS` (B6 integrator, D1654)
 

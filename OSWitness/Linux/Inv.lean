@@ -8,7 +8,8 @@ public import OSWitness.Linux.State
 `InvLaunch`, `InvEvent`, `InvGhost` and `InvResidency` say that launch establishes it and every step
 keeps it. `FootprintsDisjoint` and `KernelRegionsVvar` are then needed only on states where it holds.
 
-It has no fields yet.
+Its one field (D2656 C4, Doug D2659 option 1) is `nodup`: the thread ids are distinct. The laws are in
+InvLaws.lean.
 - NOT `VvarMapped` (sve-c, 2026-12-15): Linux lets the program munmap, mremap or MAP_FIXED-replace the
   `[vvar]` mapping. Its VMA is not sealed here: `CONFIG_MSEAL_SYSTEM_MAPPINGS` is unset, so
   `VM_SEALED_SYSMAP = VM_NONE` (lib/vdso/datastore.c:103). Exact rows therefore cannot keep it.
@@ -24,8 +25,11 @@ namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
-/-- The Linux invariant on reachable kernel states. No fields yet; see the module docstring. -/
-structure LinuxInv (k : LinuxK) : Prop
+/-- The Linux invariant on reachable kernel states (see the module docstring). -/
+structure LinuxInv (k : LinuxK) : Prop where
+  /-- The thread ids are distinct: launch has one thread, and only `CLONE_THREAD` adds one, with
+  an id not yet listed (Clone.lean). -/
+  nodup : k.threads.Nodup
 
 end OSWitness.Linux
 end
