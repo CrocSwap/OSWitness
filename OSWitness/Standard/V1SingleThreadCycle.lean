@@ -46,6 +46,7 @@ theorem oneCycleSvcStop (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     ∃ (x : RealRun) (h : History) (z : Stop),
       x = cycleRun (linuxOS vvar vdso fa) s s1 k ∧ h.seq = [⟨0, false, .cycle, s, s1⟩] ∧
       z.pre = s1 ∧ z.reason = .killed (linuxOS vvar vdso fa).calls.sigsys true ∧
+      z.cause = .seccompKill ∧ z.termOut = ([], []) ∧
       (linuxOS vvar vdso fa).SvcEvent (userSide t) k (0 : Nat) (.terminal z.reason) ∧
       Cut id 0 filters x k h.seq ∧
       Observed real atomicOK s k 0 x h ∧ Ystep vvar vdso fa real D id h ∧
@@ -122,7 +123,7 @@ theorem oneCycleSvcStop (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     ⟨⟨rfl, rfl⟩, ⟨entry, ev⟩, ⟨fun _ hc => hc, rfl⟩, fun _ _ => rfl, rfl⟩
   have narrow : Narrow (linuxOS vvar vdso fa) k (0 : Nat) z t .seccompKill := ⟨rfl, rfl, ⟨sync, ec⟩, svcev, dec⟩
   have own : OwnStep (linuxOS vvar vdso fa) real D (0 : Nat) k s k s1 := ⟨k, s, .done ⟨rfl, rfl⟩, .inl ⟨cyc, el0, el1, rfl⟩⟩
-  exact ⟨x, h, z, rfl, rfl, rfl, rfl, svcev, cut, obs, law, rfl, fun i a ha => by cases i <;> simp [h] at ha; subst a; rfl,
+  exact ⟨x, h, z, rfl, rfl, rfl, rfl, rfl, rfl, svcev, cut, obs, law, rfl, fun i a ha => by cases i <;> simp [h] at ha; subst a; rfl,
     cut.single (obs.path law) pol, obs.noBirth law pol inst mode, rfl, endp, rfl, narrow,
     .own own, Endpoint.call endp (.done ⟨rfl, rfl⟩) rfl narrow⟩
 

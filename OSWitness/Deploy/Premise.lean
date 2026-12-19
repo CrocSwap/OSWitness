@@ -22,7 +22,7 @@ binds at the last boundary and the output is the final kernel state's output fol
 recorded terminal writes. `Trust` quantifies over the deployment's receipt relation `Ending`,
 which `EndingCovers` makes total.
 
-The pre-D2642 text stays as `TrustV0` (legacy launch domain, end of this file).
+The text without F2/F3 stays as `TrustV0` (legacy launch domain, end of this file).
 
 No race hypothesis, no ghost plan and no synchronization set: with one thread there is nothing to
 race with. The multi-threaded DRF-SC premise is a v2 draft (`Drafts/DrfSc`), not trusted.
@@ -297,14 +297,15 @@ abbrev Trust (termFP : O.K → O.Tid → Nat → Prop) (Ending : RealRun → Opt
     (main : Nat) : Prop :=
   ∀ x, D.Executes x → ∀ z, Ending x z → SeqAArch64 O real D tidOf termFP z main x
 
-/-! ### Legacy launch-domain premise (pre-D2642 text)
+/-! ### Legacy launch-domain premise (before D2642 F2/F3)
 
-The premise as signed before Doug D2642: no `ReparkStep`, and the run ends with
-`O.Output kf = x.output`. Cited only by the D1678 obligation `SeqViewSound` and the signed
-`Deploy/MemLink` family (Doug D2644: legacy, superseded by SealX rev3 462b1f35 and
-`V1SealHardware`). Removed when nothing cites it. -/
+The premise without F2 and F3: no `ReparkStep`, and the run ends with `O.Output kf = x.output`.
+F1 is included: `KernelStep` is the D2642 text here too (Doug D2644: F1 flows into the legacy
+family), so this is not the pre-D2642 meaning. Cited only by the D1678 obligation
+`SeqViewSound` and the signed `Deploy/MemLink` family (Doug D2644: legacy, superseded by SealX
+rev3 462b1f35 and `V1SealHardware`; boss: option A). Removed when nothing cites it. -/
 
-/-- `SeqRunK` before D2642 F2. -/
+/-- `SeqRunK` without D2642 F2 (F1 included). -/
 def SeqRunKV0 (main : Nat) (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : List O.K) : Prop :=
   ks.length = seq.length + 1 ∧ ks[0]? = some k0 ∧
   SCRun real (fun i st => ∃ k k', ks[i]? = some k ∧ ks[i + 1]? = some k' ∧
@@ -319,7 +320,7 @@ def SeqRunKV0 (main : Nat) (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : L
   (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.kind = .cycle →
     st.pre.regs.PSTATE.EL = 0#2 ∧ st.post.regs.PSTATE.EL = 0#2)
 
-/-- `SeqAArch64` before D2642 F3. -/
+/-- `SeqAArch64` without D2642 F2/F3 (F1 included). -/
 def SeqAArch64V0 (main : Nat) (x : RealRun) : Prop :=
   SingleThread main x →
   ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ LaunchGround O D tidOf main x k0 ∧
@@ -327,7 +328,7 @@ def SeqAArch64V0 (main : Nat) (x : RealRun) : Prop :=
     (threadStates seq main).map userSide = (x.states main).map userSide ∧
     ks.getLast? = some kf ∧ O.Output kf = x.output
 
-/-- `Trust` before D2642 F3. -/
+/-- `Trust` without D2642 F2/F3 (F1 included). -/
 abbrev TrustV0 (main : Nat) : Prop := ∀ x, D.Executes x → SeqAArch64V0 O real D tidOf main x
 
 /-- Deployment obligation beside `Trust` (V 8177): every execution has an observed ending,
