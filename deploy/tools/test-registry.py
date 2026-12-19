@@ -141,3 +141,28 @@ rejects("argument syntax", binders, ((domain.CPU, ("n : Nat",)),))
 rejects("unknown predicate", inventory["obligation"], "def:Unknown", "pos", "neg")
 rejects("witness syntax", inventory["obligation"], "def:OSWitness.Deploy.ExtDebugQuiet",
         "by trivial", "debugFal")
+
+with tempfile.TemporaryDirectory() as tmp:
+    copy = Path(tmp) / "deploy"
+    shutil.copytree(root, copy)
+    library = copy / "library.tsv"
+    original = library.read_text()
+    ext = next(row for row in original.splitlines() if row.startswith("EXTDEBUG\t"))
+    for label, old, new, reason in (
+        ("wrong entry", ext, ext.replace("EXTDEBUG\t", "WRONGID\t", 1), "unexpected deployment predicate"),
+        ("duplicate entry", ext, ext+"\n"+ext, "duplicate entry"),
+        ("lost predicate", ext, ext.rsplit(";def:", 1)[0]+"\t-\t-", "missing deployment predicates"),
+        ("reversed proofs", "debugSat\tdebugFal", "debugFal\tdebugSat", "matching witness pair"),
+        ("missing negative", "flagSat\tflagFal", "flagSat\t-", "matching witness pair"),
+    ):
+        if original.count(old) != 1:
+            raise SystemExit(f"{label}: fixture drift")
+        library.write_text(original.replace(old, new))
+        try:
+            generate(copy)
+        except ValueError as error:
+            if reason not in str(error):
+                raise
+            print("PASS", label)
+        else:
+            raise SystemExit(f"accepted {label}")
