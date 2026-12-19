@@ -20,5 +20,12 @@ theorem fal (tid addr : Nat) :
 theorem write (tid : Nat) : ¬ Safe ⟨[⟨tid, [], true⟩], []⟩ := by simp [Safe]
 theorem code (pc : Nat) : ¬ Safe ⟨[], [pc]⟩ := by simp [Safe]
 
+/-- A tagged load and untagged store externally resolved to the same
+physical byte. No claim about translation or active TBI settings. -/
+theorem taggedAlias (resolve : Nat → Nat) (va tid : Nat)
+    (aliasing : resolve (va + 2^56) = resolve va) :
+    ¬ Safe ⟨[⟨tid, [⟨resolve (va + 2^56), [resolve va]⟩], false⟩], []⟩ := by
+  simp [Safe, aliasing]
+
 end OSWitness.Deploy.StoreBypass
 end

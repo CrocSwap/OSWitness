@@ -8,7 +8,10 @@ set_option autoImplicit false
 
 /-- SSB-MITIGATED. Each observation covers the actual speculative loads
 of one deployment thread step, including squashed ones. The supplied list
-records older stores bypassed by the load, using resolved byte addresses. -/
+records older stores bypassed by the load, using resolved physical byte identities.
+Normalize aliases including top-byte tags and enumerate each byte of
+partial overlaps before supplying observations. Kernel route coverage
+starts at launch. Actual translations and route enforcement are external. -/
 structure LoadByte where
   address : Nat
   bypassedOlderStoreBytes : List Nat
