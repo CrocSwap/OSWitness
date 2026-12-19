@@ -41,8 +41,16 @@ BANNED_KEYWORDS = {"axiom", "opaque"}  # no axiom or opaque without Doug
 # Trusted premises (named Props an instance must assume): each needs a ledger row. Doug D1548.
 PREMISES = {"OSWitness.Deploy.ExecSingleThread", "OSWitness.Deploy.MemLink.CycleProj",
             "OSWitness.Deploy.MemLink.C2At", "OSWitness.Deploy.MemLink.HwISAC",
-            "OSWitness.Deploy.MemLink.CovRange", "OSWitness.Deploy.MemLink.TrustLink"}
-# D2168/D2176: Trust and SeqAArch64 are derived (MemLink.trust_of_link), not trusted.
+            "OSWitness.Deploy.MemLink.CovRange", "OSWitness.Deploy.MemLink.TrustLink",
+            # Doug D2672 (2026-12-19): the step-based seal ledger (D2667), signed batch.
+            "OSWitness.Standard.SealStep.AdequateShape", "OSWitness.Standard.SealStep.AdequateIsa",
+            "OSWitness.Standard.SealStep.AdequateSail", "OSWitness.Standard.SealStep.AdequateKernel",
+            "OSWitness.Standard.SealStep.AdequateObs", "OSWitness.Standard.SealStep.RealC2",
+            "OSWitness.Standard.SealStep.RealTraceShape", "OSWitness.Standard.SealStep.ExecutesPaths",
+            "OSWitness.Deploy.Trust", "OSWitness.Deploy.EndingCovers",
+            "OSWitness.Standard.SealLink.EndLaws"}
+# D2168/D2176: SeqAArch64 is derived (MemLink.trust_of_link), not trusted. Deploy.Trust (with
+# EndingCovers) is a signed launch-domain premise again since D2672.
 # The MemLink premises are trusted at ONE P, the deployment's recorded P (D-CYCLEPROJ;
 # burn-3 MED-1): never forall P, never exists P.
 EVIDENCE = {"source", "selftest", "measurement", "doc"}

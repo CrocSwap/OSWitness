@@ -111,6 +111,31 @@ def PointwiseHwISAC (c : CycleObs) : Prop :=
     withMem c.post.mem
       (IsaWitness.Std.Cycle.machineTop real {resetSeeV42 c.pre with mem := m'}) = .ok () c.post
 
+/-- `Adequate.shape` as a named premise (D2672 ledger). -/
+def AdequateShape (M : RealSys) : Prop :=
+  ∀ k st c src k', M.step k st (some c, src) k' →
+    st.n = main ∧ st.kind = .cycle ∧ st.env = false ∧ Label st (some c) ∧
+      st.pre.regs.PSTATE.EL = 0#2 ∧ st.post.regs.PSTATE.EL = 0#2 ∧ k' = k
+
+/-- `Adequate.isa` as a named premise (D2672 ledger). -/
+def AdequateIsa (M : RealSys) : Prop :=
+  ∀ k st c src k', M.step k st (some c, src) k' → PointwiseHwISAC real c
+
+/-- `Adequate.sail` as a named premise (D2672 ledger). -/
+def AdequateSail (M : RealSys) : Prop :=
+  ∀ k st c src k', M.step k st (some c, src) k' → SailCycleV42 real st.pre st.post
+
+/-- `Adequate.kernel` as a named premise (D2672 ledger). -/
+def AdequateKernel (M : RealSys) : Prop :=
+  ∀ k st src k', M.step k st (none, src) k' → AtomicAction vvar vdso fa real D tidOf main k k' st
+
+/-- `Adequate.obs` as a named premise (D2672 ledger): the observed source is a label exactly for
+a user cycle, and meets its local law: the observed entry state is the kernel event's, the
+observed registers are the wake's. -/
+def AdequateObs (M : RealSys) : Prop :=
+  ∀ k st o src k', M.step k st (o, src) k' →
+    (o.isSome ↔ src = .user) ∧ Local vvar vdso fa real D tidOf k k' st src
+
 /-- **(3)** Per-step adequacy, local to one observed step, six separate premises. `shape`: the
 step's thread, kind, EL0 to EL0, the record kept, and the replay `Label` of its observed cycle.
 `isa`: pointwise HwISAC. `sail`: the Sail step `SailCycleV42` itself, asserted on its own (not
@@ -119,18 +144,12 @@ step meets its contract. `obs`: the observed source is the step's own (entry sta
 registers). Coverage is not here. `ExecutesPaths` is the whole-run adapter, and it is erased
 (runs only): it cannot establish truthful coverage of the physical steps, which stays external. -/
 structure Adequate (M : RealSys) : Prop where
-  shape : ∀ k st c src k', M.step k st (some c, src) k' →
-    st.n = main ∧ st.kind = .cycle ∧ st.env = false ∧ Label st (some c) ∧
-      st.pre.regs.PSTATE.EL = 0#2 ∧ st.post.regs.PSTATE.EL = 0#2 ∧ k' = k
-  isa : ∀ k st c src k', M.step k st (some c, src) k' → PointwiseHwISAC real c
-  sail : ∀ k st c src k', M.step k st (some c, src) k' → SailCycleV42 real st.pre st.post
+  shape : AdequateShape main M
+  isa : AdequateIsa real M
+  sail : AdequateSail real M
   mem : ∀ k st c src k', M.step k st (some c, src) k' → ReadsLatest c
-  kernel : ∀ k st src k', M.step k st (none, src) k' →
-    AtomicAction vvar vdso fa real D tidOf main k k' st
-  /-- The observed source is a label exactly for a user cycle, and meets its local law: the
-  observed entry state is the kernel event's, the observed registers are the wake's. -/
-  obs : ∀ k st o src k', M.step k st (o, src) k' →
-    (o.isSome ↔ src = .user) ∧ Local vvar vdso fa real D tidOf k k' st src
+  kernel : AdequateKernel vvar vdso fa real D tidOf main M
+  obs : AdequateObs vvar vdso fa real D tidOf M
 
 /-- Adequacy makes every real path a model path. -/
 def RealIsModel (M : RealSys) : Prop :=
@@ -138,15 +157,24 @@ def RealIsModel (M : RealSys) : Prop :=
     RealPath M k s seq ks os kf sf →
       Path vvar vdso fa real D tidOf main k s seq ks (os.map Prod.fst) kf sf
 
+/-- The C2 hypothesis of `PlannedMemEquiv` (ledger label RealC2, D2672): C2 conformance of the
+traces of EVERY observed real cycle. -/
+def RealC2 (M : RealSys) (C : ChipMemConfig) : Prop :=
+  Conformance.ConformsTraceV2 C
+    (fun tr => ∃ k st c src k', M.step k st (some c, src) k' ∧ tr = toIface c.trace)
+
+/-- The trace-shape hypothesis of `PlannedMemEquiv` (ledger label RealTraceShape, D2672): on
+EVERY observed real cycle, single-threaded, walk-write separated, in range. -/
+def RealTraceShape (M : RealSys) : Prop :=
+  ∀ k st c src k', M.step k st (some c, src) k' →
+    c.trace.singleThreaded ∧ Thread.CoveredTTW Thread.armCls c.trace.log ∧
+      (∀ e ∈ c.trace.log, Thread.InRange e)
+
 /-- The planned memory equivalence: on the real cycles, C2 conformance, walk-write coverage and
 range give `ReadsLatest` (O-B3b, then IW `exec_val_ttw` per log). The converse is not
 claimed. -/
 def PlannedMemEquiv (M : RealSys) (C : ChipMemConfig) : Prop :=
-  let cyc := fun tr => ∃ k st c src k', M.step k st (some c, src) k' ∧ tr = toIface c.trace
-  Conformance.ConformsTraceV2 C cyc →
-    (∀ k st c src k', M.step k st (some c, src) k' →
-      c.trace.singleThreaded ∧ Thread.CoveredTTW Thread.armCls c.trace.log ∧
-        (∀ e ∈ c.trace.log, Thread.InRange e)) →
+  RealC2 M C → RealTraceShape M →
     ∀ k st c src k', M.step k st (some c, src) k' → ReadsLatest c
 
 /-! ## 4. Equivalence with the receipt form -/

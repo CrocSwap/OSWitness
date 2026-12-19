@@ -414,7 +414,8 @@ theorem readsLatest_of_planned (M : RealSys) (C : ChipMemConfig) : PlannedMemEqu
   have hfmt : SailFormat cyc := by
     rintro tr ⟨_, _, c', _, _, _, h⟩
     exact ⟨c'.trace, h⟩
-  obtain ⟨ex, hreal, hcons⟩ := hC2 (toIface c.trace) hx
+  have hC2' : Conformance.ConformsTraceV2 C cyc := hC2
+  obtain ⟨ex, hreal, hcons⟩ := hC2' (toIface c.trace) hx
   obtain ⟨hsp⟩ := singlePE_obligationV2 C.variant cyc hfmt (toIface c.trace) ex hx hst1 hreal
   have hwf : ex.WellFormed C.variant := hreal.1.2.2.2.2.2.2.2.2.2.2.2
   have hseq : SinglePE.Sequential C.variant ex :=
