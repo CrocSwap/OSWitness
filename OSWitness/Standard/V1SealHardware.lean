@@ -1,7 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Standard.V1CutLink
-public import OSWitness.Standard.V1D2633Fixes
+public import OSWitness.Standard.V1EndControls
 
 @[expose] public noncomputable section
 namespace OSWitness.Standard.SealHardware
@@ -19,7 +19,7 @@ structure Receipt where
   run : RealRun
   history : History
   labels : Labels
-  ending : Option OSWitness.Standard.D2633.StopF
+  ending : Option OSWitness.Deploy.Stop
 
 def sealObs (a : Receipt) (j : Nat) : Option CycleObs :=
   (cycles a.history.seq a.labels)[j]?

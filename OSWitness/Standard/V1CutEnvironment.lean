@@ -13,11 +13,6 @@ set_option autoImplicit false
 variable {O : OSContract} {real : Type} [SailReal real] {D : DeploymentConstraints O}
   {seq : List RunStep} {ks : List O.K} {s₀ : State} {tid : O.Tid} {main : Nat}
 
-/-- Boundary i is the cut at zero, otherwise the preceding raw post. -/
-def cutBoundary (s : State) (xs : List RunStep) : Nat → Option State
-  | 0 => some s
-  | j+1 => xs[j]?.map (·.post)
-
 theorem boundary_after {i : Nat} {a : RunStep} (ha : seq[i]? = some a) :
     cutBoundary s₀ seq (i+1) = some a.post := by simp [cutBoundary, ha]
 

@@ -47,7 +47,7 @@ theorem seqViewV1_resume_linux (main : Nat)
     (single : ExecSingleThread (linuxOS vvar vdso fa)
       (v1Deploy (linuxOS vvar vdso fa) path fp (gb10Chip F₀) (gb10Chip_agree F₀ _)
       (fun _ _ _ => v1Maintains) Executes) main)
-    (trust : Trust (linuxOS vvar vdso fa) real
+    (trust : TrustV0 (linuxOS vvar vdso fa) real
       (v1Deploy (linuxOS vvar vdso fa) path fp (gb10Chip F₀) (gb10Chip_agree F₀ _)
       (fun _ _ _ => v1Maintains) Executes) id main)
     (x : RealRun) (hx : Executes x) :

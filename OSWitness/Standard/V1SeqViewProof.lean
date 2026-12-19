@@ -232,7 +232,7 @@ theorem v1SeqView_linux (vvar vdso : VA)
     (single : ExecSingleThread (OSWitness.Linux.linuxOS vvar vdso fa)
       (OSWitness.Deploy.V1.v1Deploy (OSWitness.Linux.linuxOS vvar vdso fa) path fp chip agree mt
         Executes) main)
-    (trust : Trust (OSWitness.Linux.linuxOS vvar vdso fa) real
+    (trust : TrustV0 (OSWitness.Linux.linuxOS vvar vdso fa) real
       (OSWitness.Deploy.V1.v1Deploy (OSWitness.Linux.linuxOS vvar vdso fa) path fp chip agree mt
         Executes) id main)
     (x : RealRun) (hx : Executes x) :

@@ -74,7 +74,7 @@ def SeqViewV1 (main : Nat) (x : RealRun) : Prop :=
 trusted premises, every execution of the deployment has a v1 sequential view of its one thread.
 Statement only. -/
 def SeqViewSound (main : Nat) : Prop :=
-  ExecSingleThread O D main → Trust O real D tidOf main →
+  ExecSingleThread O D main → TrustV0 O real D tidOf main →
     ∀ x : RealRun, D.Executes x → SeqViewV1 O real D tidOf main x
 
 end OSWitness.Standard

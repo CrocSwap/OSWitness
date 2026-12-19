@@ -52,13 +52,13 @@ theorem oneCycleSvcStop (vvar vdso : VA) (fa) (real : Type) [SailReal real]
       h.seq.length = 1 ∧ (∀ (i : Nat) (a : RunStep), h.seq[i]? = some a → a.kind = .cycle) ∧
       SingleThread 0 x ∧ (∀ i m, ¬ h.birth i m) ∧ h.ks[h.seq.length]? = some k ∧
       Endpoint (linuxOS vvar vdso fa) real (0 : Nat) (KillEffects (linuxOS vvar vdso fa)) k s1 x (some z) ∧ z.via = .entry t ∧
-      Narrow (linuxOS vvar vdso fa) k z t .seccompKill ∧
+      Narrow (linuxOS vvar vdso fa) k (0 : Nat) z t .seccompKill ∧
       Call.CallStep (linuxOS vvar vdso fa) real D (0 : Nat) (.running k s) (.running k s1) ∧
       Call.CallStep (linuxOS vvar vdso fa) real D (0 : Nat) (.running k s1) (.ended .seccompKill) := by
   let x := cycleRun (linuxOS vvar vdso fa) s s1 k
   let st : RunStep := ⟨0, false, .cycle, s, s1⟩
   let h : History := ⟨[st], [k, k], fun _ => .user, fun _ _ => False⟩
-  let z : Stop := ⟨s1, .entry t, .killed (linuxOS vvar vdso fa).calls.sigsys true, s1.mem, fun _ => False, (linuxOS vvar vdso fa).Output k⟩
+  let z : Stop := ⟨s1, .entry t, .killed (linuxOS vvar vdso fa).calls.sigsys true, s1.mem, fun _ => False, (linuxOS vvar vdso fa).Output k, .seccompKill, ([], [])⟩
   have law : Ystep vvar vdso fa real D id h := by
     intro i a m n ha hm hn
     cases i <;> simp [h] at ha
@@ -120,7 +120,7 @@ theorem oneCycleSvcStop (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     rcases dec with e | e <;> rw [e]
   have endp : Endpoint (linuxOS vvar vdso fa) real (0 : Nat) (KillEffects (linuxOS vvar vdso fa)) k s1 x (some z) :=
     ⟨⟨rfl, rfl⟩, ⟨entry, ev⟩, ⟨fun _ hc => hc, rfl⟩, fun _ _ => rfl, rfl⟩
-  have narrow : Narrow (linuxOS vvar vdso fa) k z t .seccompKill := ⟨sync, ec, dec⟩
+  have narrow : Narrow (linuxOS vvar vdso fa) k (0 : Nat) z t .seccompKill := ⟨rfl, rfl, ⟨sync, ec⟩, svcev, dec⟩
   have own : OwnStep (linuxOS vvar vdso fa) real D (0 : Nat) k s k s1 := ⟨k, s, .done ⟨rfl, rfl⟩, .inl ⟨cyc, el0, el1, rfl⟩⟩
   exact ⟨x, h, z, rfl, rfl, rfl, rfl, svcev, cut, obs, law, rfl, fun i a ha => by cases i <;> simp [h] at ha; subst a; rfl,
     cut.single (obs.path law) pol, obs.noBirth law pol inst mode, rfl, endp, rfl, narrow,

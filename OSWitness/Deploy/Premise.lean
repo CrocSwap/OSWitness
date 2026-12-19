@@ -14,8 +14,15 @@ It is generic over the chip oracle and the deployment; nothing here names GB10.
 Conclusion: one sequential run (`SeqRunK`) reproduces `x`: whole Sail cycles of the one thread,
 each kernel event as one atomic `KernelStep`, each environment effect as one atomic `EnvAtomicStep`
 at the kernel's write granularity (one aligned 8-byte word, or a content-preserving re-homing, or
-lazy zeroing: probe 5b). The thread's user-visible state (`userSide`) after each of its steps equals
-`x`'s (probe 5a), and the final kernel state's output is `x.output`.
+lazy zeroing: probe 5b), and a repark of the blocked thread as one stuttering `ReparkStep` (Doug
+D2642 F2). The thread's user-visible state (`userSide`) after each of its steps equals `x`'s
+(probe 5a). The run ends at `EndpointF` for the observed ending of the history (Doug D2642 F3):
+with no stop, the final kernel state's output is `x.output`; with a terminal stop, the receipt
+binds at the last boundary and the output is the final kernel state's output followed by the
+recorded terminal writes. `Trust` quantifies over the deployment's receipt relation `Ending`,
+which `EndingCovers` makes total.
+
+The pre-D2642 text stays as `TrustV0` (legacy launch domain, end of this file).
 
 No race hypothesis, no ghost plan and no synchronization set: with one thread there is nothing to
 race with. The multi-threaded DRF-SC premise is a v2 draft (`Drafts/DrfSc`), not trusted.
@@ -118,16 +125,27 @@ allow thread creation (real Linux clone3 does); the deployment never does it (an
 def SingleThread (main : Nat) (x : RealRun) : Prop :=
   ∀ n, n ≠ main → x.start n = none ∧ x.states n = []
 
+/-- A live, actually blocked thread is descheduled and parked again without returning to
+EL0: a pure stutter of state and kernel record (Doug D2642 F2; V HOLD 3751). A repark that
+changes anything (saved or hidden registers, rseq registration, mask, lock flags, pending
+signals, PE configuration) has no row and stays out of scope until it has its own reviewed
+delta. -/
+def ReparkStep (k k' : O.K) (st : RunStep) : Prop :=
+  st.env = false ∧ ∃ reads writes sync, st.kind = .atomic reads writes sync none ∧
+  st.pre.regs.PSTATE.EL ≠ 0#2 ∧ tidOf st.n ∈ O.threads.threads k ∧
+  (∃ r, O.threads.saved k (tidOf st.n) = some r) ∧
+  k' = k ∧ st.post = st.pre ∧ (∀ p, ¬ reads p) ∧ (∀ p, ¬ writes p) ∧ (∀ p, ¬ sync p)
+
 /-- A sequential run of thread `main` with the kernel state threaded through it (`ks[i]` before step
 `i`): every step is `main`'s; a cycle is a whole Sail cycle from EL0 to EL0 and keeps the kernel
 state (a cycle that takes an exception is an entry and its kernel event; Doug spine change 2,
-item 4); an atomic step is a kernel event, a wake of the blocked thread, or an environment effect,
-and spawns no thread (burn-3 T1). -/
+item 4); an atomic step is a kernel event, a wake of the blocked thread, an environment effect or
+a repark (`ReparkStep`, Doug D2642 F2), and spawns no thread (burn-3 T1). -/
 def SeqRunK (main : Nat) (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : List O.K) : Prop :=
   ks.length = seq.length + 1 ∧ ks[0]? = some k0 ∧
   SCRun real (fun i st => ∃ k k', ks[i]? = some k ∧ ks[i + 1]? = some k' ∧
     (KernelStep O real tidOf k k' st ∨ WakeStep O tidOf k k' st ∨
-      EnvAtomicStep O D tidOf k k' st)) x.init seq ∧
+      EnvAtomicStep O D tidOf k k' st ∨ ReparkStep O tidOf k k' st)) x.init seq ∧
   StartsAt x.start seq ∧
   (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.n = main) ∧
   (∀ (i : Nat) (st : RunStep) (r w y : Nat → Prop) (sp : Option Nat), seq[i]? = some st →
@@ -158,25 +176,166 @@ def LaunchGroundAt (s : State) (k : O.K) (tid : O.Tid) : Prop :=
 def LaunchGround (main : Nat) (x : RealRun) (k0 : O.K) : Prop :=
   ∀ s, x.start main = some s → LaunchGroundAt O D s k0 (tidOf main)
 
+/-! ### The end of a run (Doug D2642 F3, F5)
+
+The terminal receipt of a history is separate from the live list. The kernel outcome has no
+post record, so the final effects and output are observed independently. -/
+
+/-- Boundary `i` of a sequential run from `s`: `s` at zero, otherwise the preceding post. -/
+def cutBoundary (s : State) (xs : List RunStep) : Nat → Option State
+  | 0 => some s
+  | j+1 => xs[j]?.map (·.post)
+
+inductive StopSource where
+  | entry (t : State)
+  | wake (saved restored : UserRegs)
+  | external (sig : Signal)
+
+/-- Why the process ended, as the deployment's receipt records it (for Linux, exit status,
+signal and SIGSYS `si_code`). Covers every terminal reason, not only the three narrowed ones. -/
+inductive StopCause where
+  | exitCall
+  | seccompKill
+  | externalKill
+  | fatalSignal
+
+/-- The observed terminal stop of one history, with the recorded cause and the exact terminal
+writes per output stream (F3, F5). The receipt is the observed ending of one history (`Ending`
+in `Trust`), never chosen inside an existential. Its fidelity is premise evidence. -/
+structure Stop where
+  pre : State
+  via : StopSource
+  reason : Termination
+  finalMem : PhysMem
+  writes : Nat → Prop
+  output : List (BitVec 8) × List (BitVec 8)
+  cause : StopCause
+  termOut : List (BitVec 8) × List (BitVec 8)
+
+/-- The stop is admitted by the contract. The external branch checks only the admitted cause.
+Occurrence and effects of an independent kill (including during a park) require the external
+receipt. This branch gives no EntryStep or CallStep. -/
+def Stop.Admitted (tid : O.Tid) (k : O.K) (z : Stop) : Prop :=
+  match z.via with
+  | .entry t => EntryStep real z.pre t ∧ O.Event z.pre t k tid (.terminal z.reason)
+  | .wake r r' =>
+    z.pre.regs.PSTATE.EL ≠ 0#2 ∧ O.threads.saved k tid = some r ∧ WakeRegs r r' ∧
+      O.ReturnAs ⟨r', (userSide z.pre).map, (userSide z.pre).mem⟩ k tid (.terminal z.reason)
+  | .external sig => O.exits.externalKill k sig ∧ z.reason = O.killedBy sig
+
+/-- The deployment supplies the local terminal effect law, including attribution of the
+outcome, footprint and final bytes. The outside-write frame is explicit even for a stop with
+no successor. -/
+def Endpoint (tid : O.Tid) (effects : O.K → O.Tid → Stop → Prop) (k : O.K) (s : State)
+    (x : RealRun) : Option Stop → Prop
+  | none => O.Output k = x.output
+  | some z => (s.regs = z.pre.regs ∧ s.mem = z.pre.mem) ∧ z.Admitted O real tid k ∧
+      effects k tid z ∧ (∀ a, ¬ z.writes a → z.finalMem[a]? = z.pre.mem[a]?) ∧
+      z.output = x.output
+
+/-- The recorded cause agrees with the stop for every reason. -/
+def CauseOK (k : O.K) (tid : O.Tid) (z : Stop) : Prop :=
+  match z.cause with
+  | .exitCall => (∃ t, z.via = .entry t) ∧ ∃ code, z.reason = .exited code
+  | .seccompKill => ∃ t, z.via = .entry t ∧ SvcEntry z.pre t ∧
+      O.SvcEvent (userSide t) k tid (.terminal z.reason) ∧
+      (O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killThread ∨
+       O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killProcess)
+  | .externalKill => ∃ sig, O.exits.externalKill k sig ∧ z.reason = O.killedBy sig
+  | .fatalSignal => ∃ sig core, z.reason = .killed sig core
+
+/-- F3 terminal law. Output is exactly the last kernel state's output followed by the
+recorded terminal writes per stream. Memory writes lie in the OS terminal footprint `termFP`
+(for Linux the `clear_child_tid` word and robust-list entries). The cause agrees with the
+stop. -/
+def TerminalLaw (termFP : O.K → O.Tid → Nat → Prop) (k : O.K) (tid : O.Tid) (z : Stop) :
+    Prop :=
+  z.output = ((O.Output k).1 ++ z.termOut.1, (O.Output k).2 ++ z.termOut.2) ∧
+  (∀ p, z.writes p → termFP k tid p) ∧ CauseOK O k tid z
+
+/-- The end of a run: no stop, or the stop with the `Endpoint` facts (boundary,
+`Stop.Admitted`, frame, observed output) and `TerminalLaw`. -/
+def EndpointF (termFP : O.K → O.Tid → Nat → Prop) (tid : O.Tid) (k : O.K) (s : State)
+    (x : RealRun) : Option Stop → Prop
+  | none => O.Output k = x.output
+  | some z => Endpoint O real tid (fun _ _ _ => True) k s x (some z) ∧
+      TerminalLaw O termFP k tid z
+
 /-- The trusted statement about one run (Doug D1578/D1580): sequential AArch64 on one real run
 `x` of a single-threaded deployment, read from a launch kernel record grounded at the declared
 footprint and synchronization locations (D2055). Trusted only for executions of the deployment,
-through `Trust` (D1583). -/
-def SeqAArch64 (main : Nat) (x : RealRun) : Prop :=
+through `Trust` (D1583).
+
+Doug D2642 F3: the run ends at `EndpointF` at the last raw boundary (start registers with
+`x.init` at boundary zero, so empty and environment-only runs and trailing environment steps are
+covered) for the observed ending `z` of this history. `z` is a parameter, not a function of
+`x`. A live prefix and an independent kill with no output can erase to the same `RealRun`, so
+the ending is never recomputed from `x` (V 2657). -/
+def SeqAArch64 (termFP : O.K → O.Tid → Nat → Prop) (z : Option Stop)
+    (main : Nat) (x : RealRun) : Prop :=
   SingleThread main x →
   ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ LaunchGround O D tidOf main x k0 ∧
     SeqRunK O real D tidOf main x k0 seq ks ∧
     (threadStates seq main).map userSide = (x.states main).map userSide ∧
-    ks.getLast? = some kf ∧ O.Output kf = x.output
+    ks.getLast? = some kf ∧
+    ∃ s0 sEnd, x.start main = some s0 ∧
+      cutBoundary { s0 with mem := x.init } seq seq.length = some sEnd ∧
+      EndpointF O real termFP (tidOf main) kf sEnd x z
 
 /-- The SECOND trusted premise (Doug D1585): every execution of the deployment is single-threaded.
 A deployment fact, evidenced by the ledger (measurement, static census, seccomp). -/
 abbrev ExecSingleThread (main : Nat) : Prop := ∀ x, D.Executes x → SingleThread main x
 
 /-- THE trusted premise, in its hypothesis shape (Doug D1583): every execution of the deployment
-(`D.Executes x`) satisfies `SeqAArch64`. End-to-end statements take `ExecSingleThread D main → Trust D main →
-∀ x, D.Executes x → P x` (D1585). -/
-abbrev Trust (main : Nat) : Prop := ∀ x, D.Executes x → SeqAArch64 O real D tidOf main x
+(`D.Executes x`) satisfies `SeqAArch64` for each of its observed endings. End-to-end statements
+take `ExecSingleThread D main → Trust D main → ∀ x, D.Executes x → P x` (D1585).
+
+Doug D2642 F3: `Ending x z` is the deployment's receipt relation, fixed before any witness: `z`
+is an actual observed ending of execution `x` (a relation, so two histories that erase to the
+same `x` keep their own endings). Every receipt is covered. -/
+abbrev Trust (termFP : O.K → O.Tid → Nat → Prop) (Ending : RealRun → Option Stop → Prop)
+    (main : Nat) : Prop :=
+  ∀ x, D.Executes x → ∀ z, Ending x z → SeqAArch64 O real D tidOf termFP z main x
+
+/-! ### Legacy launch-domain premise (pre-D2642 text)
+
+The premise as signed before Doug D2642: no `ReparkStep`, and the run ends with
+`O.Output kf = x.output`. Cited only by the D1678 obligation `SeqViewSound` and the signed
+`Deploy/MemLink` family (Doug D2644: legacy, superseded by SealX rev3 462b1f35 and
+`V1SealHardware`). Removed when nothing cites it. -/
+
+/-- `SeqRunK` before D2642 F2. -/
+def SeqRunKV0 (main : Nat) (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : List O.K) : Prop :=
+  ks.length = seq.length + 1 ∧ ks[0]? = some k0 ∧
+  SCRun real (fun i st => ∃ k k', ks[i]? = some k ∧ ks[i + 1]? = some k' ∧
+    (KernelStep O real tidOf k k' st ∨ WakeStep O tidOf k k' st ∨
+      EnvAtomicStep O D tidOf k k' st)) x.init seq ∧
+  StartsAt x.start seq ∧
+  (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.n = main) ∧
+  (∀ (i : Nat) (st : RunStep) (r w y : Nat → Prop) (sp : Option Nat), seq[i]? = some st →
+    st.kind = .atomic r w y sp → sp = none) ∧
+  (∀ (i : Nat) (st : RunStep) (k : O.K), seq[i]? = some st → st.kind = .cycle →
+    ks[i]? = some k → ks[i + 1]? = some k) ∧
+  (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.kind = .cycle →
+    st.pre.regs.PSTATE.EL = 0#2 ∧ st.post.regs.PSTATE.EL = 0#2)
+
+/-- `SeqAArch64` before D2642 F3. -/
+def SeqAArch64V0 (main : Nat) (x : RealRun) : Prop :=
+  SingleThread main x →
+  ∃ k0 seq ks kf, LaunchK O tidOf main x k0 ∧ LaunchGround O D tidOf main x k0 ∧
+    SeqRunKV0 O real D tidOf main x k0 seq ks ∧
+    (threadStates seq main).map userSide = (x.states main).map userSide ∧
+    ks.getLast? = some kf ∧ O.Output kf = x.output
+
+/-- `Trust` before D2642 F3. -/
+abbrev TrustV0 (main : Nat) : Prop := ∀ x, D.Executes x → SeqAArch64V0 O real D tidOf main x
+
+/-- Deployment obligation beside `Trust` (V 8177): every execution has an observed ending,
+`none` for a live history included. Without it an empty `Ending` makes `Trust` vacuous.
+Consumers take `EndingCovers` together with `Trust`. Its evidence is the deployment's receipt
+source, fixed before any witness. -/
+def EndingCovers (Ending : RealRun → Option Stop → Prop) : Prop :=
+  ∀ x, D.Executes x → ∃ z, Ending x z
 
 end OSWitness.Deploy
 end
