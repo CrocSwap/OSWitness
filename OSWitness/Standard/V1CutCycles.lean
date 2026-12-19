@@ -131,7 +131,7 @@ theorem Aligned.recordedRun {O : OSContract} {real : Type} [SailReal real]
     {D : DeploymentConstraints O} {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun}
     {k : O.K} {ks : List O.K} {P : CycleProj}
     (h : Aligned xs f) (proj : ∀ j, P.obs x j = (cycles xs f)[j]?)
-    (run : SeqRunK O real D tidOf main x k xs ks) :
+    (run : SeqRunKV0 O real D tidOf main x k xs ks) :
     SeqRunKWith O real D tidOf (Recorded P x) main x k xs ks := by
   obtain ⟨len, first, ⟨steps, rest⟩, other⟩ := run
   refine ⟨len, first, ⟨?_, rest⟩, other⟩

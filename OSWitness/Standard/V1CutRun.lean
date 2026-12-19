@@ -39,10 +39,10 @@ theorem Local.cycle {src : Source} (h : Local vvar vdso fa real D tidOf k l st s
 
 /-- The initial memory is the cut's own memory. Retain the original list
 and every adjacent kernel pair, even when the list has no own action. -/
-theorem Observed.run (obs : Observed real atomicOK s₀ k₀ main x h)
+theorem Observed.runV0 (obs : Observed real atomicOK s₀ k₀ main x h)
     (laws : Ystep vvar vdso fa real D tidOf h) (pol : Policy fa filters)
     (cut : Cut tidOf main filters x k₀ h.seq) :
-    SeqRunK (linuxOS vvar vdso fa) real D tidOf main x k₀ h.seq h.ks := by
+    SeqRunKV0 (linuxOS vvar vdso fa) real D tidOf main x k₀ h.seq h.ks := by
   have path := obs.path laws
   refine ⟨obs.length, obs.first, ?_, cut.starts,
     fun _ _ hi => cut.onlyMain path pol hi, ?_, ?_, ?_⟩
@@ -124,6 +124,27 @@ theorem Observed.boundaries (obs : Observed real atomicOK s₀ k₀ main x h)
     have hr := cut.starts.1 0 a s₀ ha (by rw [only 0 a ha]; exact obs.start)
       (fun _ _ hlt _ => by omega)
     exact ⟨hr.symm, (mem a ha).symm⟩
+
+
+/-- A legacy sequential run (no repark) is a sequential run (Doug D2642 F2 only adds a step). -/
+theorem SeqRunKV0.toSeqRunK {O : OSContract} {real : Type} [SailReal real] {D : DeploymentConstraints O}
+    {tidOf : Nat → O.Tid} {main : Nat} {x : RealRun} {k0 : O.K} {seq : List RunStep}
+    {ks : List O.K} (h : SeqRunKV0 O real D tidOf main x k0 seq ks) :
+    SeqRunK O real D tidOf main x k0 seq ks := by
+  obtain ⟨len, first, ⟨steps, rest⟩, other⟩ := h
+  refine ⟨len, first, ⟨fun i a hit => ?_, rest⟩, other⟩
+  have hs := steps i a hit
+  cases ha : a.kind <;> rw [ha] at hs
+  · exact hs
+  · obtain ⟨⟨k, k', hk, hk', hor⟩, fr⟩ := hs
+    exact ⟨⟨k, k', hk, hk', hor.elim Or.inl fun h => Or.inr (h.elim Or.inl fun h => Or.inr (Or.inl h))⟩, fr⟩
+
+/-- The cut history as a sequential run in the D2642 form. -/
+theorem Observed.run (obs : Observed real atomicOK s₀ k₀ main x h)
+    (laws : Ystep vvar vdso fa real D tidOf h) (pol : Policy fa filters)
+    (cut : Cut tidOf main filters x k₀ h.seq) :
+    SeqRunK (linuxOS vvar vdso fa) real D tidOf main x k₀ h.seq h.ks :=
+  SeqRunKV0.toSeqRunK (obs.runV0 laws pol cut)
 
 end OSWitness.Standard.V1ProcessFrame
 end

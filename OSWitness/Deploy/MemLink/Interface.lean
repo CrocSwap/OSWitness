@@ -15,7 +15,11 @@ Sail cycles (`SailCycleV42`). This interface splits that cycle clause off:
   recorded cycles, in order, each run against the sequential memory;
 * C2 (`ConformsTraceV2`) over the recorded traces (`ExecutesC`).
 `SailCycleOfMemModel`: C2 + `HwISAC` + `CovRange` give `SailCycleV42` at every recorded cycle.
-`TrustOfLink`: with `TrustLink`, they give `Trust`.
+`TrustOfLink`: with `TrustLink`, they give `TrustV0`.
+
+Legacy (Doug D2644): superseded by SealX (rev3 462b1f35) and V1SealHardware; serves only
+legacy launch-domain claims. `TrustOfLink` concludes `Deploy.TrustV0`, the premise without
+D2642 F2/F3 (boss: option A). F1 flows in through `KernelStep`. Removed when nothing cites it.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Deploy.MemLink
@@ -133,7 +137,7 @@ def SailCycleOfMemModel : Prop :=
 def TrustOfLink (main : Nat) : Prop :=
   ∀ (C : ChipMemConfig) (P : CycleProj), C2At O D C P →
     HwISAC O real D P → CovRange O D P → TrustLink O real D tidOf P main →
-    Trust O real D tidOf main
+    TrustV0 O real D tidOf main
 
 /-! ### From a run position (D2311, Doug D2334): the post-seal link
 
