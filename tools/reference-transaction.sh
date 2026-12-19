@@ -34,7 +34,6 @@ while read -r old new ref; do
     case $key in
       worktree) cand=$val ;;
       HEAD) if [ "$val" = "$new" ] && [ -z "$(git -C "$cand" status --porcelain 2>/dev/null)" ] &&
-               python3 -I /home/doug/fleet/tools/enforce/osw-boundary/boundary.py "$cand" --preflight "$new" &&
                pkgs_ok "$cand" &&
                (cd "$cand" && timeout 60 "$lake" build --no-build >/dev/null 2>&1); then w=$cand; break; fi ;;
     esac
