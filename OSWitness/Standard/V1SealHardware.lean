@@ -21,19 +21,19 @@ structure Receipt where
   labels : Labels
   ending : Option OSWitness.Standard.D2633.StopF
 
-def obs (a : Receipt) (j : Nat) : Option CycleObs :=
+def sealObs (a : Receipt) (j : Nat) : Option CycleObs :=
   (cycles a.history.seq a.labels)[j]?
 
 variable (source : Receipt → Prop)
 
-def ExecutesC (tr : Conformance.HwTrace) : Prop :=
-  ∃ a j c, source a ∧ obs a j = some c ∧ tr = toIface c.trace
+def SealExecutesC (tr : Conformance.HwTrace) : Prop :=
+  ∃ a j c, source a ∧ sealObs a j = some c ∧ tr = toIface c.trace
 
-def C2At (C : ChipMemConfig) : Prop :=
-  Conformance.ConformsTraceV2 C (ExecutesC source)
+def SealC2At (C : ChipMemConfig) : Prop :=
+  Conformance.ConformsTraceV2 C (SealExecutesC source)
 
-def HwISAC (real : Type) [SailReal real] : Prop :=
-  ∀ a, source a → ∀ j c, obs a j = some c → ∃ m' : Mem,
+def SealHwISAC (real : Type) [SailReal real] : Prop :=
+  ∀ a, source a → ∀ j c, sealObs a j = some c → ∃ m' : Mem,
     HwISA (IsaWitness.Std.Cycle.machineTop real) c.trace (resetSeeV42 c.pre) m' ∧
     withMem c.post.mem
       (IsaWitness.Std.Cycle.machineTop real {resetSeeV42 c.pre with mem := m'}) =
@@ -41,21 +41,21 @@ def HwISAC (real : Type) [SailReal real] : Prop :=
 
 /-- D-HWAFDBM remains external. Exempt exactly valued walk writes from
 classification. Preserve their bounds, physical bytes and event order. -/
-def Covered (e : Sail.ConcurrencyInterfaceV1.Event) : Prop :=
+def SealCovered (e : Sail.ConcurrencyInterfaceV1.Event) : Prop :=
   match e with
   | .memWrite _ _ _ (.AK_ttw _) (some _) _ => True
   | _ => Thread.Covered Thread.armCls e
 
 /-- Target to derive on the observed hardware runs, separate from SC. -/
-def CovRange : Prop :=
-  ∀ a, source a → ∀ j c, obs a j = some c →
-    ∀ e ∈ c.trace.log, Covered e ∧ Thread.InRange e
+def SealCovRange : Prop :=
+  ∀ a, source a → ∀ j c, sealObs a j = some c →
+    ∀ e ∈ c.trace.log, SealCovered e ∧ Thread.InRange e
 
-def SCRun (real : Type) [SailReal real] (atomicOK : Receipt → Nat → RunStep → Prop) : Prop :=
+def SealSCRun (real : Type) [SailReal real] (atomicOK : Receipt → Nat → RunStep → Prop) : Prop :=
   ∀ a, source a → OSWitness.Machine.SCRun real (atomicOK a) a.start.mem a.history.seq
 
 /-- Occurrence correspondence remains independent of the four clauses.
-Alignment never follows from the relaxed Covered via the old converter. -/
+Alignment never follows from the relaxed SealCovered via the old converter. -/
 def Corresponds (main : Nat) : Prop :=
   ∀ a, source a → a.run.init = a.start.mem ∧ a.run.start main = some a.start ∧
     a.history.ks[0]? = some a.kernel ∧
