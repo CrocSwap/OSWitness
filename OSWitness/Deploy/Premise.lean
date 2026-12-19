@@ -37,13 +37,20 @@ def Changed (st : RunStep) (p : Nat) : Prop := st.post.mem[p]? ≠ st.pre.mem[p]
 variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstraints O)
   (tidOf : Nat → O.Tid)
 
-/-- A kernel event as one atomic step of thread `st.n`, from kernel state `k` to `k'`. -/
+/-- The entry `pre → t` is a synchronous SVC (Doug D2642, F1). An IRQ, FIQ or SError entry leaves
+a stale ESR, so its EC alone does not identify a call. Same test as `OSContract.Event`. -/
+def SvcEntry (pre t : State) : Prop :=
+  (entryOf pre t).kind = .sync ∧ (entryOf pre t).ec = 0x15#6
+
+/-- A kernel event as one atomic step of thread `st.n`, from kernel state `k` to `k'`. The call
+footprint applies only to a synchronous SVC entry (`SvcEntry`, D2642 F1); an interrupt's
+footprint is the bytes it changes. -/
 def KernelStep (k k' : O.K) (st : RunStep) : Prop :=
   st.env = false ∧ ∃ reads writes sync spawns, st.kind = .atomic reads writes sync spawns ∧
   ∃ t, EntryStep real st.pre t ∧
     (O.Event st.pre t k (tidOf st.n) (.resume st.post (tidOf st.n) k') ∨
       (O.Event st.pre t k (tidOf st.n) (.block k') ∧ st.post = t)) ∧
-    let svc := (entryOf st.pre t).ec = 0x15#6
+    let svc := SvcEntry st.pre t
     let nr := callNr (userSide t)
     let args := callArgs (userSide t)
     (∀ p, reads p ↔ (svc ∧ BufPA st.pre (O.calls.readsOf nr args) p) ∨ Changed st p) ∧

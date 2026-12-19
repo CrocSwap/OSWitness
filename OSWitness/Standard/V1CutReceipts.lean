@@ -58,7 +58,7 @@ def Local (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     (O.Event st.pre t k tid (.resume st.post tid l) ∨
       (O.Event st.pre t k tid (.block l) ∧ st.post = t)) ∧
     ∃ r w y sp, st.kind = .atomic r w y sp ∧
-      let svc := (entryOf st.pre t).ec = 0x15#6
+      let svc := SvcEntry st.pre t
       let nr := callNr (userSide t)
       let args := callArgs (userSide t)
       (∀ p, r p ↔ (svc ∧ BufPA st.pre (O.calls.readsOf nr args) p) ∨ Changed st p) ∧

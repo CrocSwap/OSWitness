@@ -12,7 +12,7 @@ the exact proposed replacement for the signed declaration it names. Nothing cons
 module. After Doug confirms the exact text, each one replaces its original in place (rule 9),
 consumers are updated, and this module is deleted.
 
-* F1 `KernelStepF` replaces `Deploy.KernelStep`.
+* F1 is in place: `Deploy.KernelStep` with `Deploy.SvcEntry` (D2642).
 * F2 `ReparkStep` (a pure stutter of a live blocked thread) is a new raw step. `SeqRunKF` replaces `Deploy.SeqRunK`. An independent kill
   is the terminal endpoint `Stop.via = .external` (V1CutStop) under F3, never a `WakeStep`.
 * F3 `StopF`, `TerminalLaw`, `EndpointF`, `SeqAArch64F` and `TrustF` replace `Deploy.SeqAArch64`'s
@@ -34,31 +34,14 @@ set_option autoImplicit false
 variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstraints O)
   (tidOf : Nat → O.Tid)
 
-/-! ## F1 · syscall footprints only for a synchronous SVC entry -/
+/-! ## F1 · in place (D2642)
 
-/-- The entry `pre → t` is a synchronous SVC. An IRQ, FIQ or SError entry leaves a stale ESR,
-so its EC alone does not identify a call. Same test as `OSContract.Event`. -/
-def SvcEntry (pre t : State) : Prop :=
-  (entryOf pre t).kind = .sync ∧ (entryOf pre t).ec = 0x15#6
-
-/-- Replaces `Deploy.KernelStep`. Only change: `svc` is `SvcEntry` (was `ec = 0x15` alone).
-Interrupt effects stay admitted through `Changed`. -/
-def KernelStepF (k k' : O.K) (st : RunStep) : Prop :=
-  st.env = false ∧ ∃ reads writes sync spawns, st.kind = .atomic reads writes sync spawns ∧
-  ∃ t, EntryStep real st.pre t ∧
-    (O.Event st.pre t k (tidOf st.n) (.resume st.post (tidOf st.n) k') ∨
-      (O.Event st.pre t k (tidOf st.n) (.block k') ∧ st.post = t)) ∧
-    (∀ p, reads p ↔ (SvcEntry st.pre t ∧ BufPA st.pre
-        (O.calls.readsOf (callNr (userSide t)) (callArgs (userSide t))) p) ∨ Changed st p) ∧
-    (∀ p, writes p ↔ (SvcEntry st.pre t ∧ BufPA st.pre
-        (O.calls.writesOf (callNr (userSide t)) (callArgs (userSide t))) p) ∨ Changed st p) ∧
-    (∀ p, sync p ↔ SvcEntry st.pre t ∧ BufPA st.pre
-        (O.calls.syncOf (callNr (userSide t)) (callArgs (userSide t))) p) ∧
-    (∀ m, spawns = some m → tidOf m ∈ O.threads.threads k' ∧ tidOf m ∉ O.threads.threads k)
+`Deploy.KernelStep` now selects the call footprint only for `Deploy.SvcEntry`. The control
+below states the effect. -/
 
 /-- F1 control: on an asynchronous entry the footprint is exactly the changed bytes, with no
 synchronization set, whatever EC the stale ESR carries. -/
-theorem KernelStepF.async {k k' : O.K} {st : RunStep} (h : KernelStepF O real tidOf k k' st) :
+theorem KernelStep.async {k k' : O.K} {st : RunStep} (h : KernelStep O real tidOf k k' st) :
     ∃ reads writes sync spawns t, st.kind = .atomic reads writes sync spawns ∧
       EntryStep real st.pre t ∧ ((entryOf st.pre t).kind ≠ .sync →
         (∀ p, reads p ↔ Changed st p) ∧ (∀ p, writes p ↔ Changed st p) ∧ ∀ p, ¬ sync p) := by
@@ -67,16 +50,6 @@ theorem KernelStepF.async {k k' : O.K} {st : RunStep} (h : KernelStepF O real ti
   · rw [hr p]; simp [SvcEntry, hne]
   · rw [hw p]; simp [SvcEntry, hne]
   · rw [hy p]; simp [SvcEntry, hne]
-
-/-- F1 negative control: the signed `KernelStep` puts the call's read set into the footprint of
-any entry whose EC reads 0x15, including an IRQ with a stale ESR. -/
-theorem kernelStep_staleEc {k k' : O.K} {st : RunStep} (h : KernelStep O real tidOf k k' st) :
-    ∃ reads writes sync spawns t, st.kind = .atomic reads writes sync spawns ∧
-      EntryStep real st.pre t ∧ ((entryOf st.pre t).ec = 0x15#6 →
-        ∀ p, BufPA st.pre (O.calls.readsOf (callNr (userSide t)) (callArgs (userSide t))) p →
-          reads p) := by
-  obtain ⟨_, r, w, y, sp, hk, t, he, _, hr, _⟩ := h
-  exact ⟨r, w, y, sp, t, hk, he, fun hec p hp => (hr p).2 (.inl ⟨hec, hp⟩)⟩
 
 /-! ## F2 · repark as its own raw step -/
 
@@ -90,12 +63,11 @@ def ReparkStep (k k' : O.K) (st : RunStep) : Prop :=
   (∃ r, O.threads.saved k (tidOf st.n) = some r) ∧
   k' = k ∧ st.post = st.pre ∧ (∀ p, ¬ reads p) ∧ (∀ p, ¬ writes p) ∧ (∀ p, ¬ sync p)
 
-/-- Replaces `Deploy.SeqRunK`. Changes: `KernelStepF` for `KernelStep`, and the `ReparkStep`
-disjunct. -/
+/-- Replaces `Deploy.SeqRunK`. Change: the `ReparkStep` disjunct. -/
 def SeqRunKF (main : Nat) (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : List O.K) : Prop :=
   ks.length = seq.length + 1 ∧ ks[0]? = some k0 ∧
   SCRun real (fun i st => ∃ k k', ks[i]? = some k ∧ ks[i + 1]? = some k' ∧
-    (KernelStepF O real tidOf k k' st ∨ WakeStep O tidOf k k' st ∨
+    (KernelStep O real tidOf k k' st ∨ WakeStep O tidOf k k' st ∨
       EnvAtomicStep O D tidOf k k' st ∨ ReparkStep O tidOf k k' st)) x.init seq ∧
   StartsAt x.start seq ∧
   (∀ (i : Nat) (st : RunStep), seq[i]? = some st → st.n = main) ∧
