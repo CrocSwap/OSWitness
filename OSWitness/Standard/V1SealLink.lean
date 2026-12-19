@@ -153,6 +153,26 @@ structure LinkFacts (b : Receipt) : Prop where
       b.kernel b.history.seq b.history.ks v kf sf ∧ b.history.ks.getLast? = some kf ∧
     EndpointF (linuxOS vvar vdso fa) real S.termFP (tidOf main) kf sf b.run b.ending
 
+/-- The structural inputs: `LinkInputs` without the hardware clauses (C2, HwISA, TTW slot,
+`SealCovRange`). The link facts are structural: SCRun is supplied by `CutExec`, so the view,
+the sequential run, `Aligned` and the endpoint need no hardware clause. A coverage proof that
+needs the indexed view can use `StructLink` first. -/
+structure StructInputs (X : LinuxK → State → Prop) : Prop where
+  covers : Covers vvar vdso fa D S
+  atSeal : ∀ b, S.actual b → X b.kernel b.start
+  sealCut : SealCut tidOf main filters X
+  policy : Policy fa filters
+  corresponds : Corresponds S.actual main
+  laws : LocalLaws vvar vdso fa real D tidOf S
+  exec : CutExec real tidOf main S
+  ends : EndLaws vvar vdso fa real tidOf main S
+  prefixes : Prefixes S
+
+/-- **The structural link (D2645), a proposition**, available before hardware coverage. -/
+def StructLink (X : LinuxK → State → Prop) : Prop :=
+  StructInputs vvar vdso fa real D tidOf main filters S X →
+    ∀ b, S.actual b → LinkFacts vvar vdso fa real D tidOf main filters S b
+
 /-- **The link (D2645), a proposition.** Under the inputs, every actual receipt has the link
 facts. Not proved here (D2645 HELD). -/
 def SealLink (X : LinuxK → State → Prop) (C : ChipMemConfig)
@@ -165,6 +185,17 @@ variable {vvar vdso fa real D tidOf main filters S}
   {covTTW : List Sail.ConcurrencyInterfaceV1.Event → Prop}
 
 /-! ## Consumers (compiled against the link as a hypothesis) -/
+
+/-- The full inputs contain the structural ones. -/
+def LinkInputs.struct (inp : LinkInputs vvar vdso fa real D tidOf main filters S X C covTTW) :
+    StructInputs vvar vdso fa real D tidOf main filters S X :=
+  ⟨inp.covers, inp.atSeal, inp.sealCut, inp.policy, inp.corresponds, inp.laws, inp.exec,
+    inp.ends, inp.prefixes⟩
+
+/-- Consumer 0: the structural link gives the full link. -/
+theorem StructLink.link (h : StructLink vvar vdso fa real D tidOf main filters S X) :
+    SealLink vvar vdso fa real D tidOf main filters S X C covTTW :=
+  fun inp => h (LinkInputs.struct inp)
 
 /-- Consumer 1: every actual receipt has its link facts. -/
 theorem SealLink.facts (link : SealLink vvar vdso fa real D tidOf main filters S X C covTTW)
