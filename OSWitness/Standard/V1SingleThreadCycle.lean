@@ -6,7 +6,8 @@ public import OSWitness.Standard.V1CutStop
 /-! D2636/D2637 · the single-thread slice with one real user cycle and a real
 system-call stop. The OSW side is generic: the cycle and the entry facts are
 hypotheses, and the program instance (signer state, filter certificate, kill)
-supplies them downstream. No claim of physical execution. The stop's cause
+supplies them downstream. No claim of physical execution and no `D.Executes x`: the
+run is the synthetic `cycleRun`. The stop is a synthetic no-write stop (`KillEffects`). The stop's cause
 receipt is premise evidence (V caution on `Narrow.seccompKill`). -/
 @[expose] public noncomputable section
 namespace OSWitness.Standard.V1ProcessFrame
@@ -14,7 +15,9 @@ open Sail OSWitness.Machine OSWitness.Contract OSWitness.Deploy OSWitness.Linux
 open IsaWitness.Std (State)
 set_option autoImplicit false
 
-/-- The terminal effects of a seccomp kill: no memory write and no new output. -/
+/-- A synthetic no-write stop: no memory write and no new output. This is not the net
+execution effect of the SVC: `finalMem` is the pre-entry memory by construction, so a fetch
+access-flag update on the SVC cycle (`t.mem ≠ s1.mem`) or teardown writes are outside it (V 6559). -/
 def KillEffects (O : OSContract) (k : O.K) (_ : O.Tid) (z : Stop) : Prop :=
   (∀ a, ¬ z.writes a) ∧ z.output = O.Output k
 
@@ -40,7 +43,11 @@ theorem oneCycleSvcStop (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     (sync : (entryOf s1 t).kind = .sync) (ec : (entryOf s1 t).ec = 0x15#6)
     (kill : linuxSeccomp fa k (callNr (userSide t)) (callArgs (userSide t)) = .killThread ∨
       linuxSeccomp fa k (callNr (userSide t)) (callArgs (userSide t)) = .killProcess) :
-    ∃ (x : RealRun) (h : History) (z : Stop), Cut id 0 filters x k h.seq ∧
+    ∃ (x : RealRun) (h : History) (z : Stop),
+      x = cycleRun (linuxOS vvar vdso fa) s s1 k ∧ h.seq = [⟨0, false, .cycle, s, s1⟩] ∧
+      z.pre = s1 ∧ z.reason = .killed (linuxOS vvar vdso fa).calls.sigsys true ∧
+      (linuxOS vvar vdso fa).SvcEvent (userSide t) k (0 : Nat) (.terminal z.reason) ∧
+      Cut id 0 filters x k h.seq ∧
       Observed real atomicOK s k 0 x h ∧ Ystep vvar vdso fa real D id h ∧
       h.seq.length = 1 ∧ (∀ (i : Nat) (a : RunStep), h.seq[i]? = some a → a.kind = .cycle) ∧
       SingleThread 0 x ∧ (∀ i m, ¬ h.birth i m) ∧ h.ks[h.seq.length]? = some k ∧
@@ -107,11 +114,15 @@ theorem oneCycleSvcStop (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     simp only [sync, ec, ↓reduceIte]
     unfold OSContract.SvcEvent
     rcases dec with e | e <;> rw [e]
+  have svcev : (linuxOS vvar vdso fa).SvcEvent (userSide t) k (0 : Nat)
+      (.terminal (.killed (linuxOS vvar vdso fa).calls.sigsys true)) := by
+    unfold OSContract.SvcEvent
+    rcases dec with e | e <;> rw [e]
   have endp : Endpoint (linuxOS vvar vdso fa) real (0 : Nat) (KillEffects (linuxOS vvar vdso fa)) k s1 x (some z) :=
     ⟨⟨rfl, rfl⟩, ⟨entry, ev⟩, ⟨fun _ hc => hc, rfl⟩, fun _ _ => rfl, rfl⟩
   have narrow : Narrow (linuxOS vvar vdso fa) k z t .seccompKill := ⟨sync, ec, dec⟩
   have own : OwnStep (linuxOS vvar vdso fa) real D (0 : Nat) k s k s1 := ⟨k, s, .done ⟨rfl, rfl⟩, .inl ⟨cyc, el0, el1, rfl⟩⟩
-  exact ⟨x, h, z, cut, obs, law, rfl, fun i a ha => by cases i <;> simp [h] at ha; subst a; rfl,
+  exact ⟨x, h, z, rfl, rfl, rfl, rfl, svcev, cut, obs, law, rfl, fun i a ha => by cases i <;> simp [h] at ha; subst a; rfl,
     cut.single (obs.path law) pol, obs.noBirth law pol inst mode, rfl, endp, rfl, narrow,
     .own own, Endpoint.call endp (.done ⟨rfl, rfl⟩) rfl narrow⟩
 
