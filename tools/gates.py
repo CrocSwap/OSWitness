@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger, G-spine (D1570), G-lock (D1588), G-exec (E1, D1589).
+"""OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger, G-spine (D1570), G-exec (E1, D1589).
+G-lock (spine hash-lock, D1588) retired by Doug D2589.
 Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation. Prints the cost of each."""
 import argparse, json, os, re, sys, time
 
@@ -222,158 +223,8 @@ def g_spine(root, files):
                 v.append(f"{rel} names {t}: {full} is defined outside the spine ({where})")
     return v
 
-SPINE_LOCK = os.path.join("tools", "spine.lock")
-LOCKED_EXTRA = ("tools/gates.py", "lakefile.toml", "OSWitness/DeployTies/Attribute.lean",
-                "OSWitness/DeployTies/LibraryWitness.lean", "deploy/untied.tsv", "deploy/ruling.tsv",
-                "deploy/tools/catalog.py", "deploy/tools/relock.py", "deploy/tools/registry.py",
-                "deploy/tools/tieslean.py", "deploy/tools/test-registry.py", "deploy/tools/test-ties.py")
-
-# Family freeze (Doug D1667, 2026-12-16): the six reviewed Phase B families (Contract/Family + Linux
-# instance, Lean files as of main b174459) are hash-locked like the spine. New files may be added; changing
-# or removing a listed file is a re-freeze and needs Doug.
-FROZEN_FAMILY = (
-    "OSWitness/Contract/Family/Exits.lean",
-    "OSWitness/Contract/Family/Faults.lean",
-    "OSWitness/Contract/Family/FaultsEmulation.lean",
-    "OSWitness/Contract/Family/FaultsNegatives.lean",
-    "OSWitness/Contract/Family/Launch.lean",
-    "OSWitness/Contract/Family/LaunchNegatives.lean",
-    "OSWitness/Contract/Family/Observation.lean",
-    "OSWitness/Contract/Family/Provided.lean",
-    "OSWitness/Contract/Family/ProvidedNegatives.lean",
-    "OSWitness/Contract/Family/Signals.lean",
-    "OSWitness/Contract/Family/Space.lean",
-    "OSWitness/Contract/Family/Threads.lean",
-    "OSWitness/Linux/Auxv.lean",
-    "OSWitness/Linux/AuxvLaunch.lean",
-    "OSWitness/Linux/AuxvLaunchFacts.lean",
-    "OSWitness/Linux/Calls/B2Witness.lean",
-    "OSWitness/Linux/Calls/Brk.lean",
-    "OSWitness/Linux/Calls/BrkFacts.lean",
-    "OSWitness/Linux/Calls/Close.lean",
-    "OSWitness/Linux/Calls/Common.lean",
-    "OSWitness/Linux/Calls/Fd.lean",
-    "OSWitness/Linux/Calls/FdFacts.lean",
-    "OSWitness/Linux/Calls/Fstat.lean",
-    "OSWitness/Linux/Calls/Futex.lean",
-    "OSWitness/Linux/Calls/FutexFacts.lean",
-    "OSWitness/Linux/Calls/IoFacts.lean",
-    "OSWitness/Linux/Calls/Madvise.lean",
-    "OSWitness/Linux/Calls/MadviseFacts.lean",
-    "OSWitness/Linux/Calls/Mmap.lean",
-    "OSWitness/Linux/Calls/MmapFacts.lean",
-    "OSWitness/Linux/Calls/MmapFamilyLaws.lean",
-    "OSWitness/Linux/Calls/Mprotect.lean",
-    "OSWitness/Linux/Calls/MprotectFacts.lean",
-    "OSWitness/Linux/Calls/Mremap.lean",
-    "OSWitness/Linux/Calls/MremapFacts.lean",
-    "OSWitness/Linux/Calls/Munmap.lean",
-    "OSWitness/Linux/Calls/MunmapFacts.lean",
-    "OSWitness/Linux/Calls/Openat.lean",
-    "OSWitness/Linux/Calls/Prctl.lean",
-    "OSWitness/Linux/Calls/PrctlFacts.lean",
-    "OSWitness/Linux/Calls/Query.lean",
-    "OSWitness/Linux/Calls/QueryFacts.lean",
-    "OSWitness/Linux/Calls/Read.lean",
-    "OSWitness/Linux/Calls/RowGoodSve.lean",
-    "OSWitness/Linux/Calls/Sched.lean",
-    "OSWitness/Linux/Calls/Sigaction.lean",
-    "OSWitness/Linux/Calls/Sigaltstack.lean",
-    "OSWitness/Linux/Calls/Sigprocmask.lean",
-    "OSWitness/Linux/Calls/SpaceRowFacts.lean",
-    "OSWitness/Linux/Calls/SpaceWitness.lean",
-    "OSWitness/Linux/Calls/Table.lean",
-    "OSWitness/Linux/Calls/TableLaws.lean",
-    "OSWitness/Linux/Calls/TableLawsLift.lean",
-    "OSWitness/Linux/Calls/TableSsbs.lean",
-    "OSWitness/Linux/Calls/Unmodelled.lean",
-    "OSWitness/Linux/Calls/UnmodelledFacts.lean",
-    "OSWitness/Linux/Calls/Write.lean",
-    "OSWitness/Linux/Calls/WriteFacts.lean",
-    "OSWitness/Linux/Clone.lean",
-    "OSWitness/Linux/CloneFacts.lean",
-    "OSWitness/Linux/Emulated.lean",
-    "OSWitness/Linux/EmulatedFacts.lean",
-    "OSWitness/Linux/Exit.lean",
-    "OSWitness/Linux/ExitFacts.lean",
-    "OSWitness/Linux/ExitTid.lean",
-    "OSWitness/Linux/ExitTidFacts.lean",
-    "OSWitness/Linux/Faults.lean",
-    "OSWitness/Linux/FaultsFacts.lean",
-    "OSWitness/Linux/Inv.lean",
-    "OSWitness/Linux/Kill.lean",
-    "OSWitness/Linux/KillFacts.lean",
-    "OSWitness/Linux/LaunchWitness.lean",
-    "OSWitness/Linux/LawsB3.lean",
-    "OSWitness/Linux/LawsB5.lean",
-    "OSWitness/Linux/LifeWitness.lean",
-    "OSWitness/Linux/OS.lean",
-    "OSWitness/Linux/OSLaws.lean",
-    "OSWitness/Linux/Observation.lean",
-    "OSWitness/Linux/ObservationNI.lean",
-    "OSWitness/Linux/Restart.lean",
-    "OSWitness/Linux/RowGhostB5.lean",
-    "OSWitness/Linux/Rseq.lean",
-    "OSWitness/Linux/RseqRow.lean",
-    "OSWitness/Linux/RseqRowFacts.lean",
-    "OSWitness/Linux/SigFacts.lean",
-    "OSWitness/Linux/SigFrame.lean",
-    "OSWitness/Linux/SigFrameWitness.lean",
-    "OSWitness/Linux/SigReturn.lean",
-    "OSWitness/Linux/SigState.lean",
-    "OSWitness/Linux/SignalWitness.lean",
-    "OSWitness/Linux/Signals.lean",
-    "OSWitness/Linux/SignalsFacts.lean",
-    "OSWitness/Linux/StartupCalls.lean",
-    "OSWitness/Linux/State.lean",
-    "OSWitness/Linux/StateFacts.lean",
-    "OSWitness/Linux/Threads.lean",
-    "OSWitness/Linux/ThreadsFacts.lean",
-    "OSWitness/Linux/Vdso.lean",
-    "OSWitness/Linux/VdsoFacts.lean",
-    "OSWitness/Linux/Wait.lean",
-    "OSWitness/Linux/WaitFacts.lean",
-)
-
-# Statement freeze (Doug 16:28Z, boss 16:37Z, 2026-12-16): the v1 instance files that carry trusted
-# statements (definitions the premises, the claim or the card consume) are hash-locked like the spine.
-# They stay outside is_spine (D1596: they name Linux instance definitions, so G-spine's body rule does not
-# apply). Proof-only V1 files (V1SeqViewProof, V1RunR, V1Witness, V1CallLinuxA) and Drafts stay unlocked.
-FROZEN_STATEMENTS = (
-    "OSWitness/Deploy/V1.lean",
-    "OSWitness/Linux/V1Rseq.lean",
-    "OSWitness/Linux/V1Signals.lean",
-    "OSWitness/Standard/V1Abi.lean",
-    "OSWitness/Standard/V1Call.lean",
-    "OSWitness/Standard/V1CallLinux.lean",
-    "OSWitness/Standard/V1CallLinuxR.lean",
-    "OSWitness/Standard/V1Cfg.lean",
-    "OSWitness/Standard/V1Join.lean",
-    "OSWitness/Standard/V1SeqView.lean",
-)
-
-def spine_hashes(root, files):
-    import hashlib
-    rels = sorted([rel for rel, _, _ in files if is_spine(rel)] + list(LOCKED_EXTRA) + list(FROZEN_FAMILY)
-                  + list(FROZEN_STATEMENTS))
-    return {rel: hashlib.sha256(open(os.path.join(root, rel), "rb").read()).hexdigest() for rel in rels}
-
-def g_lock(root, files):
-    """Spine hash-lock (D1558 freeze check; frozen 2026-12-15, D1588). Every spine file and this
-    script must match tools/spine.lock byte for byte, and the spine file set must equal the lock's.
-    Changing the lock is a re-freeze and needs Doug (there is no bypass flag)."""
-    path = os.path.join(root, SPINE_LOCK)
-    if not os.path.exists(path): return [f"{SPINE_LOCK} missing"]
-    want = {}
-    for line in open(path, encoding="utf-8"):
-        line = line.strip()
-        if not line or line.startswith("#"): continue
-        h, rel = line.split(None, 1); want[rel] = h
-    have = spine_hashes(root, files)
-    v = [f"{rel}: not in lock (spine file added)" for rel in sorted(have.keys() - want.keys())]
-    v += [f"{rel}: in lock but missing (spine file removed)" for rel in sorted(want.keys() - have.keys())]
-    v += [f"{rel}: hash differs from lock" for rel in sorted(have.keys() & want.keys()) if have[rel] != want[rel]]
-    return v
+# Doug D2589: G-lock (the spine hash-lock, D1558/D1588, with the D1667 family and statement freezes) is retired.
+# tools/spine.lock is archived at tools/archive/spine.lock.d1588; spine files change like any other file.
 
 EXEC_OK = re.compile(r"(?<![\w.'])Executes\s*:=\s*Executes(?![\w'])")
 EXEC_ANY = re.compile(r"(?<![\w.'])Executes\s*:=")
@@ -586,7 +437,7 @@ def g_deploylib(root, files):
     return findings
 
 GATES = [("G-deploylib", g_deploylib), ("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger),
-         ("G-spine", g_spine), ("G-lock", g_lock), ("G-exec", g_exec)]
+         ("G-spine", g_spine), ("G-exec", g_exec)]
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--root", default="."); ap.add_argument("--only")
