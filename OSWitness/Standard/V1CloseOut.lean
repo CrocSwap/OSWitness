@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Deploy.Premise
+public import OSWitness.Contract.Resume
 
 /-! D2656 close-out C1 · a blocked thread's saved registers across environment steps and
 reparks. Between a block and the wake, a run of environment effects (`EnvAtomicStep`, which keeps
@@ -138,6 +139,50 @@ theorem onPE_of_allCycles {C : Nat → Prop} {seq : List RunStep} {pe : Nat → 
   have hi : i < seq.length := (List.getElem?_eq_some_iff.mp ha).1
   rw [const i hi]
   exact h0
+
+/-! ### C5 · the resume invariant at every return to EL0 in a run
+
+The transfer itself is the contract law `ResumesNamed` (every event outcome `.resume r tid' k'`
+satisfies `resumeInv r k' tid'`; Linux: `linuxOS_resumesNamed`) together with `returnAs_resume`
+for a wake. Here it is read off a run: every kernel step that resumes and every wake leaves the
+thread at a state satisfying the resume invariant of the next record. -/
+
+/-- A kernel step resumes at a state satisfying the resume invariant, or blocks. -/
+theorem KernelStep.resumeInv (RN : O.ResumesNamed) {k k' : O.K} {st : RunStep}
+    (h : KernelStep O real tidOf k k' st) :
+    O.resumeInv st.post k' (tidOf st.n) ∨
+      ∃ t, O.Event st.pre t k (tidOf st.n) (.block k') ∧ st.post = t := by
+  obtain ⟨-, _, _, _, _, -, t, -, hev | hb, -⟩ := h
+  · exact .inl (RN _ _ _ _ _ _ _ hev)
+  · exact .inr ⟨t, hb⟩
+
+/-- A wake resumes at a state satisfying the resume invariant. -/
+theorem WakeStep.resumeInv {k k' : O.K} {st : RunStep} (h : WakeStep O tidOf k k' st) :
+    O.resumeInv st.post k' (tidOf st.n) := by
+  obtain ⟨-, _, _, _, -, -, _, _, -, -, hret, -⟩ := h
+  exact OSWitness.Contract.returnAs_resume hret
+
+/-- **C5.** In a sequential run, every atomic action that is not a block, an environment
+effect or a repark returns to EL0 at a state satisfying the resume invariant of its next record. -/
+theorem SeqRunK.resumeInv (RN : O.ResumesNamed) {main : Nat} {x : RealRun} {k0 : O.K}
+    {seq : List RunStep} {ks : List O.K} (h : SeqRunK O real D tidOf main x k0 seq ks)
+    {i : Nat} {st : RunStep} {r w y : Nat → Prop} {sp : Option Nat} (hi : seq[i]? = some st)
+    (hk : st.kind = .atomic r w y sp) :
+    ∃ k k', ks[i]? = some k ∧ ks[i + 1]? = some k' ∧
+      (O.resumeInv st.post k' (tidOf st.n) ∨
+        (∃ t, O.Event st.pre t k (tidOf st.n) (.block k') ∧ st.post = t) ∨
+        EnvAtomicStep O D tidOf k k' st ∨ ReparkStep O tidOf k k' st) := by
+  have hsc := h.2.2.1.1 i st hi
+  simp only [hk] at hsc
+  obtain ⟨⟨k, k', hk0, hk1, hstep⟩, -⟩ := hsc
+  refine ⟨k, k', hk0, hk1, ?_⟩
+  rcases hstep with hs | hs | hs | hs
+  · rcases hs.resumeInv RN with h' | h'
+    · exact .inl h'
+    · exact .inr (.inl h')
+  · exact .inl hs.resumeInv
+  · exact .inr (.inr (.inl hs))
+  · exact .inr (.inr (.inr hs))
 
 end OSWitness.Deploy
 end
