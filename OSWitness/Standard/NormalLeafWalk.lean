@@ -43,14 +43,8 @@ theorem classify {s : State} {x : VA} {pa : Nat} {dev : Bool}
         simp [hc, ho, hl] at hit
         obtain ⟨rfl, rfl⟩ := hit
         have hp : el0ReadPA? s x = some out := by simp [el0ReadPA?, hc, ho]
-        refine ⟨hp, fun ok => ok.2.2 c hc l a d t hl, fun normal => ?_⟩
-        refine ⟨by rw [hp]; rfl, ⟨c, hc, by rw [hl]; rfl⟩, ?_⟩
-        intro c' hc' l' a' d' t' hl'
-        rw [hc] at hc'
-        cases hc'
-        rw [hl] at hl'
-        cases hl'
-        exact normal
+        exact ⟨hp, fun ok => ok.normal hc hl, fun normal =>
+          ⟨by rw [hp]; rfl, c, l, a, d, t, hc, hl, normal⟩⟩
 
 end OSWitness.Standard.NormalLeaf
 end
