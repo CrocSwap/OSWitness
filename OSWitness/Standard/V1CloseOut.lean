@@ -1,0 +1,103 @@
+/- SPDX-License-Identifier: Apache-2.0 -/
+module
+public import OSWitness.Deploy.Premise
+
+/-! D2656 close-out C1 · a blocked thread's saved registers across environment steps and
+reparks. Between a block and the wake, a run of environment effects (`EnvAtomicStep`, which keeps
+the thread's saved registers: D-NOPTRACE) and reparks (`ReparkStep`, a pure stutter) leaves the
+saved registers of that thread unchanged, so the wake (`WakeStep`) reads exactly the registers
+the record held after the block. Generic in the OS contract. -/
+@[expose] public noncomputable section
+namespace OSWitness.Deploy
+open Sail OSWitness.Machine OSWitness.Contract
+set_option autoImplicit false
+
+variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstraints O)
+  (tidOf : Nat → O.Tid)
+
+/-- A step that keeps thread `t`'s saved registers: an environment effect or a repark of `t`. -/
+def KeepsSaved (t : O.Tid) (k k' : O.K) (st : RunStep) : Prop :=
+  tidOf st.n = t ∧ (EnvAtomicStep O D tidOf k k' st ∨ ReparkStep O tidOf k k' st)
+
+variable {O D tidOf}
+
+theorem KeepsSaved.saved {t : O.Tid} {k k' : O.K} {st : RunStep} (h : KeepsSaved O D tidOf t k k' st) :
+    O.threads.saved k' t = O.threads.saved k t := by
+  obtain ⟨rfl, h | h⟩ := h
+  · obtain ⟨-, _, _, _, -, -, -, -, -, hs, -⟩ := h
+    exact hs
+  · obtain ⟨-, _, _, _, -, -, -, -, rfl, -⟩ := h
+    rfl
+
+/-- **C1.** Over records `ks` threaded through `seq`, if every step from `i` to `j` keeps thread
+`t`'s saved registers, the record at `j` has the saved registers of the record at `i`. -/
+theorem saved_across {seq : List RunStep} {ks : List O.K} (len : ks.length = seq.length + 1)
+    {t : O.Tid} {i : Nat} :
+    ∀ (d : Nat), i + d ≤ seq.length →
+    (∀ m (st : RunStep) (k k' : O.K), i ≤ m → m < i + d → seq[m]? = some st → ks[m]? = some k →
+      ks[m + 1]? = some k' → KeepsSaved O D tidOf t k k' st) →
+    ∀ k k', ks[i]? = some k → ks[i + d]? = some k' → O.threads.saved k' t = O.threads.saved k t
+  | 0, _, _, k, k', hk, hk' => by
+    rw [Nat.add_zero, hk] at hk'
+    cases hk'
+    rfl
+  | d + 1, hd, hstep, k, k', hk, hk' => by
+    have hm : i + d < ks.length := by omega
+    have hs : i + d < seq.length := by omega
+    have ih := saved_across len d (by omega)
+      (fun m st a b h1 h2 => hstep m st a b h1 (by omega)) k ks[i + d] hk
+      (List.getElem?_eq_getElem hm)
+    rw [← ih]
+    exact (hstep (i + d) seq[i + d] ks[i + d] k' (by omega) (by omega)
+      (List.getElem?_eq_getElem hs) (List.getElem?_eq_getElem hm)
+      (by rw [Nat.add_assoc]; exact hk')).saved
+
+/-- **C1, the wake.** A wake of thread `t` at `j`, after steps from `i` that keep `t`'s saved
+registers, starts from the registers saved in the record at `i` (the record after the block). -/
+theorem wake_reads_block {seq : List RunStep} {ks : List O.K} (len : ks.length = seq.length + 1)
+    {t : O.Tid} {i d : Nat} (hd : i + d ≤ seq.length)
+    (hstep : ∀ m (st : RunStep) (k k' : O.K), i ≤ m → m < i + d → seq[m]? = some st →
+      ks[m]? = some k → ks[m + 1]? = some k' → KeepsSaved O D tidOf t k k' st)
+    {k kj kw : O.K} {st : RunStep} (hk : ks[i]? = some k) (hkj : ks[i + d]? = some kj)
+    (wake : WakeStep O tidOf kj kw st) (ht : tidOf st.n = t) :
+    ∃ r r', O.threads.saved k t = some r ∧ WakeRegs r r' ∧
+      O.ReturnAs ⟨r', (userSide st.pre).map, (userSide st.pre).mem⟩ kj t
+        (.resume st.post t kw) := by
+  obtain ⟨-, -, -, -, -, -, r, r', hr, hw, hret, -⟩ := wake
+  rw [← saved_across len d hd hstep k kj hk hkj, ← ht]
+  exact ⟨r, r', hr, hw, hret⟩
+
+variable {real}
+
+/-- **C2, atomics framing.** In a sequential run, an atomic step spawns nothing, every byte it
+changes is in both its read and its write set, and every byte outside its write set is unchanged.
+For each of the four atomic kinds (kernel event, wake, environment effect, repark). -/
+theorem SeqRunK.atomic_frame {main : Nat} {x : RealRun} {k0 : O.K} {seq : List RunStep}
+    {ks : List O.K} (h : SeqRunK O real D tidOf main x k0 seq ks) {i : Nat} {st : RunStep}
+    {r w y : Nat → Prop} {sp : Option Nat} (hi : seq[i]? = some st)
+    (hk : st.kind = .atomic r w y sp) :
+    sp = none ∧ (∀ p, Changed st p → r p ∧ w p) ∧
+      (∀ p, ¬ w p → st.post.mem[p]? = st.pre.mem[p]?) := by
+  have hsc := h.2.2.1.1 i st hi
+  simp only [hk] at hsc
+  obtain ⟨⟨k, k', -, -, hstep⟩, hfr⟩ := hsc
+  refine ⟨h.2.2.2.2.2.1 i st r w y sp hi hk, ?_, hfr⟩
+  intro p hp
+  rcases hstep with ⟨-, r', w', y', sp', hk', tt, -, -, hrw⟩ |
+      ⟨-, r', w', y', hk', -, -, -, -, -, -, hr, hw, -⟩ |
+      ⟨-, r', w', y', hk', -, -, -, -, -, hr, hw, -⟩ |
+      ⟨-, r', w', y', hk', -, -, -, -, hpost, -⟩
+  · rw [hk] at hk'
+    cases hk'
+    dsimp only at hrw
+    exact ⟨(hrw.1 p).2 (Or.inr hp), (hrw.2.1 p).2 (Or.inr hp)⟩
+  · rw [hk] at hk'
+    cases hk'
+    exact ⟨(hr p).2 hp, (hw p).2 hp⟩
+  · rw [hk] at hk'
+    cases hk'
+    exact ⟨(hr p).2 hp, (hw p).2 hp⟩
+  · exact absurd (by rw [hpost]) hp
+
+end OSWitness.Deploy
+end
