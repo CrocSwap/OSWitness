@@ -139,22 +139,21 @@ theorem readsLatest_of_cycle {C : IsaWitness.Std.MemModel.ChipMemConfig}
   exact readsLatest_of_planned N C sub trace k st c src l ⟨hit, rfl⟩
 
 /-- Machine classification uses all four EL0 projections at the same
-starting registers. The EL0 reset-register trap remains an explicit proof obligation. -/
-theorem machineClassification (real : Type) [SailReal real]
-    (hRMR : EL0.RMRTrap) : Classification real := by
+starting registers. -/
+theorem machineClassification (real : Type) [SailReal real] : Classification real := by
   intro x s m hw el ctl
-  exact EL0.machineTop_hwISA_el0_onlyTTWUnclassified real hRMR hw
+  exact EL0.machineTop_hwISA_el0_onlyTTWUnclassified real hw
     ⟨el, ctl.a64, ctl.idle, ctl.off⟩
 
 /-- Instantiate classification with the machineTop EL0 theorem. -/
-theorem coverageOfIsa (hRMR : EL0.RMRTrap)
+theorem coverageOfIsa
     (shape : AdequateShape main M) (isa : AdequateIsa real M)
     (controls : ∀ k st c src l, M.step k st (some c, src) l → TraceControls st.pre)
     (tables : ∀ k st c src l, M.step k st (some c, src) l → ReadDescDisj st.pre)
     (origins : ∀ k st c src l, M.step k st (some c, src) l → TraceOrigins st.pre c) :
     ∀ k st c src l, M.step k st (some c, src) l →
       Thread.CoveredTTW Thread.armCls c.trace.log ∧ (∀ e ∈ c.trace.log, Thread.InRange e) := by
-  exact coverageOfClassification (machineClassification real hRMR) shape isa controls tables origins
+  exact coverageOfClassification (machineClassification real) shape isa controls tables origins
 
 /-- Single-threadedness is a separate field of the hardware trace. -/
 theorem realTraceShapeOfCoverage
