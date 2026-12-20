@@ -18,7 +18,7 @@ variable {vvar vdso : VA} {fa : List (List Nat) → Nat → (Fin 6 → BitVec 64
   {tidOf : Nat → Nat} {main : Nat} {F : VA → Prop} {controls : State → Prop}
   {k l : LinuxK} {st : RunStep} {o : Source}
 
-def Parked (i : Nat) (k : LinuxK) (s : State) : Prop :=
+@[expose] def Parked (i : Nat) (k : LinuxK) (s : State) : Prop :=
   s.regs.PSTATE.EL ≠ 0#2 → k.saved i = some (userRegs s)
 
 theorem parked_of_config {i : Nat} {s : State} (c : Config F i controls k s) :
@@ -105,6 +105,47 @@ theorem establish (closed : Closed F)
   · exact after (by assumption)
   · rw [← action.1]
     exact parked (by assumption)
+
+/-- The mask-based closure used by the caller is closed under the Linux
+top-byte relation, including when the original address is itself tagged. -/
+theorem closed_mask (P : VA → Prop) :
+    Closed (fun v => ∃ y, P y ∧ v &&& 0x00ffffffffffffff#64 = y &&& 0x00ffffffffffffff#64) := by
+  rintro v w ⟨y, hy, eq⟩ alias
+  refine ⟨y, hy, Eq.trans ?_ eq⟩
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and, BitVec.toNat_and]
+  change w.toNat &&& (2 ^ 56 - 1) = v.toNat &&& (2 ^ 56 - 1)
+  rw [Nat.and_two_pow_sub_one_eq_mod, Nat.and_two_pow_sub_one_eq_mod]
+  exact Eq.symm alias
+
+variable {G : VA → Prop} {weaker : State → Prop} {s : State}
+
+theorem AccessOK.restrict (a : AccessOK F k s) (sub : ∀ v, G v → F v) :
+    AccessOK G k s where
+  read v p h := a.read v p (sub v h)
+  fetch v p h := a.fetch v p (sub v h)
+  write v p h := a.write v p (sub v h)
+  ram v p h := a.ram v p (sub v h)
+  aliases v w p h := a.aliases v w p (h.imp (sub v) (sub w))
+  tags v w p q h := a.tags v w p q (sub v h)
+  tables := a.tables
+
+/-- A caller may discharge a different callee contract on the very same
+edge by covering its work set and providing the callee's controls. -/
+theorem Atomic.restrict (a : Atomic vvar vdso fa real D tidOf main F controls k st o l)
+    (closed : Closed G) (sub : ∀ v, G v → F v)
+    (provide : st.post.regs.PSTATE.EL = 0#2 → controls st.post → weaker st.post) :
+    Atomic vvar vdso fa real D tidOf main G weaker k st o l := by
+  have keep := a.restores.kept
+  refine ⟨closed, a.action, a.source, a.interrupt, fun v h => a.regions v (sub v h),
+    a.returned, ⟨keep.regs, fun v h => keep.bytes v (sub v h)⟩, a.restores.wake, ?_⟩
+  have c := a.restores.config
+  unfold Config at c ⊢
+  split at c <;> rename_i level
+  · rw [ite_eq_left level]
+    exact ⟨provide level c.1, c.2.restrict sub⟩
+  · rw [ite_eq_right level]
+    exact c
 
 end OSWitness.Standard.EntryY
 end
