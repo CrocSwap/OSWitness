@@ -41,9 +41,9 @@ theorem frame (src : Local vvar vdso fa real D tidOf k l st o)
     (saved : Parked (tidOf st.n) k st.pre)
     (wake : ∀ a b, o = .wake a b → a = b ∧ a = userRegs st.pre)
     (back : ∀ t, o = .entry t → st.post = t → Backing F k l t)
-    (q : LinuxQuiet (tidOf st.n) F k (userSide (boundary st o)))
+    (q : LinuxQuiet (tidOf st.n) F k (userSide (handoffState st o)))
     (away : Away F k) :
-    Same F k (boundary st o) l st.post ∧ IsoFields k l ∧ Parked (tidOf st.n) l st.post := by
+    Same F k (handoffState st o) l st.post ∧ IsoFields k l ∧ Parked (tidOf st.n) l st.post := by
   cases o with
   | user => exact False.elim kind
   | environment =>
@@ -89,7 +89,7 @@ theorem establish (closed : Closed F)
     (before : Config F (tidOf main) controls k st.pre)
     (unchanged : ∀ a b, o = .wake a b → a = b)
     (back : ∀ t, o = .entry t → st.post = t → Backing F k l t)
-    (q : LinuxQuiet (tidOf st.n) F k (userSide (boundary st o)))
+    (q : LinuxQuiet (tidOf st.n) F k (userSide (handoffState st o)))
     (away : Away F k)
     (returned : ReturnedBy real st o)
     (after : st.post.regs.PSTATE.EL = 0#2 → controls st.post ∧ AccessOK F l st.post) :

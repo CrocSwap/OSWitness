@@ -17,18 +17,18 @@ set_option autoImplicit false
 
 def Closed (F : VA → Prop) : Prop := ∀ v w, F v → TagAlias v w → F w
 
-def content (k : LinuxK) (s : State) (v : VA) :=
+def logicalByte (k : LinuxK) (s : State) (v : VA) :=
   space.content k (userSide s) v
 
 /-- The exception cycle belongs to the user up to its actual handoff. -/
-def boundary (st : RunStep) (o : Source) : State :=
+def handoffState (st : RunStep) (o : Source) : State :=
   match o with
   | .entry t => t
   | _ => st.pre
 
 structure Same (F : VA → Prop) (k : LinuxK) (s : State) (l : LinuxK) (t : State) : Prop where
   regs : userRegs s = userRegs t
-  bytes : ∀ v, F v → content k s v = content l t v
+  bytes : ∀ v, F v → logicalByte k s v = logicalByte l t v
 
 /-- Physical addresses observed through the three EL0 views. -/
 def translated (s : State) (v : VA) (p : Nat) : Prop :=
@@ -54,7 +54,7 @@ structure AccessOK (F : VA → Prop) (k : LinuxK) (s : State) : Prop where
   fetch : ∀ v p, F v → el0FetchPA? s v = some p → space.Allows k v .exec
   write : ∀ v p, F v → IsaWitness.Std.Leak.el0WritePA? s v = some p → space.Allows k v .write
   ram : ∀ v p, F v → translated s v p →
-    IsaWitness.Std.Cycle.BackedRam s p ∧ content k s v = s.mem.get? p ∧
+    IsaWitness.Std.Cycle.BackedRam s p ∧ logicalByte k s v = s.mem.get? p ∧
     ∃ m, userMap s v = some m ∧ m.pa = p ∧ m.attrs.device = false
   aliases : ∀ (v w : VA) p, (F v ∨ F w) → IsaWitness.Std.Leak.el0WritePA? s v = some p →
     w.getLsbD 55 = false → translated s w p → TagAlias v w
@@ -73,7 +73,7 @@ def Config (F : VA → Prop) (tid : Nat) (controls : State → Prop)
 /-- Exactly the three projections consumed by committed-instruction transfer. -/
 structure Restores (F : VA → Prop) (C : LinuxK → State → Prop)
     (k : LinuxK) (st : RunStep) (o : Source) (l : LinuxK) : Prop where
-  kept : Same F k (boundary st o) l st.post
+  kept : Same F k (handoffState st o) l st.post
   wake : ∀ a b, o = .wake a b → a = b ∧ a = userRegs st.pre
   config : C l st.post
 

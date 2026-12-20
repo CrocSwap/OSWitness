@@ -35,7 +35,7 @@ theorem same_refl (F : VA → Prop) (k : LinuxK) (s : State) : Same F k s k s :=
 theorem same_env (env : EnvStepSC (linuxOS vvar vdso fa) k tid (userSide s) l (userSide t))
     (regs : t.regs = s.regs) (q : LinuxQuiet tid F k (userSide s)) (away : Away F k) :
     Same F k s l t := by
-  have lift : ∀ v, (userSide t).mem v = (userSide s).mem v → content k s v = content k t v := by
+  have lift : ∀ v, (userSide t).mem v = (userSide s).mem v → logicalByte k s v = logicalByte k t v := by
     intro v e
     change ((userSide s).mem v <|> k.stored v) = ((userSide t).mem v <|> k.stored v)
     rw [e]

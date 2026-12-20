@@ -94,7 +94,7 @@ theorem foreign_alias {v w : VA} {p : Nat} (target : F v ∨ F w)
     ¬ AccessOK F k s := fun h => foreign (h.aliases v w p target wr low observed)
 
 theorem stale_fetch {v : VA} {p : Nat} (target : F v) (fetch : el0FetchPA? s v = some p)
-    (bad : content k s v ≠ s.mem.get? p) :
+    (bad : logicalByte k s v ≠ s.mem.get? p) :
     ¬ AccessOK F k s := fun h => bad (h.ram v p target (.inr (.inr fetch))).2.1
 
 def changed : State := { start with mem := start.mem.insert 0x20000 1 }
