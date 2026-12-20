@@ -7,6 +7,16 @@
 # checkouts at the pinned rev and clean (burn-3 h1), and that is fully built (`lake build --no-build` exits 0). If no
 # worktree qualifies, the update is refused. Nothing is written into that worktree.
 [ "$1" = prepared ] || exit 0
+# D2718: keep the whole land (including semantic checks) under the fleet cap.
+if [[ $(</proc/self/cgroup) != */fleet.slice/fleet-land.slice/* ]]; then
+  # Only protected refs need a land scope. Replay the complete transaction.
+  records=$(cat) || exit 1
+  if [[ $records == *" refs/heads/main"* ]]; then
+    hook=$(realpath -- "$0") || exit 1
+    exec systemd-run --user --scope --quiet --slice=fleet-land.slice /bin/bash "$hook" "$@" <<< "$records" || exit 1
+  fi
+  exec <<< "$records" || exit 1
+fi
 z=0000000000000000000000000000000000000000
 lake=$(command -v lake || echo "$HOME/.elan/bin/lake")
 pkgs_ok() {  # $1 = worktree: every git package at its manifest rev, its own checkout, clean
