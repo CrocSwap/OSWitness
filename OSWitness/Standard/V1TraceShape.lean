@@ -52,6 +52,35 @@ theorem traceOrigins_of_reads {real : Type} [SailReal real] {s : State} {c : Cyc
 
 variable {M : RealSys} {main : Nat} {real : Type} [SailReal real]
 
+/-- Both endpoint equations in the label replace memory only. The final
+HwISA equation likewise preserves the event buffer. Thus the actual event
+suffix is exactly the observed log, even when HwISA used a different
+starting memory. This equality does not require the Sail step. -/
+theorem observedLog (shape : AdequateShape main M) (isa : AdequateIsa real M)
+    {k st c src l} (step : M.step k st (some c, src) l) :
+    c.trace.log = st.post.events.toList.drop st.pre.events.size := by
+  obtain ⟨_, kind, _, label, _⟩ := shape k st c src l step
+  unfold Label at label
+  rw [kind] at label
+  obtain ⟨b, eq, start, finish⟩ := label
+  cases eq
+  obtain ⟨m, hw, post⟩ := isa k st c src l step
+  have events := congrArg (fun r => (finSt r).events) post
+  rw [finSt_withMem] at events
+  rw [← hw.1, newEvents, start, finish]
+  exact congrArg (fun es => es.toList.drop c.pre.events.size) events
+
+/-- Transfer an origin proof on the actual labelled transition. The
+supplier can use an independently established Sail step if available. -/
+theorem traceOrigins_of_step (shape : AdequateShape main M) (isa : AdequateIsa real M)
+    {k st c src l} (step : M.step k st (some c, src) l)
+    (data : ClsTouchesEl0 st.pre (st.post.events.toList.drop st.pre.events.size))
+    (walk : TTWWritesInWalk st.pre (st.post.events.toList.drop st.pre.events.size)) :
+    TraceOrigins st.pre c := by
+  constructor <;> rw [observedLog shape isa step]
+  · exact data
+  · exact walk
+
 /-- The D export instantiated at the actual HwISA starting registers. -/
 def Classification (real : Type) [SailReal real] : Prop :=
   ∀ {x : HwTrace} {s : State} {m : Mem},
