@@ -50,7 +50,7 @@ while read -r old new ref; do
   done < <(git worktree list --porcelain)
   if [ -z "$w" ]; then
     echo "OSWitness: main update to $new REFUSED: no clean, built worktree at $new with pinned packages (build it, then land from there)" >&2; rc=1
-  elif ! out=$(python3 -I "$t/tools-gates.py" --root "$w" 2>&1); then
+  elif ! out=$(if [ "$old" != "$z" ]; then python3 -I "$t/tools-gates.py" --root "$w" --base "$old"; else python3 -I "$t/tools-gates.py" --root "$w"; fi 2>&1); then
     echo "OSWitness: main update to $new REFUSED, gates failed (root $w):" >&2; echo "$out" >&2; rc=1
   fi
   rm -rf "$t"

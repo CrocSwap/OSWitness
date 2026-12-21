@@ -2,7 +2,7 @@
 """OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger, G-spine (D1570), G-exec (E1, D1589).
 G-lock (spine hash-lock, D1588) retired by Doug D2589.
 Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation. Prints the cost of each."""
-import argparse, json, os, re, sys, time
+import argparse, collections, json, os, re, subprocess, sys, time
 
 ISAWITNESS_PIN = "b422b5af5cd5b985594967836dda480159e182f9"
 LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard", "DeployTies"]
@@ -469,12 +469,274 @@ def g_boundary(root, files):
     return []
 
 
+# ---------------------------------------------------------------- G-tactic (Doug D2957, D2958)
+
+TACTIC_SCAN_WORDS = ("bv_decide", "native_decide", "ofReduceBool")
+TACTIC_SCAN_RE = re.compile(r"(?<![\w'])(bv_decide|native_decide|ofReduceBool)(?![\w'!?])")
+_TACTIC_IDENT_CH = re.compile(r"[\w'.]")
+_TACTIC_CHAR_RE = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|u\{[0-9a-fA-F]+\}|.)|[^\\'\n])'")
+_TACTIC_RAW_STR_RE = re.compile(r'r(#*)"')
+_TACTIC_HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", re.M)
+BASE_REF = None
+
+
+def default_base(root):
+    if BASE_REF:
+        return BASE_REF
+    for ref in ("refs/heads/main", "refs/heads/master", "HEAD"):
+        r = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "-q", ref],
+                           capture_output=True, text=True)
+        if r.returncode == 0:
+            return ref
+    return "refs/heads/main"
+
+
+def scan_lean_banned_tactics(src):
+    """Map 1-based line number -> list of banned tactic/axiom tokens in live Lean code."""
+    if not any(w in src for w in TACTIC_SCAN_WORDS):
+        return {}
+    hits = {}
+    i, n, line, depth = 0, len(src), 1, 0
+    buf = []
+    interp_braces = []
+    in_str = False
+    str_interp = False
+
+    def flush(ln):
+        if buf:
+            toks = [m.group(1) for m in TACTIC_SCAN_RE.finditer("".join(buf))]
+            if toks:
+                hits.setdefault(ln, []).extend(toks)
+            buf.clear()
+
+    while i < n:
+        c = src[i]
+        if in_str:
+            if c == "\\" and i + 1 < n:
+                if src[i + 1] == "\n":
+                    flush(line); line += 1
+                i += 2
+                continue
+            if str_interp and c == "{":
+                if i + 1 < n and src[i + 1] == "{":
+                    i += 2
+                    continue
+                interp_braces.append(0)
+                in_str = False
+                buf.append(" ")
+                i += 1
+                continue
+            if c == '"':
+                in_str = False
+                str_interp = False
+                buf.append(" ")
+                i += 1
+                continue
+            if c == "\n":
+                flush(line); line += 1
+            i += 1
+            continue
+        if depth:
+            if src.startswith("/-", i):
+                depth += 1; i += 2; continue
+            if src.startswith("-/", i):
+                depth -= 1; i += 2; continue
+            if c == "\n":
+                flush(line); line += 1
+            i += 1
+            continue
+        if src.startswith("/-", i):
+            depth = 1; buf.append(" "); i += 2; continue
+        if src.startswith("--", i):
+            j = src.find("\n", i)
+            if j < 0:
+                break
+            flush(line); line += 1; i = j + 1; continue
+        if c == "'" and (i == 0 or not _TACTIC_IDENT_CH.match(src[i - 1])):
+            m = _TACTIC_CHAR_RE.match(src, i)
+            if m:
+                buf.append(" "); i = m.end(); continue
+        if c == "r" and (i == 0 or not _TACTIC_IDENT_CH.match(src[i - 1])):
+            m = _TACTIC_RAW_STR_RE.match(src, i)
+            if m:
+                close = '"' + m.group(1)
+                j = src.find(close, m.end())
+                end = n if j < 0 else j + len(close)
+                nl = src.count("\n", i, end)
+                if nl:
+                    flush(line); line += nl
+                else:
+                    buf.append(" ")
+                i = end; continue
+        if c == '"':
+            in_str = True
+            str_interp = (i > 0 and src[i - 1] == "!")
+            buf.append(" ")
+            i += 1
+            continue
+        if interp_braces:
+            if c == "{":
+                interp_braces[-1] += 1
+                buf.append(c); i += 1; continue
+            if c == "}":
+                if interp_braces[-1] > 0:
+                    interp_braces[-1] -= 1
+                    buf.append(c); i += 1; continue
+                interp_braces.pop()
+                in_str = True
+                str_interp = True
+                buf.append(" "); i += 1; continue
+        if c == "\n":
+            flush(line); line += 1; i += 1; continue
+        buf.append(c); i += 1
+    flush(line)
+    return hits
+
+
+def _tactic_diff_old_line(hunks, new_ln):
+    old_cur, new_cur = 1, 1
+    for old_s, old_c, new_s, new_c in hunks:
+        if new_c == 0:
+            if new_ln <= new_s:
+                return old_cur + (new_ln - new_cur)
+            new_cur = new_s + 1
+            old_cur = old_s + old_c
+        else:
+            if new_ln < new_s:
+                return old_cur + (new_ln - new_cur)
+            if new_ln < new_s + new_c:
+                return None
+            new_cur = new_s + new_c
+            old_cur = (old_s + 1) if old_c == 0 else (old_s + old_c)
+    return old_cur + (new_ln - new_cur)
+
+
+def _tactic_parse_hunks(diff_text):
+    out = []
+    for m in _TACTIC_HUNK_RE.finditer(diff_text):
+        old_s = int(m.group(1))
+        old_c = 1 if m.group(2) is None else int(m.group(2))
+        new_s = int(m.group(3))
+        new_c = 1 if m.group(4) is None else int(m.group(4))
+        out.append((old_s, old_c, new_s, new_c))
+    return out
+
+
+def g_tactic(root, files):
+    """G-tactic (Doug D2957, D2958): reject `bv_decide`, `native_decide`, and `ofReduceBool`
+    (bare or `Lean.`-qualified) in new/changed `.lean` code outside comments and string/char
+    literals (also catching lines unmasked from comments/strings and `{...}` inside interpolated
+    strings). No path-based test-file exemptions: banned-name lists in Lean string literals and
+    Python harnesses pass naturally, while executable Lean test code is checked identically."""
+    v = []
+    base = default_base(root)
+    is_git = subprocess.run(["git", "-C", root, "rev-parse", "--is-inside-work-tree"],
+                            capture_output=True, text=True).returncode == 0
+    if not is_git:
+        if BASE_REF:
+            return [f"G-tactic: --base {BASE_REF!r} given, but {root} is not a git worktree"]
+        for d, ds, fs in os.walk(root):
+            ds[:] = sorted(x for x in ds if x not in (".git", ".lake", "__pycache__"))
+            for f in sorted(fs):
+                if not f.endswith(".lean"):
+                    continue
+                full = os.path.join(d, f)
+                rel = os.path.relpath(full, root)
+                src = open(full, "rb").read().decode("utf-8", "replace")
+                hits = scan_lean_banned_tactics(src)
+                shown = 0
+                for ln, toks in sorted(hits.items()):
+                    for tok in toks:
+                        if shown < 10:
+                            v.append(f"{rel}:{ln}: banned token {tok} in Lean code")
+                        shown += 1
+                if shown > 10:
+                    v.append(f"{rel}: {shown - 10} more banned tactic/axiom hits")
+        return v
+
+    chk = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "-q", f"{base}^{{commit}}"],
+                         capture_output=True, text=True)
+    if chk.returncode != 0:
+        return [f"G-tactic: cannot resolve base commit {base!r}"]
+    base_sha = chk.stdout.strip()
+
+    ns = subprocess.run(["git", "-C", root, "diff", "--name-status", "--no-renames", "-z",
+                         base_sha, "--", "*.lean"], capture_output=True)
+    if ns.returncode != 0:
+        return [f"G-tactic: git diff failed: {ns.stderr.decode('utf-8', 'replace').strip()[:200]}"]
+    toks_z = [x.decode("utf-8", "replace") for x in ns.stdout.split(b"\0") if x]
+    pairs = list(zip(toks_z[0::2], toks_z[1::2]))
+
+    untr = subprocess.run(["git", "-C", root, "ls-files", "--others", "--exclude-standard", "-z",
+                           "--", "*.lean"], capture_output=True)
+    if untr.returncode != 0:
+        return [f"G-tactic: git ls-files failed: {untr.stderr.decode('utf-8', 'replace').strip()[:200]}"]
+    untracked = [x.decode("utf-8", "replace") for x in untr.stdout.split(b"\0") if x]
+
+    seen = set()
+    candidates = []
+    for st, rel in pairs:
+        if rel.startswith(".lake/") or st[0] not in "AMT":
+            continue
+        seen.add(rel)
+        candidates.append((st[0], rel))
+    for rel in sorted(untracked):
+        if rel.startswith(".lake/") or rel in seen:
+            continue
+        candidates.append(("A", rel))
+
+    for st, rel in candidates:
+        full = os.path.join(root, rel)
+        if not os.path.isfile(full):
+            continue
+        new_src = open(full, "rb").read().decode("utf-8", "replace")
+        new_hits = scan_lean_banned_tactics(new_src)
+        if not new_hits:
+            continue
+        file_bad = []
+        if st == "A":
+            for ln, toks in sorted(new_hits.items()):
+                for tok in toks:
+                    file_bad.append(f"{rel}:{ln}: banned token {tok} in added Lean code")
+        else:
+            old_r = subprocess.run(["git", "-C", root, "cat-file", "blob", f"{base_sha}:{rel}"],
+                                   capture_output=True)
+            if old_r.returncode != 0:
+                old_hits = {}
+                hunks = None
+            else:
+                old_hits = scan_lean_banned_tactics(old_r.stdout.decode("utf-8", "replace"))
+                dr = subprocess.run(["git", "-C", root, "diff", "-U0", "--no-color", "--no-ext-diff",
+                                     base_sha, "--", rel], capture_output=True, text=True)
+                if dr.returncode != 0:
+                    return [f"G-tactic: git diff failed for {rel}"]
+                hunks = _tactic_parse_hunks(dr.stdout)
+            for ln, toks in sorted(new_hits.items()):
+                old_ln = None if hunks is None else _tactic_diff_old_line(hunks, ln)
+                if old_ln is None:
+                    for tok in toks:
+                        file_bad.append(f"{rel}:{ln}: banned token {tok} in changed Lean code")
+                else:
+                    old_cnt = collections.Counter(old_hits.get(old_ln, ()))
+                    for tok in toks:
+                        if old_cnt[tok] > 0:
+                            old_cnt[tok] -= 1
+                        else:
+                            file_bad.append(f"{rel}:{ln}: banned token {tok} newly exposed in Lean code")
+        v.extend(file_bad[:10])
+        if len(file_bad) > 10:
+            v.append(f"{rel}: {len(file_bad) - 10} more banned tactic/axiom hits")
+    return v
+
+
 GATES = [("G-deploylib", g_deploylib), ("G-dep", g_dep), ("G-vocab", g_vocab), ("G-layer", g_layer), ("G-ledger", g_ledger),
-         ("G-spine", g_spine), ("G-exec", g_exec)]
+         ("G-spine", g_spine), ("G-exec", g_exec), ("G-tactic", g_tactic)]
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--root", default="."); ap.add_argument("--only")
+    global BASE_REF
+    ap = argparse.ArgumentParser(); ap.add_argument("--root", default="."); ap.add_argument("--only"); ap.add_argument("--base")
     a = ap.parse_args()
+    BASE_REF = a.base
     if a.only and a.only not in dict(GATES): ap.error("unknown gate")
     t0 = time.perf_counter(); files = parse(a.root); tp = time.perf_counter() - t0
     print(f"parse: {len(files)} files {tp:.4f} s")
