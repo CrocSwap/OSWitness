@@ -35,6 +35,10 @@ SCOPES = {
         "HWAFDBM", ((Domain.USER, ("u", "v")),), "flagSat", "flagFal"),
     "def:OSWitness.Deploy.SimdEnabled.Holds": Signature(
         "SIMD-ENABLED", ((Domain.STATE, ("s",)),), "simdSat", "simdFal"),
+    "def:OSWitness.Deploy.LinuxMapAll.WalkAllRam": Signature(
+        "LINUXMAP-WALK-ALL", ((Domain.STATE, ("s",)),), "walkAllSat", "walkAllFal"),
+    "def:OSWitness.Deploy.LinuxMapAll.PagesAllRam": Signature(
+        "LINUXMAP-PAGES-ALL", ((Domain.STATE, ("s",)),), "pagesAllSat", "pagesAllFal"),
 }
 NAME = r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*"
 
