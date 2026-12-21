@@ -104,12 +104,16 @@ example := (show IsaWitness.Chip.GB10.implementedA725 .FEAT_HAFT = some _ from I
 example : ∃ u v : UserSide, OSWitness.Deploy.HwFlagUpdate u v := flagSat
 example : ∃ u v : UserSide, ¬ OSWitness.Deploy.HwFlagUpdate u v := flagFal
 
+-- SIMD-ENABLED
+example : ∃ s : IsaWitness.Std.State, OSWitness.Deploy.SimdEnabled.Holds s := simdSat
+example : ∃ s : IsaWitness.Std.State, ¬ OSWitness.Deploy.SimdEnabled.Holds s := simdFal
+
 run_meta do
   let expected : List Name := [`Executes, `agree, `chip, `envEffects, `envNamed, `excludedKills, `launchCfg, `maintains, `memory, `observers, `placement]
   let actual := getStructureFields (← getEnv) ``DeploymentConstraints
   unless actual.all expected.contains && expected.all actual.contains do
     throwError "deployment field coverage mismatch {actual} vs {expected}"
-  let covered : List Name := [`OSWitness.Deploy.ExtDebugQuiet, `OSWitness.Deploy.HwFlagUpdate]
+  let covered : List Name := [`OSWitness.Deploy.ExtDebugQuiet, `OSWitness.Deploy.HwFlagUpdate, `OSWitness.Deploy.SimdEnabled.Holds]
   let existing := #[``ExtDebugQuiet, ``HwFlagUpdate]
   for n in existing ++ deploymentTags.getState (← getEnv) do
     unless covered.contains n do throwError "unbound deployment predicate {n}"

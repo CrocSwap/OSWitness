@@ -33,6 +33,8 @@ SCOPES = {
         "EXTDEBUG", ((Domain.STATE, ("s",)),), "debugSat", "debugFal"),
     "env:OSWitness.Deploy.HwFlagUpdate": Signature(
         "HWAFDBM", ((Domain.USER, ("u", "v")),), "flagSat", "flagFal"),
+    "def:OSWitness.Deploy.SimdEnabled.Holds": Signature(
+        "SIMD-ENABLED", ((Domain.STATE, ("s",)),), "simdSat", "simdFal"),
 }
 NAME = r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*"
 
