@@ -4,8 +4,11 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
+import signal
+from unittest.mock import patch
 
-run = runpy.run_path(str(Path(__file__).with_name('gb10-run.py')))['run']
+tool = runpy.run_path(str(Path(__file__).with_name('gb10-run.py')))
+run = tool['run']
 
 
 class Bracket(unittest.TestCase):
@@ -49,6 +52,33 @@ class Bracket(unittest.TestCase):
             return 'DONE'
         with self.assertRaisesRegex(RuntimeError, 'changed'):
             run(5, True, self.base, limit)
+
+    def test_signals(self):
+        original = Path.write_text
+
+        def interrupted(path, value):
+            if value == '1378000\n':
+                signal.raise_signal(signal.SIGTERM)
+            return original(path, value)
+
+        previous = signal.signal(signal.SIGTERM, tool['cancel'])
+        try:
+            with self.assertRaises(InterruptedError):
+                run(5, True, self.base, lambda: signal.raise_signal(signal.SIGTERM))
+            self.tearDown()
+            with patch.object(Path, 'write_text', interrupted), self.assertRaises(InterruptedError):
+                run(5, True, self.base, lambda: 'DONE')
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+
+    def test_tagged_log(self):
+        parse = tool['validate']
+        line = '[ 0.1] gb10_read tag=22 cpu=5 midr=410fd851 bit41=0'
+        expected = {5: 0x410fd851}
+        self.assertEqual(parse(line, 22, expected), {5: 0})
+        for bad in (line + '\n' + line, line.replace('22', '21'), line.replace('851', '871')):
+            with self.assertRaises(RuntimeError):
+                parse(bad, 22, expected)
 
     def test_missing(self):
         (self.policy / 'perf_limited').unlink()
