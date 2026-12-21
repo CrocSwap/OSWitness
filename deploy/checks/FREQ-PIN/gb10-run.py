@@ -9,8 +9,9 @@ command only after verifying module provenance, signature and EL2 access.
 The module is unloaded before pinning. Only interpret bit 41 on X925.
 Terminal B after READY: taskset -c 5 <ordinary unprivileged run command>
 After all threads exit type DONE in A. Keep run identity, affinity and exit
-status alongside the log. Require successful restoration and both boundary
-records. Use an exclusive policy and prevent migration, hotplug, other writers
+status alongside the log. Require successful restoration and a final
+run_complete event. boundaries_match_only records just launch/finish agreement.
+Use an exclusive policy and prevent migration, hotplug, other writers
 and flag clears. Never infer physical clock constancy from endpoint samples.
 SIGKILL or power loss can prevent cleanup. Check original settings in 'before'.
 """
@@ -56,7 +57,7 @@ def run(cpu, pin, base=BASE, prompt=input):
         bracket(cpu, True, base, interruptible)
     finally:
         signal.pthread_sigmask(signal.SIG_SETMASK, old)
-    record('boundaries_match_only', cpu=cpu)
+    record('run_complete', cpu=cpu)
 
 
 def validate(lines, tag, expected):
@@ -103,7 +104,8 @@ def bracket(cpu, pin, base, prompt):
         row['midr'] = (core / 'regs/identification/midr_el1').read_text().strip()
         row['nominal'] = (core / 'acpi_cppc/nominal_freq').read_text().strip()
         row['global_boost'] = (base / 'cpufreq/boost').read_text().strip()
-        record(phase, cpu=cpu, **row)
+        if phase is not None:
+            record(phase, cpu=cpu, **row)
         return row
 
     before = snapshot('before')
@@ -132,6 +134,7 @@ def bracket(cpu, pin, base, prompt):
             raise RuntimeError('cancelled')
         if snapshot('finish') != expected:
             raise RuntimeError('policy or limit flag changed')
+        record('boundaries_match_only', cpu=cpu)
     finally:
         failures = []
         for key in reversed(changed):
@@ -139,9 +142,23 @@ def bracket(cpu, pin, base, prompt):
                 (policy / key).write_text(before[key] + '\n')
             except OSError as exc:
                 failures.append(str(exc))
-        restored = snapshot('restored')
-        if failures or any(restored[k] != before[k] for k in before if k != 'perf_limited'):
-            raise RuntimeError(f'check policy restoration immediately {failures}')
+        # Policy readback can lag a successful write. Never retry writes,
+        # launch or finish. Do not let polling erase a limit indication.
+        deadline = time.monotonic() + 5.0
+        while True:
+            row = snapshot(None)
+            mismatches = [k for k in before if row[k] != before[k]]
+            remaining = deadline - time.monotonic()
+            if failures or 'perf_limited' in mismatches or remaining <= 0:
+                record('restore_failed', cpu=cpu, **row)
+                raise RuntimeError(f'check policy restoration immediately: '
+                                   f'writes={failures}, mismatches={mismatches}, '
+                                   f'timeout={remaining <= 0}')
+            if not mismatches:
+                record('restored', cpu=cpu, **row)
+                break
+            record('restore_pending', cpu=cpu, **row)
+            time.sleep(min(0.05, remaining))
 
 
 def cancel(signum, frame):

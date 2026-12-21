@@ -42,6 +42,63 @@ class Bracket(unittest.TestCase):
             return 'DONE'
         run(5, True, self.base, done)
 
+    def restore_case(self, stale, *, timeout=False, limited=False, failed_write=False):
+        events = []
+        original_read = Path.read_text
+        original_write = Path.write_text
+        restoring = False
+
+        def write(path, value):
+            nonlocal restoring
+            result = original_write(path, value)
+            if value == '1378000\n':
+                restoring = True
+                if failed_write:
+                    raise OSError('injected restore failure')
+            return result
+
+        def read(path):
+            nonlocal stale
+            if restoring and path.name == 'scaling_min_freq' and stale:
+                stale -= 1
+                return '3900000'
+            if restoring and limited and path.name == 'perf_limited':
+                return '1'
+            return original_read(path)
+
+        def log(event, **fields):
+            events.append(event)
+
+        with patch.object(Path, 'write_text', write), patch.object(Path, 'read_text', read), \
+                patch.dict(run.__globals__, record=log), \
+                patch.object(tool['time'], 'sleep') as pause, \
+                patch.object(tool['time'], 'monotonic', side_effect=[0, 0, 5 if timeout else 1, 2]):
+            if timeout or limited or failed_write:
+                with self.assertRaisesRegex(RuntimeError, 'check policy restoration'):
+                    run(5, True, self.base, lambda: 'DONE')
+                self.assertEqual(events[-1], 'restore_failed')
+                self.assertNotIn('run_complete', events)
+                self.assertNotIn('restored', events)
+                self.assertEqual(pause.call_count, int(timeout))
+            else:
+                run(5, True, self.base, lambda: 'DONE')
+                self.assertEqual(events[-2:], ['restored', 'run_complete'])
+                self.assertEqual(events.count('restore_pending'), 2)
+            self.assertEqual(events[:5], ['before', 'launch', 'READY', 'finish',
+                                          'boundaries_match_only'])
+
+    def test_delayed_restore(self):
+        self.restore_case(2)
+
+    def test_restore_timeout(self):
+        self.restore_case(10, timeout=True)
+
+    def test_restore_limited(self):
+        self.restore_case(1, limited=True)
+
+    def test_restore_write_error(self):
+        self.restore_case(0, failed_write=True)
+
     def test_cancel(self):
         with self.assertRaisesRegex(RuntimeError, 'cancelled'):
             run(5, True, self.base, lambda: 'abort')
@@ -50,8 +107,12 @@ class Bracket(unittest.TestCase):
         def limit():
             (self.policy / 'perf_limited').write_text('1')
             return 'DONE'
-        with self.assertRaisesRegex(RuntimeError, 'changed'):
-            run(5, True, self.base, limit)
+        with patch.dict(run.__globals__, record=lambda event, **kw: events.append(event)):
+            events = []
+            with self.assertRaisesRegex(RuntimeError, 'perf_limited'):
+                run(5, True, self.base, limit)
+            self.assertNotIn('boundaries_match_only', events)
+            self.assertNotIn('run_complete', events)
 
     def test_signals(self):
         original = Path.write_text
