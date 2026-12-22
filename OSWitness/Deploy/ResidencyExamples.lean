@@ -2,7 +2,6 @@
 module
 public import OSWitness.Deploy.ResidencyFacts
 public import OSWitness.Deploy.ResidencyChecks
-public import OSWitness.Deploy.V1Defs
 public import OSWitness.Deploy.MemoryBlockFacts
 public import OSWitness.Deploy.CompactionFacts
 
@@ -59,9 +58,6 @@ theorem guest_unsupported :
   refine ⟨⟨rfl, accepted.2.2.1⟩, ?_⟩
   intro ok
   cases ok.1
-
-theorem v1_unreported (rule : ResidencySettings → Prop) :
-    ¬ V1.v1Memory.residency.Check rule rule := fun h => h
 
 /-- A passing endpoint test can hide a transient change on a locked page. -/
 theorem compact_transient (page : Nat) :

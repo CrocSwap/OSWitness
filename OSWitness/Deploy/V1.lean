@@ -29,6 +29,10 @@ theorem v1_no_glibc_tunables (path : List UInt8) (fp : State → List Buffer) :
 PROT_READ request. -/
 theorem v1Personality_no_rie : v1Personality &&& readImpliesExec = 0#32 := by decide
 
+/-- Stock v1 carries no R1 endpoint samples. -/
+theorem v1Memory_unreported (rule : ResidencySettings → Prop) :
+    ¬ v1Memory.residency.Check rule rule := fun h => h
+
 variable (O : OSContract)
 
 /-- `v1Deploy` gives `Executes` no content: it is exactly the parameter (E1). -/
