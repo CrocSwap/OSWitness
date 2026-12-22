@@ -3,7 +3,7 @@ module
 public import OSWitness.Standard.V1EntryY
 public import OSWitness.Deploy.V1Defs
 public import IsaWitness.Cycle.Interface.Vocab
-public import IsaWitness.ModelIface.Arch.Interface.ArchFacts.Translate.Internal.Facts
+public import IsaWitness.ModelIface.Arch.Interface.ArchFacts.Translate.Facts
 public import IsaWitness.ModelIface.Arch.Interface.S3Straddle
 public import IsaWitness.ModelIface.Step.Interface.S3Straddle
 
