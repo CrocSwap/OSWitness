@@ -22,8 +22,7 @@ adequacy premises about the real machine replace the receipt rows. `ToReceipts` 
    coverage and range to `ReadsLatest` (IW `exec_val_ttw`).
 4. `ToReceipts`: paths to today's receipt form, one direction, so `structLink`/`sealLink` are
    reused unchanged. The converse is dropped (r2, V 9868).
-5. Rows: see `D2660-note.md`.
-6. `ExecutesPaths`: `D.Executes` stays a field (21 uses). One premise identifies it with the
+5. `ExecutesPaths`: `D.Executes` stays a field (21 uses). One premise identifies it with the
    real paths from X states, and this replaces `Covers`. -/
 @[expose] public noncomputable section
 namespace OSWitness.Standard.SealStep
