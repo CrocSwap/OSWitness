@@ -1,51 +1,85 @@
 # OSWitness
 
-General-purpose OS contract for AArch64 userland over [IsaWitness](https://github.com/CrocSwap/IsaWitness).
-Design: [`docs/DESIGN.md`](docs/DESIGN.md). Layering: `OSWitness/{Machine,Chip,Contract,Deploy,Linux,Standard,DeployTies}` (strictly downward imports, enforced by `tools/gates.py`).
+**A precise answer to the question: what can Linux do to my program while it's running?**
 
-## Prerequisites
+A program never has the processor to itself. Linux can pause it between any two instructions, run something else, move
+its memory to a different place, deliver a signal, and carry on as if nothing happened. Programs rely on "as if nothing
+happened" all the time. It is rarely written down, and almost never in a form you can prove things with.
 
-- **Lean 4 toolchain** (exact version in [`lean-toolchain`](lean-toolchain), currently `leanprover/lean4:v4.35.0`), installed via [`elan`](https://github.com/leanprover/elan):
-  ```sh
-  curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-  export PATH="$HOME/.elan/bin:$PATH"
-  ```
-- **Git**, **Python 3.10+**, and a C compiler (`cc`, used by the `SSB-MITIGATED` static-PIE self-test plant).
+OSWitness writes it down. It is a contract between a program and the operating system, stated in
+[Lean](https://lean-lang.org): what the kernel may change, what it must leave alone, and what state the program finds
+when it resumes.
 
-## Clone and Build
+## Why you might care
+
+A proof that code is correct usually assumes the code runs undisturbed from start to finish. On a real machine it
+doesn't. OSWitness is what lets you drop that assumption.
+
+It may be useful if you:
+
+- **verify programs that run on Linux** and want your result to hold for the real, interrupted run;
+- **handle secrets**, and need to know whether the system could swap them to disk, expose them to a debugger or leak
+  them through a performance counter;
+- **work on operating systems or sandboxes** and want an exact statement of what user programs are entitled to expect.
+
+It is not a verified kernel. It doesn't prove that Linux keeps its side of the contract. It states that side exactly, so
+you can see what you are relying on and check the parts that can be checked.
+
+## What's in it
+
+| | |
+|---|---|
+| **The contract** | Interrupts, page faults, signals, threads, system calls and program launch, written so that other systems could be described the same way |
+| **Linux on Arm** | The main effects of common system calls, from `mmap` and `futex` to `read`. This is a selection, not a full description of Linux |
+| **Rules for the machine** | About 30 conditions on how the computer is set up, such as "secrets are never swapped to disk" or "no debugger can attach" |
+| **Checks you can run** | Scripts that test most of those conditions on an actual machine |
+
+The last two go together. A rule such as "the processor runs at a fixed speed" comes with a plain statement of what it
+means and, where possible, a script that checks the machine in front of you. Some rules are also tied to a precise
+version that proofs can use. For others, that link is still to be written.
+
+## Try it
+
+**One limitation first:** a full build currently works only on an NVIDIA GB10 (DGX Spark) running the kernel we pinned,
+because it reads facts from the machine it runs on and accepts only that one setup. Making it portable is on our list. Anyone can read the contract
+and the machine rules without building anything.
+
+- Start with [`OSWitness/Contract`](OSWitness/Contract) for the contract itself.
+- See [`deploy/library.tsv`](deploy/library.tsv) for the machine rules in plain English.
+
+On a matching machine:
 
 ```sh
 git clone https://github.com/CrocSwap/OSWitness.git
 cd OSWitness
-python3 -I tools/generate.py   # materializes host-dependent .lake/osw/OSWitness/Generated/* (requires GB10 deployment host)
+python3 -I tools/generate.py
 lake build
 ```
 
-`lake build` automatically fetches the pinned `IsaWitness` commit declared in `lakefile.toml` / `lake-manifest.json` from GitHub.
+[Building and checking](docs/BUILDING.md) covers requirements, build times and the test suite.
 
-To build offline against a local mirror of `IsaWitness`, configure Git URL rewriting before running `lake build`:
+## What you still have to trust
 
-```sh
-git config --global url."/path/to/local/IsaWitness".insteadOf "https://github.com/CrocSwap/IsaWitness.git"
-```
+- **Linux keeps the contract.** We studied a specific kernel and tested what we could, but this is evidence rather than
+  proof.
+- **The machine stays as configured.** Many checks look at the start and end of a run. They can't prove that nothing
+  changed in between.
+- **Everything [IsaWitness](https://github.com/CrocSwap/IsaWitness) relies on**, since OSWitness is built on it.
 
-### Resource Expectations
+## The bigger picture
 
-- **RAM:** >= 16 GiB (each Lean job uses `-M12288`, 12 GiB cap).
-- **Disk:** ~16 GiB (including `.lake/packages/IsaWitness` and build artifacts).
-- **Build time:** ~2–5 min incremental (with `IsaWitness` already built); ~20–30 min cold on 20 cores (~45–60 min on 4 fast cores) including `IsaWitness`.
+OSWitness is the middle layer of three:
 
-## Running the Gates
+1. **[IsaWitness](https://github.com/CrocSwap/IsaWitness)** covers the processor: what each instruction does.
+2. **OSWitness** covers the operating system: what Linux may do to a program while it runs.
+3. **[CertiFFI](https://github.com/CrocSwap/CertiFFI)** covers the program: proofs that real compiled code does its job.
 
-Run the full admission gate suite **after `lake build`** (the semantic check `G-exec` verifies built `.olean` files):
+The [design notes](docs/DESIGN.md) explain how the contract is organized.
 
-```sh
-python3 tools/gates.py
-```
+## License
 
-This enforces:
-- `G-dep`: pinned `IsaWitness` dependency and zombie-import check against the pinned git tree.
-- `G-vocab` / `G-layer`: no banned names/axioms/opaques; strictly downward layer imports.
-- `G-ledger` / `G-spine`: trusted-premise ledger and spine structure.
-- `G-exec`: Lean semantic check over built `.olean`s.
-- `G-deploylib`: deployment constraint registry, self-test plants, and `DeployTies/Ties.lean` drift check.
+Our code is under [Apache 2.0](LICENSE) except where a file states otherwise.
+The kernel module [`gb10_read.c`](deploy/checks/FREQ-PIN/attestation/gb10_read.c) is licensed under GPL-2.0.
+
+Linux is the registered trademark of Linus Torvalds in the U.S. and other countries. NVIDIA and
+DGX Spark are trademarks of NVIDIA Corporation. OSWitness is an independent project.
