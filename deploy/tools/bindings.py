@@ -1,15 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Offline D3332 candidate renderer. No writes, approval, pin or land-hook changes."""
-from pathlib import Path
-import runpy
-
-DEPLOY = Path(__file__).resolve().parents[1]
-legacy = runpy.run_path(str(DEPLOY / "tools/tieslean.py"))
-table = legacy["table"]
-LIB = legacy["catalog"]["ENTRY"] + " lean sat fal"
-RULE = "entry disposition meaning_or_reason risk"
-OPEN = "name ruling"
-
+"""D3338 fixed typed applications, witnesses and rejection cases."""
 # Registry strings never supply Lean syntax. A reviewed target and a unique
 # application are selected together, including the two uses of Matches.
 RESIDENCY = {
@@ -36,40 +26,6 @@ TARGETS = {
 }
 TARGETS = {k: ("OSWitness." if v.startswith("Standard.") else "OSWitness.Deploy.") + v
            for k, v in TARGETS.items()}
-
-
-def validate(candidate):
-    """Only the proposed transitions from the pinned D2522 inventory are allowed."""
-    before = table(DEPLOY / "ruling.tsv", RULE)
-    after = table(candidate / "ruling.tsv", RULE)
-    keys = [row[0] for row in after]
-    if len(set(keys)) != len(keys):
-        raise ValueError("duplicate ruling")
-    if keys != [row[0] for row in before] or not TARGETS.keys() <= set(keys):
-        raise ValueError("ruling inventory")
-    for prior, row in zip(before, after):
-        key, status, meaning, risk = row
-        if key in TARGETS:
-            if prior[1] != "untied" or status != "typed":
-                raise ValueError(f"{key}: disposition")
-            if not meaning.startswith(TARGETS[key] + " — ") or not meaning.split(" — ", 1)[1].strip():
-                raise ValueError(f"{key}: binding target")
-        elif row != prior:
-            raise ValueError(f"{key}: unrelated ruling")
-    remaining = [r for r in table(DEPLOY / "untied.tsv", OPEN) if r[0] not in TARGETS]
-    if table(candidate / "untied.tsv", OPEN) != remaining:
-        raise ValueError("exception inventory")
-    expected = table(DEPLOY / "library.tsv", LIB)
-    pending = {k for k in TARGETS if k.startswith("entry:")}
-    for row in expected:
-        key = "entry:" + row[0]
-        if key in pending:
-            if row[9:] != ["untied:D2522", "-", "-"]:
-                raise ValueError(f"{key}: baseline")
-            row[9] = "binding:" + TARGETS[key]
-            pending.remove(key)
-    if pending or table(candidate / "library.tsv", LIB) != expected:
-        raise ValueError("library binding inventory")
 
 
 IMPORTS = """import OSWitness.Deploy.ResidencyExamples
@@ -171,27 +127,8 @@ example :
   (deployment_rejects_unknown_host d).{pos}"""
 
 
-def generate(candidate):
-    """Preserve the legacy proof obligations and complete field census verbatim.
-    In this offline transition only, replace precisely eight old exception comments.
-    The sixteen new bindings are checked together after the original census.
-    """
-    src = legacy["generate"]()
-    validate(candidate)
+def obligations():
     if CASES.keys() != TARGETS.keys():
         raise ValueError("case inventory")
-    src = src.replace("module\n", "module\n" + IMPORTS, 1)
-    for key, target in TARGETS.items():
-        if key.startswith("entry:"):
-            heading = "-- " + key.split(":")[1] + "\n"
-            marker = heading + "-- Untied under D2522\n"
-            if src.count(marker) != 1:
-                raise ValueError(f"{key}: legacy entry mismatch")
-            src = src.replace(marker, heading + "-- Typed below\n")
     blocks = [f"-- {key} {target}\n{CASES[key]}" for key, target in TARGETS.items()]
-    return src + HEADER + "\n" + "\n\n".join(blocks) + "\nend TypedBindings\n"
-
-
-def check(candidate, source):
-    if source != generate(candidate).encode():
-        raise ValueError("typed source drift")
+    return HEADER + "\n" + "\n\n".join(blocks) + "\nend TypedBindings\n"

@@ -2,15 +2,15 @@ entry	disposition	meaning_or_reason	risk
 entry:HOST-READOUT-PRIV	untied	Access to frequency, temperature and power readouts depends on host privileges outside the model.	No confidentiality credit for privileged telemetry.
 entry:FREQ-PIN	untied	Clock pinning is a timing-grade control without a cycle-frequency model.	No timing guarantee from functional execution.
 entry:SSB-MITIGATED	untied	Speculation mitigation includes kernel and process choices beyond a single SSBS bit.	Speculative leakage remains outside the functional guarantee.
-entry:R1-COMPACT	untied	The compaction sysctl is a Linux mechanism without an OS contract field.	Launch and exit readings leave intervening compaction unobserved.
-entry:R1-NUMABAL	untied	NUMA balancing and node count are host controls.	The kernel can move pages between samples.
-entry:R1-KSM	untied	The mapping model does not represent the KSM daemon or its counters.	Sharing and copy-on-write remain host obligations.
-entry:R1-HOTPLUG	untied	Memory offlining and CMA migration are external events.	Host observations cannot exclude every migration.
-entry:LAUNCHCFG	untied	LaunchConfig is typed data. The values and footprint belong to the consuming program.	Keep D-LAUNCHSTATE and the launcher readback. No generic equality proves the executed configuration.
+entry:R1-COMPACT	typed	OSWitness.Deploy.DeploymentConstraints.compactionOK — Compaction knob zero at launch and exit on native or both guest and host	Sample attribution, transient changes and page isolation or migration
+entry:R1-NUMABAL	typed	OSWitness.Deploy.DeploymentConstraints.numaOK — Balancing off and only node0 twice	Intervening hint faults or migrations
+entry:R1-KSM	typed	OSWitness.Deploy.DeploymentConstraints.ksmOK — Run and both sharing counters zero twice	Intervening merges and caller mapping choices
+entry:R1-HOTPLUG	typed	OSWitness.Deploy.DeploymentConstraints.hotplugOK — Same nonempty online blocks, zero CMA, no forbidden boot tokens twice	Offline and re-online events, contiguous moves, soft offline and RAS
+entry:LAUNCHCFG	typed	OSWitness.Standard.LaunchChecks — Selected PID and digest, effective inputs and inherited settings match the modeled launch	PID reuse, real exec, image identity, filesystem and key route
 entry:SECRET-NOSWAP	untied	The policy protects declared secret ranges. V1 memory.swap is true on GB10.	A global swap flag would misstate the guarantee. Range locks and dump controls remain program obligations.
-entry:VHE	untied	The EL2 boot path spans the firmware and kernel.	A resume snapshot cannot establish boot history.
-entry:NOFWFIRST	untied	Firmware-first notification paths depend on ACPI tables and driver state.	An undiscovered route could alter error handling.
-entry:IDVIEW	untied	The host check reads a register subset. Chip agreement quantifies over the full placement and feature view.	No full agreement follows from sampled register equality.
+entry:VHE	typed	OSWitness.Deploy.VheProfile.hostOK — Equal normalized host boot reports, pinned MIDRs and positive VHE capability per CPU	Reader normalization, capability attribution, actual EL2 boot and persistence
+entry:NOFWFIRST	typed	OSWitness.Deploy.FirmwareInventory.noFwFirst — Visible and host reports pass endpoint checks, matching tables and driver listings	Hidden or transient routes, device and firmware lists may vary
+entry:IDVIEW	typed	OSWitness.Deploy.PlatformSelection.idViewOK — Visible placement and ordered launch and exit sweeps with matching CPU lists before and after each sweep	Census completeness and attribution, scheduling, unsampled values and feature function
 entry:CC-TR-IRQPUBLIC	untied	The condition scopes CT0 at entry in the consumer above OSWitness.	The claim remains conditional on public interrupt state.
 entry:FIRMWARE-EL3	untied	EL3 configuration and transitions are outside the user-mode model.	Firmware behaviour remains trusted.
 entry:LINUXMAP	untied	The OS mapping law and its deployment-wide application have different quantifiers. No accepted whole-run witness exists.	Do not credit RunTrust or infer continuous mapping integrity from host samples.
@@ -20,12 +20,12 @@ entry:NORESIDUAL	untied	The per-fetch residual condition needs the actual run an
 entry:VDSO	untied	The byte scan and return closure cover the pinned host image. They do not identify every execution in Lean.	The program reach and syscall fallback checks stay independent.
 entry:SEALRES-OS	untied	Continuous residency of a locked live mapping is stronger than the sampled present-page evidence.	Do not infer that pages never disappear between samples.
 entry:READDESCDISJ	untied	The disjointness predicate requires physical read and walk addresses across all relevant states.	Host observations cannot exclude transient aliases.
-field:launchCfg	untied	Program-specific launch values and initial footprint.	Consumers must validate their own instance.
-field:placement	untied	A deployment chooses its CPU set and isolation policy.	No placement guarantee from a library profile alone.
-field:envEffects	untied	The deployment admits a relation over several effects. HWAFDBM ties one named effect.	The one effect cannot certify the whole relation.
-field:envNamed	untied	This proof field restricts every admitted effect to EnvStep.	The deployment constructor must still supply the proof.
-field:excludedKills	untied	The signal exclusions require separate deployment ledger decisions.	No new exclusion is authorized.
-field:chip	untied	A chip object includes more than the checked feature values.	Per-core feature reductions give no full chip conformance.
-field:agree	untied	The proof depends on both the chosen chip and placement.	Each instance must provide its agreement proof.
-field:maintains	untied	The resume-invariant proof is supplied by the deployment.	A host check cannot stand in for the maintained-premises theorem.
+field:launchCfg	typed	OSWitness.Standard.LaunchChecks.selected — Exact program-supplied configuration including footprint and sync functions	Program must justify selected bytes and initial state
+field:placement	typed	OSWitness.Deploy.PlatformSelection.Matches — Selected CPU set and isolation flag	Scheduler enforcement and actual placement
+field:envEffects	typed	OSWitness.Deploy.EffectSelection.exactEffects — Exact selected environment relation	Completeness of the selected model for actual effects
+field:envNamed	typed	OSWitness.Deploy.EffectSelection.named — Each selected effect belongs to EnvStep	Actual event attribution
+field:excludedKills	typed	OSWitness.Deploy.EffectSelection.kills — Each excluded signal is possible and on the supplied approval list, empty approvals force none	Independent ledger provenance and actual external kill behavior
+field:chip	typed	OSWitness.Deploy.PlatformSelection.Matches — Inhabited on-core equivalence and full view anchor	Reference accuracy and physical chip conformance
+field:agree	typed	OSWitness.Deploy.PlatformSelection.Matches.view — Transfer full view using agreement and the independent anchor	Real on-core attribution and feature selection
+field:maintains	typed	OSWitness.Deploy.EffectSelection.resume — Transfer resume obligations to matched reference and placement	Actual resume invariant, quiet observers, on-core state and emulator switch
 field:Executes	untied	The execution filter is an explicit uninterpreted deployment parameter under D1583.	No executable host test establishes membership or existence of a deployed run.

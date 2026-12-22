@@ -1,23 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Offline only. Run lake env python3 -I deploy/tools/test-bindings.py CANDIDATE."""
+"""Run lake env python3 -I deploy/tools/test-bindings.py after the build."""
 import runpy
-import statistics
 import subprocess
-import sys
 import tempfile
 import time
 from pathlib import Path
 
-api = runpy.run_path(str(Path(__file__).with_name("bindings.py")))
-candidate = Path(sys.argv[1])
+api = runpy.run_path(str(Path(__file__).with_name("tieslean.py")))
+candidate = api["ROOT"]
 generate = api["generate"]
-baseline = api["legacy"]["generate"]
 keys = api["TARGETS"]
 if len(keys) != 16 or sum(k.startswith("entry:") for k in keys) != 8:
     raise SystemExit("expected eight entries and eight fields")
 src = generate(candidate)
-api["check"](candidate, src.encode())
+if (candidate.parent / "OSWitness/DeployTies/Ties.lean").read_bytes() != src.encode():
+    raise SystemExit("typed source drift")
 
 
 def reject(name, why, operation):
@@ -52,33 +50,47 @@ with tempfile.TemporaryDirectory() as tmp:
         rows = read("ruling.tsv")
         row = next(r for r in rows if r[0] == key)
         row[2] = "OSWitness.Deploy.Unrelated — wrong declaration"
-        plant(key, "binding target", rows)
+        plant(key, "ruling digest mismatch", rows)
         if key.startswith("entry:"):
             lib = read("library.tsv")
             next(r for r in lib if r[0] == key[6:])[9] = "untied:D2522"
-            plant(key, "library binding", lib, "library.tsv")
+            plant(key, "missing ruling", lib, "library.tsv")
 
     rows = read("ruling.tsv")
     typed = [i for i, r in enumerate(rows) if r[1] == "typed"]
     first, second = typed[:2]
-    plant("missing", "ruling inventory", rows[:first] + rows[first + 1:])
-    plant("duplicate", "duplicate ruling", rows + [rows[first]])
+    plant("missing", "ruling digest mismatch", rows[:first] + rows[first + 1:])
+    plant("duplicate", "ruling digest mismatch", rows + [rows[first]])
     rows[first][2], rows[second][2] = rows[second][2], rows[first][2]
-    plant("swapped", "binding target", rows)
+    plant("swapped", "ruling digest mismatch", rows)
     rows = read("ruling.tsv")
     rows[first][1] = "untied"
-    plant("downgrade", "disposition", rows)
+    plant("downgrade", "ruling digest mismatch", rows)
     rows = read("ruling.tsv")
     next(r for r in rows if r[0] == "field:Executes")[1] = "typed"
-    plant("Executes", "unrelated ruling", rows)
+    plant("Executes", "ruling digest mismatch", rows)
     plant("stale exception", "exception inventory",
           read("untied.tsv") + [["field:chip", "D2522"]], "untied.tsv")
     lib = read("library.tsv")
     a, b = [r for r in lib if r[9].startswith("binding:")][:2]
     a[9], b[9] = b[9], a[9]
-    plant("library swap", "library binding", lib, "library.tsv")
-    reject("omitted proof", "typed source drift",
-           lambda: api["check"](root, src.replace("example := firmware_sat", "").encode()))
+    plant("library swap", "typed binding mismatch", lib, "library.tsv")
+    rows = read("ruling.tsv")
+    a, b = [next(r for r in rows if r[0] == key) for key in ("field:placement", "field:chip")]
+    a[2], b[2] = b[2], a[2]
+    plant("shared-target prose swap", "ruling digest mismatch", rows)
+    rows = read("ruling.tsv")
+    rows[first][3] += "."
+    plant("risk drift", "ruling digest mismatch", rows)
+    lib = read("library.tsv")
+    lib[1][2] += "."
+    plant("library prose", "library digest mismatch", lib, "library.tsv")
+    for name in ("ruling.tsv", "library.tsv", "untied.tsv"):
+        path = root / name
+        original = path.read_bytes()
+        path.write_bytes(original.replace(b"\n", b"\r\n"))
+        reject(name + " line endings", "digest mismatch", lambda: generate(root))
+        path.write_bytes(original)
 
     def elaborate(text, failure=None):
         path = root / "Probe.lean"
@@ -105,19 +117,5 @@ with tempfile.TemporaryDirectory() as tmp:
         elapsed = elaborate(src.replace(old, new), "type mismatch")
         print("PASS", label, "Lean rejected", round(elapsed, 4))
 
-    # Alternate order, using identical warm imports, flags and process lifetime.
-    original = baseline()
-    for label, left, right, count in [
-        ("render", baseline, lambda: generate(candidate), 31),
-        ("lean", lambda: elaborate(original), lambda: elaborate(src), 5),
-    ]:
-        results = [[], []]
-        for i in range(count):
-            for j in (i % 2, 1 - i % 2):
-                start = time.perf_counter()
-                (left, right)[j]()
-                results[j].append(time.perf_counter() - start)
-        a, b = map(statistics.median, results)
-        print(label, "seconds", count, "medians", round(a, 6), round(b, 6),
-              "delta", round(b-a, 6), "samples", [[round(t, 6) for t in ts] for ts in results])
+    elaborate(src)
     print("PASS joint Lean obligation and 16 row pairs")
