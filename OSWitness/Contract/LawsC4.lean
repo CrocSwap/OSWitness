@@ -5,8 +5,7 @@ public import OSWitness.Contract.Laws
 # C4 laws (Doug D2167): silent-event confinement (Faults N1) and kernel-provided code
 
 Definitions only. A new bundle beside `OSContract.Laws` (which is unchanged): `OSContract.LawsC4`.
-The Linux instance is `Linux/LawsC4Facts`. How each OS hypothesis of IsaWitness's multi-threaded
-run theorems (Lane CO, C1-C3) maps to OSWitness is `docs/C4-OBLIGATION-MAP.md`.
+The Linux instance is `Linux/LawsC4Facts`.
 
 * Faults, N1 (re-freeze). `SilentConfined`: a silent event (interrupt, preemption, migration)
   changes user-visible content only in the interrupted thread's rseq kernel fields, or by zeroing

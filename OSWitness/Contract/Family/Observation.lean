@@ -6,8 +6,7 @@ public import OSWitness.Contract.Family.ObservationDefs
 /-!
 # Clause family B7. Observation: what the OS contributes to constant-time observations (D1622)
 
-Additive. Design: `docs/B7-OBSERVATION-DESIGN.md`. Every theorem here follows from the spine's existing
-laws and the event definition; nothing adds a premise.
+Every theorem here follows from the existing laws and the event definition.
 
 * `ObsEqResult`: two call results look the same to a CT observer at the user boundary. They have the same
   return, write set, map edits and kernel state, and the same bytes in the written buffers; or the same
