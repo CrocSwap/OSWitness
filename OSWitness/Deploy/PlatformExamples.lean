@@ -18,8 +18,9 @@ theorem selection_sat {O : OSContract} (d : DeploymentConstraints O)
     (s : State) (here : d.chip.onCore cpu s) :
     let v := idViewOf s
     let rows : List (Nat × El0Profile) := [(cpu, ⟨v.ctr, v.dczid, v.cntfrq⟩)]
+    let sweep := IdViewSweep.mk (.complete [cpu]) rows (.complete [cpu])
     let p : PlatformSelection := ⟨[cpu], iso, d.chip, v⟩
-    p.idViewOK d (.guest { ids := some ⟨rows, rows⟩ } {}) := by
+    p.idViewOK d (.guest { ids := some ⟨sweep, sweep⟩ } {}) := by
   have nonempty : [cpu] ≠ [] := List.cons_ne_nil _ _
   have chip : ChipMatchesOn d.chip d.chip [cpu] := by
     apply ChipMatchesOn.self nonempty
@@ -27,7 +28,7 @@ theorem selection_sat {O : OSContract} (d : DeploymentConstraints O)
     exact List.mem_singleton.mp hi ▸ (show ∃ t, d.chip.onCore cpu t from ⟨s, here⟩)
   exact ⟨⟨⟨by rw [cpus]; exact nonempty, fun _ => by rw [cpus], isolation⟩,
     chip, cpu, .head _, s, here, rfl⟩, _, rfl,
-    ⟨nonempty, by simp, rfl⟩, ⟨nonempty, by simp, rfl⟩⟩
+    ⟨rfl, ⟨nonempty, by simp, rfl⟩, rfl⟩, ⟨rfl, ⟨nonempty, by simp, rfl⟩, rfl⟩⟩
 
 theorem selection_rejects_empty {O : OSContract} {d : DeploymentConstraints O}
     {p : PlatformSelection} (empty : p.cpus = []) : ¬ p.Matches d :=
@@ -37,11 +38,17 @@ theorem selection_rejects_disagreement {O : OSContract} {d : DeploymentConstrain
     {p : PlatformSelection} (bad : ¬ p.reference.AgreeOn p.cpus) : ¬ p.Matches d :=
   fun h => bad (d.reference_agrees h.1 h.2.1)
 
-theorem missing_exit (p : PlatformSelection) (rows : List (Nat × El0Profile)) :
-    ¬ p.readingsOK ⟨rows, []⟩ := by
+theorem missing_exit (p : PlatformSelection) (s : IdViewSweep) :
+    ¬ p.readingsOK ⟨s, { s with rows := [] }⟩ := by
   intro h
-  have eq := h.2.2.2
-  exact h.2.1 (List.map_eq_nil_iff.mp eq.symm)
+  have eq := h.2.2.1.2.2
+  exact h.2.2.1.1 (List.map_eq_nil_iff.mp eq.symm)
+
+theorem changed_online (p : PlatformSelection) (r : IdViewReadings)
+    (differentOnline : r.finish.before.online ≠ r.finish.after.online) :
+    ¬ p.readingsOK r := by
+  intro h
+  exact differentOnline (congrArg CpuCensus.online (h.2.1.trans h.2.2.2.symm))
 
 @[expose] def host : VheReport :=
   ⟨"00000000-0000-0000-0000-000000000001", "quiet", true, true, true, [3], [(3, 17)]⟩
@@ -84,6 +91,12 @@ theorem firmware_dynamic :
   intro h
   have bad := (h.2.1 "hest1" (by simp [census])).1
   exact bad (by decide +kernel)
+
+theorem mismatched_layers (g h : PlatformReport) (m : ResidencySettings) :
+    ¬ (PlatformLayers.guest g h).SameLayers (.native m) := fun bad => bad
+
+theorem guest_layers (g h : PlatformReport) (a b : ResidencySettings) :
+    (PlatformLayers.guest g h).SameLayers (.guest a b) := trivial
 
 end OSWitness.Deploy.PlatformExamples
 end

@@ -18,14 +18,32 @@ structure PlatformSelection where
   reference : ChipAssumptions
   expected : IdView
 
+/-- Linux checks these lists on both sides of each register sweep.
+Completeness of the supplied census is still an external obligation. -/
+structure CpuCensus where
+  possible : List Nat
+  present : List Nat
+  online : List Nat
+
+def CpuCensus.complete (cpus : List Nat) : CpuCensus := ⟨cpus, cpus, cpus⟩
+
+structure IdViewSweep where
+  before : CpuCensus
+  rows : List (Nat × El0Profile)
+  after : CpuCensus
+
+def IdViewSweep.Matches (s : IdViewSweep) (cpus : List Nat) (v : El0Profile) : Prop :=
+  s.before = CpuCensus.complete cpus ∧ IdViewSample cpus v s.rows ∧
+  s.after = CpuCensus.complete cpus
+
 /-- Two ordered EL0 sweeps. No feature function is read by the probe. -/
 structure IdViewReadings where
-  launch : List (Nat × El0Profile)
-  finish : List (Nat × El0Profile)
+  launch : IdViewSweep
+  finish : IdViewSweep
 
 def PlatformSelection.readingsOK (p : PlatformSelection) (r : IdViewReadings) : Prop :=
   let v : El0Profile := ⟨p.expected.ctr, p.expected.dczid, p.expected.cntfrq⟩
-  IdViewSample p.cpus v r.launch ∧ IdViewSample p.cpus v r.finish
+  r.launch.Matches p.cpus v ∧ r.finish.Matches p.cpus v
 
 /-- Require an inhabited chip match at every selected CPU. Anchor the
 expected full view in the reference model independently of the readings.
@@ -50,10 +68,10 @@ theorem PlatformSelection.Matches.sampled {O : OSContract} {p : PlatformSelectio
     {r : IdViewReadings} (ok : p.readingsOK r)
     {c : Nat} {s : State} (mem : c ∈ d.placement.cpus) (onCpu : d.chip.onCore c s) :
     let v : El0Profile := ⟨(idViewOf s).ctr, (idViewOf s).dczid, (idViewOf s).cntfrq⟩
-    (c, v) ∈ r.launch ∧ (c, v) ∈ r.finish := by
+    (c, v) ∈ r.launch.rows ∧ (c, v) ∈ r.finish.rows := by
   have selected := (h.1.2.1 c).mp mem
   rw [h.view mem onCpu]
-  exact ⟨(ok.1.reading c _).mpr ⟨selected, rfl⟩, (ok.2.reading c _).mpr ⟨selected, rfl⟩⟩
+  exact ⟨(ok.1.2.1.reading c _).mpr ⟨selected, rfl⟩, (ok.2.2.1.reading c _).mpr ⟨selected, rfl⟩⟩
 
 end OSWitness.Deploy
 end
