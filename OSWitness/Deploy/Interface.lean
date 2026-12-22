@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Deploy.Residency
 public import OSWitness.Deploy.Env
 public import OSWitness.Deploy.Maintained
 public import OSWitness.Chip.Interface
@@ -77,6 +78,8 @@ structure MemoryPolicy where
   overcommit : Nat
   swap : Bool
   hugepages : Nat
+  /-- No endpoint evidence is inferred for existing deployment instances. -/
+  residency : ResidencyPolicy := .unspecified
 
 structure DeploymentConstraints (O : OSContract) where
   launchCfg : LaunchConfig
