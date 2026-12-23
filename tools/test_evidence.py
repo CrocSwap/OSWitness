@@ -37,6 +37,22 @@ with tempfile.TemporaryDirectory() as name:
         name.write_text(original.replace(target, replacement, 1))
         run(label)
         name.write_text(original)
+    added = root / host
+    text = added.read_text()
+    row, = [l for l in text.splitlines() if l.startswith("D-SIMD-ENABLED\t")]
+    for label, mutation in [
+        ("added row missing", text.replace(row + "\n", "")),
+        ("added row duplicate", text + row + "\n"),
+        ("added row verdict", text.replace(row, row.replace("accepted (Doug D2879", "pending (Doug D2879"))),
+        ("added row statement", text.replace(row, row.replace("FP/AdvSIMD is enabled", "FP is enabled"))),
+        ("unlisted row", text + row.replace("D-SIMD-ENABLED", "D-NEW", 1) + "\n"),
+        ("archived row missing", "".join(text.splitlines(True)[:5] + text.splitlines(True)[6:])),
+    ]:
+        if mutation == text:
+            raise RuntimeError("mutation without effect: " + label)
+        added.write_text(mutation)
+        run(label)
+    added.write_text(text)
     path = root / relative / "signals.tsv"
     text = path.read_text()
     ref = "[v0.2/signals/OSWitness.Linux.frameBytes/2]"

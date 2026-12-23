@@ -25,6 +25,14 @@ SIGNED_HOST = {
     "D-R1-COMPACT", "D-R1-NUMABAL", "D-R1-KSM", "D-R1-THP", "D-R1-HOTPLUG", "D-SEALRES-OS",
     "D-NOPTRACE", "D-VDSO"}
 
+# Host rows added after the v0.2 archive, with the SHA-256 of the whole row. They cite no archived evidence.
+# This fixes their text. It does not judge their evidence.
+ADDED_HOST = {
+    "D-SIMD-ENABLED": "0ba3b021ba19163b3975e4e72031fce8802a8488fb099b0e3a07423e570fb9f7",
+    "D-LINUXMAP-WALK-ALL": "f0c47cb0f86fe113d3dbf01dbb91f5986c86687d3daff890bb2ad7b43c30d37a",
+    "D-LINUXMAP-PAGES-ALL": "44569b20ffe54f5a8770f25003fb2dc87ca7d38b4d719eb7e56e3ae7cc8f1c47",
+}
+
 
 def host_signed(x, y):
     return (x[0] in SIGNED_HOST and x[6].startswith("pending")
@@ -45,7 +53,11 @@ def premises(root, show):
     if old[0] != current[0]:
         raise ValueError("host premise schema changed")
     hits = []
-    for a, b in zip(old[1:], current[1:], strict=True):
+    added = current[len(old):]
+    if {r.split("\t")[0]: hashlib.sha256(r.encode()).hexdigest() for r in added} != ADDED_HOST or (
+            len(added) != len(ADDED_HOST)):
+        raise ValueError("missing, changed or unexpected added host premise")
+    for a, b in zip(old[1:], current[1:len(old)], strict=True):
         x, y = a.split("\t"), b.split("\t")
         if len(y) != 8 or any(x[i] != y[i] for i in (0, 1, 2, 4, 7)) or (
                 x[6] != y[6] and not host_signed(x, y)):
@@ -57,7 +69,7 @@ def premises(root, show):
                 raise ValueError("missing host reference")
             if x[0] == show:
                 hits.append((i, x[i]))
-    print("Verified", len(old) - 1, "archived host premises")
+    print("Verified", len(old) - 1, "archived host premises and the text of", len(added), "added ones")
     return hits
 
 
