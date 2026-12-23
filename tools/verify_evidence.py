@@ -69,7 +69,8 @@ def premises(root, show):
                 raise ValueError("missing host reference")
             if x[0] == show:
                 hits.append((i, x[i]))
-    print("Verified", len(old) - 1, "archived host premises and the text of", len(added), "added ones")
+    print("Verified identity, owner, verdict, level and citations of", len(old) - 1, "archived host premises")
+    print("Verified the fixed text of", len(added), "host premises added later, not their evidence")
     return hits
 
 
