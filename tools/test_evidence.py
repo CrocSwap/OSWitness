@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory() as name:
         ("added row verdict", text.replace(row, row.replace("accepted (Doug D2879", "pending (Doug D2879"))),
         ("added row statement", text.replace(row, row.replace("FP/AdvSIMD is enabled", "FP is enabled"))),
         ("row signed again, statement", text.replace("The comparator card only reads", "The card only reads")),
+        ("row signed again, old verdict", text.replace("accepted (Doug D3680; text before: Doug D2633)", "accepted (Doug D2633 signed batch; was: pending)")),
         ("unlisted row", text + row.replace("D-SIMD-ENABLED", "D-NEW", 1) + "\n"),
         ("archived row missing", "".join(text.splitlines(True)[:5] + text.splitlines(True)[6:])),
     ]:

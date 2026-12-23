@@ -33,13 +33,15 @@ ADDED_HOST = {
     "D-LINUXMAP-PAGES-ALL": "c485eff1c0a37d0e780e9fe3ff09f5ac4a1cff2df1030f3aa1febc7296e0b86c",
 }
 
-# Archived host rows whose text Doug signed again, with the SHA-256 of the whole new row.
+# Archived host rows whose text Doug signed again, with the ruling and the SHA-256 of the whole new row.
 RESIGNED_HOST = {
-    "D-TLBMAINT": "26393f36d0adf8767dc905790c3e6db74a10bbdcbc802060996ff82a8e501dd5",  # D3680: covers the program's own writes
+    "D-TLBMAINT": ("D3680", "56b624faa7ede1a3d436eb1471b542f182c4b4fd56653336ce8240d0d0101d65"),  # covers the program's own writes
 }
 
 
 def host_signed(x, y):
+    if x[0] in RESIGNED_HOST:
+        return y[6] == f"accepted (Doug {RESIGNED_HOST[x[0]][0]}; text before: Doug {SIGNED})"
     return (x[0] in SIGNED_HOST and x[6].startswith("pending")
             and y[6] == f"accepted (Doug {SIGNED} signed batch; was: {x[6]})")
 
@@ -67,7 +69,7 @@ def premises(root, show):
         if len(y) != 8 or any(x[i] != y[i] for i in (0, 1, 2, 4, 7)) or (
                 x[6] != y[6] and not host_signed(x, y)):
             raise ValueError("changed premise identity, owner, verdict or level")
-        if x[0] in RESIGNED_HOST and hashlib.sha256(b.encode()).hexdigest() != RESIGNED_HOST[x[0]]:
+        if x[0] in RESIGNED_HOST and hashlib.sha256(b.encode()).hexdigest() != RESIGNED_HOST[x[0]][1]:
             raise ValueError("changed text of a host premise signed again")
         if b.count("[v0.2") != 2:
             raise ValueError("host citation count")
