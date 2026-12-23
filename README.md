@@ -31,7 +31,7 @@ you can see what you are relying on and check the parts that can be checked.
 |---|---|
 | **The contract** | Interrupts, page faults, signals, threads, system calls and program launch, written so that other systems could be described the same way |
 | **Linux on Arm** | The main effects of common system calls, from `mmap` and `futex` to `read`. This is a selection, not a full description of Linux |
-| **Rules for the machine** | About 30 conditions on how the computer is set up, such as "secrets are never swapped to disk" or "no debugger can attach" |
+| **Rules for the machine** | About 30 conditions on how the computer is set up, such as "secrets are never swapped to disk", "no debugger can attach" or "Linux runs at EL2 in VHE host mode" |
 | **Checks you can run** | Scripts that test most of those conditions on an actual machine |
 
 The last two go together. A rule such as "the processor runs at a fixed speed" comes with a plain statement of what it
