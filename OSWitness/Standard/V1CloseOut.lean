@@ -4,10 +4,10 @@ public import OSWitness.Deploy.Premise
 public import OSWitness.Contract.Resume
 
 /-! D2656 close-out C1 · a blocked thread's saved registers across environment steps and
-reparks. Between a block and the wake, a run of environment effects (`EnvAtomicStep`, which keeps
-the thread's saved registers: D-NOPTRACE) and reparks (`ReparkStep`, a pure stutter) leaves the
-saved registers of that thread unchanged, so the wake (`WakeStep`) reads exactly the registers
-the record held after the block. Generic in the OS contract. -/
+reparks. Between a block and the wake, a run of environment effects and arriving interrupts
+(`EnvAtomicStep`, which keeps the thread's saved registers: D-NOPTRACE) and reparks (`ReparkStep`,
+a pure stutter) leaves the saved registers of that thread unchanged, so the wake (`WakeStep`) reads
+exactly the registers the record held after the block. Generic in the OS contract. -/
 @[expose] public noncomputable section
 namespace OSWitness.Deploy
 open Sail OSWitness.Machine OSWitness.Contract

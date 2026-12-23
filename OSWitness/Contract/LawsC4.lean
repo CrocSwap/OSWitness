@@ -15,8 +15,8 @@ The Linux instance is `Linux/LawsC4Facts`.
   (`env = false`), it is not a sync access, and `EnvExempt` exempts only environment steps. So a
   race-free run never shows a peer the multi-word write, and the run model's atomicity is sound
   for exactly the runs the DRF-SC premise covers. Every other kernel store a peer can observe is a
-  declared call write or a named environment step (`Deploy.EnvAtomicStep`, one aligned word:
-  `OneWord`).
+  declared call write or a named environment effect (`Deploy.EffectStep`, one aligned word:
+  `OneWord`); an arriving interrupt (`Deploy.ArrivalStep`) stores nothing.
 * VdsoCode (C5, TODO at `Family/Provided`). `VdsoMapped`: at every resume, the bytes at
   `vdsoBase k` are `vdsoImage`, executable, in a `.vdso`-backed region that is not user-writable.
   It is NOT an OS law and NOT in the bundle: Linux lets a program munmap, mremap or

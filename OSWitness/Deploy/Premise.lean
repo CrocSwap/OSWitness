@@ -14,8 +14,9 @@ It is generic over the chip oracle and the deployment; nothing here names GB10.
 Conclusion: one sequential run (`SeqRunK`) reproduces `x`: whole Sail cycles of the one thread,
 each kernel event as one atomic `KernelStep`, each environment effect as one atomic `EnvAtomicStep`
 at the kernel's write granularity (one aligned 8-byte word, or a content-preserving re-homing, or
-lazy zeroing: probe 5b), and a repark of the blocked thread as one stuttering `ReparkStep` (Doug
-D2642 F2). The thread's user-visible state (`userSide`) after each of its steps equals `x`'s
+lazy zeroing: probe 5b), an interrupt that becomes pending as one `EnvAtomicStep` that changes
+nothing else (`ArrivalStep`), and a repark of the blocked thread as one stuttering `ReparkStep`
+(Doug D2642 F2). The thread's user-visible state (`userSide`) after each of its steps equals `x`'s
 (probe 5a). The run ends at `EndpointF` for the observed ending of the history (Doug D2642 F3):
 with no stop, the final kernel state's output is `x.output`; with a terminal stop, the receipt
 binds at the last boundary and the output is the final kernel state's output followed by the
@@ -158,8 +159,9 @@ def ReparkStep (k k' : O.K) (st : RunStep) : Prop :=
 /-- A sequential run of thread `main` with the kernel state threaded through it (`ks[i]` before step
 `i`): every step is `main`'s; a cycle is a whole Sail cycle from EL0 to EL0 and keeps the kernel
 state (a cycle that takes an exception is an entry and its kernel event; Doug spine change 2,
-item 4); an atomic step is a kernel event, a wake of the blocked thread, an environment effect or
-a repark (`ReparkStep`, Doug D2642 F2), and spawns no thread (burn-3 T1). -/
+item 4); an atomic step is a kernel event, a wake of the blocked thread, an environment effect,
+an interrupt that becomes pending (`ArrivalStep`), or a repark (`ReparkStep`, Doug D2642 F2), and
+spawns no thread (burn-3 T1). -/
 def SeqRunK (main : Nat) (x : RealRun) (k0 : O.K) (seq : List RunStep) (ks : List O.K) : Prop :=
   ks.length = seq.length + 1 ∧ ks[0]? = some k0 ∧
   SCRun real (fun i st => ∃ k k', ks[i]? = some k ∧ ks[i + 1]? = some k' ∧

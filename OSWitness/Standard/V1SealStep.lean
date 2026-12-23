@@ -11,7 +11,8 @@ adequacy premises about the real machine replace the receipt rows. `ToReceipts` 
 
 1. `SealStep`: one step of the main thread. Either a user cycle (its Sail step, its hardware
    cycle label with the memory events, EL0 to EL0, record kept), or one atomic action under the
-   F1-F5 laws: `KernelStep`, `WakeStep`, `EnvAtomicStep` or `ReparkStep`, with no spawn.
+   F1-F5 laws: `KernelStep`, `WakeStep`, `EnvAtomicStep` (a named environment effect, or an
+   interrupt becomes pending and nothing else changes) or `ReparkStep`, with no spawn.
 2. `Path`: finite paths of `SealStep` with their records and labels. `CardForm` is the card's
    shape: from every `X k₀ s₀`, along every path, the conclusion at every entry state. That is
    safety at prefix endpoints only: no continuation, window or output claim.
