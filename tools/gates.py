@@ -116,6 +116,7 @@ def g_dep(root, files):
     # here (from IsaWitness's lake-manifest.json at ISAWITNESS_PIN), so the gate never reads local
     # .lake state and gives the same answer in every checkout (D1568).
     inh = {p["name"]: {k: p.get(k) for k in ("type", "dir", "url", "rev")} for p in man["packages"] if p.get("inherited")}
+    if len(inh) + len(direct) != len(man["packages"]): v.append("duplicate inherited package name in lake-manifest.json")
     if inh != INHERITED_PIN:
         v.append(f"inherited packages {inh} != pinned {INHERITED_PIN}")
     lf = open(os.path.join(root, "lakefile.toml")).read()
