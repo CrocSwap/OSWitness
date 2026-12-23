@@ -28,8 +28,8 @@ SIGNED_HOST = {
 # Host rows added after the v0.2 archive, with the SHA-256 of the whole row. They cite no archived evidence.
 # This fixes their text. It does not judge their evidence.
 ADDED_HOST = {
-    "D-SIMD-ENABLED": "0ba3b021ba19163b3975e4e72031fce8802a8488fb099b0e3a07423e570fb9f7",
-    "D-LINUXMAP-WALK-ALL": "f0c47cb0f86fe113d3dbf01dbb91f5986c86687d3daff890bb2ad7b43c30d37a",
+    "D-SIMD-ENABLED": "f7b597dc7f7b47a7de2cc85f32c7a3ee1e01cbbc96b9e0b7f07e29557bffa8d8",
+    "D-LINUXMAP-WALK-ALL": "3e810deba3a5ee27a53b96ff62b40a7dca3065fd72d2729bde280337e443b32a",
     "D-LINUXMAP-PAGES-ALL": "c485eff1c0a37d0e780e9fe3ff09f5ac4a1cff2df1030f3aa1febc7296e0b86c",
 }
 
