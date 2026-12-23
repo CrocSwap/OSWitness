@@ -7,7 +7,7 @@ public import OSWitness.Standard.V1SeqView
 
 `seqViewSound` proves the spine obligation for every contract and deployment, from the two trusted
 premises; `v1SeqView_linux` is it at the real v1 instance. G1 (a cycle is not an environment step:
-`SCRun`) and G2 (an environment step keeps the registers: `EnvAtomicStep`) are in the premise.
+`SCRun`) and G2 (an environment step keeps the registers, or only an interrupt becomes pending: `EnvAtomicStep`) are in the premise.
 
 The proof is one induction over the sequential run (`seqView_core`): an environment step is
 prepended to the next own step's `EnvChain` (`ownStep_env`), and an own step (a cycle or a kernel
@@ -37,11 +37,10 @@ theorem wakeStep_admits {k k' : O.K} {st : RunStep} {r : UserRegs} (henv : st.en
     fun _ h => h⟩
 
 theorem ownStep_env {tid : O.Tid} {k k₁ kb : O.K} {s q q' b : State} (h₁ : SameRM s q)
-    (h₂ : D.envEffects k tid (userSide q) k₁ (userSide q')) (h₃ : q'.regs = q.regs)
-    (h₄ : O.threads.saved k₁ tid = O.threads.saved k tid)
+    (h₂ : EnvMove O D tid k q k₁ q')
     (h : OwnStep O real D tid k₁ q' kb b) : OwnStep O real D tid k s kb b := by
   obtain ⟨kp, p, hc, hr⟩ := h
-  exact ⟨kp, p, .env h₁ h₂ h₃ h₄ hc, hr⟩
+  exact ⟨kp, p, h₂.cons h₁ hc, hr⟩
 
 theorem threadStates_cons (st : RunStep) (rest : List RunStep) (n : Nat) :
     threadStates (st :: rest) n =
@@ -95,8 +94,7 @@ theorem seqView_core (tid : O.Tid) (main : Nat) (seq : List RunStep) :
       have hys : threadStates (st :: rest) main = threadStates rest main := by
         rw [threadStates_cons, if_neg (by simp [henv])]
       rw [hys]
-      have heff : D.envEffects k' tid (userSide st.pre) k1 (userSide st.post) ∧
-          st.post.regs = st.pre.regs ∧ O.threads.saved k1 tid = O.threads.saved k' tid := by
+      have heff : EnvMove O D tid k' st.pre k1 st.post := by
         rcases hst with ⟨-, h⟩ | ⟨h, -⟩
         · exact h
         · simp [henv] at h
@@ -113,7 +111,7 @@ theorem seqView_core (tid : O.Tid) (main : Nat) (seq : List RunStep) :
           rw [hn'] at hkl hsl
           simp only [List.getElem?_cons_zero, Option.some.injEq] at hkl hsl
           subst hkl hsl
-          exact ⟨k', s, kf, pl, by simp, by simp, .env hfst heff.1 heff.2.1 heff.2.2 hcl, by simpa using hkf⟩
+          exact ⟨k', s, kf, pl, by simp, by simp, heff.cons hfst hcl, by simpa using hkf⟩
         | succ m =>
           rw [hn'] at hkl hsl
           exact ⟨kl, sl, kf, pl, by simpa using hkl, by simpa using hsl, hcl, by simpa using hkf⟩
@@ -122,7 +120,7 @@ theorem seqView_core (tid : O.Tid) (main : Nat) (seq : List RunStep) :
       | zero =>
         simp only [List.getElem?_cons_zero, Option.some.injEq] at ha hka
         subst ha hka
-        exact ownStep_env O real D hfst heff.1 heff.2.1 heff.2.2 (hown 0 st.post b k1 kb rfl hb rfl hkb)
+        exact ownStep_env O real D hfst heff (hown 0 st.post b k1 kb rfl hb rfl hkb)
       | succ i =>
         exact hown (i + 1) a b ka kb (by simpa using ha) hb hka hkb
     | false =>
@@ -180,7 +178,7 @@ theorem seqViewSound (main : Nat) : SeqViewSound O real D tidOf main := by
       cases hk; cases hk'
       rcases hor with ⟨henv, -, -, -, -, -, t, hE, hev, -⟩ |
           ⟨henv, -, -, -, -, hel, r, r', hsv, hw, hra, -⟩ |
-          ⟨henv, -, -, -, -, heff, -, -, hregs, hsv, -⟩
+          (⟨henv, -, -, -, -, heff, -, -, hregs, hsv, -⟩ | ⟨henv, hkk, harr, -⟩)
       · rw [hnm] at hev
         rcases hev with hev | ⟨hev, hpost⟩
         · exact .inr ⟨henv, .inr (.inl ⟨t, hE, hev⟩)⟩
@@ -188,7 +186,8 @@ theorem seqViewSound (main : Nat) : SeqViewSound O real D tidOf main := by
       · rw [hnm] at hsv hra
         exact .inr ⟨henv, .inr (.inr (.inr ⟨hel, r, hsv, .inl ⟨r', hw, hra⟩⟩))⟩
       · rw [hnm] at heff hsv
-        exact .inl ⟨henv, heff, hregs, hsv⟩
+        exact .inl ⟨henv, .inl ⟨heff, hregs, hsv⟩⟩
+      · exact .inl ⟨henv, .inr ⟨hkk, harr⟩⟩
   obtain ⟨ks', hl', hk', hown, kl, sl, kf', pl, hkl, hsl, hcl, hkf'⟩ := seqView_core O real D (tidOf main) main seq ks
     { s0 with mem := x.init } k0 hl hk0 hn hsteps
     (fun i a b ha hb => by

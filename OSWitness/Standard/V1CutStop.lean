@@ -27,6 +27,7 @@ theorem chain_end (chain : EnvChain O D tid k s l p) (eq : SameRM p q) :
   induction chain with
   | done hp => exact .done ⟨hp.1.trans eq.1, hp.2.trans eq.2⟩
   | env h₁ h₂ h₃ h₄ _ ih => exact .env h₁ h₂ h₃ h₄ (ih eq)
+  | arrive h₁ h₂ _ ih => exact .arrive h₁ h₂ (ih eq)
 
 def StopCause.ofEnd : Call.EndCause → StopCause
   | .exitCall => .exitCall

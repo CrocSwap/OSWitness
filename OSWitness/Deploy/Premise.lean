@@ -94,10 +94,24 @@ def WakeStep (k k' : O.K) (st : RunStep) : Prop :=
 /-- DRAFT 5b: the bytes a step changes lie in one naturally aligned 8-byte PA word. -/
 def OneWord (st : RunStep) : Prop := ∃ w, ∀ p, Changed st p → p / 8 = w
 
+/-- Hardware raises an interrupt: `t` is `s` with an interrupt pending, and nothing else changed.
+`__GIC_Pending` is the model's record of the interrupt the processor sees at its next step. A
+program cannot read it. -/
+def Arrives (s t : State) : Prop :=
+  ∃ i : ArmFull.InterruptID, t = { s with regs := ArmFull.Register.__GIC_Pending.set (some i) s.regs }
+
+/-- An interrupt becomes pending between two steps of the thread. The kernel state stays, the step
+touches no memory, and no register other than the pending interrupt changes. It is allowed at
+every boundary and for every deployment. -/
+def ArrivalStep (k k' : O.K) (st : RunStep) : Prop :=
+  st.env = true ∧ k' = k ∧ Arrives st.pre st.post ∧
+  ∃ reads writes sync, st.kind = .atomic reads writes sync none ∧
+    (∀ p, ¬ reads p) ∧ (∀ p, ¬ writes p) ∧ (∀ p, ¬ sync p)
+
 /-- An environment effect as one atomic step of the kernel ENVIRONMENT AGENT (A-F7d, D1565) on
 thread `st.n`'s view: a deployment effect that is one of the environment's own named effects (no
 peer writes, V2). -/
-def EnvAtomicStep (k k' : O.K) (st : RunStep) : Prop :=
+def EffectStep (k k' : O.K) (st : RunStep) : Prop :=
   st.env = true ∧ ∃ reads writes sync, st.kind = .atomic reads writes sync none ∧
     D.envEffects k (tidOf st.n) (userSide st.pre) k' (userSide st.post) ∧
     EnvStepSC O k (tidOf st.n) (userSide st.pre) k' (userSide st.post) ∧
@@ -114,6 +128,11 @@ def EnvAtomicStep (k k' : O.K) (st : RunStep) : Prop :=
     -- registers (operating rule: no ptrace or debugger attach to the process; row D-NOPTRACE).
     O.threads.saved k' (tidOf st.n) = O.threads.saved k (tidOf st.n) ∧
     (∀ p, reads p ↔ Changed st p) ∧ (∀ p, writes p ↔ Changed st p) ∧ (∀ p, ¬ sync p)
+
+/-- What may happen between two steps of the thread: an environment effect, or an interrupt
+becomes pending. -/
+def EnvAtomicStep (k k' : O.K) (st : RunStep) : Prop :=
+  EffectStep O D tidOf k k' st ∨ ArrivalStep O k k' st
 
 /-- The launch kernel state of `x`'s main thread. -/
 def LaunchK (main : Nat) (x : RealRun) (k0 : O.K) : Prop :=

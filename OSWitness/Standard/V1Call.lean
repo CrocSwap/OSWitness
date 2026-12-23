@@ -141,15 +141,17 @@ theorem event_quiet (L : QuietLaws O tid F Quiet) {s t : State} {k : O.K}
     · exact asyncEvent_quiet L hq h
 
 /-- **J3.** Environment steps keep any invariant of `(k, s)` that `SameRM` keeps and that one named
-environment step (which keeps the registers) keeps. -/
+environment step (which keeps the registers) and an arriving interrupt keep. -/
 theorem envChain_keeps {D : DeploymentConstraints O} (I : O.K → State → Prop)
     (hsame : ∀ k s p, I k s → SameRM s p → I k p)
     (hstep : ∀ k q k₁ q', I k q → D.envEffects k tid (userSide q) k₁ (userSide q') →
       q'.regs = q.regs → I k₁ q')
+    (harrive : ∀ k q q', I k q → Arrives q q' → I k q')
     {k k' : O.K} {s p : State} (h : EnvChain O D tid k s k' p) (hI : I k s) : I k' p := by
   induction h with
   | done hs => exact hsame _ _ _ hI hs
   | env hs he hr _ _ ih => exact ih (hstep _ _ _ _ (hsame _ _ _ hI hs) he hr)
+  | arrive hs ha _ ih => exact ih (harrive _ _ _ (hsame _ _ _ hI hs) ha)
 
 end OSWitness.Standard
 end

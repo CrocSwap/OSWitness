@@ -52,10 +52,10 @@ theorem Boundaries.segment (b : Boundaries O real D tid main s₀ seq ks)
   have ha := List.getElem?_eq_getElem (l := seq) (i := i) (by omega)
   have hn := List.getElem?_eq_getElem (l := ks) (i := i+1) (by omega)
   have he := seg.2 i _ (Nat.le_refl _) lt ha
-  rcases b.step i _ _ _ ha hk hn with ⟨_, eff, regs, saved⟩ | ⟨no, _⟩
+  rcases b.step i _ _ _ ha hk hn with ⟨_, move⟩ | ⟨no, _⟩
   · have tail : EnvSeg seq (i+1) j :=
       ⟨lt, fun m st hm => seg.2 m st (by omega)⟩
-    exact .env (b.before hi ha) eff regs saved
+    exact move.cons (b.before hi ha)
       (b.segment hlen tail hj (boundary_after ha) ht hn hl)
   · simp [he] at no
 termination_by j - i

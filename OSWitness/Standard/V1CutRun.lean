@@ -33,9 +33,8 @@ theorem Local.cycle {src : Source} (h : Local vvar vdso fa real D tidOf k l st s
     rw [hc] at ha
     cases ha
   | environment =>
-    obtain ⟨_, _, _, _, _, _, _, _, _, ha, _⟩ := h
-    rw [hc] at ha
-    cases ha
+    rcases h with ⟨_, _, _, _, _, _, _, _, _, ha, _⟩ | ⟨_, _, _, _, _, _, ha, _⟩ <;>
+      (rw [hc] at ha; cases ha)
   | repark =>
     obtain ⟨_, _, _, _, ha, _⟩ := h
     rw [hc] at ha
@@ -119,7 +118,9 @@ theorem Observed.boundaries (obs : Observed real atomicOK s₀ k₀ main x h)
       exact .inr ⟨he, .inr (.inr (.inr ⟨hel, r, hs, .inl ⟨r', hw, hr⟩⟩))⟩
     | environment =>
       rw [src] at law
-      exact .inl ⟨law.1, law.2.2.2.1, law.2.1, law.2.2.1⟩
+      rcases law with law | law
+      · exact .inl ⟨law.1, .inl ⟨law.2.2.2.1, law.2.1, law.2.2.1⟩⟩
+      · exact .inl ⟨law.1, .inr ⟨law.2.1, law.2.2.1⟩⟩
     | repark =>
       rw [src] at law
       obtain ⟨he, _, _, _, _, hel, _, ⟨r, hsv⟩, rfl, hpost, _⟩ := law

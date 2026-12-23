@@ -115,8 +115,9 @@ variable {vvar vdso : VA} {fa : List (List Nat) → Nat → (Fin 6 → BitVec 64
 theorem AtomicAction.kind {k k' : LinuxK} {st : RunStep}
     (h : AtomicAction vvar vdso fa real D tidOf main k k' st) :
     ∃ r w y sp, st.kind = .atomic r w y sp := by
-  rcases h.2.1 with ⟨-, r, w, y, sp, hk, -⟩ | ⟨-, r, w, y, hk, -⟩ | ⟨-, r, w, y, hk, -⟩ |
-      ⟨-, r, w, y, hk, -⟩
+  rcases h.2.1 with ⟨-, r, w, y, sp, hk, -⟩ | ⟨-, r, w, y, hk, -⟩ |
+      (⟨-, r, w, y, hk, -⟩ | ⟨-, -, -, r, w, y, hk, -⟩) | ⟨-, r, w, y, hk, -⟩
+  · exact ⟨_, _, _, _, hk⟩
   · exact ⟨_, _, _, _, hk⟩
   · exact ⟨_, _, _, _, hk⟩
   · exact ⟨_, _, _, _, hk⟩
@@ -132,7 +133,7 @@ theorem AtomicAction.frame {k k' : LinuxK} {st : RunStep}
   intro hc
   rcases h.2.1 with ⟨-, r', w', y', sp', hk', tt, -, -, hrw⟩ |
       ⟨-, r', w', y', hk', -, -, -, -, -, -, -, hw', -⟩ |
-      ⟨-, r', w', y', hk', -, -, -, -, -, -, hw', -⟩ |
+      (⟨-, r', w', y', hk', -, -, -, -, -, -, hw', -⟩ | ⟨-, -, arr, -⟩) |
       ⟨-, r', w', y', hk', -, -, -, -, hpost, -⟩
   · rw [hk] at hk'
     cases hk'
@@ -144,6 +145,7 @@ theorem AtomicAction.frame {k k' : LinuxK} {st : RunStep}
   · rw [hk] at hk'
     cases hk'
     exact hw ((hw' p).2 hc)
+  · exact hc (by obtain ⟨_, e⟩ := arr; rw [e])
   · exact hc (by rw [hpost])
 
 /-! ## Real paths under adequacy -/

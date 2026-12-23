@@ -68,7 +68,7 @@ theorem oneEnvironmentData (vvar vdso : VA) (fa) (real : Type) [SailReal real]
   let st : RunStep := ⟨0, true, .atomic nonePA nonePA nonePA none, s, s⟩
   let h : History := ⟨[st], [k, k], fun _ => .environment, fun _ _ => False⟩
   have he : Local vvar vdso fa real D id k k st .environment := by
-    refine ⟨rfl, rfl, rfl, henv _ _ _ _ _ (envStep_hwFlag_refl O k (0 : Nat) (userSide s)),
+    refine .inl ⟨rfl, rfl, rfl, henv _ _ _ _ _ (envStep_hwFlag_refl O k (0 : Nat) (userSide s)),
       .inr (.inl ⟨rfl, rfl, rfl, mapConfined_refl [] _⟩),
       .inr (.inr ⟨0, fun _ hc => (hc rfl).elim⟩),
       nonePA, nonePA, nonePA, rfl, ?_, ?_, fun _ hc => hc⟩

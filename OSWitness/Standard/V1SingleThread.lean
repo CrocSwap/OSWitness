@@ -74,8 +74,9 @@ theorem action_frame (pol : Policy fa filters)
       exact hnew
   · obtain ⟨_, _, _, _, ha, _, _, _, _, _, hr, _⟩ := h
     exact ⟨returnAs_frame hr, by simp [RunStep.spawns, ha]⟩
-  · obtain ⟨_, _, _, _, ha, _, henv, _⟩ := h
-    exact ⟨env_frame henv, by simp [RunStep.spawns, ha]⟩
+  · rcases h with ⟨_, _, _, _, ha, _, henv, _⟩ | ⟨_, rfl, _, _, _, _, ha, _⟩
+    · exact ⟨env_frame henv, by simp [RunStep.spawns, ha]⟩
+    · exact ⟨Frame.refl _, by simp [RunStep.spawns, ha]⟩
   · obtain ⟨_, _, _, _, ha, _, _, _, rfl, _⟩ := h
     exact ⟨Frame.refl _, by simp [RunStep.spawns, ha]⟩
 

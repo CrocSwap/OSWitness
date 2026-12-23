@@ -11,10 +11,24 @@ set_option autoImplicit false
 variable (O : OSContract) (real : Type) [SailReal real] (D : DeploymentConstraints O)
   (tidOf : Nat → O.Tid)
 
+/-- One environment step of the view: a named effect that keeps the registers and the saved
+registers, or an interrupt becomes pending. -/
+def EnvMove (tid : O.Tid) (ka : O.K) (s : State) (kb : O.K) (t : State) : Prop :=
+  (D.envEffects ka tid (userSide s) kb (userSide t) ∧
+    t.regs = s.regs ∧ O.threads.saved kb tid = O.threads.saved ka tid) ∨
+  (kb = ka ∧ Arrives s t)
+
+/-- An environment step in front of a chain. -/
+theorem EnvMove.cons {O : OSContract} {D : DeploymentConstraints O} {tid : O.Tid}
+    {k k₁ k' : O.K} {s q q' p : State} (same : SameRM s q) (h : EnvMove O D tid k q k₁ q')
+    (tail : EnvChain O D tid k₁ q' k' p) : EnvChain O D tid k s k' p := by
+  rcases h with ⟨eff, regs, saved⟩ | ⟨rfl, arr⟩
+  · exact .env same eff regs saved tail
+  · exact .arrive same arr tail
+
 /-- One step of the run from kernel state `ka` to `kb`, as the view sees it. -/
 def StepOK (tid : O.Tid) (ka kb : O.K) (st : RunStep) : Prop :=
-  (st.env = true ∧ D.envEffects ka tid (userSide st.pre) kb (userSide st.post) ∧
-    st.post.regs = st.pre.regs ∧ O.threads.saved kb tid = O.threads.saved ka tid) ∨
+  (st.env = true ∧ EnvMove O D tid ka st.pre kb st.post) ∨
   (st.env = false ∧ ((SailCycleV42 real st.pre st.post ∧ st.pre.regs.PSTATE.EL = 0#2 ∧
       st.post.regs.PSTATE.EL = 0#2 ∧ kb = ka) ∨
     (∃ t, EntryStep real st.pre t ∧ O.Event st.pre t ka tid (.resume st.post tid kb)) ∨

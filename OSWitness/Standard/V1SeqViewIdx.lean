@@ -66,8 +66,7 @@ theorem seqView_coreIdx (tid : O.Tid) (main : Nat) (seq : List RunStep) :
       have hys : threadStates (st :: rest) main = threadStates rest main := by
         rw [threadStates_cons, if_neg (by simp [henv])]
       rw [hys]
-      have heff : D.envEffects k' tid (userSide st.pre) k1 (userSide st.post) ∧
-          st.post.regs = st.pre.regs ∧ O.threads.saved k1 tid = O.threads.saved k' tid := by
+      have heff : EnvMove O D tid k' st.pre k1 st.post := by
         rcases hst with ⟨-, h⟩ | ⟨h, -⟩
         · exact h
         · simp [henv] at h
@@ -87,7 +86,7 @@ theorem seqView_coreIdx (tid : O.Tid) (main : Nat) (seq : List RunStep) :
         | zero =>
           simp only [List.getElem?_cons_zero, Option.some.injEq] at ha hka
           subst ha hka
-          exact ownStep_env O real D hfst heff.1 heff.2.1 heff.2.2
+          exact ownStep_env O real D hfst heff
             (hown 0 st.post b k1 kb rfl hb rfl hkb)
         | succ i =>
           exact hown (i + 1) a b ka kb (by simpa using ha) hb hka hkb
@@ -97,7 +96,7 @@ theorem seqView_coreIdx (tid : O.Tid) (main : Nat) (seq : List RunStep) :
           simp only [List.getElem?_cons_zero, Option.some.injEq] at hkl hsl
           subst hkl hsl
           exact ⟨k', s, kf, pl, by simp, by simp,
-            .env hfst heff.1 heff.2.1 heff.2.2 hcl, by simpa using hkf⟩
+            heff.cons hfst hcl, by simpa using hkf⟩
         | succ m =>
           rw [hn'] at hkl hsl
           exact ⟨kl, sl, kf, pl, by simpa using hkl, by simpa using hsl, hcl, by simpa using hkf⟩
@@ -159,12 +158,11 @@ theorem ownStepP_mono {P Q : O.K → State → O.K → State → Prop} {tid : O.
 
 theorem ownStepP_env {R : O.K → State → Prop} {tid : O.Tid} {k k₁ kb : O.K}
     {s q q' b : State} (h₁ : SameRM s q)
-    (h₂ : D.envEffects k tid (userSide q) k₁ (userSide q')) (h₃ : q'.regs = q.regs)
-    (h₄ : O.threads.saved k₁ tid = O.threads.saved k tid)
+    (h₂ : EnvMove O D tid k q k₁ q')
     (h : OwnStepP O real D (fun _ _ => R) tid k₁ q' kb b) :
     OwnStepP O real D (fun _ _ => R) tid k s kb b := by
   obtain ⟨kp, p, hc, hr, h⟩ := h
-  exact ⟨kp, p, .env h₁ h₂ h₃ h₄ hc, hr, h⟩
+  exact ⟨kp, p, h₂.cons h₁ hc, hr, h⟩
 
 theorem envSeg_succ {st : RunStep} {rest : List RunStep} {a j : Nat} (h : EnvSeg rest a j) :
     EnvSeg (st :: rest) (a + 1) (j + 1) := by
@@ -267,8 +265,7 @@ theorem seqView_coreW_gen (tid : O.Tid) (main : Nat) (seq : List RunStep) :
       have hys : threadStates (st :: rest) main = threadStates rest main := by
         rw [threadStates_cons, if_neg (by simp [henv])]
       rw [hys]
-      have heff : D.envEffects k' tid (userSide st.pre) k1 (userSide st.post) ∧
-          st.post.regs = st.pre.regs ∧ O.threads.saved k1 tid = O.threads.saved k' tid := by
+      have heff : EnvMove O D tid k' st.pre k1 st.post := by
         rcases hst with ⟨-, h⟩ | ⟨h, -⟩
         · exact h
         · simp [henv] at h
@@ -285,7 +282,7 @@ theorem seqView_coreW_gen (tid : O.Tid) (main : Nat) (seq : List RunStep) :
         rw [ownIdx_cons_succ]
         simp [henv, hji]
       · intro b kb hb hkb
-        exact ownStepP_env O real D hfst heff.1 heff.2.1 heff.2.2
+        exact ownStepP_env O real D hfst heff
           (hc0 b kb hb (by simpa using hkb))
       · intro i a b ka kb ha hb hka hkb
         exact hcs i a b ka kb (by simpa using ha) hb (by simpa using hka) (by simpa using hkb)
@@ -295,7 +292,7 @@ theorem seqView_coreW_gen (tid : O.Tid) (main : Nat) (seq : List RunStep) :
           simp only [List.getElem?_cons_zero, Option.some.injEq] at hkl hsl
           subst hkl hsl
           exact ⟨k', s, kf, pl, by simp, by simp,
-            .env hfst heff.1 heff.2.1 heff.2.2 hcl, by simpa using hkf⟩
+            heff.cons hfst hcl, by simpa using hkf⟩
         | succ m =>
           rw [hn'] at hkl hsl
           exact ⟨kl, sl, kf, pl, by simpa using hkl, by simpa using hsl, hcl, by simpa using hkf⟩

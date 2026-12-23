@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Deploy.ArrivalView
 public import OSWitness.Standard.V1EntryYBlock
 public import OSWitness.Contract.Resume
 
@@ -47,11 +48,17 @@ theorem frame (src : Local vvar vdso fa real D tidOf k l st o)
   cases o with
   | user => exact False.elim kind
   | environment =>
-    obtain ⟨_, regs, slot, _, env, _⟩ := src
-    refine ⟨same_env env regs q away, iso_env env, ?_⟩
-    intro ne
-    rw [slot, saved (by rw [← regs]; exact ne)]
-    simp only [userRegs, IsaWitness.Std.UserView.projRegs, regs]
+    rcases src with ⟨_, regs, slot, _, env, _⟩ | ⟨_, rfl, arr, _⟩
+    · refine ⟨same_env env regs q away, iso_env env, ?_⟩
+      intro ne
+      rw [slot, saved (by rw [← regs]; exact ne)]
+      simp only [userRegs, IsaWitness.Std.UserView.projRegs, regs]
+    · refine ⟨⟨arr.userRegs.symm, fun v _ => ?_⟩, isoFields_refl _, fun ne => ?_⟩
+      · change OSWitness.Linux.space.content _ (userSide st.pre) v =
+          OSWitness.Linux.space.content _ (userSide st.post) v
+        rw [arr.userSide]
+      · rw [arr.userRegs]
+        exact saved (by rw [← arr.el]; exact ne)
   | repark =>
     obtain ⟨_, _, _, _, _, _, _, _, eq, post, _⟩ := src
     subst l

@@ -25,8 +25,9 @@ variable {O D tidOf}
 theorem KeepsSaved.saved {t : O.Tid} {k k' : O.K} {st : RunStep} (h : KeepsSaved O D tidOf t k k' st) :
     O.threads.saved k' t = O.threads.saved k t := by
   obtain ⟨rfl, h | h⟩ := h
-  · obtain ⟨-, _, _, _, -, -, -, -, -, hs, -⟩ := h
-    exact hs
+  · rcases h with ⟨-, _, _, _, -, -, -, -, -, hs, -⟩ | ⟨-, rfl, -⟩
+    · exact hs
+    · rfl
   · obtain ⟨-, _, _, _, -, -, -, -, rfl, -⟩ := h
     rfl
 
@@ -86,7 +87,7 @@ theorem SeqRunK.atomic_frame {main : Nat} {x : RealRun} {k0 : O.K} {seq : List R
   intro p hp
   rcases hstep with ⟨-, r', w', y', sp', hk', tt, -, -, hrw⟩ |
       ⟨-, r', w', y', hk', -, -, -, -, -, -, hr, hw, -⟩ |
-      ⟨-, r', w', y', hk', -, -, -, -, -, hr, hw, -⟩ |
+      (⟨-, r', w', y', hk', -, -, -, -, -, hr, hw, -⟩ | ⟨-, -, arr, -⟩) |
       ⟨-, r', w', y', hk', -, -, -, -, hpost, -⟩
   · rw [hk] at hk'
     cases hk'
@@ -98,6 +99,7 @@ theorem SeqRunK.atomic_frame {main : Nat} {x : RealRun} {k0 : O.K} {seq : List R
   · rw [hk] at hk'
     cases hk'
     exact ⟨(hr p).2 hp, (hw p).2 hp⟩
+  · exact absurd (by obtain ⟨_, e⟩ := arr; rw [e]) hp
   · exact absurd (by rw [hpost]) hp
 
 /-! ### C3 · core migration, the OSW side

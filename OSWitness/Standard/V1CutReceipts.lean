@@ -73,12 +73,13 @@ def Local (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     ∃ r w y, st.kind = .atomic r w y none ∧ ChangedOnly st r w y
   | .repark => ReparkStep O tidOf k l st
   | .environment =>
-    st.env = true ∧ st.post.regs = st.pre.regs ∧ l.saved tid = k.saved tid ∧
+    (st.env = true ∧ st.post.regs = st.pre.regs ∧ l.saved tid = k.saved tid ∧
     D.envEffects k tid (userSide st.pre) l (userSide st.post) ∧
     EnvStepSC O k tid (userSide st.pre) l (userSide st.post) ∧
     (ContentPreserving O k l (userSide st.pre) (userSide st.post) ∨
       LazyZero O k l (userSide st.pre) (userSide st.post) ∨ OneWord st) ∧
-    ∃ r w y, st.kind = .atomic r w y none ∧ ChangedOnly st r w y
+    ∃ r w y, st.kind = .atomic r w y none ∧ ChangedOnly st r w y) ∨
+    ArrivalStep O k l st
 
 def Ystep (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     (D : DeploymentConstraints (linuxOS vvar vdso fa)) (tidOf : Nat → Nat)
@@ -104,8 +105,9 @@ theorem Local.action {src : Source} (hr : Local vvar vdso fa real D tidOf k l st
     obtain ⟨he, hel, hs, hw, ho, r, w, y, hk, ha⟩ := hr
     exact .inr (.inr (.inl ⟨he, r, w, y, hk, hel, a, b, hs, hw, ho, ha⟩))
   | environment =>
-    obtain ⟨he, hg, hs, hd, hsc, hw, r, w, y, hk, ha⟩ := hr
-    exact .inr (.inr (.inr (.inl ⟨he, r, w, y, hk, hd, hsc, hw, hg, hs, ha⟩)))
+    rcases hr with ⟨he, hg, hs, hd, hsc, hw, r, w, y, hk, ha⟩ | hr
+    · exact .inr (.inr (.inr (.inl (.inl ⟨he, r, w, y, hk, hd, hsc, hw, hg, hs, ha⟩))))
+    · exact .inr (.inr (.inr (.inl (.inr hr))))
   | repark => exact .inr (.inr (.inr (.inr hr)))
 
 theorem Observed.path (obs : Observed real atomicOK s₀ k₀ main x h)
