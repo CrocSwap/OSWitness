@@ -20,7 +20,10 @@ ALLOWED = {
 ISA_DIRECT = {"Machine", "Chip", "Deploy", "Standard", "DeployTies"}
 # G-vocab: exact names (not substrings: ELF program headers stay legal) and namespace components.
 # IsaWitness's dependencies at ISAWITNESS_PIN, as they appear inherited in OSWitness's manifest.
-INHERITED_PIN = {"IsaWitnessModel": {"type": "path", "dir": ".lake/packages/IsaWitness/model", "url": None, "rev": None}}
+INHERITED_PIN = {
+    "IsaWitnessModel": {"type": "path", "dir": ".lake/packages/IsaWitness/model", "url": None, "rev": None},
+    "IsaWitnessRuntime": {"type": "path", "dir": ".lake/packages/IsaWitness/model/runtime", "url": None, "rev": None},
+}
 BANNED_NAMES = {
     # idealized machine / IM
     "IM", "IMState", "IMCfg", "IMRel", "IdealMachine", "IdealizedMachine", "AbstractMachine",
