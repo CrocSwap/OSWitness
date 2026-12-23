@@ -11,6 +11,8 @@ ties = runpy.run_path(str(root / "deploy/tools/tieslean.py"))
 src = (root / "OSWitness/DeployTies/Ties.lean").read_text()
 
 def probe(name, body, error=None):
+    if error and body == src:
+        raise SystemExit(f"{name}: probe fixture drift")
     with tempfile.TemporaryDirectory(dir=root) as d:
         f = Path(d) / "Probe.lean"
         f.write_text(body)
@@ -25,7 +27,7 @@ probe("clean", src)
 probe("missing field", src.replace("d.observers.tracer", "d.observers.absent"), "absent")
 probe("wrong chip value", src.replace("X925_RME", "X925_HAFDBS"), "Type mismatch")
 probe("uncovered field", src.replace("`observers, ", ""), "deployment field coverage mismatch")
-probe("removed flag predicate", src.replace("`OSWitness.Deploy.HwFlagUpdate]", "`Unrelated]"),
+probe("removed flag predicate", src.replace("`OSWitness.Deploy.HwFlagUpdate, ", "`Unrelated, "),
       "unbound deployment predicate")
 probe("uncovered predicate", src.replace("run_meta do",
       "@[deploy_constraint] def planted (b : Bool) : Prop := b = true\nrun_meta do"),

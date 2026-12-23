@@ -25,8 +25,23 @@ SIGNED_HOST = {
     "D-R1-COMPACT", "D-R1-NUMABAL", "D-R1-KSM", "D-R1-THP", "D-R1-HOTPLUG", "D-SEALRES-OS",
     "D-NOPTRACE", "D-VDSO"}
 
+# Host rows added after the v0.2 archive, with the SHA-256 of the whole row. They cite no archived evidence.
+# This fixes their text. It does not judge their evidence.
+ADDED_HOST = {
+    "D-SIMD-ENABLED": "e32cc7786bfc80ccca472cb79eb3dbd7283dd5f737d405af289131e5f8dc1dfa",
+    "D-LINUXMAP-WALK-ALL": "3e810deba3a5ee27a53b96ff62b40a7dca3065fd72d2729bde280337e443b32a",
+    "D-LINUXMAP-PAGES-ALL": "c485eff1c0a37d0e780e9fe3ff09f5ac4a1cff2df1030f3aa1febc7296e0b86c",
+}
+
+# Archived host rows whose text Doug signed again, with the ruling and the SHA-256 of the whole new row.
+RESIGNED_HOST = {
+    "D-TLBMAINT": ("D3680", "56b624faa7ede1a3d436eb1471b542f182c4b4fd56653336ce8240d0d0101d65"),  # covers the program's own writes
+}
+
 
 def host_signed(x, y):
+    if x[0] in RESIGNED_HOST:
+        return y[6] == f"accepted (Doug {RESIGNED_HOST[x[0]][0]}; text before: Doug {SIGNED})"
     return (x[0] in SIGNED_HOST and x[6].startswith("pending")
             and y[6] == f"accepted (Doug {SIGNED} signed batch; was: {x[6]})")
 
@@ -45,11 +60,17 @@ def premises(root, show):
     if old[0] != current[0]:
         raise ValueError("host premise schema changed")
     hits = []
-    for a, b in zip(old[1:], current[1:], strict=True):
+    added = current[len(old):]
+    if {r.split("\t")[0]: hashlib.sha256(r.encode()).hexdigest() for r in added} != ADDED_HOST or (
+            len(added) != len(ADDED_HOST)):
+        raise ValueError("missing, changed or unexpected added host premise")
+    for a, b in zip(old[1:], current[1:len(old)], strict=True):
         x, y = a.split("\t"), b.split("\t")
         if len(y) != 8 or any(x[i] != y[i] for i in (0, 1, 2, 4, 7)) or (
                 x[6] != y[6] and not host_signed(x, y)):
             raise ValueError("changed premise identity, owner, verdict or level")
+        if x[0] in RESIGNED_HOST and hashlib.sha256(b.encode()).hexdigest() != RESIGNED_HOST[x[0]][1]:
+            raise ValueError("changed text of a host premise signed again")
         if b.count("[v0.2") != 2:
             raise ValueError("host citation count")
         for i in (3, 5):
@@ -57,7 +78,8 @@ def premises(root, show):
                 raise ValueError("missing host reference")
             if x[0] == show:
                 hits.append((i, x[i]))
-    print("Verified", len(old) - 1, "archived host premises")
+    print("Verified identity, owner, verdict, level and citations of", len(old) - 1, "archived host premises")
+    print("Verified the fixed text of", len(added), "host premises added later, not their evidence")
     return hits
 
 
