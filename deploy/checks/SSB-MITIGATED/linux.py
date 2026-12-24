@@ -27,7 +27,9 @@ FEAT_SSBS hardware, arch/arm64/kernel/proton-pack.c; hiding the hwcap hides disc
 instruction), defeating (1) and (2) until the kernel next rewrites the task's SSBS. So no
 EL0-executable code of the deployment contains an MSR-to-SSBS encoding:
   * the image: --image PATH (the deployment's ELF; a profile parameter) is scanned over every
-    executable PT_LOAD segment, word-aligned, for MSR SSBS, #imm ((w & 0xFFFFF0FF) == 0xD503403F,
+    executable PT_LOAD segment, in WHOLE PAGES as the kernel maps it (fs/binfmt_elf.c elf_map: from
+    the page of its first byte to the end of the page of its last), word-aligned, for
+    MSR SSBS, #imm ((w & 0xFFFFF0FF) == 0xD503403F,
     conservative: burn-3's exact mask is 0xFFFFFEFF) and MSR SSBS, Xt ((w & 0xFFFFFFE0) ==
     0xD51B42C0) (assembled with GNU as on GB10; MRS from SSBS is a read and is allowed);
   * the vDSO (reviewer-2 LOW-1: EL0 code in every process, not in the image): the kernel maps the
@@ -60,6 +62,7 @@ usage: python3 -I linux.py [--root /] --phase pre|exit --state FILE [--pid PID .
 'VERDICT PASS' (rc 0) or 'VERDICT FAIL' (rc 1); a missing control or any error fails closed."""
 import argparse, glob, json, os, struct, sys
 
+PAGE = 4096    # the deployment kernel's page size; another one FAILs on the real root
 OK_THREAD = ("not vulnerable", "thread force mitigated", "globally mitigated")
 MSR_SSBS = ((0xFFFFF0FF, 0xD503403F, "MSR SSBS, #imm"), (0xFFFFFFE0, 0xD51B42C0, "MSR SSBS, Xt"))
 
@@ -78,8 +81,15 @@ def mode_of(s):
     return "vulnerable"
 
 
+def scan(b, lo, hi, base):
+    """(base, offset, word, form) of every MSR-to-SSBS word in b[lo:hi]; lo is word-aligned."""
+    return [(base, o, w, f) for o in range(lo, min(hi, len(b)) - 3, 4)
+            for w in struct.unpack_from("<I", b, o) for m, v, f in MSR_SSBS if w & m == v]
+
+
 def msr_ssbs_hits(b, path):
-    """(segment vaddr, offset, word, form) of every MSR-to-SSBS word in an executable PT_LOAD."""
+    """(vaddr of file offset 0, offset, word, form) of every MSR-to-SSBS word in a page that an
+    executable PT_LOAD maps."""
     if b[:4] != b"\x7fELF" or b[4] != 2 or b[5] != 1:
         raise ValueError(f"{path}: not a 64-bit little-endian ELF")
     phoff, = struct.unpack_from("<Q", b, 0x20)
@@ -91,10 +101,11 @@ def msr_ssbs_hits(b, path):
         if p_type != 1 or not p_flags & 1:
             continue
         nx += 1
-        seg = b[p_off:p_off + p_filesz]
-        for o in range(0, len(seg) - 3, 4):
-            w, = struct.unpack_from("<I", seg, o)
-            hits += [(p_vaddr, o, w, f) for m, v, f in MSR_SSBS if w & m == v]
+        if (p_off - p_vaddr) % PAGE:
+            raise ValueError(f"{path}: segment at file offset {p_off:#x} is not mapped page to "
+                             "page")
+        lo, hi = p_off - p_off % PAGE, p_off + p_filesz
+        hits += scan(b, lo, hi + -hi % PAGE, p_vaddr - p_off)
     if nx == 0:
         raise ValueError(f"{path}: no executable PT_LOAD segment")
     return hits, nx
@@ -147,6 +158,9 @@ def main():
         fail |= not ok
         print(f"{'PASS' if ok else 'FAIL'} {what}")
 
+    if root == "/":
+        ps = os.sysconf("SC_PAGESIZE")
+        cond(ps == PAGE, f"page size {ps} (need {PAGE}, the one the image scan uses)")
     s = read(root, "sys/devices/system/cpu/vulnerabilities/spec_store_bypass")
     m = mode_of(s)
     cond(m != "vulnerable", f"kernel SSB mode {m!r} (sysfs: {s!r}; need not 'Vulnerable')")
@@ -193,7 +207,9 @@ def main():
             print("NODE /proc/self/mem")
             with open(os.path.join(root, "proc/self/mem"), "rb") as mem:
                 mem.seek(lo)
-                hits, nx = msr_ssbs_hits(mem.read(hi - lo), "[vdso]")
+                vb = mem.read(hi - lo)
+            nx = msr_ssbs_hits(vb, "[vdso]")[1]
+            hits = scan(vb, 0, len(vb), lo)      # the whole mapping is executable
             cond(not hits, f"(c) [vdso] {hi - lo} bytes: {nx} executable segment(s), MSR-to-SSBS "
                            "words: " + (", ".join(f"{f} {w:#010x}" for v, o, w, f in hits[:6])
                                         or "none"))

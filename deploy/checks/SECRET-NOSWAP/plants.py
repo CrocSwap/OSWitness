@@ -34,6 +34,7 @@ def tr(*calls):
 LOCK = "mlock(0x10000, 4096)        = 0"
 READ = f"read(3<{KEY}>, \"\\x01\\x02\"..., 32) = 32"
 SEAL = "seccomp(SECCOMP_SET_MODE_FILTER, 0, {len=12, filter=0xaaaa0000}) = 0"
+FORK = "clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|SIGCHLD, child_tidptr=0xffff00d0) = 77"
 TRACE = tr("openat(AT_FDCWD, \"/etc/ld.so.cache\", O_RDONLY) = 3</etc/ld.so.cache>",
            "read(3</etc/ld.so.cache>, \"\"..., 832) = 832", LOCK,
            f"openat(AT_FDCWD, \"{KEY}\", O_RDONLY) = 3<{KEY}>", READ, SEAL)
@@ -122,6 +123,13 @@ plant("munmap-elsewhere-ok", "PASS",
       files(LOCKED, trace=tr(LOCK, READ, "munmap(0x40000, 8192) = 0", SEAL)))
 plant("munlockall-before-seal", "FAIL",
       files(LOCKED, trace=tr(LOCK, READ, "munlockall() = 0", SEAL)), need=("munlockall",))
+plant("fork-before-seal", "FAIL", files(LOCKED, trace=tr(LOCK, READ, FORK, SEAL)),
+      need=("clone without CLONE_VM before the seal",))
+plant("fork-unfinished-before-seal", "FAIL", files(LOCKED, trace=tr(LOCK, READ,
+      "clone(child_stack=NULL, flags=SIGCHLD <unfinished ...>", SEAL)), need=("clone without",))
+plant("thread-before-seal-ok", "PASS", files(LOCKED, trace=tr(LOCK, READ,
+      "clone3({flags=CLONE_VM|CLONE_FS|CLONE_THREAD, exit_signal=0}, 88) = 78", SEAL)))
+plant("fork-before-lock-ok", "PASS", files(LOCKED, trace=tr(FORK, LOCK, READ, SEAL)))
 plant("no-input-in-trace", "FAIL", files(LOCKED, trace=tr(LOCK, SEAL)),
       need=("no secret input syscall",))
 plant("input-other-path-only", "FAIL",

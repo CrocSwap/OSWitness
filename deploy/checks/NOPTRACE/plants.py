@@ -62,7 +62,8 @@ def plant(name, expect, files, pids=(), during=None, pre_only=False, need=(), al
 def proc(euid, tracer="0"):
     s = status(euid, tracer)
     assert "Seccomp:\t2" in s
-    return {f"proc/{PID}/status": s, f"proc/{PID}/task/{PID}/status": s}
+    return {f"proc/{PID}/status": s, f"proc/{PID}/task/{PID}/status": s,
+            f"proc/{PID}/uid_map": "         0          0 4294967295\n"}
 
 
 plant("scope-1-no-pid", "FAIL", {SCOPE: "1\n"}, pre_only=True, need=("need --pid",))
@@ -74,12 +75,17 @@ plant("root-deployment", "FAIL", dict({SCOPE: "2\n"}, **proc(0)), pids=(PID,), p
       need=("root deployment",))
 plant("traced-thread", "FAIL", dict({SCOPE: "1\n"}, **proc(ME, "777")), pids=(PID,), pre_only=True,
       need=("TracerPid 777",))
-plant("tracerpid-missing", "FAIL", dict({SCOPE: "1\n", f"proc/{PID}/status": status(ME)},
+plant("other-user-namespace", "FAIL", {SCOPE: "1\n", **proc(ME), f"proc/{PID}/uid_map":
+      f"         0 {ME:10d}          1\n"}, pids=(PID,), pre_only=True, need=("FAIL pid 4242: uid_map",))
+plant("uid-map-missing", "FAIL", {SCOPE: "1\n", f"proc/{PID}/status": status(ME),
+      f"proc/{PID}/task/{PID}/status": status(ME)}, pids=(PID,), pre_only=True, need=("uid_map",))
+plant("tracerpid-missing", "FAIL", dict({SCOPE: "1\n", **proc(ME)},
       **{f"proc/{PID}/task/{PID}/status": "Name:\tprocess\n"}), pids=(PID,), pre_only=True)
-plant("pid-without-threads", "FAIL", {SCOPE: "1\n", f"proc/{PID}/status": status(ME)}, pids=(PID,),
-      pre_only=True)
+plant("pid-without-threads", "FAIL", {SCOPE: "1\n", f"proc/{PID}/status": status(ME),
+      f"proc/{PID}/uid_map": proc(ME)[f"proc/{PID}/uid_map"]}, pids=(PID,), pre_only=True,
+      need=("0 thread(s)",))
 plant("scope-lowered-during-run", "FAIL", {SCOPE: "2\n"}, during={SCOPE: "1\n"})
-plant("not-under-filter", "FAIL", dict({SCOPE: "1\n", f"proc/{PID}/status": status(ME, seccomp="0")},
+plant("not-under-filter", "FAIL", dict({SCOPE: "1\n", **proc(ME)},
       **{f"proc/{PID}/task/{PID}/status": status(ME, seccomp="0")}),
       pids=(PID,), pre_only=True, need=("Seccomp 0 (need 2",))
 for n, why in ((167, "prctl"), (117, "ptrace"), (221, "execve"), (281, "execveat")):
@@ -88,12 +94,14 @@ for n, why in ((167, "prctl"), (117, "ptrace"), (221, "execve"), (281, "execveat
 plant("no-filter-allow", "FAIL", {SCOPE: "1\n"}, pre_only=True, allow=None, need=("needs --filter-allow",))
 
 
-def real(name, expect, dumpable, traceme, need, extra_thread=False):
+def real(name, expect, dumpable, traceme, need, extra_thread=False, userns=False):
     rd, wr = os.pipe()
     pid = os.fork()
     if pid == 0:
         os.close(rd)
         libc = ctypes.CDLL(None, use_errno=True)
+        if userns and libc.unshare(0x10000000) != 0:    # CLONE_NEWUSER
+            os._exit(1)
         if traceme:
             libc.ptrace(0, 0, 0, 0)               # PTRACE_TRACEME
         if not dumpable:
@@ -108,7 +116,10 @@ def real(name, expect, dumpable, traceme, need, extra_thread=False):
         time.sleep(30)
         os._exit(0)
     os.close(wr)
-    os.read(rd, 1)
+    if not os.read(rd, 1):
+        os.waitpid(pid, 0)
+        print(f"PLANT {name} {expect} 1 VERDICT NONE (the child did not start)")
+        return
     d = tempfile.mkdtemp(prefix="rta-noptrace-real-")
     try:
         report(name, expect, run("/", "pre", os.path.join(d, "st.json"), (pid,)), need)
@@ -126,4 +137,5 @@ if ME != 0 and real_scope >= 1:
     real("real-nondumpable", "PASS", False, False, ("status owner 0",))
     real("real-nondumpable-two-threads", "PASS", False, False, ("2 thread(s)",), extra_thread=True)
     real("real-dumpable", "FAIL", True, False, ("dumpable)",))
+    real("real-user-namespace", "FAIL", False, False, ("uid_map",), userns=True)
     real("real-traced", "FAIL", False, True, (f"TracerPid {os.getpid()}",))

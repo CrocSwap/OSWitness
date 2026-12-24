@@ -18,6 +18,9 @@ queue (`signal->wait_chldexit`, not a user address: `waitChildKey`), be interrup
 (`-ERESTARTSYS`), return 0 (`WNOHANG` and nothing ready; `waitid` success), or return a child's id,
 writing only the status word (`stat_addr`, 4 bytes), the `siginfo` (128 bytes) and the `rusage`
 (144 bytes on arm64). Reaping removes children; no call adds one.
+The launch record has no children. A child that the process made before `exec` (a shell doing
+`job & exec prog`) is still its child afterwards, and `wait4` returns it; so is a child made by a
+child with `CLONE_PARENT`, or an orphan it adopts as subreaper. The rows leave these out.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

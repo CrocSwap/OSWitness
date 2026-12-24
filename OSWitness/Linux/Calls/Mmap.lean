@@ -11,7 +11,10 @@ otherwise a range the record did not hold, or stack
 growth pages `stackReserve`), records the new pages with the permissions `prot`
 gives, and changes memory and mappings only in that range. Pages are faulted in lazily: a page in
 the range is either absent from `userMap` or mapped within its recorded permissions. Anonymous
-pages read as zero. Errors change nothing. `MAP_FIXED_NOREPLACE` over a recorded page fails with
+pages read as zero. The row says that an error changes nothing. That is not
+always true in Linux: a failed `MAP_FIXED` call can already have removed the old pages, if the file
+itself refuses the mapping (a socket, a private `memfd_secret` file; mm/vma.c:2448, measured on
+GB10). Don't use the row for such a call. `MAP_FIXED_NOREPLACE` over a recorded page fails with
 `EEXIST` (ledger F4, mm/mmap.c:411).
 -/
 @[expose] public noncomputable section

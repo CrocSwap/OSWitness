@@ -18,6 +18,10 @@ Fields, as LaunchConfig names them:
                   setuid/setgid bit and no file capabilities, and the caller's real and effective
                   ids agree (fs/exec.c would_dump/begin_new_exec); these are read back;
   filters0        v1 []: no inherited seccomp filter (/proc/self/status Seccomp 0).
+Not fields of LaunchConfig, for NOPTRACE:
+  userns          the initial user namespace (/proc/self/uid_map is the identity on all ids);
+  ptracer         no PR_SET_PTRACER exception: it would survive the exec, so the launcher clears it
+                  (it cannot be read back; EINVAL means no Yama, which NOPTRACE refuses).
 KEY PATH (Doug D2410, the deployed route): with --key-file PATH (no --key-fd) the key file's path
 is a command-line ARGUMENT of the deployment (PATH must be one of ARG...; the path is not secret)
 and the program opens and reads it itself after its preinit locks, into the locked arena, and
@@ -65,7 +69,7 @@ usage: python3 -I launchcfg.py [--record FILE] [--sha HEX] [--env NAME=VALUE]...
 --skip STEP (plants only): leave one step out; the read-back must then refuse the exec.
 --fake-statx-attr HEX / --fake-statx-mask HEX (plants only): use HEX as the image's statx
 stx_attributes / stx_attributes_mask (no DAX filesystem on GB10)."""
-import ctypes, fcntl, hashlib, os, resource, signal, stat, struct, sys
+import ctypes, errno, fcntl, hashlib, os, resource, signal, stat, struct, sys
 
 RES = {"STACK": resource.RLIMIT_STACK, "NOFILE": resource.RLIMIT_NOFILE,
        "CORE": resource.RLIMIT_CORE, "AS": resource.RLIMIT_AS, "DATA": resource.RLIMIT_DATA,
@@ -106,6 +110,9 @@ def enforce(env, rl, skip):
                 pass  # signal numbers the runtime reserves (glibc's RT 32/33)
     if skip != "fds":
         os.closerange(3, 1 << 20)
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.prctl(0x59616D61, 0, 0, 0, 0) != 0 and ctypes.get_errno() != errno.EINVAL:
+        raise OSError(ctypes.get_errno(), "PR_SET_PTRACER 0")
 
 
 def sha_fd(fd):
@@ -219,6 +226,9 @@ def check(cmd, fd, env, rl, interp_ok, want, kfd=None, fake_attr=None, fake_mask
         bad.append(f"SigIgn = {ign:#x} (need 0)")
     if st["Seccomp"].strip() != "0":
         bad.append(f"Seccomp = {st['Seccomp'].strip()} (need 0: no inherited filter)")
+    um = open("/proc/self/uid_map").read().split()
+    if um != ["0", "0", "4294967295"]:
+        bad.append(f"uid_map {um[:6]} (need 0 0 4294967295: the initial user namespace)")
     fds = sorted(int(f) for f in os.listdir("/proc/self/fd"))
     fds = [f for f in fds if os.path.exists(f"/proc/self/fd/{f}")]  # drop listdir's own fd
     want_fds = sorted([0, 1, 2, fd] + ([kfd] if kfd is not None else []))
@@ -340,7 +350,7 @@ def main():
             f"{tag} PASS pid {os.getpid()} sha256 {sha} argv {a[1:]} env {sorted(env)} "
             f"fds [0, 1, 2{f', {kfd}' if kfd is not None else ''}] rlimits {allrl} SigBlk 0 "
             f"SigIgn 0 Seccomp 0 dumpable-at-exec {getattr(check, 'dax', 'dax ?')}"
-            f"{f' {kid}' if kid else ''}")
+            f"{f' {kid}' if kid else ''} userns initial ptracer cleared")
     print(line, file=sys.stderr)
     if record:
         try:

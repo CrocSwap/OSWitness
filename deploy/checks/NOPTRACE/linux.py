@@ -4,16 +4,19 @@
 cross-process access (observers.tracer = false; ptrace_scope; TracerPid 0; root trust). (c)
 non-dumpable before the seal'), NOPERF shape.
 HOST, at launch AND at exit, unchanged: Yama is present and kernel.yama.ptrace_scope >= 1 (1: a
-non-root tracer may attach only to its own descendants; with the deployment non-dumpable no
-non-root process can attach at all, and ptrace, process_vm_readv and /proc/PID/mem share that
-access check; 2/3 are stricter). CAP_SYS_PTRACE holders (root) are the row's 'root trust'.
+non-root tracer may attach only to its own descendants; with the deployment non-dumpable and in the
+initial user namespace no non-root process can newly attach, and ptrace, process_vm_readv and the
+OPEN of /proc/PID/mem share that access check; 2/3 are stricter). NOT SEEN by this check: a
+/proc/PID/mem file opened before the seal, and a PR_SET_PTRACER exception set before exec (LAUNCHCFG clears
+it). CAP_SYS_PTRACE holders (root) are the row's 'root trust'.
 WHY ptrace_scope IS PART OF THE BASE FORM (reviewer-2 MED 18:55Z, reverting b63bdf03): between
 exec and the deployment's own PR_SET_DUMPABLE(0) the process IS dumpable (exec of a readable
 non-setuid file gives SUID_DUMP_USER, LAUNCHCFG's dumpable0); at scope 0 any same-uid process
 could attach in that window, modify registers or memory and detach before the seal, and TracerPid
 0 at the seal would not see it. Scope >= 1 leaves only the launch chain (the launcher's ancestors)
 able to attach in the window; that launcher chain (launch.sh -> rc-run.sh's bash -> launchcfg,
-the deployment harness) is TRUSTED for the window (runtime-arch LOW). It is STOCK (Doug
+the deployment harness) is TRUSTED for the whole run (runtime-arch LOW; a file it opened in the
+window still writes after the seal). It is STOCK (Doug
 D2373/D2377), cited from upstream sources: security/yama/yama_lsm.c defaults ptrace_scope to
 YAMA_SCOPE_RELATIONAL (1) when Yama is built in, and Ubuntu's procps ships
 /etc/sysctl.d/10-ptrace.conf with kernel.yama.ptrace_scope = 1 (GB10's values, CONFIG_SECURITY_YAMA=y
@@ -24,7 +27,11 @@ closed: the tracer and dumpable facts are per process):
   * the process is non-dumpable, read from /proc: a non-dumpable task's /proc/PID files are owned
     by root (task_dump_owner), a dumpable one's by its euid. So the status file's owner must be 0
     while the process's euid (status 'Uid:' 2nd field) is not 0; a root deployment cannot be told
-    apart and FAILs closed.
+    apart and FAILs closed;
+  * the process is in the initial user namespace: /proc/PID/uid_map (readable by everyone, also for
+    a non-dumpable process) is the identity on all 2^32-1 ids. In a namespace that an ordinary user
+    created, that user holds CAP_SYS_PTRACE over the process and can attach after the seal. An
+    ordinary user cannot write an identity map of that size.
 (c) PROGRAM, after the seal (reviewer-2 MED-1: each per-process fact can be undone by the process
 itself: PR_SET_DUMPABLE 1 or PR_SET_PTRACER ANY (prctl 167), PTRACE_TRACEME (ptrace 117), an exec
 resetting dumpability (execve 221, execveat 281)): none of these four syscalls is in the
@@ -86,6 +93,9 @@ def main():
              f"pid {pid} non-dumpable: /proc/{pid}/status owner {owner}, euid {euid} (need owner 0 "
              f"and euid != 0; " + ("root deployment: cannot tell, fail closed)" if euid == 0 else
                                    "dumpable)" if owner == euid else "unexpected owner)"))
+        um = open(node(f"proc/{pid}/uid_map")).read().split()
+        cond(um == ["0", "0", "4294967295"], f"pid {pid}: uid_map {um[:6]} (need 0 0 4294967295: "
+                                             "the initial user namespace)")
         tasks = sorted(glob.glob(os.path.join(root, f"proc/{pid}/task/*/status")))
         cond(bool(tasks), f"pid {pid}: {len(tasks)} thread(s) (need >= 1)")
         for t in tasks:

@@ -13,7 +13,9 @@ as it was or with the advice applied. v1 specifies the advice values the census 
 - `MADV_FREE` (8, anonymous only, :810): content kept, the page becomes lazily free (A-F2 d);
 - `MADV_NORMAL`, `RANDOM`, `SEQUENTIAL`, `WILLNEED`, `HUGEPAGE`, `NOHUGEPAGE` (0-3, 14, 15):
   content and lazy-free state kept (residency may change).
-Other advice keeps only the frame: changes confined to the range, regions kept. Guard-page
+Other advice keeps only the frame: changes confined to the range, regions kept. Guard pages
+(`MADV_GUARD_INSTALL`, 102) are not modelled: a later access gets `SIGSEGV`, which the fault
+classification does not allow for a page in the region set. Guard-page
 installation may restart (`-ERESTARTNOINTR`, :45).
 -/
 @[expose] public noncomputable section

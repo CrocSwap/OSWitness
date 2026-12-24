@@ -14,7 +14,8 @@ New descriptors are the lowest free ones (`alloc_fd`). A new kernel object (pipe
 epoll) is fresh: no descriptor refers to it, it has no output, and it does not discard.
 State that is not modelled (offsets, epoll interest sets, file status flags, locks, socket
 state, `VM_LOCKED`) is abstracted away, so those calls keep `K`. `ioctl` is device-specific and
-gets the permissive row (`unmodelledRow false`).
+gets the permissive row (`unmodelledRow false`). `epoll_pwait` is modelled for a null signal mask:
+with a mask Linux can deliver a signal that was blocked before the call, which the row leaves out.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

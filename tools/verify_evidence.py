@@ -36,11 +36,16 @@ ADDED_HOST = {
 # Archived host rows whose text Doug signed again, with the ruling and the SHA-256 of the whole new row.
 RESIGNED_HOST = {}
 
-# Signed rows whose text was corrected and which are pending again (Doug D3871), with the SHA-256 of the
-# whole row. This fixes their text. A new signature moves the row out of this list.
+# Signed rows whose text was corrected and which are pending again (Doug D3871, D3875), with the SHA-256 of the
+# whole row. This fixes their text. A new signature moves the row out of this list
+# (for ledger rows, add a list of rows signed again then).
 REOPENED_HOST = {
     "D-VHE": "133524c03c8e6b1c4061036e81832b7521325b5a3b3b0c39f1313b42aa0294b7",
     "D-TLBMAINT": "1691659e7e58c884009e54265f68950c5e30eeb35185d203fa5e40926a45ac7a",
+    "D-R1-COMPACT": "c64767463c6233668b1ae156706174bf1b73bb1f1626942cd081ce7e1db14542",
+    "D-SEALRES-OS": "0136d636c5c1cdecbf96d234e7f95d13bfd41d09733fb8c3ac79ad98c36d3fed",
+    "D-NOPTRACE": "b3fbc9cb6de8477a1f0daec88e490f4822ae4d4822c34c8b3e7699d2edfbe23c",
+    "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
     "OSWitness.Linux.syncECs":
@@ -49,6 +54,12 @@ REOPENED_LEDGER = {
         "a813a7ab02ddbf3cd3840ae9e4e5ba24d68405306bacb366896161afeab68968",
     "OSWitness.Linux.RseqRedirect":
         "46f1da7b2d8548ce79a2c85f422c46a5c5e812446725d16807ad085caef68228",
+    "OSWitness.Linux.classifyWith":
+        "bbffb8e22126f5719e5ea1e510d6519c889fe673d42212684d16938cbbb394d2",
+    "OSWitness.Linux.mmapRow":
+        "a7fa565baad5d549884ace632d45ceadef619f1f46acd53b2bd8596386b02786",
+    "OSWitness.Linux.mremapRow":
+        "5c3717904ba9b7af3172116283cd4041d16464ff732e7b966ca9148d332b4f97",
 }
 
 

@@ -23,19 +23,22 @@ NOP, RET = 0xD503201F, 0xD65F03C0
 MSR_IMM0, MSR_IMM1, MSR_X17, MRS_X3 = 0xD503403F, 0xD503413F, 0xD51B42D1, 0xD53B42C3
 
 
-def mkelf(path, segs):
-    """A minimal ELF64 LE AArch64 file; segs = [(flags, [words])] (flags 5 = R+X, 4 = R)."""
+def mkelf(path, segs, cut=(0, 0), skew=0):
+    """A minimal ELF64 LE AArch64 file; segs = [(flags, [words])] (flags 5 = R+X, 4 = R), each on
+    its own page. cut = bytes that the program header leaves out at the start and end of a segment
+    (they stay in the file, so in the mapped page); skew moves vaddr against the file offset."""
     n = len(segs)
-    off = 64 + 56 * n
-    body, ph = b"", b""
+    body, ph = bytes(4096 - 64 - 56 * n), b""
     for i, (fl, words) in enumerate(segs):
         data = b"".join(struct.pack("<I", w) for w in words)
-        ph += struct.pack("<IIQQQQQQ", 1, fl, off + len(body), 0x400000 + 0x10000 * i,
-                          0x400000 + 0x10000 * i, len(data), len(data), 0x10000)
-        body += data
+        o, sz = 4096 * (i + 1) + cut[0], len(data) - sum(cut)
+        va = 0x400000 + 0x10000 * i + o + skew
+        ph += struct.pack("<IIQQQQQQ", 1, fl, o, va, va, sz, sz, 0x10000)
+        body += data.ljust(4096, b"\0")
     hdr = (b"\x7fELF" + bytes([2, 1, 1]) + bytes(9) +
            struct.pack("<HHIQQQIHHHHHH", 2, 183, 1, 0x400000, 64, 0, 0, 64, 56, n, 0, 0, 0))
     open(path, "wb").write(hdr + ph + body)
+    return path
 
 
 def vdso(words):
@@ -139,6 +142,15 @@ plant("image-msr-in-data-segment-ok", "PASS", {VUL: FORCE}, image=[(5, [NOP, RET
 plant("image-second-exec-segment", "FAIL", {VUL: FORCE}, image=[(5, [NOP, RET]), (5, [MSR_X17])],
       pre_only=True)
 plant("image-no-exec-segment", "FAIL", {VUL: FORCE}, image=[(4, [NOP])], pre_only=True)
+for name, words, cut, skew, need in (
+        ("just-after-segment", [NOP, RET, MSR_IMM1, RET], (0, 8), 0, "MSR SSBS, #imm 0xd503413f"),
+        ("just-before-segment", [MSR_IMM1, RET, NOP, RET], (8, 0), 0, "MSR SSBS, #imm 0xd503413f"),
+        ("segment-start-2-bytes-off", [NOP, MSR_IMM1, RET], (2, 0), 0, "MSR SSBS, #imm 0xd503413f"),
+        ("segment-not-page-congruent", [NOP, RET], (0, 0), 4, "is not mapped page to page")):
+    with tempfile.TemporaryDirectory() as tmp:
+        elf = open(mkelf(os.path.join(tmp, "e"), [(5, words)], cut, skew), "rb").read()
+    plant(f"image-msr-{name}" if not skew else f"image-{name}", "FAIL", {VUL: FORCE}, image=elf,
+          pre_only=True, need=(need,))
 plant("vdso-msr-ssbs-reg", "FAIL", {VUL: FORCE, **vdso([NOP, MSR_X17, RET])}, pre_only=True,
       need=("[vdso]", "MSR SSBS, Xt 0xd51b42d1"))
 plant("vdso-msr-ssbs-imm", "FAIL", {VUL: FORCE, **vdso([MSR_IMM0, RET])}, pre_only=True)

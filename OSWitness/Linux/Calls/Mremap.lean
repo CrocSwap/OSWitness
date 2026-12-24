@@ -11,7 +11,10 @@ unless `MAYMOVE`, and `new` under `FIXED`. Every page of the old range must be r
 the page at `old + j` had. A grown tail takes the permissions of the old mapping, and an anonymous
 tail reads as zero. Pages of the old range outside the new one leave the record, except under
 `DONTUNMAP`, where they stay recorded and read as zero (private anonymous only). Nothing outside the
-two ranges changes. Errors change nothing.
+two ranges changes. The row says that an error changes nothing. That is not always true in Linux:
+with `MREMAP_FIXED` a failed call can already have removed the pages at the destination
+(mm/mremap.c:1372-1384), or moved the first of several mappings (measured on GB10). Don't use the
+row for a failed call with `MREMAP_FIXED`.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

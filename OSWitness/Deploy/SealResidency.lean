@@ -40,7 +40,8 @@ def backing (s : State) (va : VA) (a : Access) : Option Nat := do
 def Selected (input : Inputs) (tid : Nat) (pos : RunPoint) (vpn : Nat) : Prop :=
   input.live tid pos vpn = true ∧ input.locked tid pos vpn = true
 
-/-- Require RAM backing even at a point with no user access. Every attempt
+/-- Linux does not guarantee this at every point: while it moves a page, the page has no entry for a
+moment, and an access faults and waits. Require RAM backing even at a point with no user access. Every attempt
 on the selected page must reach that point's frame with the right offset. -/
 def AtState (input : Inputs) (tid : Nat) (pos : RunPoint) (s : State) : Prop :=
   ∀ vpn, Selected input tid pos vpn →

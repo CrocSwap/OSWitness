@@ -30,7 +30,8 @@ def AddrSpaceSpec.content {K : Type} (sp : AddrSpaceSpec K) (k : K) (u : UserSid
 
 /-- The access a data or instruction abort from EL0 made, from its entry: the faulting address and
 whether it was a write (ESR.WnR) or an instruction fetch. Only a synchronous entry is an abort; an
-asynchronous entry's EC and FAR are stale (D1596, sve-c). -/
+asynchronous entry's EC and FAR are stale (D1596, sve-c). `faultAccess` calls cache maintenance a write,
+because it looks only at WnR. Linux treats it as a read (it also looks at ESR.CM). -/
 inductive AccessKind where
   | read
   | write

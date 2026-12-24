@@ -36,6 +36,8 @@ Check, with --pid PID (the deployment at the seal; without --pid FAIL):
     trace; without one, to the end of the trace) no munlockall, and no munlock / munmap / mremap
     overlapping a secret range (reviewer-2 LOW-2: covers a pre-dumpable --smaps
     reading);
+  * in the same window no clone or clone3 without CLONE_VM (a fork): the child's copy of a locked
+    page is not locked (mm/mmap.c:1806);
   * after the seal the program cannot undo the locking: the post-seal allowlist --filter-allow
     N,N,... (a profile parameter from the profile filter allowlist; without it FAIL) is a SUBSET of
     an explicit safe set with no memory-management or exec syscall (reviewer-2 LOW-1).
@@ -137,6 +139,10 @@ def trace_check(path, secrets, inputs, cond, stack=(), pid=None):
                              or sc == "prctl" and "PR_SET_SECCOMP" in rest):
             seal = n
         if seal is None and (locks or locked_all):
+            if sc in ("clone", "clone3", "fork", "vfork") and "CLONE_VM" not in rest \
+                    and not re.search(r"\)\s+=\s+-1\s", rest):
+                cond(False, f"{sc} without CLONE_VM before the seal (trace line {n}): the child's "
+                            "copy is not locked")
             if sc == "munlockall":
                 cond(False, f"munlockall before the seal (trace line {n})")
             elif sc in ("munlock", "munmap", "mremap") and len(args) >= 2:

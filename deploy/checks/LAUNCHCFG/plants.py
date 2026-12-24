@@ -240,3 +240,44 @@ ok = r.returncode == 0 and not _re.search(r"^LAUNCHCFG PASS pid", r.stderr, _re.
     and "LAUNCHCFG PLANT-HOOK fake-statx-attr PASS pid" in r.stderr
 print(f"PLANT plant-hook-marked-not-deployable PASS {0 if ok else 1} "
       f"VERDICT {'PASS' if ok else 'FAIL'}")
+
+# --- NOPTRACE's launch facts: the user namespace, and a PR_SET_PTRACER exception set before exec
+import ctypes, time
+libc = ctypes.CDLL(None, use_errno=True)
+
+
+def in_userns():
+    if libc.unshare(0x10000000) != 0:    # CLONE_NEWUSER
+        raise OSError(ctypes.get_errno(), "unshare")
+
+
+r = subprocess.run([sys.executable, "-I", H, *B, "--", "/bin/true"], capture_output=True, text=True,
+                   timeout=60, env={}, preexec_fn=in_userns)
+print(f"PLANT user-namespace-refused FAIL {0 if r.returncode == 0 else 1} VERDICT "
+      f"{'PASS' if r.returncode == 0 else 'FAIL' if 'uid_map' in r.stderr else 'NONE'}")
+
+
+def opened(argv):
+    """Can an unrelated process of the same user open the target's memory, when an exception for
+    everyone was set before the exec? (The opener is this process's other child, no ancestor.)"""
+    p = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={},
+                         preexec_fn=lambda: libc.prctl(0x59616D61, ctypes.c_ulong(-1), 0, 0, 0))
+    try:
+        for _ in range(100):
+            time.sleep(0.05)
+            if open(f"/proc/{p.pid}/comm").read().strip() == "sleep":
+                break
+        q = subprocess.run([sys.executable, "-I", "-c", f"open('/proc/{p.pid}/mem', 'rb')"],
+                           capture_output=True, text=True)
+        return "yes" if q.returncode == 0 else "no" if "PermissionError" in q.stderr else "error"
+    finally:
+        p.kill()
+        p.wait()
+
+
+if os.geteuid() != 0 and open("/proc/sys/kernel/yama/ptrace_scope").read().strip() == "1":
+    a = opened(["/bin/sleep", "20"])
+    b = opened([sys.executable, "-I", H, *B, "--", "/bin/sleep", "20"])
+    v = "PASS" if (a, b) == ("yes", "no") else "NONE"
+    print(f"PLANT ptracer-exception-cleared PASS {0 if v == 'PASS' else 1} VERDICT {v} "
+          f"(opened without the launcher: {a}; with it: {b})")

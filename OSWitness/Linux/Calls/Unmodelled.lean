@@ -12,6 +12,10 @@ the stored bytes, `lazyFree`, `discards` and, for an output call, `written`. Eve
 of `K` is kept, including any field added later. It may also block, or restart after writing any
 memory (`ppoll`/`pselect6` write the remaining timeout before `restart_block`; D1596 (6)).
 
+The rows keep the signal state, and Linux does not always do that (measured on GB10): `sendto` to a
+closed peer raises `SIGPIPE`, which can end the process; `ppoll` and `pselect6` with a signal mask
+can deliver a signal that was blocked before the call. Don't use these rows in those cases.
+
 `output = true` marks calls that can write to a descriptor (they belong in `outputCalls`).
 -/
 @[expose] public noncomputable section

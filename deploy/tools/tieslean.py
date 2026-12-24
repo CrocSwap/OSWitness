@@ -83,7 +83,7 @@ def check_modules(repo):
 # 3a11cff76f8d67c31d2f16adcf1a75cbd5fa4b99e6ae393004c76634d91c410d
 RULING_SHA = "30e3066ce9ae984b72cff06fae6d77e5d817922153d020c7d16b77bb25e5bece"
 UNTIED_SHA = "acf3022e24877e49cf70bf55a160f4822d62245faa36b2827bb25ee27320e58e"
-LIBRARY_SHA = "52439acb0becb38eb5ce00b6f077876e35eacba51cda8bf25a8f500e91bcf006"
+LIBRARY_SHA = "85e52c80f90c9e93e38f9773e3b6d9c6a15285d32c0dbbe5b5ad3437d8482d57"
 bindings = runpy.run_path(str(ROOT / "tools/bindings.py"))
 TARGETS = bindings["TARGETS"]
 

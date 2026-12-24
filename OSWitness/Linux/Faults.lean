@@ -9,7 +9,10 @@ arm64 Linux handles synchronous exceptions from EL0 in `el0t_64_sync_handler`
 - data / instruction abort (EC 0x24 / 0x20): `do_mem_abort` → `do_page_fault`
   (`arch/arm64/mm/fault.c:556`, table at :866). An access the VMA set allows is resolved (the page
   is faulted in), or ends in `SIGBUS` (`VM_FAULT_SIGBUS` :745, external abort :878). An access the
-  VMA set does not allow is `SIGSEGV` (:776).
+  VMA set does not allow is `SIGSEGV` (:776). Not in the classification: an external abort on a
+  table walk is `SIGKILL` (:881-885); cache maintenance (`DC CVAC`, `DC CIVAC`, `IC IVAU`) on a
+  read-only page is resolved, although `ESR.WnR` is set (:534-537 tests `ESR.CM` too); an access to
+  a guard page (`madvise` 102) is `SIGSEGV`, although the VMA set allows it.
 - trapped system instruction (EC 0x18, `do_el0_sys`, `traps.c:814`): `MRS` of the ID space and of
   `CTR_EL0` is emulated (`Linux.Emulated`); any other trapped instruction is `SIGILL`. The
   cache-maintenance and `CNTVCT`/`CNTFRQ` hooks need traps the deployment leaves off
