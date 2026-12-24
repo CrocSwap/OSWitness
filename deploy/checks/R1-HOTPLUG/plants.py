@@ -12,6 +12,9 @@ BASE = {"sys/devices/system/memory/memory0/state": "online\n",
         "sys/devices/system/memory/auto_online_blocks": "online\n",
         "proc/meminfo": "MemTotal:       131072 kB\nCmaTotal:              0 kB\n",
         "proc/cmdline": "BOOT_IMAGE=/vmlinuz root=UUID=x ro quiet splash\n"}
+HUGE = "sys/kernel/mm/hugepages/hugepages-{}kB/{}"
+BASE.update({HUGE.format(kb, f): "0\n" for kb in (2048, 32768, 1048576)
+             for f in ("nr_hugepages", "nr_overcommit_hugepages", "surplus_hugepages")})
 
 
 def write(d, files):
@@ -56,4 +59,16 @@ plant("cmdline-movablecore", "FAIL", pre={"proc/cmdline": "root=x movablecore=4G
 plant("cmdline-similar-name-ok", "PASS", pre={"proc/cmdline": "root=x nocma_debug=1\n"})
 plant("block-state-missing", "FAIL", pre={"sys/devices/system/memory/memory1/phys_index": "1\n"},
       drop=("sys/devices/system/memory/memory1/state",), pre_only=True)
+GIG = {f: HUGE.format(1048576, f) for f in ("nr_hugepages", "nr_overcommit_hugepages", "surplus_hugepages")}
+plant("1g-overcommit-at-launch", "FAIL", pre={GIG["nr_overcommit_hugepages"]: "4\n"}, pre_only=True)
+plant("1g-overcommit-during-run", "FAIL", during={GIG["nr_overcommit_hugepages"]: "4\n"})
+plant("1g-surplus-at-exit", "FAIL", during={GIG["surplus_hugepages"]: "1\n"})
+plant("1g-pool-grown-during-run", "FAIL", during={GIG["nr_hugepages"]: "2\n"})
+plant("1g-pool-from-before-unchanged", "PASS", pre={GIG["nr_hugepages"]: "2\n"})
+for f in GIG:
+    plant(f"1g-{f}-missing", "FAIL", drop=(GIG[f],), pre_only=True)
+plant("no-size-above-4m", "FAIL", rmdir=tuple(f"sys/kernel/mm/hugepages/hugepages-{kb}kB" for kb in (32768, 1048576)), pre_only=True)
+plant("no-hugetlb", "FAIL", rmdir=("sys/kernel/mm/hugepages",), pre_only=True)
+plant("32m-overcommit", "FAIL", pre={HUGE.format(32768, "nr_overcommit_hugepages"): "4\n"}, pre_only=True)
+plant("2m-overcommit-is-buddy", "PASS", pre={HUGE.format(2048, "nr_overcommit_hugepages"): "4\n"})
 plant("meminfo-missing", "FAIL", drop=("proc/meminfo",), pre_only=True)

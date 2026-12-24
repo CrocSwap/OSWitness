@@ -36,10 +36,11 @@ ADDED_HOST = {
 # Archived host rows whose text Doug signed again, with the ruling and the SHA-256 of the whole new row.
 RESIGNED_HOST = {}
 
-# Signed rows whose text was corrected and which are pending again (Doug D3871, D3875), with the SHA-256 of the
+# Signed rows whose text was corrected and which are pending again (Doug D3871, D3875, D3920), with the SHA-256 of the
 # whole row. This fixes their text. A new signature moves the row out of this list
 # (for ledger rows, add a list of rows signed again then).
 REOPENED_HOST = {
+    "D-R1-HOTPLUG": "e117f3596273af9b367588442996690b100bff06cdbd994aa832ab1bdbaa4d55",
     "D-VHE": "133524c03c8e6b1c4061036e81832b7521325b5a3b3b0c39f1313b42aa0294b7",
     "D-TLBMAINT": "1691659e7e58c884009e54265f68950c5e30eeb35185d203fa5e40926a45ac7a",
     "D-R1-COMPACT": "c64767463c6233668b1ae156706174bf1b73bb1f1626942cd081ce7e1db14542",
