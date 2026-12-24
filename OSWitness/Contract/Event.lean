@@ -90,7 +90,16 @@ written, `sig` is consumed and the OS forces `frameFailSig` (Linux: `signal_setu
 the failed setup left (`frameFailWrites`); only a failed frame for `frameFailSig` itself kills
 (`force_fatal_sig`). Otherwise one attempt, `DeliverCore`. The forced `frameFailSig` is the next
 signal delivered (Linux `dequeue_synchronous_signal` picks it first unless an earlier synchronous
-signal is still queued; burn-3 l1). -/
+signal is still queued; burn-3 l1).
+
+Not modelled: that earlier signal. Suppose a SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGFPE or SIGSYS with
+a positive `si_code` is already in the thread's own queue, and then a different signal is forced.
+Linux takes the earlier one first. Linux 7.0.0-1019 (GB10) does this even if the earlier signal is
+blocked (kernel/signal.c:683-690), and runs its handler if the handler's mask holds the forced
+signal (measured on GB10). If the earlier signal has no handler, the process ends by that signal and
+not by the forced one (read in the same loop, not measured). Linux commit 4bd3a0e8e53d makes the
+loop skip blocked signals. That kernel does not have it. So for this kernel, use `Deliver` with
+`forced = true` only where no such signal is queued. -/
 def OSContract.Deliver (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal) (forced : Bool)
     (o : EventOutcome O.K O.Tid) : Prop :=
   (O.FrameFailForces u k tid sig forced ∧ ∃ k₁ u₁, O.signals.dequeue k tid sig k₁ ∧
@@ -157,7 +166,9 @@ def OSContract.SigreturnEvent (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventO
   ((¬ ∃ u' k', O.signals.sigreturn u k tid u' k') ∧ O.Deliver u k tid O.signals.frameFailSig true o)
 
 /-- An SVC: the seccomp decision, then the signal return (D1598) or the row for the number (unknown
-numbers return `enosys`). -/
+numbers return `enosys`). A seccomp kill ends the process here. Linux forces SIGSYS for it when it
+ends the whole process, so the note at `OSContract.Deliver` applies: with an earlier fault signal
+queued, a handler ran and the process stayed alive (measured on GB10, 7.0.0-1019). -/
 def OSContract.SvcEvent (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) :
     Prop :=
   match O.calls.seccomp k (callNr u) (callArgs u) with

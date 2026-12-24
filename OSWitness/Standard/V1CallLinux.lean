@@ -10,7 +10,9 @@ public import OSWitness.Linux.V1Rseq
 `linuxQuietLaws`: for the GB10 Linux contract, thread `tid` and a footprint `F`, the predicate
 `LinuxQuiet tid F` meets `QuietLaws`. `LinuxQuiet` says:
 - every signal with a handler is blocked and kills by default (`HandledBlocked`). A forced blocked signal takes its
-  default (spine `DefaultApplies`, Linux `force_sig_info_to_task`), so no handler runs;
+  default (spine `DefaultApplies`, Linux `force_sig_info_to_task`), so in the model no handler runs. For
+  Linux 7.0.0-1019 this also needs that no fault signal is already queued for the thread (the note at
+  `OSContract.Deliver`), which `LinuxQuiet` does not say;
 - `tid` is the only thread;
 - if rseq is registered, `rseq_cs` reads `0` in the thread's content, and `F` avoids the rseq
   kernel fields (burn-3: explicit);

@@ -45,8 +45,8 @@ with tempfile.TemporaryDirectory() as name:
         ("added row duplicate", text + row + "\n"),
         ("added row verdict", text.replace(row, row.replace("accepted (Doug D2879", "pending (Doug D2879"))),
         ("added row statement", text.replace(row, row.replace("FP/AdvSIMD is enabled", "FP is enabled"))),
-        ("row signed again, statement", text.replace("The comparator card only reads", "The card only reads")),
-        ("row signed again, old verdict", text.replace("accepted (Doug D3680; text before: Doug D2633)", "accepted (Doug D2633 signed batch; was: pending)")),
+        ("reopened row, statement", text.replace("The comparator card only reads", "The card only reads")),
+        ("reopened row, old verdict", text.replace("pending (new limits, D3862); text before: accepted (Doug D3680;", "accepted (Doug D3680;")),
         ("unlisted row", text + row.replace("D-SIMD-ENABLED", "D-NEW", 1) + "\n"),
         ("archived row missing", "".join(text.splitlines(True)[:5] + text.splitlines(True)[6:])),
     ]:
@@ -55,6 +55,18 @@ with tempfile.TemporaryDirectory() as name:
         added.write_text(mutation)
         run(label)
     added.write_text(text)
+    path = root / relative / "faults.tsv"
+    text = path.read_text()
+    row, = [l for l in text.splitlines() if l.startswith("OSWitness.Linux.syncECs\t")]
+    for label, mutation in [
+        ("reopened ledger row, verdict", text.replace(row, row.replace("\tpending\t", "\taccepted\t"))),
+        ("reopened ledger row missing", text.replace(row + "\n", "")),
+    ]:
+        if mutation == text:
+            raise RuntimeError("mutation without effect: " + label)
+        path.write_text(mutation)
+        run(label)
+    path.write_text(text)
     path = root / relative / "signals.tsv"
     text = path.read_text()
     ref = "[v0.2/signals/OSWitness.Linux.frameBytes/2]"

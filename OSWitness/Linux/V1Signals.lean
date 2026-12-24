@@ -10,8 +10,10 @@ SIGKILL ends the run, and SIGSTOP/SIGCONT resume silently.
 
 Caveat (runtime-arch; signal.c:1294-1311): a forced synchronous fault on a blocked signal unblocks
 it and resets it to SIG_DFL, so a fault in the call delivers a fatal SIGSEGV/SIGBUS whatever the
-mask. The card's precondition (readable, executable) excludes such faults, and a fatal signal ends
-the run.
+mask, if no other fault signal is already queued for the thread. If one is, Linux 7.0.0-1019 takes
+that one first although it is blocked, and its handler can run (kernel/signal.c:683-690; repaired by
+Linux commit 4bd3a0e8e53d, which that kernel does not have). The card's precondition (readable,
+executable) excludes such faults, and a fatal signal ends the run.
 -/
 @[expose] public section
 namespace OSWitness.Linux

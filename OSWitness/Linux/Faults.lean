@@ -12,16 +12,22 @@ arm64 Linux handles synchronous exceptions from EL0 in `el0t_64_sync_handler`
   VMA set does not allow is `SIGSEGV` (:776).
 - trapped system instruction (EC 0x18, `do_el0_sys`, `traps.c:814`): `MRS` of the ID space and of
   `CTR_EL0` is emulated (`Linux.Emulated`); any other trapped instruction is `SIGILL`. The
-  cache-maintenance, `CNTVCT`/`CNTFRQ` and `WFI` hooks need traps the deployment leaves off
-  (`SCTLR_EL1.UCI`, no timer erratum, `nTWI`); the deployment instance states that (B6).
+  cache-maintenance and `CNTVCT`/`CNTFRQ` hooks need traps the deployment leaves off
+  (`SCTLR_EL1.UCI`, no timer erratum); the deployment instance states that (B6).
+- `WFI` and `WFIT` (EC 0x01): NOT modelled correctly. Linux 7.0 leaves `nTWI` clear, so they trap,
+  and `wfi_handler` (`traps.c:655`) skips the instruction without a signal. The classification here
+  gives `SIGILL`. Don't use it for code with `WFI` or `WFIT`. `WFE` is not trapped (`nTWE` is set).
 - unknown instruction (EC 0x00, `do_el0_undef`, `traps.c:455`): `SIGILL`. Its `try_emulate_mrs`
   path never applies on a chip with `FEAT_IDST` (GB10: `Chip/GB10/Data.lean`), where ID-space
   `MRS` traps as EC 0x18.
 - BTI (0x0D) and FPAC (0x1C): `SIGILL` (`traps.c:490`, `:514`). GCS (0x2D): `SIGSEGV` (`:504`).
 - PC or SP alignment (EC 0x22, 0x26): `SIGBUS`. Trapped floating point (EC 0x2C): `SIGFPE`.
 - `BRK`, breakpoint, step, watchpoint (EC 0x3C, 0x30, 0x32, 0x34): `SIGTRAP`.
-- FP/SIMD, SVE or SME access (EC 0x07, 0x19, 0x1D): the unit is enabled and the thread resumes
-  with its user side unchanged (resolved).
+- SVE or SME access (EC 0x19, 0x1D): the unit is enabled and the thread resumes with its user side
+  unchanged (resolved). Not modelled: `SIGKILL` if the small allocation for the state fails.
+- FP/SIMD access (EC 0x07): classified as resolved here, but Linux never resolves it
+  (`do_fpsimd_acc`, `fpsimd.c:1418`: `SIGILL` without FP/SIMD, else `BUG()`). It does not occur
+  while FP/SIMD is enabled for user mode, which the rule SIMD-ENABLED asks for.
 - MOPS (EC 0x27, `do_el0_mops`) rewrites the copy registers; no C3 class states that, so it has no
   class here. GB10 has no `FEAT_MOPS`. TODO(C3, flag to boss).
 - any other EC: `el0_inv` → `bad_el0_sync` (`traps.c:889`) gives `SIGILL`.

@@ -100,8 +100,9 @@ theorem declare_not_peer (h : O.FootprintsDisjoint) {k : O.K} (hi : O.inv k) {ti
 
 /-! ## D1596 re-freeze -/
 
-/-- C4 (D1596): a forced signal that is blocked, with a terminating default, always ends the
-process by that signal: no handler entry, no frame-failure SIGSEGV. -/
+/-- C4 (D1596): in this model, a forced signal that is blocked, with a terminating default, always
+ends the process by that signal: no handler entry, no frame-failure SIGSEGV. Linux can differ from
+the model when an older fault signal is still queued: see the note at `OSContract.Deliver`. -/
 theorem deliver_forced_blocked_kills {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal}
     {o : EventOutcome O.K O.Tid} (hb : O.signals.blocked k tid sig)
     (ht : O.signals.defaultAction sig = .terminate) (d : O.Deliver u k tid sig true o) :

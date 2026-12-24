@@ -4,7 +4,10 @@
 The live misc registration in sysfs witnesses kvm_init on this boot (stronger
 than a /dev node alone). With pKVM excluded this requires all CPUs to have
 started at EL2. Both MIDRs implement VH. With no overrides finalise_el2
-selects VHE. Persistence to host EL0 relies on the row's kernel analysis (5).
+selects VHE. /proc/cmdline shows at most 2047 bytes of the boot line, but the
+kernel reads these overrides from the whole line, so a longer line can hide one;
+a line that may be cut is refused.
+Persistence to host EL0 relies on the row's kernel analysis (5).
 /boot/config-* is the pinned package's on-disk config, not a live read.
 No direct HCR read or claim about SCR_EL3. Trust the pinned kernel, firmware,
 real proc/sys/boot mounts and supervisor (including between samples).
@@ -43,7 +46,10 @@ def sample(root):
             and not any(s.startswith(("CONFIG_CMDLINE_FORCE=", "CONFIG_CMDLINE_EXTEND=",
                                       "CONFIG_BOOT_CONFIG_EMBED=", "CONFIG_BOOT_CONFIG_FORCE="))
                         for s in config), "pinned kernel boot options")
-    cmd = read("proc/cmdline").strip()
+    raw = read("proc/cmdline")
+    # The kernel keeps at most 2047 bytes here, but reads the overrides from the whole boot line.
+    require(len(raw.removesuffix("\n").encode()) < 2047, "boot line not cut")
+    cmd = raw.strip()
     line = cmd.lower().replace("-", "_")
     require(cmd and not any(key in line for key in ("kvm_arm", "id_aa64mmfr1", "arm64_sw", "nvhe", "hvhe")),
             "no VHE overrides")

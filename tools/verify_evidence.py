@@ -34,12 +34,27 @@ ADDED_HOST = {
 }
 
 # Archived host rows whose text Doug signed again, with the ruling and the SHA-256 of the whole new row.
-RESIGNED_HOST = {
-    "D-TLBMAINT": ("D3680", "56b624faa7ede1a3d436eb1471b542f182c4b4fd56653336ce8240d0d0101d65"),  # covers the program's own writes
+RESIGNED_HOST = {}
+
+# Signed rows whose text was corrected and which are pending again (Doug D3871), with the SHA-256 of the
+# whole row. This fixes their text. A new signature moves the row out of this list.
+REOPENED_HOST = {
+    "D-VHE": "133524c03c8e6b1c4061036e81832b7521325b5a3b3b0c39f1313b42aa0294b7",
+    "D-TLBMAINT": "1691659e7e58c884009e54265f68950c5e30eeb35185d203fa5e40926a45ac7a",
+}
+REOPENED_LEDGER = {
+    "OSWitness.Linux.syncECs":
+        "647c632ed454153be2f14091d369c3886975e1c3901162fbfaaf7762ba10eee6",
+    "OSWitness.Linux.accessTrapEC":
+        "a813a7ab02ddbf3cd3840ae9e4e5ba24d68405306bacb366896161afeab68968",
+    "OSWitness.Linux.RseqRedirect":
+        "46f1da7b2d8548ce79a2c85f422c46a5c5e812446725d16807ad085caef68228",
 }
 
 
 def host_signed(x, y):
+    if x[0] in REOPENED_HOST:
+        return y[6].startswith("pending (")
     if x[0] in RESIGNED_HOST:
         return y[6] == f"accepted (Doug {RESIGNED_HOST[x[0]][0]}; text before: Doug {SIGNED})"
     return (x[0] in SIGNED_HOST and x[6].startswith("pending")
@@ -47,6 +62,8 @@ def host_signed(x, y):
 
 
 def ledger_signed(clause, old, new):
+    if clause in REOPENED_LEDGER:
+        return old[3] == new[3] and new[4] == "pending"
     return (clause in SIGNED_LEDGER and old[3] == new[3]
             and old[4] == "pending" and new[4] == "accepted")
 
@@ -71,6 +88,8 @@ def premises(root, show):
             raise ValueError("changed premise identity, owner, verdict or level")
         if x[0] in RESIGNED_HOST and hashlib.sha256(b.encode()).hexdigest() != RESIGNED_HOST[x[0]][1]:
             raise ValueError("changed text of a host premise signed again")
+        if x[0] in REOPENED_HOST and hashlib.sha256(b.encode()).hexdigest() != REOPENED_HOST[x[0]]:
+            raise ValueError("changed text of a reopened host premise")
         if b.count("[v0.2") != 2:
             raise ValueError("host citation count")
         for i in (3, 5):
@@ -101,6 +120,7 @@ def verify(root, show=None):
     if digest != ARCHIVE:
         raise ValueError("incorrect evidence bundle")
     keys = set()
+    reopened = set()
     hits = premises(root, show)
     ledger = Path(__file__).resolve().parents[1] / LEDGER
     if any(p.is_symlink() for p in ledger.glob("*.tsv")):
@@ -117,6 +137,10 @@ def verify(root, show=None):
             if cells[0] in seen:
                 raise ValueError("duplicate clause")
             seen.add(cells[0])
+            if cells[0] in REOPENED_LEDGER:
+                if hashlib.sha256(line.encode()).hexdigest() != REOPENED_LEDGER[cells[0]]:
+                    raise ValueError("changed text of a reopened ledger row")
+                reopened.add(cells[0])
             for i, field in enumerate(cells):
                 if "[v0.2" not in field:
                     continue
@@ -132,6 +156,8 @@ def verify(root, show=None):
                 if cells[0] == show:
                     hits.append((i, value))
                 keys.add((name, cells[0], i))
+    if reopened != set(REOPENED_LEDGER):
+        raise ValueError("missing reopened ledger row")
     if hashlib.sha256(repr(sorted(keys)).encode()).hexdigest() != KEYS:
         raise ValueError("incomplete or unexpected citations")
     if show and not hits:

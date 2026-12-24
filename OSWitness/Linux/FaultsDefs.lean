@@ -16,7 +16,8 @@ def SIGBUS : Signal := ⟨7⟩
 def SIGFPE : Signal := ⟨8⟩
 def SIGSEGV : Signal := ⟨11⟩
 
-/-- Synchronous exception classes from EL0 that arm64 Linux handles (ESR_ELx.EC). -/
+/-- Synchronous exception classes from EL0 that arm64 Linux handles (ESR_ELx.EC). Missing: 0x01
+(`WFI`, `WFIT`), which Linux skips; see the list in `OSWitness.Linux.Faults`. -/
 def syncECs : List (BitVec 6) :=
   [0x00, 0x07, 0x0D, 0x15, 0x18, 0x19, 0x1C, 0x1D, 0x20, 0x22, 0x24, 0x26, 0x27, 0x2C, 0x2D,
    0x30, 0x32, 0x34, 0x3C]
@@ -30,7 +31,8 @@ def ecSignal (ec : BitVec 6) : Option Signal :=
   else if ec = 0x3C#6 ∨ ec = 0x30#6 ∨ ec = 0x32#6 ∨ ec = 0x34#6 then some SIGTRAP
   else none
 
-/-- Unit-access traps (FP/SIMD, SVE, SME): enable and resume. -/
+/-- Unit-access traps (FP/SIMD, SVE, SME), treated as: enable and resume. For FP/SIMD (0x07) Linux
+does not do this, but the trap does not occur while FP/SIMD is enabled for user mode. -/
 def accessTrapEC (ec : BitVec 6) : Bool := ec == 0x07#6 || ec == 0x19#6 || ec == 0x1D#6
 
 /-- A synchronous tag-check fault (`ESR.DFSC` = 0x11, `arch/arm64/mm/fault.c:879`
@@ -94,7 +96,12 @@ def SilentSegv (k k' : LinuxK) (tid : Nat) : Prop :=
 
 /-- Linux's fixup, which the contract's `RseqUpdate` only allows: inside the critical section
 `reg` names, PC moves to its abort address (`rseq_update_user_cs`, `include/linux/rseq_entry.h:341-342`).
--/
+
+This is stronger than Linux. Linux 7.0 does the fixup only if the thread was switched out
+(`rseq_slowpath_update_usr`, `kernel/rseq.c:253-298`) or when it delivers a signal; after another
+interrupt the registers stay as they were. It can also do it after a page fault that slept, which
+`.resolved` does not allow. So don't use this for code inside an rseq critical section. With
+`rseq_cs` = 0 there is no section, and the definition agrees with Linux. -/
 def RseqRedirect (reg : Option RseqReg) (u u' : UserSide) : Prop :=
   match reg with
   | none => True

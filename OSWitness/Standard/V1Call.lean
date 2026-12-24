@@ -19,7 +19,8 @@ the call's footprint.
   terminates or resumes with the view kept; a silent fault keeps the view; there is no peer thread;
   saves and resolutions keep `Quiet`. The Linux v1 instance (J4) discharges these from
   `Linux.AllBlockableBlocked` (D1759), every handled signal blocked (SEGV/BUS; a forced blocked
-  signal resets to SIG_DFL), and rseq registered with no critical section (`F` excludes the rseq
+  signal resets to SIG_DFL; an older queued fault signal is not modelled, see
+  `OSContract.Deliver`), and rseq registered with no critical section (`F` excludes the rseq
   kernel fields). - **J3** (`envChain_keeps`): environment steps keep any invariant of `(k, s)` that
   one named environment step keeps and `SameRM` keeps.
 
