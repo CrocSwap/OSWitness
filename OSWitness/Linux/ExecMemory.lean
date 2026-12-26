@@ -7,14 +7,14 @@ public import OSWitness.Linux.AuxvLaunch
 `linuxLaunch` fixes the registers after `execve` and says nothing about memory. This is a second record beside it; `linuxLaunch` stays as it is.
 Contents always means: in memory, or kept by Linux until the first use (`space.content`). So the record is also right when no page is in memory yet.
 
-FACTS ABOUT LINUX: `starts`, `count`, `vector`, `stack`, `loaded`, `rights`, `filled`, `tagless`, `noRseq`.
+FACTS ABOUT LINUX: `starts`, `count`, `vector`, `pages`, `stack`, `loaded`, `rights`, `filled`, `tagless`, `noRseq`.
 `argv` and `env` are what the program SEES. If the caller gives an empty `argv`, Linux puts in one empty text.
-CONDITIONS ON THE FILE: `File.read` below: static, not moved, no interpreter, no executable stack, no PT_GNU_PROPERTY, its parts share no page and end below 2^47.
+CONDITIONS ON THE FILE: `File.read` below: static, not moved, no interpreter, no executable stack, no PT_GNU_PROPERTY; its parts may be read, share no page and end below 2^47.
 A file that asks for an executable stack is NOT covered: `linuxLaunch` says that the area into which the stack grows is read-write, and for such a file Linux makes it rwx.
 NOT HERE: the program headers at AT_PHDR, the 16 bytes at AT_RANDOM, AT_SECURE, the vDSO, the heap, code pages marked for BTI. A program with musl's start needs some of them.
 A page of the file that is not in memory yet is read from the disk later: the file must not change during the run.
-Compared field by field (26 December 2026) with the source of GB10's kernel, Ubuntu linux-nvidia-7.0 7.0.0-1019.19~24.04.2: fs/binfmt_elf.c `create_elf_tables`, `load_elf_binary`,
-`elf_load`; fs/exec.c `setup_arg_pages`, `do_execveat_common`; `rseq_execve`. Not compared: the page fault code that reads an absent page later.
+Every field but `tagless` was compared (26 December 2026) with the source of GB10's kernel, Ubuntu linux-nvidia-7.0 7.0.0-1019.19~24.04.2: fs/binfmt_elf.c `create_elf_tables`, `load_elf_binary`,
+`elf_load`; fs/exec.c `setup_arg_pages`, `do_execveat_common`; `rseq_execve`. `tagless`: the processor ignores the top byte (TCR_EL1.TBI0, set in arch/arm64/mm/proc.S). Not compared: the page fault code that reads an absent page later.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux.Exec
@@ -70,8 +70,8 @@ def readHeader (b : List (BitVec 8)) (h : Nat) : Option (List Part) :=
   | 0 | 4 | 6 => some []
   | 0x6474e551 => if flags % 2 = 0 then some [] else none
   | 1 =>
-    -- longer than in the file: only a part that may be read and written (flags 4 and 2)
-    if 0 < size ∧ (inFile = size ∨ inFile < size ∧ flags / 2 % 4 = 3) ∧ off + inFile ≤ b.length ∧ base % 4096 = off % 4096 ∧ base + size ≤ 2 ^ 47 then
+    -- only a part that may be read (flag 4); longer than in the file: only one that may be read and written (flags 4 and 2)
+    if 0 < size ∧ flags / 4 % 2 = 1 ∧ (inFile = size ∨ inFile < size ∧ flags / 2 % 4 = 3) ∧ off + inFile ≤ b.length ∧ base % 4096 = off % 4096 ∧ base + size ≤ 2 ^ 47 then
       some [⟨base, size, (b.drop off).take inFile, ⟨flags / 4 % 2 = 1, flags / 2 % 2 = 1, flags % 2 = 1⟩⟩]
     else none
   | _ => none

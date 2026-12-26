@@ -40,8 +40,10 @@ private def file : File := ⟨0x4000b0, [code, data]⟩
 
 private theorem file_read : File.read elf = some file := by decide +kernel
 
-/-- Refused: the file with the type PT_INTERP in its second program header; cut off in its headers; and with the first part longer in memory than in the file. -/
-private theorem refused : File.read (elf.set 120 3) = none ∧ File.read (elf.take 150) = none ∧ File.read (elf.set 105 1) = none := by decide +kernel
+/-- Refused: the file with the type PT_INTERP in its second program header; cut off in its headers; with the first part longer in memory than in the file; and with
+a first part that may be executed but not read (flags 1). -/
+private theorem refused : File.read (elf.set 120 3) = none ∧ File.read (elf.take 150) = none ∧ File.read (elf.set 105 1) = none ∧
+    File.read (elf.set 68 1) = none := by decide +kernel
 
 /-! ## The bytes at the start -/
 private def stackPage : Nat := 0xffffffffe
