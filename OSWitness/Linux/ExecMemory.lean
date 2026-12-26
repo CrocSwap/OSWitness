@@ -13,7 +13,7 @@ CONDITIONS ON THE FILE: `File.read` below: static, not moved, no interpreter, no
 file can also be written, and the parts share no page and end at or below 2^47. Of the program headers only PT_LOAD, PT_NULL, PT_NOTE, PT_PHDR, PT_TLS, PT_GNU_STACK and
 PT_GNU_RELRO are allowed; so a file with PT_GNU_PROPERTY is not covered.
 A file that asks for an executable stack is NOT covered: `linuxLaunch` says that the area into which the stack grows is read-write, and for such a file Linux makes it rwx.
-NOT HERE: the program headers at AT_PHDR, the 16 bytes at AT_RANDOM, AT_SECURE, the vDSO, the heap, code pages marked for BTI. A program with musl's start needs some of them.
+NOT HERE: the program headers at AT_PHDR, the 16 bytes at AT_RANDOM, AT_SECURE, the vDSO, the heap, code pages marked for BTI. The start code of musl and of glibc needs some of them.
 A page of the file that is not in memory yet is read from the disk later: the file must not change during the run.
 Every field but `tagless` was compared (26 December 2026) with the source of GB10's kernel, Ubuntu linux-nvidia-7.0 7.0.0-1019.19~24.04.2: fs/binfmt_elf.c `create_elf_tables`, `load_elf_binary`,
 `elf_load`; fs/exec.c `setup_arg_pages`, `do_execveat_common`; `rseq_execve`. `tagless`: the processor ignores the top byte (TCR_EL1.TBI0, set in arch/arm64/mm/proc.S). Not compared: the page fault code that reads an absent page later.
