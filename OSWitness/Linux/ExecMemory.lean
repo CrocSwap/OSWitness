@@ -9,7 +9,9 @@ Contents always means: in memory, or kept by Linux until the first use (`space.c
 
 FACTS ABOUT LINUX: `starts`, `count`, `vector`, `pages`, `stack`, `loaded`, `rights`, `filled`, `tagless`, `noRseq`.
 `argv` and `env` are what the program SEES. If the caller gives an empty `argv`, Linux puts in one empty text.
-CONDITIONS ON THE FILE: `File.read` below: static, not moved, no interpreter, no executable stack, no PT_GNU_PROPERTY; its parts may be read, share no page and end below 2^47.
+CONDITIONS ON THE FILE: `File.read` below: static, not moved, no interpreter, no executable stack. Every part can be read, a part that is longer in memory than in the
+file can also be written, and the parts share no page and end at or below 2^47. Of the program headers only PT_LOAD, PT_NULL, PT_NOTE, PT_PHDR, PT_TLS, PT_GNU_STACK and
+PT_GNU_RELRO are allowed; so a file with PT_GNU_PROPERTY is not covered.
 A file that asks for an executable stack is NOT covered: `linuxLaunch` says that the area into which the stack grows is read-write, and for such a file Linux makes it rwx.
 NOT HERE: the program headers at AT_PHDR, the 16 bytes at AT_RANDOM, AT_SECURE, the vDSO, the heap, code pages marked for BTI. A program with musl's start needs some of them.
 A page of the file that is not in memory yet is read from the disk later: the file must not change during the run.
@@ -59,7 +61,8 @@ structure File where
 /-- The number in `n` bytes from `o` on, the lowest first. -/
 def num (b : List (BitVec 8)) (o n : Nat) : Nat := (List.range n).foldr (fun i a => (b.getD (o + i) 0).toNat + 256 * a) 0
 
-/-- One program header, at `h`: PT_LOAD gives a part, PT_NULL, PT_NOTE, PT_PHDR and a PT_GNU_STACK without PF_X give nothing, everything else is refused. -/
+/-- One program header, at `h`: PT_LOAD gives a part, PT_NULL, PT_NOTE, PT_PHDR, PT_TLS, PT_GNU_RELRO and a PT_GNU_STACK without PF_X
+give nothing, everything else is refused. Linux does nothing with PT_TLS and PT_GNU_RELRO here: thread-local storage and the later protection are the work of the program. -/
 def readHeader (b : List (BitVec 8)) (h : Nat) : Option (List Part) :=
   let flags := num b (h + 4) 4
   let off := num b (h + 8) 8
@@ -67,7 +70,7 @@ def readHeader (b : List (BitVec 8)) (h : Nat) : Option (List Part) :=
   let inFile := num b (h + 32) 8
   let size := num b (h + 40) 8
   match num b h 4 with
-  | 0 | 4 | 6 => some []
+  | 0 | 4 | 6 | 7 | 0x6474e552 => some []
   | 0x6474e551 => if flags % 2 = 0 then some [] else none
   | 1 =>
     -- only a part that may be read (flag 4); longer than in the file: only one that may be read and written (flags 4 and 2)

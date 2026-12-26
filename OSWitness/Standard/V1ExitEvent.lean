@@ -3,8 +3,8 @@ module
 public import OSWitness.Deploy.Premise
 public import OSWitness.Linux.OSDefs
 
-/-! What `exit_group` (94) does at an `svc`, when no seccomp filter is installed: the process ends with the low byte of X0 as its status.
-Nothing else can happen, except that a kill from outside comes first (`externalKill`). -/
+/-! What `exit_group` (94) does at an `svc`, when no seccomp filter is installed and seccomp's strict mode is off: the process ends with the low byte of X0
+as its status. In this model nothing else can happen, except that a kill from outside comes first (`externalKill`). -/
 public section
 namespace OSWitness.Standard.V1ExitEvent
 open OSWitness.Machine OSWitness.Contract OSWitness.Linux OSWitness.Deploy
