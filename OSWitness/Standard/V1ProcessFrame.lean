@@ -126,13 +126,11 @@ private theorem call {r : CallResult LinuxK}
     subst o
     trivial
 
-private theorem svc {filters : List (List Nat)}
-    (pol : Policy fa filters) (hf : k.seccompFilters = filters) (hs : k.seccompStrict = false)
+private theorem svc
+    (allowed : (linuxOS vvar vdso fa).calls.seccomp k (callNr u) (callArgs u) = .allow ∨
+      (linuxOS vvar vdso fa).calls.seccomp k (callNr u) (callArgs u) = .log → RowOK (callNr u))
     (h : (linuxOS vvar vdso fa).SvcEvent u k tid o) : Continues k o := by
   let O := linuxOS vvar vdso fa
-  have allowed : O.calls.seccomp k (callNr u) (callArgs u) = .allow ∨
-      O.calls.seccomp k (callNr u) (callArgs u) = .log → RowOK (callNr u) :=
-    pol k hf hs (callNr u) (Nat.mod_lt _ (by decide)) (callArgs u)
   unfold OSContract.SvcEvent at h
   cases hd : (linuxOS vvar vdso fa).calls.seccomp k (callNr u) (callArgs u) <;>
     rw [hd] at h
@@ -167,12 +165,13 @@ theorem event_frame {p t : State} {filters : List (List Nat)}
   · trivial
   split at h
   · split at h
-    · exact svc pol hf hs h
+    · exact svc (pol k hf hs _ (Nat.mod_lt _ (by decide)) _) h
     · exact fault h
   · exact asyncEvent h
 
-/-- An event that is no system call keeps the frame, whatever filter is installed: no `Policy` is needed. -/
-theorem event_frame_noCall {p t : State} (none : ¬ SvcEntry p t)
+/-- An event keeps the frame, whatever filter is installed, if a call in it has a number whose row keeps the frame. No `Policy` is needed, so this also serves a process
+without a filter: there `Policy` cannot hold, because `rt_sigreturn` is allowed. -/
+theorem event_frame_row {p t : State} (row : SvcEntry p t → RowOK (callNr (userSide t)))
     (h : (linuxOS vvar vdso fa).Event p t k tid o) : Continues k o := by
   rcases h with ⟨_, _, rfl⟩ | h
   · trivial
@@ -180,9 +179,14 @@ theorem event_frame_noCall {p t : State} (none : ¬ SvcEntry p t)
   · rename_i sync
     split at h
     · rename_i ec
-      exact absurd ⟨sync, ec⟩ none
+      exact svc (fun _ => row ⟨sync, ec⟩) h
     · exact fault h
   · exact asyncEvent h
+
+/-- An event that is no system call keeps the frame, whatever filter is installed. -/
+theorem event_frame_noCall {p t : State} (none : ¬ SvcEntry p t)
+    (h : (linuxOS vvar vdso fa).Event p t k tid o) : Continues k o :=
+  event_frame_row (fun call => absurd call none) h
 
 theorem env_frame {v : UserSide}
     (h : EnvStepSC (linuxOS vvar vdso fa) k tid u l v) : Frame k l := by

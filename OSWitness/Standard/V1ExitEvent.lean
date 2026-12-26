@@ -4,7 +4,10 @@ public import OSWitness.Deploy.Premise
 public import OSWitness.Linux.OSDefs
 
 /-! What `exit_group` (94) does at an `svc`, when no seccomp filter is installed and seccomp's strict mode is off: the process ends with the low byte of X0
-as its status. In this model nothing else can happen, except that a kill from outside comes first (`externalKill`). -/
+as its status. In this model the only other outcome is a kill by signal 9, 24 or 25 (`externalKill`).
+
+Not modelled: another fatal signal from outside, such as SIGTERM, that arrives before the exit has begun. Linux then reports that signal instead of the status
+(kernel/signal.c `complete_signal`, kernel/exit.c `do_group_exit`). So a claim about an exit status needs the condition that nobody sends the process a signal. -/
 public section
 namespace OSWitness.Standard.V1ExitEvent
 open OSWitness.Machine OSWitness.Contract OSWitness.Linux OSWitness.Deploy
@@ -29,7 +32,7 @@ theorem exitGroup_svc (free : k.seccompFilters = []) (loose : k.seccompStrict = 
   · rintro ⟨res, rfl, h⟩; exact h
   · intro h; exact ⟨_, rfl, h⟩
 
-/-- The whole event of the kernel, from the entry `t`: the exit is possible, and the only other outcome is a kill from outside. -/
+/-- The whole event of the kernel, from the entry `t`: the exit is possible, and the only other outcome in this model is a kill by signal 9, 24 or 25. -/
 theorem exitGroup_event (call : SvcEntry p t) (free : k.seccompFilters = []) (loose : k.seccompStrict = false)
     (number : callNr (userSide t) = nrExitGroup) :
     (linuxOS vvar vdso fa).Event p t k tid o ↔
