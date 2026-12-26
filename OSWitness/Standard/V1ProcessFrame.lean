@@ -169,7 +169,7 @@ theorem event_frame {p t : State} {filters : List (List Nat)}
     · exact fault h
   · exact asyncEvent h
 
-/-- An event keeps the frame, whatever filter is installed, if a call in it has a number whose row keeps the frame. No `Policy` is needed, so this also serves a process
+/-- An event keeps the frame, whatever filter is installed, if it is no system call, or a call whose row keeps the frame. No `Policy` is needed, so this also serves a process
 without a filter: there `Policy` cannot hold, because `rt_sigreturn` is allowed. -/
 theorem event_frame_row {p t : State} (row : SvcEntry p t → RowOK (callNr (userSide t)))
     (h : (linuxOS vvar vdso fa).Event p t k tid o) : Continues k o := by
