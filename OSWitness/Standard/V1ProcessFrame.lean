@@ -171,6 +171,19 @@ theorem event_frame {p t : State} {filters : List (List Nat)}
     · exact fault h
   · exact asyncEvent h
 
+/-- An event that is no system call keeps the frame, whatever filter is installed: no `Policy` is needed. -/
+theorem event_frame_noCall {p t : State} (none : ¬ SvcEntry p t)
+    (h : (linuxOS vvar vdso fa).Event p t k tid o) : Continues k o := by
+  rcases h with ⟨_, _, rfl⟩ | h
+  · trivial
+  split at h
+  · rename_i sync
+    split at h
+    · rename_i ec
+      exact absurd ⟨sync, ec⟩ none
+    · exact fault h
+  · exact asyncEvent h
+
 theorem env_frame {v : UserSide}
     (h : EnvStepSC (linuxOS vvar vdso fa) k tid u l v) : Frame k l := by
   rcases h with ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨⟨_, _, rfl, _⟩, _⟩ |
