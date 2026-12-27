@@ -32,6 +32,8 @@ inductive CallResult (K : Type) where
   | restart (kind : RestartKind) (writes : List Buffer) (user' : UserSide)
   | terminal (o : Termination)
 
+/-- A rule reads the program's memory as it is at the `svc`. Not covered: another thread that changes the arguments
+in memory during the call (D4701). -/
 abbrev CallRow (K Tid : Type) := CallInput K Tid → CallResult K → Prop
 
 /-- Every `done` result obeys the frame rule. -/

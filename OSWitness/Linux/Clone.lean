@@ -23,6 +23,9 @@ runs); its `CLONE_CHILD_SETTID` write happens in the child's events, not in this
 pidfd word may already be written (:2276, before later failures).
 In the standard deployment seccomp kills any clone (A-F12b); the row is the truthful kernel
 behaviour (D1592).
+
+Not covered: `CLONE_VM` without `CLONE_THREAD`, as `vfork`, `posix_spawn` and `system` use it. The child works
+in the caller's memory and can change it before and after the call returns (measured on GB10, D4701).
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -33,9 +36,9 @@ def nrClone : Nat := 220
 def nrClone3 : Nat := 435
 
 /-- copy_process / kernel_clone / clone3 argument checks (E2BIG: oversized clone_args), and the
-cgroup of `CLONE_INTO_CGROUP` (EACCES, ENODEV, EOPNOTSUPP: kernel/cgroup/cgroup.c). -/
+cgroup of `CLONE_INTO_CGROUP` (EACCES, ENODEV, ENOENT, EOPNOTSUPP: kernel/cgroup/cgroup.c). -/
 def cloneErrnos : List Nat := [E2BIG, EACCES, EAGAIN, EBADF, EBUSY, EEXIST, EFAULT, EINTR, EINVAL, EMFILE,
-  ENFILE, ENODEV, ENOMEM, EOPNOTSUPP, ENOSPC, EPERM, EUSERS]
+  ENFILE, ENODEV, ENOENT, ENOMEM, EOPNOTSUPP, ENOSPC, EPERM, EUSERS]
 
 /-- The new thread's saved registers (arch/arm64/kernel/process.c `copy_thread`): the caller's
 registers at the call (PC already past the `SVC`) with X0 = 0, SP = the new stack when one is

@@ -50,6 +50,28 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.vvarWordStep":
+        "2c3006971934d140d96d659ba78c99480427897474910a8c7d4e27290b209fed",
+    "OSWitness.Linux.exitGroupRow":
+        "c72333e806bbcdd247eb89ba0e073a772da7e42212707cbe1d266a00a4a75375",
+    "OSWitness.Linux.LaunchRegs":
+        "12bfc74002b9fa32b2e05d09175629571d1ee014a8651d3d6dff911b0d11ae86",
+    "OSWitness.Linux.exitWords":
+        "3f2dfa33b4570be6eb04357872e8d8b5adb76563456100a9e211a35172fa9856",
+    "OSWitness.Linux.robustWords":
+        "3f2379161f9c0db4febe77c91efc52e84d3f00feea00dcb8618839e533314815",
+    "OSWitness.Linux.seccompRow":
+        "aac051891ab2f84e23d97aacf72da0f87f9222405a0c9391dbf3f895451dd680",
+    "OSWitness.Linux.WaitShape":
+        "ce623730ec79f96554560ef194ee9aa10ec737647da616838d380560a1394df8",
+    "OSWitness.Linux.cloneNewThread":
+        "f552565266398d2ec10ace10bd7719f9b702f0d4935b29cd6047628ce7d987df",
+    "OSWitness.Linux.cloneEffect":
+        "11e269d280efaf2f5e1801fdf3423fc51d1ef637a5a4d0c616910cdc77adced4",
+    "OSWitness.Linux.clone3Row":
+        "cff450b33d819a7018de251669e764f695ebd744ac65a59b03bae8c4a58b04b2",
+    "OSWitness.Linux.cloneRow":
+        "0f6c43e177b8c2c4e0c0bc5b8f27691fd6444ca4a89bda680c98fab024fefee1",
     "OSWitness.Linux.prctlRow":
         "1b9d06340253bdeb29163634f3f8fc28ed2bf7a83eaf8156e7930da9116bc9de",
     "OSWitness.Linux.epollPwaitReads":
@@ -111,13 +133,13 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.clockNanosleepRow":
         "ede4a128ea3790312262588dbf3f3fb065d79e464d5952dcb7ff7188c8cba3f7",
     "OSWitness.Linux.killErrnos":
-        "96c9a92e4ef6f09e9faedb791486e2bcf5b3a85235db20505ae020f0699be9a1",
+        "4fc4dbde9870749e6424ad59b5583cdf532e519defce1c9e840060e575b55380",
     "OSWitness.Linux.futexWaitErrnos":
         "efc90b532a3a2ee6bcef370eb0f434770ab43281be0320d07cc7e1648aca9aa5",
     "OSWitness.Linux.madviseErrnos":
         "370670510eec814862ba9d75e5995cc6ba48760fd45dc76af78842b850ce01c2",
     "OSWitness.Linux.cloneErrnos":
-        "cbf24369f1427fba3b0001e8d6e0094b5aaf4a9e492b3073cf0e717c42a65252",
+        "1d28f6e9ff3ccc7e037dca80f0eeecc14aee953c2dfa8d68087e4f62ead5aa23",
     "OSWitness.Linux.mmapErrnos":
         "6f1ac0ea20d1ae56999904ede1ef77cdbeace133bfd2939b60fda582cbea0b61",
     "OSWitness.Linux.mprotectErrnos":
