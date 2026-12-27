@@ -24,8 +24,14 @@ rather than by a hand-chosen decision function.
   while `SealedK` pins one filter.
 
 Faithful only for programs without instruction-pointer loads, `JA`, `RET|A` or ALU/X
-instructions: those evaluate to kill here, where the kernel may allow. `SECCOMP_RET_TRACE`,
-`SECCOMP_RET_USER_NOTIF` and an errno above 4095 aren't covered either, see the ledger. `nr` is read mod 2^32 as in `seccomp_data.nr`.
+instructions: those evaluate to kill here, where the kernel may allow. `nr` is read
+mod 2^32 as in `seccomp_data.nr`.
+
+Not covered: `SECCOMP_RET_TRACE` and `SECCOMP_RET_USER_NOTIF`, which count as killing the process here; an errno
+above 4095, which Linux cuts to 4095; and an answer that Linux doesn't know. Such an answer ends the process, but
+beside another filter's answer it has the place of its number, so for example `ERRNO` (5) wins over 6. Here it always
+wins. The same holds for `SECCOMP_RET_USER_NOTIF` and `SECCOMP_RET_TRACE`: beside a stricter answer, such as `ERRNO`,
+Linux takes the stricter one. This needs two filters or more.
 -/
 @[expose] public section
 set_option autoImplicit false

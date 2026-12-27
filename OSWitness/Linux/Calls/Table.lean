@@ -16,7 +16,8 @@ public import OSWitness.Linux.Calls.TableDefs
 * `seccomp`: strict mode allows exactly read, write, exit and rt_sigreturn and kills the thread
   otherwise (kernel/seccomp.c:1056-1084; arm64 defines no `__NR_uprobe`/`__NR_uretprobe`). With no
   filters, everything is allowed. With filters, the action is `filterAction filters n args`, a
-  parameter: `seccompFilters` holds the programs as opaque words, and there is no BPF interpreter.
+  parameter: `seccompFilters` holds the programs as opaque words. This table doesn't interpret them;
+  Linux/Seccomp.lean has an evaluator for simple filters.
   The deployment consumer supplies the classifier for its own filters.
 * Footprints, v1: `readsOf` and `writesOf` are `allMemory` for EVERY row: every entry of
   `linuxRowList` (all B2, C1, B4 and B5 rows, and restart_syscall) and every unmodelled row. That
