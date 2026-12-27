@@ -70,6 +70,8 @@ structure LinuxK where
   records the area below the stack down to its RLIMIT_STACK extent as private anonymous read-write
   pages marked here, so a fault there that `expand_stack` (mm/mmap.c) resolves is inside the region
   set (`FaultsByRegion`). A non-FIXED mmap may take such pages; munmap leaves them.
+  Can still hold pages that the stack has grown into: a call that writes to the stack lets it grow, and no
+  row says so (D4701).
   Meant under every top byte, see `regions`. -/
   stackReserve : VA → Prop
   /-- The objects fd 1 and fd 2 named at launch: their bytes are the observable output (C8, B5). -/

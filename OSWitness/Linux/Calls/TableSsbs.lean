@@ -155,7 +155,7 @@ theorem linuxRowList_ssbs : ∀ p ∈ linuxRowList, (p.1 = nrPrctl ∧ p.2 = prc
     Or.inr (identity_ssbs _), Or.inr (queryRow_ssbs _ _), Or.inr prlimit64Row_ssbs,
     Or.inr getrandomRow_ssbs, Or.inr dupRow_ssbs, Or.inr eventfd2Row_ssbs,
     Or.inr epollCreate1Row_ssbs, Or.inr pipe2Row_ssbs, Or.inr fcntlRow_ssbs,
-    Or.inr (andThen_ssbs (unmodelledRow_ssbs false)), Or.inr (keepRow_ssbs _ _ _),
+    Or.inr (andThen_ssbs (unmodelledRow_ssbs true)), Or.inr (keepRow_ssbs _ _ _),
     Or.inr (andThen_ssbs (opaqueKeep_ssbs _ _ _)),
     Or.inr (opaqueKeep_ssbs _ _ _), Or.inr (opaqueKeep_ssbs _ _ _), Or.inr (keepRow_ssbs _ _ _),
     Or.inr (keepRow_ssbs _ _ _), Or.inr epollPwaitRow_ssbs, Or.inr (andThen_ssbs (keepRow_ssbs _ _ _)),

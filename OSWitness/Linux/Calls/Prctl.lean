@@ -54,8 +54,9 @@ def PrctlSsbs (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) : Prop :=
       e.ssbs = ssbsAfter (i.args 2).toNat) ∧
   (¬ (fdArg (i.args 0) = prSetSpeculationCtrl ∧ e.ret = .ok 0#64) → e.ssbs = none)
 
+/-- 524 is `ENOTSUPP` (option 79, include/linux/rseq.h:198, D4701). -/
 def prctlErrnos : List Nat := [EPERM, EBADF, EAGAIN, ENOMEM, EACCES, EFAULT, EBUSY, ENXIO, EINVAL,
-  ERANGE, EOPNOTSUPP, ENODEV]
+  ERANGE, EOPNOTSUPP, ENODEV, 524]
 
 /-- The fields an unmodelled `prctl` option may change (`PR_SET_SECCOMP`, `PR_SET_MM`,
 `PR_SET_VMA`, `PR_PAC_RESET_KEYS` (54) and `PR_SET_TAGGED_ADDR_CTRL` (55), ...). Output,
@@ -110,7 +111,8 @@ def seccompGetNotifSizes : Nat := 3
 /-- `BPF_MAXINSNS`. -/
 def bpfMaxInsns : Nat := 4096
 
-def seccompErrnos : List Nat := [EACCES, EBUSY, EFAULT, EINVAL, ENOMEM, EOPNOTSUPP, EPERM, ESRCH]
+/-- 524 is `ENOTSUPP`: the filter can't be compiled (kernel/bpf/core.c:2635, D4701). -/
+def seccompErrnos : List Nat := [EACCES, EBUSY, EFAULT, EINVAL, ENOMEM, EOPNOTSUPP, EPERM, ESRCH, 524]
 
 /-- The `struct sock_fprog` at X2 (u16 length, u64 filter pointer at +8) names `prog`, whose
 instructions are the 8-byte words at the filter pointer, read from the process's content. -/

@@ -8,7 +8,8 @@ namespace TableLaws
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
-/-- The output, as `linuxExits` reads it: stdout and stderr objects and what was written. -/
+/-- The output, as `linuxExits` reads it: stdout and stderr objects and what was written.
+`write`, `writev`, `ioctl` and the calls without a model that are marked as output change an output object (D4701). -/
 def OutKept (k k' : LinuxK) : Prop :=
   k'.written = k.written ∧ k'.stdoutObj = k.stdoutObj ∧ k'.stderrObj = k.stderrObj
 

@@ -96,7 +96,9 @@ def MemConfinedRes (bs : List Buffer) (m m' : VA → Option (BitVec 8)) : Prop :
 
 /-- Mapping changes outside `rs` only in residency (a page faulted in or reclaimed: present on one
 side only), or in the hardware AF/DBM state of a mapping present on both sides. `rs` is closed under
-top-byte aliases (`InBuffersT`): a page-table edit for `rs` is seen at every alias (D2475). -/
+top-byte aliases (`InBuffersT`): a page-table edit for `rs` is seen at every alias (D2475).
+If a call writes into a page that the program has only read so far, Linux gives it a new physical page.
+Put the environment step `ContentPreserving` before the call for that (D4701). -/
 def MapConfinedRes (rs : List Buffer) (m m' : VA → Option MapEntry) : Prop :=
   ∀ va, ¬ InBuffersT rs va →
     m va = none ∨ m' va = none ∨ ∃ e e', m va = some e ∧ m' va = some e' ∧ SameUpToHW e e'
@@ -105,7 +107,10 @@ def MapConfinedRes (rs : List Buffer) (m m' : VA → Option MapEntry) : Prop :=
 return PC) are kept. Memory changes only in `writes` and mappings only in `mapEdits`, up to
 residency changes during the call (a page the call touches is faulted in, or a page is
 reclaimed; ledger F1, D1568). The regions and the content the process owns are kept outside them
-(`CallOutcome`: `RegionsConfined` and content through `stored`). -/
+(`CallOutcome`: `RegionsConfined` and content through `stored`).
+Not covered: a program that has mapped the same shared memory twice; a call that writes into one mapping
+changes the other, too. Not covered: buffers registered with userfaultfd for kernel faults, where a call can
+wait after it has written a part (fs/userfaultfd.c:431-543). On GB10 only root can do that (D4701). -/
 def CallEffect.FramedSsbs {K : Type} (e : CallEffect K) (u u' : UserSide) : Prop :=
   u'.regs = { e.ret.regs u.regs with ssbs := e.ssbs.getD u.regs.ssbs } ∧
     MemConfinedRes e.writes u.mem u'.mem ∧ MapConfinedRes e.mapEdits u.map u'.map

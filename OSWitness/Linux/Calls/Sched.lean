@@ -31,7 +31,7 @@ def schedParamSize : Nat := 4
 
 def schedSetschedulerReads (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 2, schedParamSize⟩]
 def schedSetschedulerRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v => v = 0)
-  [EINVAL, EPERM, ESRCH, EFAULT]
+  [EACCES, EBUSY, EINVAL, EPERM, ESRCH, EFAULT]
 
 def schedGetschedulerRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ _ => True)
   [EINVAL, EPERM, ESRCH]

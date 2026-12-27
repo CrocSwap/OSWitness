@@ -14,7 +14,7 @@ New descriptors are the lowest free ones (`alloc_fd`). A new kernel object (pipe
 epoll) is fresh: no descriptor refers to it, it has no output, and it does not discard.
 State that is not modelled (offsets, epoll interest sets, file status flags, locks, socket
 state, `VM_LOCKED`) is abstracted away, so those calls keep `K`. `ioctl` is device-specific and
-gets the permissive row (`unmodelledRow false`). `epoll_pwait` is modelled for a null signal mask:
+gets the permissive row (`unmodelledRow true`: on a terminal `TCXONC` can send one byte). `epoll_pwait` is modelled for a null signal mask:
 with a mask Linux can deliver a signal that was blocked before the call, which the row leaves out.
 -/
 @[expose] public noncomputable section
@@ -111,7 +111,7 @@ def ioctlReads (args : Fin 6 → BitVec 64) : List Buffer := unmodelledReads arg
 def ioctlWrites (args : Fin 6 → BitVec 64) : List Buffer := unmodelledWrites args
 /-- As a call without a model, and any new signals may be pending in the caller, because the drivers differ;
 for example `SIGWINCH` after `TIOCSWINSZ` (drivers/tty/tty_io.c:2336, D4701). -/
-def ioctlRow : CallRow LinuxK Nat := (unmodelledRow false).andThen fun i k k' =>
+def ioctlRow : CallRow LinuxK Nat := (unmodelledRow true).andThen fun i k k' =>
   ∃ mine shared, k' = withSig k { k.sig with
     pending := fun t => if t = i.tid then k.sig.pending t ||| mine else k.sig.pending t
     sharedPending := k.sig.sharedPending ||| shared }

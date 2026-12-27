@@ -220,8 +220,8 @@ theorem unmodelledRow_good (o : Bool) : RowGood o (unmodelledRow o) := by
     exact ⟨hw ho, rfl, rfl⟩
   all_goals cases hd
 
-theorem ioctlRow_good : RowGood false ioctlRow :=
-  sigAfter_good (fun _ _ _ ⟨_, _, h⟩ => ⟨_, h⟩) (unmodelledRow_good false)
+theorem ioctlRow_good : RowGood true ioctlRow :=
+  sigAfter_good (fun _ _ _ ⟨_, _, h⟩ => ⟨_, h⟩) (unmodelledRow_good true)
 
 theorem lseekRow_good : RowGood false lseekRow := keepRow_good false _ _ _
 theorem faccessatRow_good : RowGood false faccessatRow := keepRow_good false _ _ _

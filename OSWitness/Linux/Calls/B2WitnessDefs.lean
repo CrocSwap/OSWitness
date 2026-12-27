@@ -8,7 +8,7 @@ open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
 /-- The modelled B2 calls whose rows may change `written`. -/
-def b2OutputCalls : List Nat := [nrWrite, nrWritev]
+def b2OutputCalls : List Nat := [nrIoctl, nrWrite, nrWritev]
 
 /-! Witnesses and helpers live in `OSWitness.Linux.B2Witness` (G-exec: no public name clashes). -/
 

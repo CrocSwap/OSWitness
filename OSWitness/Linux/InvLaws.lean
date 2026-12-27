@@ -258,8 +258,8 @@ private theorem unmodelledRow_good (o : Bool) : RowGoodT o (unmodelledRow o) := 
     exact ⟨hw ho, rfl, rfl⟩
   all_goals cases hd
 
-private theorem ioctlRow_good : RowGoodT false ioctlRow :=
-  sigAfter_good (fun _ _ _ ⟨_, _, h⟩ => ⟨_, h⟩) (unmodelledRow_good false)
+private theorem ioctlRow_good : RowGoodT true ioctlRow :=
+  sigAfter_good (fun _ _ _ ⟨_, _, h⟩ => ⟨_, h⟩) (unmodelledRow_good true)
 
 private theorem lseekRow_good : RowGoodT false lseekRow := keepRow_good false _ _ _
 private theorem faccessatRow_good : RowGoodT false faccessatRow := keepRow_good false _ _ _

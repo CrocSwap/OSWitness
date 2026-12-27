@@ -77,7 +77,7 @@ theorem linuxRow_ownerKept (hl : ∀ p ∈ linuxRowList, RowGood (decide (p.1 �
 /-! ## The table: every listed row is good, so the laws hold for `linuxOS` -/
 
 /-- Every `linuxRowList` entry (B2 rows here, B1/B4/B5 rows from `RowGoodSve`, restart_syscall as
-`unmodelledRow false`). Only `write` (64) and `writev` (66) are output calls in the list. -/
+`unmodelledRow false`). Only `ioctl` (29), `write` (64) and `writev` (66) are output calls in the list. -/
 theorem linuxRowList_good :
     ∀ p ∈ linuxRowList, RowGood (decide (p.1 ∈ linuxOutputCalls)) p.2 := by
   simp only [linuxRowList, List.forall_mem_cons]
@@ -89,7 +89,7 @@ theorem linuxRowList_good :
     RowGood.mono _ getpidRow_good, RowGood.mono _ gettidRow_good, RowGood.mono _ sysinfoRow_good,
     RowGood.mono _ prlimit64Row_good, RowGood.mono _ getrandomRow_good, RowGood.mono _ dupRow_good,
     RowGood.mono _ eventfd2Row_good, RowGood.mono _ epollCreate1Row_good,
-    RowGood.mono _ pipe2Row_good, RowGood.mono _ fcntlRow_good, RowGood.mono _ ioctlRow_good,
+    RowGood.mono _ pipe2Row_good, RowGood.mono _ fcntlRow_good, good_out ioctlRow_good (by decide),
     RowGood.mono _ lseekRow_good, RowGood.mono _ getdents64Row_good,
     RowGood.mono _ readlinkatRow_good, RowGood.mono _ getcwdRow_good,
     RowGood.mono _ faccessatRow_good, RowGood.mono _ epollCtlRow_good,
