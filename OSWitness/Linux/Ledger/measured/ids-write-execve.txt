@@ -1,0 +1,46 @@
+Linux 7.0.0-1019-nvidia aarch64, 2026-12-27
+ok  getuid: the whole register is the id                                   1002
+ok  getresuid: 0, three ids written                                        0
+ok  getresuid, second address bad: EFAULT                                  -14
+ok    the first id is written all the same                                 1002
+ok  setuid(own id, upper bits set): 0, reads 32 bits                       0
+ok  setuid(-1): EINVAL                                                     -22
+ok  setuid(0) without rights: EPERM                                        -1
+ok  setresuid(own three times): 0                                          0
+ok  setresuid(-1,-1,-1): 0                                                 0
+ok  setresuid(-1,0,-1): EPERM                                              -1
+ok  setreuid(own,-1): 0                                                    0
+ok  setresgid(own,-1,own): 0                                               0
+ok  the user ids are as before                                             0
+ok  setfsuid(0): gives the old id, no error                                1002
+ok  setfsuid(-1): still the old id                                         1002
+ok  dumpable after all that (1 = kept)                                     1
+ok  getgroups(0): the number                                               4
+ok  getgroups(64): the same number                                         4
+ok    nothing written behind the list                                      117901063
+ok  getgroups(1) with more groups: EINVAL                                  -22
+ok  getgroups(-1): EINVAL                                                  -22
+ok  getgroups, bad address: EFAULT                                         -14
+ok  setgroups without rights: EPERM                                        -1
+ok  new user namespace: getuid gives 65534                                 65534
+--  uid_map can't be written here: errno 1, not measured
+ok  madvise(DONTNEED with an upper bit set): 0                             0
+ok    the byte is 0 now                                                    0
+ok  madvise(only an upper bit) = NORMAL: 0                                 0
+ok  madvise(9999): EINVAL                                                  -22
+ok  write to /dev/full: ENOSPC                                             -28
+ok  write to a full pipe: EAGAIN                                           -11
+ok    no byte more in the pipe                                             0
+ok  write to a full pipe, handler without SA_RESTART: EINTR                -4
+ok    no byte more in the pipe                                             0
+ok  the same with room for a part: a short count, no error                 8192
+ok    exactly the count is in the pipe                                     8192
+ok  write without a reader: EPIPE                                          -32
+ok    SIGPIPE is pending                                                   1
+ok  before: SIGIO isn't pending                                            0
+ok  execve of a file without a known format: ENOEXEC                       -8
+ok    SIGIO is pending now                                                 1
+ok  execve of a file that isn't there: ENOENT                              -2
+ok  execve, bad address of the path: EFAULT                                -14
+ok  execve with argv = 0: the new program gets one empty text              1
+all as expected, 0 bad
