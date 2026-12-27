@@ -247,7 +247,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.VvarMapped":
         "cf72d5dcf03ee86e29e499e17dd850c6ea473e13fb613a3fa60bb7d3bcc58011",
     "OSWitness.Linux.munmapRow":
-        "544e2a8c350c823d5dc8d8dbeaffb0ae29d77bfb0bf4bfe4e18889148ed0984b",
+        "320376b14950b594f82f395a10ee8624d6c4c663af78a8bc457ac82158ea0f61",
     "OSWitness.Linux.madviseRow":
         "934e8d0e0b85f7da8c98ffbdea1f8b3449b3b00366d18b0e0bf7b3db41e4f3ec",
     "OSWitness.Linux.openatRow":

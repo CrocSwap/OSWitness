@@ -11,7 +11,8 @@ give SIGSEGV (`classifyWith`).
 
 Not covered:
 * Another process changes the limit with `prlimit64`.
-* A mapping below the stack is removed after the call. Linux may then let the stack grow there, and the record doesn't.
+* The program removes pages of its own stack, or a mapping that lies where the stack would grow, before or after the
+  call. Linux may let the stack grow there again, and our rules give SIGSEGV.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
