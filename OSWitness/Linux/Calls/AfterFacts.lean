@@ -4,7 +4,7 @@ public import OSWitness.Linux.Calls.Table
 /-!
 # The rows of `Calls/After.lean`: numbers, and what each allows
 
-* Each of the seven numbers stands in one list only.
+* Each of the eight numbers stands in one list only.
 * Each row allows the change that it is there for.
 -/
 @[expose] public section
@@ -17,7 +17,7 @@ theorem after_numbers : (linuxRowList.map (·.1)).Nodup ∧ ∀ p ∈ afterRowLi
     p.1 ∉ unmodelledCalls.map (·.nr) ∧ p.1 ∉ uncoveredCalls.map (·.nr) := by
   refine ⟨by decide, ?_⟩
   simp only [afterRowList, List.forall_mem_cons]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ h => nomatch h⟩ <;> decide
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ h => nomatch h⟩ <;> decide
 
 variable {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
 

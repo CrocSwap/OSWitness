@@ -169,16 +169,34 @@ theorem clockNanosleepRow_good : RowGood false clockNanosleepRow := by
   · cases hd; exact good_of_eq hf hk
   · cases hd
 
+theorem limitSet_good {out : Bool} {res : Nat} {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
+    (hf : e.Framed i.user u') (h : LimitSet res i.k e u') :
+    e.FramedSsbs i.user u' ∧ space.RegionsConfined i.k e ∧ (out = false → OutKept i.k e.k') ∧ OwnerKept i.k e.k' := by
+  obtain ⟨lim, ⟨-, hk⟩ | ⟨-, b, hb, -, -, -, -, p, -, rg, st, sr, hk, hall⟩⟩ := h
+  · exact good_of_tame hf (by rw [hk]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩)
+  · refine ⟨hf.2, fun va out => ?_, fun _ => by rw [hk]; exact ⟨rfl, rfl, rfl⟩, by rw [hk]; exact ⟨rfl, rfl⟩⟩
+    show e.k'.regions va = i.k.regions va
+    rw [hb] at out
+    rw [hk]
+    exact ((hall va).1 fun ⟨w, hw, ha⟩ => out ⟨w, ⟨b, List.mem_singleton.mpr rfl, hw⟩, ha⟩).1
+
 theorem prlimit64Row_good : RowGood false prlimit64Row := by
-  rintro i e u' ⟨e', u'', hd, -, hf, -, hm⟩
+  rintro i e u' ⟨e', u'', hd, hf, -, hm⟩
   cases hd
   rcases hret : e.ret with v | n <;> rw [hret] at hm
-  · rcases hm.2.2 with hk | ⟨-, lim, hk⟩
-    · exact good_of_eq hf hk
-    · exact good_of_tame hf (by rw [hk]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩)
-  · rcases hm.2 with hk | ⟨-, -, -, lim, hk⟩
-    · exact good_of_eq hf hk
-    · exact good_of_tame hf (by rw [hk]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩)
+  · rcases hm.2.2 with hk | ⟨-, h⟩
+    · exact good_of_eq hf hk.2
+    · exact limitSet_good hf h
+  · rcases hm.2 with hk | ⟨-, -, -, h⟩
+    · exact good_of_eq hf hk.2
+    · exact limitSet_good hf h
+
+theorem setrlimitRow_good : RowGood false setrlimitRow := by
+  rintro i e u' ⟨e', u'', hd, hf, -, hm⟩
+  cases hd
+  rcases hret : e.ret with v | n <;> rw [hret] at hm
+  · exact limitSet_good hf hm.2
+  · exact good_of_eq hf hm.2.2
 
 theorem getrandomRow_good : RowGood false getrandomRow := by
   rintro i e u' (h | ⟨_, hd⟩ | ⟨_, _, hd⟩)

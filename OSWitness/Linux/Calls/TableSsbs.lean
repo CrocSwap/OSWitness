@@ -104,7 +104,10 @@ theorem clockNanosleepRow_ssbs : ∀ i e u', clockNanosleepRow i (.done e u') �
   · cases hd
 
 theorem prlimit64Row_ssbs : ∀ i e u', prlimit64Row i (.done e u') → e.ssbs = none := by
-  rintro i e u' ⟨e', u'', hd, -, hf, -⟩; cases hd; exact hf.1
+  rintro i e u' ⟨e', u'', hd, hf, -⟩; cases hd; exact hf.1
+
+theorem setrlimitRow_ssbs : ∀ i e u', setrlimitRow i (.done e u') → e.ssbs = none := by
+  rintro i e u' ⟨e', u'', hd, hf, -⟩; cases hd; exact hf.1
 
 theorem getrandomRow_ssbs : ∀ i e u', getrandomRow i (.done e u') → e.ssbs = none := by
   rintro i e u' (h | ⟨_, hd⟩ | ⟨_, _, hd⟩)
@@ -181,7 +184,7 @@ theorem linuxRowList_ssbs : ∀ p ∈ linuxRowList, (p.1 = nrPrctl ∧ p.2 = prc
     Or.inr (andThen_ssbs (unmodelledRow_ssbs false)), Or.inr (andThen_ssbs (unmodelledRow_ssbs false)),
     Or.inr (andThen_ssbs (unmodelledRow_ssbs false)), Or.inr (andThen_ssbs (unmodelledRow_ssbs false)),
     Or.inr (andThen_ssbs (unmodelledRow_ssbs false)), Or.inr (andThen_ssbs (unmodelledRow_ssbs false)),
-    fun _ h => nomatch h⟩
+    Or.inr setrlimitRow_ssbs, fun _ h => nomatch h⟩
 
 /-- burn-3 S1: the only completed call result that edits PSTATE.SSBS is a successful
 `prctl(PR_SET_SPECULATION_CTRL, …)` (call 167, option 53). -/

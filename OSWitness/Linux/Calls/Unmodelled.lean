@@ -21,7 +21,7 @@ a signal chosen with `F_SETSIG`.
 `setuid` and related calls can reset `dumpable` (kernel/cred.c:382-388). One thing is not covered:
 `ppoll` with a signal mask can deliver a signal that was blocked before the call. Don't use its row in that case.
 
-34 more calls have an effect, at once or later, that this row doesn't describe (`uncoveredCalls`, D4769). Their
+33 more calls have an effect, at once or later, that this row doesn't describe (`uncoveredCalls`, D4769). Their
 row, `uncoveredRow`, allows everything that this row allows, and it also lets the record end at the call as
 `Termination.notCovered`.
 
@@ -284,7 +284,8 @@ def unmodelledRow (output : Bool) : CallRow LinuxK Nat := fun i r =>
 
 /-- Calls with an effect, at once or later, that `unmodelledRow` doesn't describe (D4769). Examples: a new program
 (`execve`), work that Linux does after the call has returned (`io_submit`, io_uring), a wait with another signal mask
-(`rt_sigsuspend`), a descriptor table for one thread (`unshare`), and other limits (`setrlimit`). What a timer does later (`setitimer`) is a signal from outside, so it is not in this list. -/
+(`rt_sigsuspend`), and a descriptor table for one thread (`unshare`). What a timer does later (`setitimer`) is a signal
+from outside, so it is not in this list. -/
 def uncoveredCalls : List UnmodelledCall := [
   ⟨0, "io_setup", false⟩,
   ⟨2, "io_submit", true⟩,
@@ -298,7 +299,6 @@ def uncoveredCalls : List UnmodelledCall := [
   ⟨117, "ptrace", false⟩,
   ⟨133, "rt_sigsuspend", false⟩,
   ⟨142, "reboot", false⟩,
-  ⟨164, "setrlimit", false⟩,
   ⟨196, "shmat", false⟩,
   ⟨221, "execve", false⟩,
   ⟨240, "rt_tgsigqueueinfo", false⟩,

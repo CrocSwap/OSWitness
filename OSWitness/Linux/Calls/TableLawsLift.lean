@@ -121,7 +121,8 @@ theorem linuxRowList_good :
     RowGood.mono _ (unmodelledRow_good false),
     RowGood.mono _ timerChangeRow_good, RowGood.mono _ timerChangeRow_good,
     RowGood.mono _ sigtimedwaitRow_good, RowGood.mono _ sigqueueRow_good, RowGood.mono _ unlockRow_good,
-    RowGood.mono _ unlockRow_good, RowGood.mono _ unlockRow_good, fun _ h => nomatch h⟩
+    RowGood.mono _ unlockRow_good, RowGood.mono _ unlockRow_good,
+    RowGood.mono _ setrlimitRow_good, fun _ h => nomatch h⟩
 
 theorem linuxOS_callsFramed : (linuxOS vvar vdso fa).CallsFramed :=
   linuxOS_callsFramed_of vvar vdso fa linuxRowList_good

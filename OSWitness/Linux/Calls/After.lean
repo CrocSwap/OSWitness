@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.Calls.Unmodelled
+public import OSWitness.Linux.Calls.Query
 public import OSWitness.Linux.Kill
 public import OSWitness.Linux.SigFrame
 /-!
@@ -13,6 +14,8 @@ Each of these calls may do everything that `unmodelledRow` allows, and after tha
   (kernel/time/posix-timers.c:308, :932, :1033; kernel/signal.c:660).
 * `rt_sigtimedwait` (137): it takes a waiting signal of its thread or of the process.
 * `rt_sigqueueinfo` (138): it sends any signal, perhaps to the caller's own process.
+
+`setrlimit` (164) stands in `Calls/Query.lean`, next to `prlimit64`.
 
 What a timer or `mq_notify` does later is a signal from outside, see `Deploy.SignalArrival`; with SIGKILL it is an
 external kill.
@@ -50,7 +53,8 @@ def sigqueueRow : CallRow LinuxK Nat := (unmodelledRow false).andThen Queued
 /-- Numbers and rows of the calls in this file. -/
 def afterRowList : List (Nat × CallRow LinuxK Nat) :=
   [(110, timerChangeRow), (111, timerChangeRow), (137, sigtimedwaitRow), (138, sigqueueRow), (229, unlockRow),
-    (231, unlockRow), (284, unlockRow)]
+    (231, unlockRow), (284, unlockRow),
+    (nrSetrlimit, setrlimitRow)]
 
 end OSWitness.Linux
 end

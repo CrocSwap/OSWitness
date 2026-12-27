@@ -300,7 +300,7 @@ theorem prlimit64Row_admits (i : CallInput LinuxK Nat) (u' : UserSide)
     (hm : MemConfinedRes (prlimit64Writes i.args) i.user.mem u'.mem)
     (hmap : u'.map = i.user.map) :
     prlimit64Row i (.done ⟨.ok 0, prlimit64Writes i.args, [], i.k, none⟩ u') :=
-  ⟨_, u', rfl, rfl, framed_of hr hm hmap, fun _ hb => hb, rfl, rfl, Or.inl rfl⟩
+  ⟨_, u', rfl, framed_of hr hm hmap, fun _ hb => hb, rfl, rfl, Or.inl ⟨rfl, rfl⟩⟩
 
 /-- `prlimit64(0, res, &new, bad)`: the new limit is set, then the copy of the old one fails with `EFAULT`
 (kernel/sys.c:1792, :1801, D4701). -/
@@ -310,8 +310,8 @@ theorem prlimit64Row_admits_efault (i : CallInput LinuxK Nat) (lim : Nat × Nat)
     (hm : MemConfinedRes [] i.user.mem u'.mem) (hmap : u'.map = i.user.map) :
     prlimit64Row i (.done ⟨.err EFAULT, [], [],
       { i.k with rlimits := fun res => if res = fdArg (i.args 1) then lim else i.k.rlimits res }, none⟩ u') :=
-  ⟨_, u', rfl, rfl, framed_of hr hm hmap, (fun _ hb => nomatch hb), by decide,
-    Or.inr ⟨rfl, hnew, hold, lim, rfl⟩⟩
+  ⟨_, u', rfl, framed_of hr hm hmap, (fun _ hb => nomatch hb), by decide,
+    Or.inr ⟨rfl, hnew, hold, lim, Or.inl ⟨rfl, rfl⟩⟩⟩
 
 /-- `readlinkat(AT_FDCWD, "/proc/self/exe", buf, 4096)`: the path length `n ≤ 4096`. -/
 theorem readlinkatRow_admits (i : CallInput LinuxK Nat) (n : BitVec 64)
