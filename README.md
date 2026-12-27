@@ -63,14 +63,15 @@ lake build
 - **Linux keeps the contract.** We studied a specific kernel and tested what we could, but this is evidence rather than
   proof.
 - **Some of our rules don't match Linux yet.** The lists in [`OSWitness/Linux/Ledger`](OSWitness/Linux/Ledger) mark a
-  rule `pending` while it is open. If we know what is wrong, the row says it. A rule that is marked `accepted` can be
-  wrong, too: AI readers have compared nearly all of our rules with the source of Linux, and more than 130 of their
-  reports name a possible difference in an accepted rule. These reports are about special or rare cases, and several can
-  have the same cause. We have not checked these one by one yet. Of the reports that we have checked, many were right.
-  Known differences are, for example, that a failed call of `mmap` at a fixed address can still remove old pages, and
-  that a write to a pipe can return a count and raise SIGPIPE, too. A system call that is in none of our lists is not
-  covered: our contract says that it returns ENOSYS. For most of these calls that is wrong, for example for `nanosleep`
-  and `execve`. Other rules have been changed and wait for approval.
+  rule `pending` while it is open. If we know what is wrong, the lists say it, except for what we found after this
+  version was closed: that comes with a later version. A rule that is marked `accepted` can be wrong, too: AI readers
+  have compared nearly all of our rules with the source of Linux, and more than 130 of their reports name a possible
+  difference in an accepted rule. These reports are about special or rare cases, and several can have the same cause. We
+  have not checked these one by one yet. Of the reports that we have checked, many were right. Known differences are,
+  for example, that a failed call of `mmap` at a fixed address can still remove old pages, and that a write to a pipe
+  can return a count and raise SIGPIPE, too. A system call that is in none of our lists is not covered: our contract
+  says that it returns ENOSYS. For most of these calls that is wrong, for example for `nanosleep` and `execve`. Other
+  rules have been changed and wait for approval.
 - **The machine stays as configured.** Many checks look at the start and end of a run. They can't prove that nothing
   changed in between.
 - **Everything [IsaWitness](https://github.com/CrocSwap/IsaWitness) relies on**, since OSWitness is built on it.
