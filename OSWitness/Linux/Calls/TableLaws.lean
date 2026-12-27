@@ -300,6 +300,13 @@ theorem getgroupsRow_good : RowGood false getgroupsRow := by
 theorem namespaceRow_good : RowGood false namespaceRow :=
   after_good (by rintro i k _ (rfl | rfl) <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩) (unmodelledRow_good false)
 
+theorem execveRow_good : RowGood false execveRow := by
+  refine sigAfter_good (fun _ _ _ h => sent_sig (n := 0) (Or.inl rfl) h) ?_
+  rintro i e u' (⟨_, _, _, hd, -⟩ | ⟨e', u'', hd, hk, -, hf, -⟩ | ⟨_, hd⟩ | ⟨_, _, hd⟩ | hd)
+  · cases hd
+  · cases hd; exact good_of_eq hf hk
+  all_goals cases hd
+
 theorem idRowList_good : ∀ p ∈ idRowList, RowGood false p.2 := by
   simp only [idRowList, List.forall_mem_cons]
   exact ⟨setIdsRow_good _, setIdsRow_good _, setIdsRow_good _, setIdsRow_good _, setIdsRow_good _,

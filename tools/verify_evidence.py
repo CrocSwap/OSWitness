@@ -55,7 +55,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.sigreturnWith":
         "6a34d18bf6ba037b33a3079e599b34f4f021066af02068afb20f8e822a27e11a",
     "OSWitness.Linux.linuxRowList":
-        "0c826c223c95ebec868832211bccd67fc522a2e6bba8e82fe4a83ae752a45c67",
+        "ffade3098245e4c932965381b7bb50e60bfe873f20c6debabb1f1018bec66782",
     "OSWitness.Linux.linuxExits":
         "a251e6dcbe64dfd1796fb50dcef82b40e60db9b0c5627750a9c3cad2fd1ea79c",
     "OSWitness.Linux.fcntlRow":
@@ -271,7 +271,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.tgkillRow":
         "09d36b2dec5829a9209f154114c62b81e5a4c33f44e8bd7b3a487d351680733b",
     "OSWitness.Linux.linuxRow":
-        "01a23f9f354526c334f038f6ecfcc6168e541b6e4c99adb30d6be7046d16dfc2",
+        "6b88f5e95a43097758c9def50a3a416f333358c04015a3a66f869d8d02239f23",
     "OSWitness.Linux.WriteErrPost":
         "8902ab0cce5ae784202c62f90ae7ba0145c9ddfedb0c79a561525fe473b02e0c",
     "OSWitness.Linux.linuxLaunch":

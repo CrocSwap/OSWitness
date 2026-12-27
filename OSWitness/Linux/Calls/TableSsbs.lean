@@ -84,6 +84,13 @@ theorem getThreeRow_ssbs (get : Ids → IdSet) : ∀ i e u', getThreeRow get i (
 theorem getgroupsRow_ssbs : ∀ i e u', getgroupsRow i (.done e u') → e.ssbs = none := by
   rintro i e u' ⟨e', u'', hd, -, -, hf, -⟩; cases hd; exact hf.1
 
+theorem execveRow_ssbs : ∀ i e u', execveRow i (.done e u') → e.ssbs = none := by
+  refine andThen_ssbs ?_
+  rintro i e u' (⟨_, _, _, hd, -⟩ | ⟨e', u'', hd, -, -, hf, -⟩ | ⟨_, hd⟩ | ⟨_, _, hd⟩ | hd)
+  · cases hd
+  · cases hd; exact hf.1
+  all_goals cases hd
+
 theorem idRowList_ssbs : ∀ p ∈ idRowList, ∀ i e u', p.2 i (.done e u') → e.ssbs = none := by
   simp only [idRowList, List.forall_mem_cons]
   exact ⟨setIdsRow_ssbs _, setIdsRow_ssbs _, setIdsRow_ssbs _, setIdsRow_ssbs _,
@@ -179,8 +186,8 @@ theorem prctlRow_ssbs : ∀ i e u', prctlRow i (.done e u') → e.ssbs ≠ none 
 /-- Each listed entry is `prctl`, or a row whose completed results never edit SSBS. -/
 theorem linuxRowList_ssbs : ∀ p ∈ linuxRowList, (p.1 = nrPrctl ∧ p.2 = prctlRow) ∨
     ∀ i e u', p.2 i (.done e u') → e.ssbs = none := by
-  rw [linuxRowList, List.forall_mem_append]
-  refine ⟨?_, fun p hp => Or.inr (idRowList_ssbs p hp)⟩
+  rw [linuxRowList, List.forall_mem_append, List.forall_mem_append]
+  refine ⟨⟨?_, fun p hp => Or.inr (idRowList_ssbs p hp)⟩, List.forall_mem_singleton.mpr (Or.inr execveRow_ssbs)⟩
   simp only [afterRowList, List.cons_append, List.nil_append, List.forall_mem_cons]
   refine ⟨Or.inr readRow_ssbs, Or.inr writeRow_ssbs, Or.inr openatRow_ssbs, Or.inr closeRow_ssbs,
     Or.inr fstatRow_ssbs, Or.inr newfstatatRow_ssbs, Or.inr (queryRow_ssbs _ _),

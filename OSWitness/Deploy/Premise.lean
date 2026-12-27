@@ -219,13 +219,19 @@ signal and SIGSYS `si_code`). Covers every terminal reason, not only the three n
 `notCovered` is no end of the process (D4769). A run is recorded up to its first call with an effect, at once or later,
 that our rules don't describe. States, memory and output are those before the call; what the call or a program
 started by it prints is not in the output. If one of several threads makes the call, the record ends for all. Such a
-record is marked as not covered, never as a run that still goes on. -/
+record is marked as not covered, never as a run that still goes on.
+
+`replaced`: the program has started another one in its place (`execve`). The record ends at this call. States and output
+are those before the call, and so is the memory, except for the words that Linux also writes when a thread ends
+(`clear_child_tid`, robust futexes). What the new program does or prints is not in it. It ends for all threads: what they
+did until Linux stopped them stands before the call. -/
 inductive StopCause where
   | exitCall
   | seccompKill
   | externalKill
   | fatalSignal
   | notCovered
+  | replaced
 
 /-- The observed terminal stop of one history, with the recorded cause and the exact terminal
 writes per output stream (F3, F5). The receipt is the observed ending of one history (`Ending`
@@ -274,6 +280,8 @@ def CauseOK (k : O.K) (tid : O.Tid) (z : Stop) : Prop :=
   | .fatalSignal => ∃ sig core, z.reason = .killed sig core
   | .notCovered => ∃ t, z.via = .entry t ∧ SvcEntry z.pre t ∧ z.reason = .notCovered ∧
       O.SvcEvent (userSide t) k tid (.terminal z.reason) ∧ (∀ p, ¬ z.writes p) ∧ z.termOut = ([], [])
+  | .replaced => ∃ t, z.via = .entry t ∧ SvcEntry z.pre t ∧ (∃ path argv envp, z.reason = .replaced path argv envp) ∧
+      O.SvcEvent (userSide t) k tid (.terminal z.reason) ∧ z.termOut = ([], [])
 
 /-- F3 terminal law. Output is exactly the last kernel state's output followed by the
 recorded terminal writes per stream. Memory writes lie in the OS terminal footprint `termFP`

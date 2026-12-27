@@ -55,6 +55,39 @@ theorem Narrow.cause {k : O.K} {t : State} :
   | .seccompKill, h => h.1
   | .externalKill, h => h.1
 
+/-- Fixed test. A stop that says "replaced", as its cause or as its reason, is none of the endings of `Narrow`. -/
+theorem Narrow.not_replaced {k : O.K} {t : State} {c : Call.EndCause} (h : Narrow O k tid z t c) :
+    z.cause ≠ .replaced ∧ ∀ path argv envp, z.reason ≠ .replaced path argv envp := by
+  refine ⟨fun e => ?_, fun path argv envp hr => ?_⟩
+  · have hc := Narrow.cause h
+    rw [e] at hc
+    cases c <;> cases hc
+  · cases c with
+    | exitCall => obtain ⟨-, _, h⟩ := h; rw [hr] at h; cases h
+    | externalKill => obtain ⟨-, _, -, h⟩ := h; rw [hr] at h; cases h
+    | seccompKill =>
+      obtain ⟨-, -, -, he, hs⟩ := h
+      rw [hr] at he
+      unfold OSContract.SvcEvent at he
+      rcases hs with hs | hs | ⟨_, hs⟩ <;> rw [hs] at he <;> cases he
+
+/-- Fixed test. When a program starts another one in its place, Linux may still write a word of the terminal footprint, for
+example a robust futex: with such a word added to its writes the stop still fulfils the law. -/
+theorem replaced_word {termFP : O.K → O.Tid → Nat → Prop} {k : O.K} (h : TerminalLaw O termFP k tid z)
+    (c : z.cause = .replaced) {p : Nat} (hp : termFP k tid p) :
+    TerminalLaw O termFP k tid { z with writes := fun q => q = p ∨ z.writes q } := by
+  obtain ⟨out, inside, cause⟩ := h
+  refine ⟨out, fun q hq => hq.elim (fun e => e ▸ hp) (inside q), ?_⟩
+  unfold CauseOK at cause ⊢
+  simp only [c] at cause ⊢
+  exact cause
+
+/-- Fixed test. A byte outside the terminal footprint is as before, also when the program starts another one. -/
+theorem replaced_elsewhere {termFP : O.K → O.Tid → Nat → Prop} {k : O.K}
+    (h : EndpointF O real termFP tid k s x (some z)) {p : Nat} (hp : ¬ termFP k tid p) :
+    z.finalMem[p]? = z.pre.mem[p]? :=
+  h.1.2.2.2.1 p fun w => hp (h.2.2.1 p w)
+
 theorem StopCause.ofEnd_inj :
     ∀ {c c' : Call.EndCause}, StopCause.ofEnd c = StopCause.ofEnd c' → c = c'
   | .exitCall, .exitCall, _ => rfl

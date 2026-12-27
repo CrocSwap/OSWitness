@@ -47,7 +47,9 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
 - **Two types of cores.** On the GB10, only the Cortex-A725 keeps the fields LEN and STRIDE of the register FPCR, and only
   the Cortex-X925 keeps bits 28 to 31 of FPSR. When Linux moves a thread to a core of the other type, these bits become 0
   and stay 0. Our rules keep them. This matters only for a program that sets these bits itself.
-- **33 Linux calls,** for example `ptrace`, `execve` and the calls of io_uring. Our rules don't say everything that Linux
+- **A program that starts another one in its place** with `execve`. Our record ends there with the path, the arguments and
+  the environment. It says nothing about the new program, and `Standard.Covered` doesn't exclude this call.
+- **32 Linux calls,** for example `ptrace`, `execveat` and the calls of io_uring. Our rules don't say everything that Linux
   does there. The model allows nearly any result of such a call. What else the call does, at once or later, is missing.
   In our model a run may therefore end at such a call, and it is then marked as not covered. It may also go on without
   the missing effects. **A statement about the time after such a call can then be false on Linux.** `Standard.Covered` in

@@ -24,6 +24,9 @@ inductive Termination where
   /-- The record ends at a call that has an effect, at once or later, that the OS rules don't describe (D4769).
   This is not the end of the program, and nothing is promised about what follows. -/
   | notCovered
+  /-- The program has started another one in its place: `path` with the arguments `argv` and the environment `envp`, as
+  the caller gives them. The record ends here; nothing is said about the new program. -/
+  | replaced (path : List (BitVec 8)) (argv envp : List (List (BitVec 8)))
 
 /-- The result of one kernel event. -/
 inductive EventOutcome (K Tid : Type) where

@@ -338,6 +338,13 @@ private theorem getgroupsRow_good : RowGoodT false getgroupsRow := by
 private theorem namespaceRow_good : RowGoodT false namespaceRow :=
   after_good (by rintro i k _ (rfl | rfl) <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) (unmodelledRow_good false)
 
+private theorem execveRow_good : RowGoodT false execveRow := by
+  refine sigAfter_good (fun _ _ _ h => sent_sig (n := 0) (Or.inl rfl) h) ?_
+  rintro i e u' (⟨_, _, _, hd, -⟩ | ⟨e', u'', hd, hk, -, hf, -⟩ | ⟨_, hd⟩ | ⟨_, _, hd⟩ | hd)
+  · cases hd
+  · cases hd; exact good_of_eq hf hk
+  all_goals cases hd
+
 private theorem idRowList_good : ∀ p ∈ idRowList, RowGoodT false p.2 := by
   simp only [idRowList, List.forall_mem_cons]
   exact ⟨setIdsRow_good _, setIdsRow_good _, setIdsRow_good _, setIdsRow_good _, setIdsRow_good _,
@@ -622,8 +629,8 @@ private theorem clone3Row_keeps : RowKeeps clone3Row := by
   · cases h; exact Keeps.of_eq (by rw [hk])
 
 private theorem linuxRowList_keeps : ∀ p ∈ linuxRowList, RowKeeps p.2 := by
-  rw [linuxRowList, List.forall_mem_append]
-  refine ⟨?_, fun p hp => rowKeeps_of_goodT (idRowList_good p hp)⟩
+  rw [linuxRowList, List.forall_mem_append, List.forall_mem_append]
+  refine ⟨⟨?_, fun p hp => rowKeeps_of_goodT (idRowList_good p hp)⟩, List.forall_mem_singleton.mpr (rowKeeps_of_goodT execveRow_good)⟩
   simp only [afterRowList, List.cons_append, List.nil_append, List.forall_mem_cons]
   refine ⟨rowKeeps_of_goodT readRow_good, rowKeeps_of_goodT writeRow_good,
     rowKeeps_of_goodT openatRow_good, rowKeeps_of_goodT closeRow_good,
