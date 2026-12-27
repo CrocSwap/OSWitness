@@ -28,7 +28,9 @@ Kernel state: the process has one thread; output so far is empty and fd 1 and fd
 output objects; the heap is empty and page-aligned (`mm->brk = mm->start_brk`,
 fs/binfmt_elf.c `load_elf_binary`, randomized by `arch_randomize_brk` to a page); the auxiliary
 vector is complete (`AuxvComplete`, A-F8) with `AT_PAGESZ` 4096; the stack growth area
-(`stackReserve`, B1) is recorded as private anonymous read-write pages.
+(`stackReserve`, B1) is recorded as private anonymous read-write pages. This does not cover a
+file that asks for an executable stack (`PT_GNU_STACK` with `PF_X`): Linux makes the stack and its
+growth area executable too.
 
 D2127/D2129, per-exec fields (execve builds a fresh mm, `bprm_mm_init` fs/exec.c:256 -> `mm_alloc`):
 * `mlockedAll = false`: the new mm's `def_flags` is the old one masked to `VM_INIT_DEF_MASK`
