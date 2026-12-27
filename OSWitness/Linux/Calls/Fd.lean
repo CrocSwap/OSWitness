@@ -84,7 +84,7 @@ def nrFcntl : Nat := 25
 def fDupfd : Nat := 0
 def fDupfdCloexec : Nat := 1030
 def fcntlErrnos : List Nat := [EACCES, EAGAIN, EBADF, EBUSY, EFAULT, EINTR, EINVAL, EMFILE, ENOLCK,
-  ENOTDIR, EPERM, EDEADLK, ESRCH, ENOMEM]
+  ENOTDIR, EPERM, EDEADLK, ESRCH, ENOMEM, EOVERFLOW]
 
 /-- The command argument as `unsigned int`. -/
 def fcntlCmd (args : Fin 6 → BitVec 64) : Nat := fdArg (args 1)
@@ -119,7 +119,7 @@ def ioctlRow : CallRow LinuxK Nat := (unmodelledRow false).andThen fun i k k' =>
 def nrLseek : Nat := 62
 /-- Offsets are not modelled: any result, `K` kept. -/
 def lseekRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ _ => True)
-  [EBADF, EINVAL, ENXIO, EOVERFLOW, ESPIPE]
+  [EBADF, EINVAL, ENOMEM, ENXIO, EOVERFLOW, EPERM, ESPIPE, ESRCH]
 
 def nrGetdents64 : Nat := 61
 def getdents64Row : CallRow LinuxK Nat :=

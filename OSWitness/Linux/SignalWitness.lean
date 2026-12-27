@@ -84,6 +84,108 @@ theorem sigaltstack_admits (u : UserSide) (k : LinuxK) (tid : Nat) (ss : VA) (sp
     right; right
     exact ⟨a, Or.inr ⟨hss, r24, sp, fl, sz, rsp, rfl', rsz, hu⟩, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩
 
+/-! ## A buffer that the program can read keeps the exact answer (D4701) -/
+
+private theorem readable_ok {k : LinuxK} {m : VA → Option (BitVec 8)} {p : VA} {n w : Nat}
+    (hv : readLE m p n = some w) (low : p.toNat + n ≤ 2 ^ 48)
+    (rd : ∀ j < n, space.Allows k (p + BitVec.ofNat 64 j) .read) :
+    ¬ (readLE m p n = none ∨ 2 ^ 48 < p.toNat + n ∨ ∃ j < n, ¬ space.Allows k (p + BitVec.ofNat 64 j) .read) := by
+  rintro (h | h | ⟨j, hj, h⟩)
+  · cases hv.symm.trans h
+  · omega
+  · exact h (rd j hj)
+
+/-- `rt_sigprocmask` with a readable `set` and a valid `how` installs exactly the new mask. -/
+theorem sigprocmaskRow_exact {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide} {w : Nat}
+    {b : BitVec 64} (h8 : (i.args 3).toNat = 8) (hs : i.args 1 ≠ 0#64)
+    (low : (i.args 1).toNat + 8 ≤ 2 ^ 48)
+    (rd : ∀ j < 8, space.Allows i.k (i.args 1 + BitVec.ofNat 64 j) .read)
+    (hv : readLE (space.content i.k i.user) (i.args 1) 8 = some w)
+    (hb : newMask (intArg (i.args 0)) (i.k.sig.blocked i.tid) (BitVec.ofNat 64 w) = some b)
+    (h : sigprocmaskRow i (.done e u')) :
+    e.k' = setBlocked i.k i.tid b ∧ (i.args 2 = 0#64 → e.ret = .ok 0#64) := by
+  obtain ⟨e', u'', hd, -, -, h⟩ := h
+  cases hd
+  rcases h with ⟨n, -⟩ | ⟨-, -, bad, -⟩ | ⟨-, -, ⟨x, hx, hn⟩, -⟩ | ⟨-, hk, ho⟩
+  · exact absurd h8 n
+  · exact (readable_ok hv low rd bad).elim
+  · cases Option.some.inj (hv.symm.trans hx)
+    cases hb.symm.trans hn
+  · refine ⟨?_, fun z => ?_⟩
+    · rcases hk with ⟨z, -⟩ | ⟨x, c, hx, hn, hk⟩
+      · exact absurd z hs
+      · cases Option.some.inj (hv.symm.trans hx)
+        cases Option.some.inj (hb.symm.trans hn)
+        exact hk
+    · rcases ho with ⟨-, -, hr⟩ | ⟨nz, -⟩
+      · exact hr
+      · exact absurd z nz
+
+/-- `rt_sigaction` with a readable `act`, for a signal whose action may be changed, installs exactly that action. -/
+theorem sigactionRow_exact {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide} {w h f r m : Nat}
+    (h8 : (i.args 3).toNat = 8) (hs : i.args 1 ≠ 0#64) (low : (i.args 1).toNat + 32 ≤ 2 ^ 48)
+    (rd : ∀ j < 32, space.Allows i.k (i.args 1 + BitVec.ofNat 64 j) .read)
+    (hv : readLE (space.content i.k i.user) (i.args 1) 32 = some w)
+    (rh : readLE (space.content i.k i.user) (i.args 1) 8 = some h)
+    (rf : readLE (space.content i.k i.user) (i.args 1 + 8#64) 8 = some f)
+    (rr : readLE (space.content i.k i.user) (i.args 1 + 16#64) 8 = some r)
+    (rm : readLE (space.content i.k i.user) (i.args 1 + 24#64) 8 = some m)
+    (valid : validSig (intArg (i.args 0)) = true) (notKO : kernelOnly (intArg (i.args 0)) = false)
+    (hmut : (i.k.sig.action (intArg (i.args 0))).flags &&& saImmutable = 0#64)
+    (hr : sigactionRow i (.done e u')) :
+    e.k' = installAction i.k (intArg (i.args 0)) (dispOf h f r m) ∧ (i.args 2 = 0#64 → e.ret = .ok 0#64) := by
+  obtain ⟨e', u'', hd, -, -, hr⟩ := hr
+  cases hd
+  rcases hr with ⟨n, -⟩ | ⟨-, -, bad, -⟩ | ⟨-, -, bad, -⟩ | ⟨-, -, -, -, hk, ho⟩
+  · exact absurd h8 n
+  · exact (readable_ok hv low rd bad).elim
+  · rcases bad with b | ⟨-, b⟩ | b
+    · cases valid.symm.trans b
+    · cases notKO.symm.trans b
+    · exact absurd hmut b
+  · refine ⟨?_, fun z => ?_⟩
+    · rcases hk with ⟨z, -⟩ | ⟨h', f', r', m', a, b, c, d, hk⟩
+      · exact absurd z hs
+      · cases Option.some.inj (rh.symm.trans a)
+        cases Option.some.inj (rf.symm.trans b)
+        cases Option.some.inj (rr.symm.trans c)
+        cases Option.some.inj (rm.symm.trans d)
+        exact hk
+    · rcases ho with ⟨-, -, ho⟩ | ⟨nz, -⟩
+      · exact ho
+      · exact absurd z nz
+
+/-- `sigaltstack` with a readable `ss` that `do_sigaltstack` accepts sets exactly that stack. -/
+theorem sigaltstackRow_exact {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
+    {w sp fl sz : Nat} {new : AltStack} (hs : i.args 0 ≠ 0#64) (low : (i.args 0).toNat + 24 ≤ 2 ^ 48)
+    (rd : ∀ j < 24, space.Allows i.k (i.args 0 + BitVec.ofNat 64 j) .read)
+    (hv : readLE (space.content i.k i.user) (i.args 0) 24 = some w)
+    (rsp : readLE (space.content i.k i.user) (i.args 0) 8 = some sp)
+    (rfl' : readLE (space.content i.k i.user) (i.args 0 + 8#64) 4 = some fl)
+    (rsz : readLE (space.content i.k i.user) (i.args 0 + 16#64) 8 = some sz)
+    (hu : altStackUpdate (i.k.sig.altStack i.tid) i.user.regs.sp (BitVec.ofNat 64 sp) (BitVec.ofNat 32 fl) sz =
+      .inr new) (h : sigaltstackRow i (.done e u')) :
+    e.k' = setAltStack i.k i.tid new ∧ (i.args 1 = 0#64 → e.ret = .ok 0#64) := by
+  obtain ⟨e', u'', hd, -, -, h⟩ := h
+  cases hd
+  rcases h with ⟨-, bad, -⟩ | ⟨-, -, a, b, c, err, ha, hb, hc, hn, -⟩ | ⟨n, hn, hk, ho⟩
+  · exact (readable_ok hv low rd bad).elim
+  · cases Option.some.inj (rsp.symm.trans ha)
+    cases Option.some.inj (rfl'.symm.trans hb)
+    cases Option.some.inj (rsz.symm.trans hc)
+    cases hu.symm.trans hn
+  · refine ⟨?_, fun z => ?_⟩
+    · rcases hn with ⟨z, -⟩ | ⟨-, -, a, b, c, ha, hb, hc, hn⟩
+      · exact absurd z hs
+      · cases Option.some.inj (rsp.symm.trans ha)
+        cases Option.some.inj (rfl'.symm.trans hb)
+        cases Option.some.inj (rsz.symm.trans hc)
+        cases Sum.inr.inj (hu.symm.trans hn)
+        exact hk
+    · rcases ho with ⟨-, -, hr⟩ | ⟨nz, -⟩
+      · exact hr
+      · exact absurd z nz
+
 /-! ## C3 (B3) -/
 
 /-- E2 guard page: an abort at an address the region set does not allow is classified SIGSEGV. -/

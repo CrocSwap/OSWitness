@@ -51,13 +51,17 @@ def altStackUpdate (cur : AltStack) (usp : BitVec 64) (sp : BitVec 64) (flags : 
   else .inr ⟨sp, size, flags⟩
 
 def sigaltstackRow : CallRow LinuxK Nat := fun i r =>
+  -- `EFAULT` also if the program may not read the bytes, or for an address above the user range, for example a
+  -- tagged one (arch/arm64/include/asm/uaccess.h:38-50, D4701). A readable buffer: `B4Witness.sigaltstackRow_exact`.
   let uss := i.args 0
   let uoss := i.args 1
   let mem := space.content i.k i.user
   let cur := i.k.sig.altStack i.tid
   let usp := i.user.regs.sp
   ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
-    ((uss ≠ 0#64 ∧ readLE mem uss 24 = none ∧ e.ret = .err EFAULT ∧ e.writes = [] ∧ e.k' = i.k) ∨
+    ((uss ≠ 0#64 ∧ (readLE mem uss 24 = none ∨ 2 ^ 48 < uss.toNat + 24 ∨
+          ∃ j < 24, ¬ space.Allows i.k (uss + BitVec.ofNat 64 j) .read) ∧
+        e.ret = .err EFAULT ∧ e.writes = [] ∧ e.k' = i.k) ∨
      (uss ≠ 0#64 ∧ readLE mem uss 24 ≠ none ∧
         ∃ sp fl sz err, readLE mem uss 8 = some sp ∧ readLE mem (uss + 8#64) 4 = some fl ∧
           readLE mem (uss + 16#64) 8 = some sz ∧

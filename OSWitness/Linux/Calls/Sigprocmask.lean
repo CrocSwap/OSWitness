@@ -28,6 +28,8 @@ def setBlocked (k : LinuxK) (tid : Nat) (b : BitVec 64) : LinuxK :=
   withSig k { k.sig with blocked := fun t => if t = tid then b else k.sig.blocked t }
 
 def sigprocmaskRow : CallRow LinuxK Nat := fun i r =>
+  -- `EFAULT` also if the program may not read the bytes, or for an address above the user range, for example a
+  -- tagged one (arch/arm64/include/asm/uaccess.h:38-50, D4701). A readable buffer: `B4Witness.sigprocmaskRow_exact`.
   let how := intArg (i.args 0)
   let set := i.args 1
   let oset := i.args 2
@@ -35,7 +37,8 @@ def sigprocmaskRow : CallRow LinuxK Nat := fun i r =>
   let old := i.k.sig.blocked i.tid
   ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
     (((i.args 3).toNat ≠ 8 ∧ e.ret = .err EINVAL ∧ e.writes = [] ∧ e.k' = i.k) ∨
-     ((i.args 3).toNat = 8 ∧ set ≠ 0#64 ∧ readLE mem set 8 = none ∧
+     ((i.args 3).toNat = 8 ∧ set ≠ 0#64 ∧ (readLE mem set 8 = none ∨ 2 ^ 48 < set.toNat + 8 ∨
+          ∃ j < 8, ¬ space.Allows i.k (set + BitVec.ofNat 64 j) .read) ∧
         e.ret = .err EFAULT ∧ e.writes = [] ∧ e.k' = i.k) ∨
      ((i.args 3).toNat = 8 ∧ set ≠ 0#64 ∧ (∃ v, readLE mem set 8 = some v ∧
         newMask how old (BitVec.ofNat 64 v) = none) ∧

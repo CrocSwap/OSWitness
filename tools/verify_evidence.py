@@ -50,6 +50,22 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.closeErrnos":
+        "7414a45140afddbb64c60e40dd9dc1320921cdb99b2b21c61880e893a037177a",
+    "OSWitness.Linux.writeReads":
+        "97c9d17d0dc00bd2bf62aebf622ecece83d11cf4ee84497a0578a70e8bed9130",
+    "OSWitness.Linux.readReads":
+        "a230138d62730250b2e8b125c1d98d3228c05d5eaf75e934c800db8b9d38aeec",
+    "OSWitness.Linux.lseekRow":
+        "89f7593dcbcf4b2211af963ea2f980efb53c76f4543c973989feff97f9a4c55c",
+    "OSWitness.Linux.fcntlErrnos":
+        "3210119069ea49990c244d01e53cdea8d42d2917a69b09bbabe75aa75e077338",
+    "OSWitness.Linux.sigactionRow":
+        "ba70b19f25c8ad082550090d7876285a5d66bbbdaf537a7a38b10dd734364333",
+    "OSWitness.Linux.sigaltstackRow":
+        "c95c6fa6b44f1a84cc98ae28c5f5ac46c4302cae2e4337d5af286fe64b53fd68",
+    "OSWitness.Linux.sigprocmaskRow":
+        "8dcdb341945518e75da8aab33b16b776baf20c9c210c0573a377bbeb1f94044f",
     "OSWitness.Linux.externalKillSigs":
         "ce24bc071627aaafe91bd592448f638297026df6060d7ded248229e1fb19650b",
     "OSWitness.Linux.readlinkatRow":
@@ -97,13 +113,13 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.silentWith":
         "5d2930d73d353918381e465411229bbd51e845e10b6dae7a0ba3d698785664b7",
     "OSWitness.Linux.readErrnos":
-        "1a9483bb765ec867df0af327fc0577dc285e7f8853920781f7cce44c5b914e22",
+        "0390bca9994c6a3e354069a360aabf570da208f55c70ff186ba960e20665e4a7",
     "OSWitness.Linux.getdents64Row":
         "178f4b34b5c832848b483fd02a23c0136282b56c795e5bb90414b34f674e7307",
     "OSWitness.Linux.unmodelledRow":
         "47b55965bbaf6bf9c1f598570989c31a514f0fb100268d929e8e734ab07099f6",
     "OSWitness.Linux.readRow":
-        "9983be5ad143226e6cb800fe1e373df365204de07113e449a32d6ff8bf2978f0",
+        "90245194fd8ebbc0eceaf11ce7ec222daaa94698e2549b57f907878081ebcdc1",
     "OSWitness.Linux.closeRow":
         "032e1916f6a65c8e8d7d1349152bb6178feac2be3749669d6e5bcf2cab7fa4de",
     "OSWitness.Linux.shutdownRow":

@@ -41,6 +41,8 @@ def WritesAction (m : VA → Option (BitVec 8)) (va : VA) (d : Disposition) : Pr
     WritesLE m (va + 16#64) 8 d.restorer.toNat ∧ WritesLE m (va + 24#64) 8 d.mask.toNat
 
 def sigactionRow : CallRow LinuxK Nat := fun i r =>
+  -- `EFAULT` also if the program may not read the bytes, or for an address above the user range, for example a
+  -- tagged one (arch/arm64/include/asm/uaccess.h:38-50, D4701). A readable buffer: `B4Witness.sigactionRow_exact`.
   let n := intArg (i.args 0)
   let act := i.args 1
   let oact := i.args 2
@@ -48,7 +50,8 @@ def sigactionRow : CallRow LinuxK Nat := fun i r =>
   let old := i.k.sig.action n
   ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
     (((i.args 3).toNat ≠ 8 ∧ e.ret = .err EINVAL ∧ e.writes = [] ∧ e.k' = i.k) ∨
-     ((i.args 3).toNat = 8 ∧ act ≠ 0#64 ∧ readLE mem act 32 = none ∧
+     ((i.args 3).toNat = 8 ∧ act ≠ 0#64 ∧ (readLE mem act 32 = none ∨ 2 ^ 48 < act.toNat + 32 ∨
+          ∃ j < 32, ¬ space.Allows i.k (act + BitVec.ofNat 64 j) .read) ∧
         e.ret = .err EFAULT ∧ e.writes = [] ∧ e.k' = i.k) ∨
      ((i.args 3).toNat = 8 ∧ (act = 0#64 ∨ readLE mem act 32 ≠ none) ∧
         (validSig n = false ∨ (act ≠ 0#64 ∧ kernelOnly n = true) ∨

@@ -47,7 +47,8 @@ def nrGetrandom : Nat := 278
 
 /-- `clock_gettime(clk, tp)`: a NULL `tp` is `EFAULT`, so the buffer is always named. -/
 def clockGettimeWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, timespecSize⟩]
-/-- `ENODEV`: an auxiliary clock (16-23) while disabled (kernel/time/timekeeping.c). -/
+/-- `ENODEV`: an auxiliary clock (16-23) while disabled (kernel/time/timekeeping.c). Not covered, here and in
+`clockGetresRow`: the clock of a device such as `/dev/ptp0` (kernel/time/posix-clock.c:248-283). GB10 has none. -/
 def clockGettimeRow : CallRow LinuxK Nat := queryRow clockGettimeWrites [EINVAL, EFAULT, ENODEV]
 
 /-- `clock_getres(clk, res)`: a NULL `res` is allowed and writes nothing. -/
