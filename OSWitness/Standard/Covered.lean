@@ -44,8 +44,7 @@ It speaks only of runs of one thread (`SeqRunK` has only steps of `main`), not o
 be the one of the claim beside it: if no run satisfies `P`, this is true for no reason.
 
 Only the 51 calls of `uncoveredCalls` are meant. Other gaps are not in it, for example `ppoll` (73) and `epoll_pwait`
-(22) with a signal mask, where Linux can deliver a signal that is blocked outside the call, and a signal chosen with
-`F_SETSIG`. The lists in Linux/Ledger name more. -/
+(22) with a signal mask, where Linux can deliver a signal that is blocked outside the call. The lists in Linux/Ledger name more. -/
 def Covered (P : RealRun → O.K → Prop) (main : Nat) : Prop :=
   ∀ k s t, ReachedAt O real D tidOf P main k s → EntryStep real s t →
     ¬ O.Event s t k (tidOf main) (.terminal .notCovered)

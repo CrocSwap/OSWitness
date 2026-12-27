@@ -16,8 +16,8 @@ of `K` is kept, including any field added later. It may also block, or restart a
 memory (`ppoll`/`pselect6` write the remaining timeout before `restart_block`; D1596 (6)).
 
 A call can send its caller a signal: `sendto` to a closed peer raises `SIGPIPE` (measured on GB10),
-and urgent data to a socket of its own raises `SIGURG` (net/unix/af_unix.c:2364). A signal chosen with
-`F_SETSIG` is not covered.
+and urgent data to a socket of its own raises `SIGURG` (net/unix/af_unix.c:2364). `Arrived` covers
+a signal chosen with `F_SETSIG`.
 `setuid` and related calls can reset `dumpable` (kernel/cred.c:382-388). One thing is not covered:
 `ppoll` with a signal mask can deliver a signal that was blocked before the call. Don't use its row in that case.
 

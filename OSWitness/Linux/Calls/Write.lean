@@ -15,7 +15,7 @@ A call can leave signals pending in its caller (D4701):
   written, Linux raises the signal and returns the count so far (fs/pipe.c:501-507);
 * `SIGXFSZ` (25) with `EFBIG` at the file-size limit (fs/read_write.c:1719);
 * `SIGIO` (29) with any count or error, for the thread or the process, if the caller is also the owner of the other
-  end and that end has `O_ASYNC` (fs/pipe.c:597, measured on GB10). A signal chosen with `F_SETSIG` is not covered.
+  end and that end has `O_ASYNC` (fs/pipe.c:597, measured on GB10). `Arrived` covers one chosen with `F_SETSIG`.
 
 Not covered: a named pipe whose time can't be updated after the write. Linux then returns that error
 although the bytes are in the pipe (fs/pipe.c:603-617).

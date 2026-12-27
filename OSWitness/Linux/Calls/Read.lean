@@ -32,7 +32,7 @@ def readWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, (args 2
 
 /-- A completed `read` may leave `SIGIO` (29) pending in its caller, if the caller also owns the other end
 and that end has `O_ASYNC`, or if it has asked for notices about the file or its directory (measured on GB10,
-D4701). A signal chosen with `F_SETSIG` is not covered. -/
+D4701). `Arrived` covers a signal chosen with `F_SETSIG`. -/
 def readRow : CallRow LinuxK Nat := CallRow.andThen (fun i r =>
   (outRead 1 2 readErrnos i r ∧
     ∀ e u' n, r = .done e u' → e.ret = .ok n →
