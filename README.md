@@ -63,17 +63,18 @@ lake build
 - **Linux keeps the contract.** We studied a specific kernel and tested what we could, but this is evidence rather than
   proof.
 - **Some of our rules don't match Linux yet.** The lists in [`OSWitness/Linux/Ledger`](OSWitness/Linux/Ledger) mark a
-  rule `pending` while it is open. If we know what is wrong, the lists usually say it. What we found after this version
-  was closed comes with a later version. A rule that is marked `accepted` can be wrong, too. AI readers have compared
-  nearly all of our rules with the source of Linux. When this version was closed, we had not yet checked more than 130
-  of their reports about accepted rules. Since then we have checked most of these, and most were right, at least in
-  part. Known differences are, for example, that a failed call of `mmap` at a fixed address can still remove old pages,
-  and that Linux can start two signal handlers in one return to the program. Our rules are also wrong where a program
-  starts another one with `vfork`, `posix_spawn` or `system`, because that one can change the memory of the program that
-  starts it, and where memory is mapped twice with `MAP_SHARED`, because a change at one address then shows at the
-  other, too. A system call that is in none of our lists is not covered: our contract says that it returns ENOSYS. For
-  most of these calls that is wrong, for example for `nanosleep` and `execve`. Other rules have been changed and wait
-  for approval.
+  rule `pending` while it is open. If we know what is wrong, the lists or the comments in the Lean files say it in most
+  cases, but not in all. A rule that is marked `accepted` can be wrong, too. AI readers have compared nearly all of our
+  rules with the source of Linux. We have checked most of their reports, and most were right, at least in part. A few we
+  have not checked yet. For many of the right ones we have either repaired the rule, or the lists or the comments in the
+  Lean files say what is not covered. Known differences are, for example, that a failed call of `mmap` at a fixed
+  address can still remove old pages, and that Linux can start two signal handlers in one return to the program. Some
+  common cases are not covered: memory that is mapped twice with `MAP_SHARED`, because a change at one address then
+  shows at the other, too; several threads, if one opens or closes descriptors or changes the arguments while another
+  one is in a call, or if they have different seccomp filters; and a program started with `vfork`, `posix_spawn` or
+  `system` that changes the memory mappings or leaves a process behind that shares the memory. A system call that is in
+  none of our lists is not covered: our contract says that it returns ENOSYS. For most of these calls that is wrong, for
+  example for `setitimer` and `execve`. Other rules have been changed and wait for approval.
 - **The machine stays as configured.** Many checks look at the start and end of a run. They can't prove that nothing
   changed in between.
 - **Everything [IsaWitness](https://github.com/CrocSwap/IsaWitness) relies on**, since OSWitness is built on it.
