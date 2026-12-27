@@ -124,8 +124,8 @@ def lseekRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ _ => True)
 def nrGetdents64 : Nat := 61
 def getdents64Row : CallRow LinuxK Nat :=
   -- `SIGIO`, if the program has asked for notices about the directory (fs/readdir.c:110, D4701)
-  -- `EIO` and `ENOMEM`: a FUSE file system (fs/fuse/readdir.c:138, 392)
-  (opaqueKeep 1 2 [EBADF, EFAULT, EINVAL, EIO, ENOENT, ENOMEM, ENOTDIR]).andThen
+  -- every error number, because of FUSE
+  (opaqueKeep 1 2 anyErrno).andThen
     (fun i k k' => ∃ k₁, SentThr k k₁ i.tid 29 ∧ SentProc k₁ k' 29)
 def getdents64Writes (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, (args 2).toNat⟩]
 

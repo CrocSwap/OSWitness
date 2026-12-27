@@ -27,11 +27,8 @@ def nrMadvise : Nat := 233
 
 def EHWPOISON : Nat := 133
 
-/-- The return values documented at mm/madvise.c:1997-2009, plus EINTR (killable lock, :1783),
-EACCES (:1027), EFAULT and EHWPOISON (populate, :985-987), EBUSY (`MADV_COLLAPSE`, mm/khugepaged.c:2748),
-EOPNOTSUPP (`MADV_REMOVE`, fs/open.c:337). -/
-def madviseErrnos : List Nat :=
-  [EACCES, EAGAIN, EBADF, EBUSY, EFAULT, EHWPOISON, EINTR, EINVAL, EIO, ENOMEM, EOPNOTSUPP, EPERM]
+/-- The errors of `madvise`: every number. `MADV_REMOVE` calls the file system, which chooses the number. -/
+def madviseErrnos : List Nat := anyErrno
 
 def madvDontneed : Nat := 4
 def madvFree : Nat := 8
@@ -54,10 +51,11 @@ def adviceEffect (advice : Nat) (k k' : LinuxK) (u u' : UserSide) (va : VA) : Pr
   else if advice ∈ madvKeeps then SamePage k k' u u' va
   else True
 
+/-- Not covered: `MADV_REMOVE` makes a hole in an output file, and here the output stays as it was (D4701). -/
 def madviseRow : CallRow LinuxK Nat := fun i r =>
   let addr := i.args 0
   let len := (i.args 1).toNat
-  let advice := (i.args 2).toNat
+  let advice := ((i.args 2).setWidth 32).toNat
   let rng : Buffer := ⟨addr, pageRound len⟩
   (∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = [rng] ∧ e.mapEdits = [rng] ∧
     ∃ st lz, e.k' = { i.k with stored := st, lazyFree := lz } ∧

@@ -46,6 +46,7 @@ def openatInstall (i : CallInput LinuxK Nat) (fd : BitVec 64) (k' : LinuxK) : Pr
     ∃ d : FileDesc, d.readable = openReadable (openFlags i.args) ∧
       d.writable = openWritable (openFlags i.args) ∧ k' = i.k.setFd j d
 
+/-- Not covered: `O_TRUNC` empties an output file, and here the output stays as it was (D4701). -/
 def openatRow : CallRow LinuxK Nat := CallRow.andThen (fun i r =>
   (fdCreate none openatInstall i r ∧ ErrIn openatErrnos r) ∨
   (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u'))

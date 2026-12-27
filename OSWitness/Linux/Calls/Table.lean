@@ -74,7 +74,8 @@ theorem linuxCalls_readsDeclared (fa : List (List Nat) → Nat → (Fin 6 → Bi
   exact ⟨fun e u' hr => ⟨u', hr, fun _ _ => rfl⟩, fun _ hr => hr,
     fun _ _ u' hr => ⟨u', hr, fun _ _ => rfl⟩, fun _ hr => hr⟩
 
-/-- No modelled number is also census-unmodelled, so `lookup` order does not hide a row. -/
+/-- No number stands twice in `linuxRowList`, so `lookup` hides none of its rows. This says nothing about
+`unmodelledCalls` and `uncoveredCalls`. -/
 theorem linuxRowList_nodup : (linuxRowList.map Prod.fst).Nodup := by decide
 
 /-- `rt_sigreturn` has no row. -/

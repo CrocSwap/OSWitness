@@ -66,12 +66,8 @@ theorem WriteErrPost.sig {i : CallInput LinuxK Nat} {n : Nat} {k' : LinuxK} (h :
   · exact sent_sig h h₂
   · exact sent_sig h h₂
 
-/-- The errors of `write`. For a pipe: `ENOMEM` (fs/pipe.c:515-519), and `EXDEV` = 18 if it has a watch
-queue (fs/pipe.c:451-452). For a socket: `EMSGSIZE` 90, `ECONNRESET` 104, `ENOBUFS` 105, `ENOTCONN` 107 and
-`ECONNREFUSED` 111. `EROFS`: ext4 gives it after an error that made the file system read-only
-(fs/ext4/ext4.h:2333-2334, fs/ext4/file.c:695, D4701). -/
-def writeErrnos : List Nat := [EPERM, EINTR, EIO, EBADF, EAGAIN, EFAULT, EINVAL, EFBIG, ENOSPC,
-  EPIPE, EDESTADDRREQ, EDQUOT, ENOMEM, EROFS, 18, 90, 104, 105, 107, 111]
+/-- The errors of `write` and `writev`: every number, because of sockets and FUSE. -/
+def writeErrnos : List Nat := anyErrno
 
 /-- A-F7b: `write` reads at most `count` bytes at `buf` and writes no user memory. This is an
 over-approximate footprint: a `discards` object reads none (F2), and `readsOf` sees only the

@@ -31,13 +31,22 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
   leaves a process behind that shares the memory.
 - **Calls that wait.** A call that does a part of its work before it waits, for example a long write to a pipe. Linux
   shows this part at once, our rules only at the end of the call.
-- **Error numbers.** Calls on network sockets and on FUSE file systems can fail with error numbers that our lists don't
-  have, for example `ETIMEDOUT` for `read` and `write` on a TCP connection.
-- **Output files.** Some calls change an output file without writing to it: `openat`, `openat2` and `open_by_handle_at`
-  with `O_TRUNC` empty it, and `madvise` and `process_madvise` with `MADV_REMOVE` make a hole in it. An ordinary store
-  into a shared mapping of the file changes it, too. In our rules the output stays as it was there.
+- **Error numbers.** On a FUSE file system the server chooses the error number, so a call such as `openat` can fail with
+  one that our lists don't have. The same is true of a few other file systems and drivers, and of `shutdown` on some
+  sockets. For `read`, `write`, `writev`, `fstat`, `getdents64`, `close` and `madvise` we allow every number from 1 to
+  4095, which is all that Linux has.
+- **User namespaces.** In a new user namespace Linux shows other numbers for the user and group ids as soon as somebody
+  writes the mapping. Our rules keep the numbers that the record has.
+- **Output files.** `openat` with `O_TRUNC` empties an output file, and `madvise` with `MADV_REMOVE` makes a hole in it. An
+  ordinary store into a shared mapping of the file changes it, too. In our rules the output stays as it was there. If
+  `write` or `writev` returns an error, the bytes can still be in the file, for example if it is open with `O_SYNC` or
+  `O_DSYNC`, or on a FUSE file system. On FUSE there can also be more bytes in the file than the call reports. In our
+  rules the output has only what the call reports.
 - **Signal frames.** A program that changes the frame of a signal by hand, or returns from a signal with a frame that
   Linux refuses.
+- **Two types of cores.** On the GB10, only the Cortex-A725 keeps the fields LEN and STRIDE of the register FPCR, and only
+  the Cortex-X925 keeps bits 28 to 31 of FPSR. When Linux moves a thread to a core of the other type, these bits become 0
+  and stay 0. Our rules keep them. This matters only for a program that sets these bits itself.
 - **33 Linux calls,** for example `ptrace`, `execve` and the calls of io_uring. Our rules don't say everything that Linux
   does there. The model allows nearly any result of such a call. What else the call does, at once or later, is missing.
   In our model a run may therefore end at such a call, and it is then marked as not covered. It may also go on without

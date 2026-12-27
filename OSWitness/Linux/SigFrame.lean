@@ -174,7 +174,8 @@ def Arrived (k k' : LinuxK) : Prop :=
 
 /-- The registers as the signal frame saves them. The FPCR fields LEN (bits 18:16) and STRIDE (bits 21:20) keep their
 value on a Cortex-A725 and are 0 on a Cortex-X925, also in the frame, and a move to a Cortex-X925 clears them for good
-(measured on GB10). `fp0` says that both are 0. -/
+(measured on GB10). `fp0` says that both are 0. Not covered: bits 28 to 31 of FPSR, which are 0 in the frame on a
+Cortex-A725 (measured on GB10); here they keep their value. -/
 def frameRegs (r : UserRegs) (fp0 : Bool) : UserRegs :=
   { r with fpControl := if fp0 then r.fpControl &&& ~~~0x370000#64 else r.fpControl }
 
@@ -184,7 +185,9 @@ def frameRegs (r : UserRegs) (fp0 : Bool) : UserRegs :=
 @[simp] theorem frameRegs_vlow (r : UserRegs) (b : Bool) : (frameRegs r b).vlow = r.vlow := rfl
 @[simp] theorem frameRegs_fpStatus (r : UserRegs) (b : Bool) : (frameRegs r b).fpStatus = r.fpStatus := rfl
 
-/-- Delivery of signal `n` to thread `tid` whose handler is a function: frame, entry, state. -/
+/-- Delivery of signal `n` to thread `tid` whose handler is a function: frame, entry, state. Linux clears IL here
+(arch/arm64/kernel/signal.c:1611). The rule keeps it; we know no way for a program to run with IL = 1. If Linux brings a
+page in, or copies one, while it writes the frame, put the step `ContentPreserving` before the entry (D4701). -/
 def HandlerEntry (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat) (u' : UserSide)
     (k' : LinuxK) : Prop :=
   let d := k.sig.action n

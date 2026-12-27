@@ -6,7 +6,7 @@ public import IsaWitness.Cycle.Interface.StateFacts
 
 @[expose] public noncomputable section
 
-/-! # User Lane L1: `L1CycleStartPremises` ↔ `S3HypFullG` (D1040, v10 `Release.Premises.Api`) -/
+/-! # User Lane L1: `L1CycleStartPremises` → `S3HypFullG` (D1040, v10 `Release.Premises.Api`) -/
 
 open IsaWitness.ModelIface.Model
 open IsaWitness.Std IsaWitness.Std.Cycle IsaWitness.Std.Cycle.Proof

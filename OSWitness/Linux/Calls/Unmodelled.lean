@@ -18,6 +18,7 @@ memory (`ppoll`/`pselect6` write the remaining timeout before `restart_block`; D
 A call can send its caller a signal: `sendto` to a closed peer raises `SIGPIPE` (measured on GB10),
 and urgent data to a socket of its own raises `SIGURG` (net/unix/af_unix.c:2364). `Arrived` covers
 a signal chosen with `F_SETSIG`.
+Not covered: `readv` and `preadv2` on a signalfd. They take the signal out of the pending ones, as `read` does.
 The calls that set user and group ids have rows of their own, `Calls/Ids.lean`. One thing is not covered:
 `ppoll` with a signal mask can deliver a signal that was blocked before the call. Don't use its row in that case.
 
@@ -25,7 +26,8 @@ The calls that set user and group ids have rows of their own, `Calls/Ids.lean`. 
 row, `uncoveredRow`, allows everything that this row allows, and it also lets the record end at the call as
 `Termination.notCovered`.
 
-`output = true` marks calls that can write to a descriptor (they belong in `outputCalls`).
+`output = true` marks calls that can change the content of an output file (they belong in `outputCalls`).
+`openat2` and `open_by_handle_at` can empty one with `O_TRUNC`, `process_madvise` can make a hole in it.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -183,7 +185,7 @@ def unmodelledCalls : List UnmodelledCall := [
   ⟨243, "recvmmsg", false⟩,
   ⟨263, "fanotify_mark", false⟩,
   ⟨264, "name_to_handle_at", false⟩,
-  ⟨265, "open_by_handle_at", false⟩,
+  ⟨265, "open_by_handle_at", true⟩,
   ⟨266, "clock_adjtime", false⟩,
   ⟨267, "syncfs", false⟩,
   ⟨269, "sendmmsg", true⟩,
@@ -210,10 +212,10 @@ def unmodelledCalls : List UnmodelledCall := [
   ⟨433, "fspick", false⟩,
   ⟨434, "pidfd_open", false⟩,
   ⟨436, "close_range", false⟩,
-  ⟨437, "openat2", false⟩,
+  ⟨437, "openat2", true⟩,
   ⟨438, "pidfd_getfd", false⟩,
   ⟨439, "faccessat2", false⟩,
-  ⟨440, "process_madvise", false⟩,
+  ⟨440, "process_madvise", true⟩,
   ⟨442, "mount_setattr", false⟩,
   ⟨443, "quotactl_fd", false⟩,
   ⟨444, "landlock_create_ruleset", false⟩,

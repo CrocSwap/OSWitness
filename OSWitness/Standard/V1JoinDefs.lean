@@ -16,14 +16,12 @@ resumes the thread resumes it with the entry user side's view kept on `F` and ag
 
 Scope (boss D1746 decision (b3); wording per reviewer-2). Guaranteed up to the thread's first kernel
 entry; past it, only while the view presents each entry as a resume event. (A `BlockStep` needs an
-`EntryStep`, so the floor is the first kernel entry; a `Stop` predicate also ends the claim, e.g. at
-an EL ≠ 0 state reached by an own step's plain cycle arm, which has no EL0 condition.) It must not
+`EntryStep`, so the floor is the first kernel entry; a `Stop` predicate also ends the claim.) It must not
 be read as "the card's result holds". Reason for stopping at a block: after an own step ends in
 `.block k'`, the next own step starts at the entry state, at EL ≠ 0. `EntryStep` needs EL0
-(`Machine/Boundary.lean`), so the only own step from there is a raw Sail cycle, which the contract
-does not constrain. (b1), a fourth `OwnStep` arm "wake" in `Standard/Statements.lean`, is the spine
-change (Doug) that would carry the claim across a block. The theorems here stay generic, so it plugs
-in.
+(`Machine/Boundary.lean`), and so does the plain cycle arm of `OwnStep`, so the only own step from there is
+its fourth arm, the wake. The theorems here don't use that arm yet, so they don't carry the claim across a
+block.
 
 Preemption (reviewer-2's question). An `Event` is the kernel's whole handling from the entry to the
 return. `.resume` places no bound on what happens in between, and other processes are not threads of

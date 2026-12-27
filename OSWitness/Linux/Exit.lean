@@ -29,15 +29,18 @@ fallocate, change its content (arm64 numbers, scripts/syscall.tbl): io_submit 2 
 ioctl 29 (on a terminal `TCXONC`
 can send one byte, drivers/tty/tty_ioctl.c:963-969, D4701), truncate 45 (by path), ftruncate 46 (truncates a file object: its observable content changes),
 fallocate 47 (punch, zero, extend), write 64, writev 66, pwrite64 68, pwritev 70, sendfile 71, vmsplice 75, splice 76, tee 77,
-sendto 206, sendmsg 211, sendmmsg 269, copy_file_range 285, pwritev2 287, io_uring_enter 426. -/
-def linuxOutputCalls : List Nat := [2, 29, 45, 46, 47, 64, 66, 68, 70, 71, 75, 76, 77, 206, 211, 269, 285, 287, 426]
+sendto 206, sendmsg 211, sendmmsg 269, copy_file_range 285, pwritev2 287, io_uring_enter 426.
+open_by_handle_at 265 and openat2 437 (`O_TRUNC` empties the file), process_madvise 440 (`MADV_REMOVE` makes a hole).
+Not in the list: openat 56 and madvise 233, which can do the same. Their rules keep the output. -/
+def linuxOutputCalls : List Nat := [2, 29, 45, 46, 47, 64, 66, 68, 70, 71, 75, 76, 77, 206, 211, 265, 269, 285, 287, 426, 437, 440]
 
 /-- SIGKILL 9, SIGXCPU 24, SIGXFSZ 25 (include/uapi/asm-generic/signal.h). -/
 def externalKillSigs : List Nat := [9, 24, 25]
 
 /-- Signal `n` is pending, some thread that can take it doesn't block it, its action is the default, and the default
-ends the process without a core dump. Linux then ends the whole process as soon as the signal is sent
-(kernel/signal.c:963-1033, `complete_signal`), and no later call can stop that, for example by blocking the signal. -/
+ends the process without a core dump. Linux often ends the whole process as soon as the signal is sent
+(kernel/signal.c:963-1033, `complete_signal`), and then no later call can stop that, for example by blocking the signal.
+If the thread isn't running and has another signal pending (`wants_signal`, :947-961), this one waits. -/
 def FatalPending (k : LinuxK) (n : Nat) : Prop :=
   1 ≤ n ∧ n ≤ 64 ∧ linuxDefault ⟨n⟩ = .terminate ∧ (k.sig.action n).handler = 0#64 ∧
     ∃ t ∈ k.threads, k.sig.blocked t &&& sigBit n = 0#64 ∧

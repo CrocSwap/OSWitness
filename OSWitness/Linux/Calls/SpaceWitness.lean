@@ -163,7 +163,7 @@ theorem madviseRow_dontneed_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L 
   · dsimp only
     refine ⟨rfl, hA, fun va hc => ⟨fun h => ?_, ?_⟩⟩
     · obtain ⟨r, hr, -⟩ := anon va hc; rw [hr] at h; cases h
-    · have h4 : (BitVec.ofNat 64 madvDontneed).toNat = madvDontneed := by decide
+    · have h4 : ((BitVec.ofNat 64 madvDontneed).setWidth 32).toNat = madvDontneed := by decide
       simp only [adviceEffect, h4, ite_true]
       exact ⟨fun _ _ _ => by simp [AddrSpaceSpec.content, space, dropIn, dontneedK, hc],
         by simp [dontneedK, hc]⟩
@@ -188,7 +188,7 @@ theorem madviseRow_free_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : Bi
   · simp [dropIn, hc] at hm
   · dsimp only
     refine ⟨rfl, hA, fun va hc => ⟨rec va hc, ?_⟩⟩
-    have h8 : (BitVec.ofNat 64 madvFree).toNat = madvFree := by decide
+    have h8 : ((BitVec.ofNat 64 madvFree).setWidth 32).toNat = madvFree := by decide
     have hne : madvFree ≠ madvDontneed := by decide
     simp only [adviceEffect, h8, hne, ite_true]
     exact ⟨by simp [AddrSpaceSpec.content, space, dropIn, freeK, hc], fun _ => by simp [freeK, hc]⟩

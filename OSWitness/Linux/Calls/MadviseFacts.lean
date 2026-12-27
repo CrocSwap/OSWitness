@@ -14,7 +14,7 @@ set_option autoImplicit false
 
 theorem madviseRow_dontneed_zero (i : CallInput LinuxK Nat) (e : CallEffect LinuxK)
     (u' : UserSide) (v : BitVec 64) (h : e.ret = .ok v)
-    (adv : (i.args 2).toNat = madvDontneed) (va : VA)
+    (adv : ((i.args 2).setWidth 32).toNat = madvDontneed) (va : VA)
     (hit : (⟨i.args 0, pageRound (i.args 1).toNat⟩ : Buffer).Contains va)
     (r : Region) (hr : i.k.regions va = some r) (anon : r.backing = .anon)
     (b : BitVec 8) (nz : b ≠ 0#8) (reads : space.content e.k' u' va = some b) :

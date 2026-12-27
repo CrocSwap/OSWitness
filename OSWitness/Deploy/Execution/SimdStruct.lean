@@ -11,7 +11,9 @@ open IsaWitness.ModelIface.Model
 open IsaWitness.Std IsaWitness.Std.Cycle IsaWitness.Std.UserView IsaWitness.Std.Release
 set_option autoImplicit false
 
-/-- [F] Lane L5 (`M3`, A40) contract (`CoreFpSupport` parked per D387/D1040). -/
+/-- [F] Lane L5 (`M3`, A40) contract (`CoreFpSupport` parked per D387/D1040). The result of
+`laneTriple_cycle` is its last two premises, so it says nothing about the machine step. The theorem with content is
+`laneTriple_cycle_universal` in CertiFFI. -/
 class UserSimdStructFacts (canon : InventoryWitnesses) : Prop where
   laneTriple_cycle : ∀ (real : Type) [SailReal real] [SailReal.Laws real]
     {inv : InventoryWitnesses} {s t : State} {c : Translate.Cfg} {acc : AccessDescriptor},

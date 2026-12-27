@@ -20,6 +20,11 @@ def fdArg (x : BitVec 64) : Nat := (x.setWidth 32).toNat
 def ErrIn (es : List Nat) (r : CallResult LinuxK) : Prop :=
   ∀ e u' n, r = .done e u' → e.ret = .err n → n ∈ es
 
+/-- Every error number that Linux has: 1 to 4095 (`MAX_ERRNO`, include/linux/err.h:18-28). A FUSE server chooses the number
+itself, up to 511 (fs/fuse/dev.c:2236). A socket hands over any pending error, for example `ETIMEDOUT`. A few file systems
+and drivers give a higher one, for example 524 from AFS (fs/afs/misc.c:133-134, D4701). -/
+def anyErrno : List Nat := List.range' 1 4095
+
 /-- `fds` with descriptor `j` removed. -/
 def LinuxK.dropFd (k : LinuxK) (j : Nat) : LinuxK :=
   { k with fds := fun m => if m = j then none else k.fds m }

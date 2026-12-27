@@ -13,9 +13,10 @@ at such a call as `Termination.notCovered`. `Covered` is the separate statement 
 no reachable state has an event that ends as not covered. It belongs beside every claim about runs with system
 calls. The claims themselves don't say it.
 
-* `event_notCovered`: such an event is an SVC with one of the 33 numbers that seccomp allows.
+* `event_notCovered`: such an event is an SVC with one of the 33 numbers that seccomp allows or logs.
 * `covered_iff`: so a program is covered exactly if it reaches no such SVC.
 * `Covered.ending`: then no observed ending of the program is "not covered".
+* `Covered.ending_from`: the same, if only the run's own launch record has to satisfy `P`.
 * `svc_notCovered`: at each of the 33 numbers, `execve` for example, the record can end so if seccomp allows or logs
   the call.
 * `cause_notCovered`: the receipt of a record that ends so says it, and only then.
@@ -140,7 +141,7 @@ theorem row_notCovered {n : Nat} {row : CallRow LinuxK Nat} {i : CallInput Linux
 
 variable {vvar vdso : VA} {fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction}
 
-/-- The event ends as not covered only at an SVC with one of the 33 numbers that seccomp allows. -/
+/-- The event ends as not covered only at an SVC with one of the 33 numbers that seccomp allows or logs. -/
 theorem event_notCovered {s t : State} {k : LinuxK} {tid : Nat}
     (h : (linuxOS vvar vdso fa).Event s t k tid (.terminal .notCovered)) :
     (entryOf s t).kind = .sync ∧ (entryOf s t).ec = 0x15#6 ∧
@@ -222,23 +223,54 @@ theorem cause_notCovered {O : OSContract} {k : O.K} {tid : O.Tid} {z : Stop} (h 
   · obtain ⟨_, _, hr⟩ := h; simp [hr]
   · obtain ⟨_, -, -, hr, -⟩ := h; simp [hr]
 
-/-- No observed ending of a covered program is "not covered". `h0` ties the launch records of the run to `P`. -/
-theorem ending {O : OSContract} {real : Type} [Sail.SailReal real] {D : DeploymentConstraints O} {tidOf : Nat → O.Tid}
+/-- The statement of `SeqAArch64`, and the launch record of that run satisfies `P`. This says more than `SeqAArch64`, so
+`Trust` alone doesn't give it. That a run starts with such a record, for example with the filters of `LaunchCfgK`, is a
+fact about the deployment. -/
+def RunFrom (O : OSContract) (real : Type) [Sail.SailReal real] (D : DeploymentConstraints O) (tidOf : Nat → O.Tid)
+    (P : RealRun → O.K → Prop) (termFP : O.K → O.Tid → Nat → Prop) (z : Option Stop) (main : Nat) (x : RealRun) : Prop :=
+  SingleThread main x →
+  ∃ k0 seq ks kf, P x k0 ∧ LaunchK O tidOf main x k0 ∧ LaunchGround O D tidOf main x k0 ∧
+    SeqRunK O real D tidOf main x k0 seq ks ∧
+    (threadStates seq main).map userSide = (x.states main).map userSide ∧
+    ks.getLast? = some kf ∧
+    ∃ s0 sEnd, x.start main = some s0 ∧
+      cutBoundary { s0 with mem := x.init } seq seq.length = some sEnd ∧
+      EndpointF O real termFP (tidOf main) kf sEnd x z
+
+/-- `RunFrom` contains `SeqAArch64`. -/
+theorem RunFrom.seq {O : OSContract} {real : Type} [Sail.SailReal real] {D : DeploymentConstraints O} {tidOf : Nat → O.Tid}
+    {P : RealRun → O.K → Prop} {termFP : O.K → O.Tid → Nat → Prop} {z : Option Stop} {main : Nat} {x : RealRun}
+    (run : RunFrom O real D tidOf P termFP z main x) : SeqAArch64 O real D tidOf termFP z main x := fun one =>
+  have ⟨k0, seq, ks, kf, _, rest⟩ := run one
+  ⟨k0, seq, ks, kf, rest⟩
+
+/-- No observed ending of a covered program is "not covered", if the launch record of the run itself satisfies `P`. Use
+this one for a program that is covered only because of its filter. -/
+theorem ending_from {O : OSContract} {real : Type} [Sail.SailReal real] {D : DeploymentConstraints O} {tidOf : Nat → O.Tid}
     {P : RealRun → O.K → Prop} {main : Nat} (h : Covered O real D tidOf P main)
     {termFP : O.K → O.Tid → Nat → Prop} {x : RealRun} {z : Stop} (one : SingleThread main x)
-    (h0 : ∀ k0, LaunchK O tidOf main x k0 → LaunchGround O D tidOf main x k0 → P x k0)
-    (run : SeqAArch64 O real D tidOf termFP (some z) main x) : z.reason ≠ .notCovered ∧ z.cause ≠ .notCovered := by
-  obtain ⟨k0, seq, ks, kf, hl, hg, hr, -, hk, s0, b, hs, hb, ⟨⟨hregs, hmem⟩, adm, -⟩, -, -, hc⟩ := run one
+    (run : RunFrom O real D tidOf P termFP (some z) main x) : z.reason ≠ .notCovered ∧ z.cause ≠ .notCovered := by
+  obtain ⟨k0, seq, ks, kf, hp, hl, -, hr, -, hk, s0, b, hs, hb, ⟨⟨hregs, hmem⟩, adm, -⟩, -, -, hc⟩ := run one
   have no : z.reason ≠ .notCovered := by
     intro hz
     unfold Stop.Admitted at adm
     rw [hz] at adm
     split at adm
-    · refine h kf z.pre _ ⟨x, k0, seq, ks, s0, seq.length, b, h0 k0 hl hg, hl, hr, hs, ?_, hb, hregs, hmem⟩ adm.1 adm.2
+    · refine h kf z.pre _ ⟨x, k0, seq, ks, s0, seq.length, b, hp, hl, hr, hs, ?_, hb, hregs, hmem⟩ adm.1 adm.2
       rw [← hk, List.getLast?_eq_getElem?, hr.1, Nat.add_sub_cancel]
     · exact returnAs adm.2.2.2
     · cases adm.2
   exact ⟨no, fun h => no ((cause_notCovered hc).mp h)⟩
+
+/-- No observed ending of a covered program is "not covered". `h0` ties the launch records of the run to `P`. -/
+theorem ending {O : OSContract} {real : Type} [Sail.SailReal real] {D : DeploymentConstraints O} {tidOf : Nat → O.Tid}
+    {P : RealRun → O.K → Prop} {main : Nat} (h : Covered O real D tidOf P main)
+    {termFP : O.K → O.Tid → Nat → Prop} {x : RealRun} {z : Stop} (one : SingleThread main x)
+    (h0 : ∀ k0, LaunchK O tidOf main x k0 → LaunchGround O D tidOf main x k0 → P x k0)
+    (run : SeqAArch64 O real D tidOf termFP (some z) main x) : z.reason ≠ .notCovered ∧ z.cause ≠ .notCovered :=
+  ending_from h one fun one =>
+    have ⟨k0, seq, ks, kf, hl, hg, rest⟩ := run one
+    ⟨k0, seq, ks, kf, h0 k0 hl hg, hl, hg, rest⟩
 
 end Covered
 
@@ -264,7 +296,9 @@ theorem covered_iff : Covered (linuxOS vvar vdso fa) real D tidOf P main ↔
     obtain ⟨hk, hec, hc, ha⟩ := Covered.event_notCovered hev
     exact ha.elim (h k s t hs he ⟨hk, hec⟩ hc).1 (h k s t hs he ⟨hk, hec⟩ hc).2
 
-/-- A program is covered if the filter lets none of the 33 calls through at any reachable state. -/
+/-- A program is covered if the filter lets none of the 33 calls through at any reachable state. To use this with
+`Covered.ending`, `P` must hold for every start record that `LaunchK` and `LaunchGround` allow, also for one without
+filters. `Covered.ending_from` asks only for the start record of the run. -/
 theorem covered_of_filter
     (h : ∀ k s, ReachedAt (linuxOS vvar vdso fa) real D tidOf P main k s → ∀ c ∈ uncoveredCalls, ∀ args,
       linuxSeccomp fa k c.nr args ≠ .allow ∧ linuxSeccomp fa k c.nr args ≠ .log) :

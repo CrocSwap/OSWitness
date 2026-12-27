@@ -19,7 +19,8 @@ def nrNewfstatat : Nat := 79
 /-- `sizeof(struct stat)` on arm64. -/
 def statSize : Nat := 128
 
-def fstatErrnos : List Nat := [EBADF, EFAULT, ENOMEM, EOVERFLOW, EIO, ENOENT]
+/-- The errors of `fstat`: every number, because of FUSE. -/
+def fstatErrnos : List Nat := anyErrno
 
 def newfstatatErrnos : List Nat := [ENOENT, EBADF, ENOMEM, EACCES, EFAULT, ENOTDIR, EINVAL,
   ENAMETOOLONG, ELOOP, EOVERFLOW, EIO, EPERM, ESRCH]
