@@ -77,7 +77,8 @@ def sysinfoRow : CallRow LinuxK Nat := queryRow sysinfoWrites [EFAULT]
 /-- `prlimit64(pid, resource, new, old)` writes the old `struct rlimit64` when `old` is not NULL.
 When `new` is not NULL, it may set the calling process's limit for `resource` (`K.rlimits`).
 Another process's limit is outside `K`. Linux sets the new limit first and copies the old one out after that
-(kernel/sys.c:1792, :1801), so a call that fails with `EFAULT` at `old` may have set the limit (D4701). -/
+(kernel/sys.c:1792, :1801), so a call that fails with `EFAULT` at `old` may have set the limit (D4701).
+An AppArmor profile can give `EACCES` (security/apparmor/resource.c:133-138). -/
 def rlimitSize : Nat := 16
 def prlimit64Reads (args : Fin 6 → BitVec 64) : List Buffer := outBuf (args 2) rlimitSize
 def prlimit64Writes (args : Fin 6 → BitVec 64) : List Buffer := outBuf (args 3) rlimitSize
@@ -88,7 +89,7 @@ def prlimit64Row : CallRow LinuxK Nat := fun i r =>
     | .ok v => v = 0 ∧ e.writes = prlimit64Writes i.args ∧
         (e.k' = i.k ∨ (i.args 2 ≠ 0 ∧ ∃ lim, e.k' =
           { i.k with rlimits := fun res => if res = fdArg (i.args 1) then lim else i.k.rlimits res }))
-    | .err n => n ∈ [EPERM, ESRCH, EFAULT, EINVAL] ∧
+    | .err n => n ∈ [EPERM, ESRCH, EACCES, EFAULT, EINVAL] ∧
         (e.k' = i.k ∨ (n = EFAULT ∧ i.args 2 ≠ 0 ∧ i.args 3 ≠ 0 ∧ ∃ lim, e.k' =
           { i.k with rlimits := fun res => if res = fdArg (i.args 1) then lim else i.k.rlimits res }))
 

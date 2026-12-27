@@ -124,7 +124,8 @@ def lseekRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ _ => True)
 def nrGetdents64 : Nat := 61
 def getdents64Row : CallRow LinuxK Nat :=
   -- `SIGIO`, if the program has asked for notices about the directory (fs/readdir.c:110, D4701)
-  (opaqueKeep 1 2 [EBADF, EFAULT, EINVAL, ENOENT, ENOTDIR]).andThen
+  -- `EIO` and `ENOMEM`: a FUSE file system (fs/fuse/readdir.c:138, 392)
+  (opaqueKeep 1 2 [EBADF, EFAULT, EINVAL, EIO, ENOENT, ENOMEM, ENOTDIR]).andThen
     (fun i k k' => ∃ k₁, SentThr k k₁ i.tid 29 ∧ SentProc k₁ k' 29)
 def getdents64Writes (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, (args 2).toNat⟩]
 
@@ -166,9 +167,11 @@ def epollPwaitRow : CallRow LinuxK Nat := fun i r =>
   (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 
 def nrShutdown : Nat := 210
-/-- `shutdown` may leave `SIGIO` (29) pending in its caller, as `read` does (measured on GB10, D4701). -/
+/-- `shutdown` may leave `SIGIO` (29) pending in its caller, as `read` does (measured on GB10, D4701).
+A netlink socket gives `EOPNOTSUPP` (net/core/sock.c:3539), an AppArmor profile can give `EACCES`
+(security/apparmor/lib.c:458). -/
 def shutdownRow : CallRow LinuxK Nat := CallRow.andThen (keepRow (fun _ => []) (fun _ v => v = 0)
-  [EBADF, EINVAL, ENOTCONN, ENOTSOCK])
+  [EACCES, EBADF, EINVAL, ENOTCONN, ENOTSOCK, EOPNOTSUPP])
   (fun i k k' => ∃ k₁, SentThr k k₁ i.tid 29 ∧ SentProc k₁ k' 29)
 
 def nrMlockall : Nat := 230

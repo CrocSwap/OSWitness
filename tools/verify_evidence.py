@@ -177,9 +177,9 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.silentWith":
         "5d2930d73d353918381e465411229bbd51e845e10b6dae7a0ba3d698785664b7",
     "OSWitness.Linux.readErrnos":
-        "facca5b47c4e0e239a00b5932ed7250aabcc026bca8802723483572c4b381ed5",
+        "78f29e0adeb2efbfff91ce5a069046b8962c11b05dae2d850a6c3af1da302e2a",
     "OSWitness.Linux.getdents64Row":
-        "f299e0aa947a690a777d6b6287ed4994d16062de56f78ba9dccdca875d8f77c5",
+        "87b47f76ae9939bb424cdd636b8f410f9a9e86bdc844ae118ef89a74799b2c9c",
     "OSWitness.Linux.unmodelledRow":
         "12ccd1522ec06551afbd87590bfd69b397d20ba37d52203115d37c223f3b5575",
     "OSWitness.Linux.readRow":
@@ -187,7 +187,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.closeRow":
         "032e1916f6a65c8e8d7d1349152bb6178feac2be3749669d6e5bcf2cab7fa4de",
     "OSWitness.Linux.shutdownRow":
-        "bc118808c7ece9c7c362fe83ee7332292323e0f1e4d73bd1e2f1a9411212cbcc",
+        "93530f6a21dd1db7d020d0c37205592e3fec5fe46995762f3288188a1f336fd8",
     "OSWitness.Linux.ioctlRow":
         "cfc693bf15d1593c2a31bba5715eebd1e36c37b3b4a1d001737e6fb008d1db6b",
     "OSWitness.Linux.epollPwaitRow":
@@ -205,7 +205,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.mremapRow":
         "8fb807618991b90a3185c2e120dcf3fe8d9596164cab1a0270cbed22f48c4e69",
     "OSWitness.Linux.writeErrnos":
-        "e658f14bc37c5668e2f89ac8c2cca8261112a4e6f30ba96102e429b2eb7ea1e5",
+        "752a027f50cf17e90d89d40b3f77c3ee70434493a43dfd6836f7a62df8db982a",
     "OSWitness.Linux.writeRow":
         "cecf555e0d01a196b9f90a0d8a83ba3cb244898bc1b20f47d1b9cd777608f97e",
     "OSWitness.Linux.linuxSeccomp":
@@ -213,7 +213,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.SilentK":
         "208b1e0b69ef499c7a0ac5d072272109ebf76c54cc82a90c5c56d086aeb2c5e5",
     "OSWitness.Linux.prlimit64Row":
-        "d6ea5b4b9c95195a3dd5e2874af6cd2a09bd68fe1919376bd7aa360caefc3df6",
+        "3dcae7c2de9c9b68635c6018cc06e116c64c799ecd755d2b9712ab91f7b1a59d",
     "OSWitness.Linux.provided":
         "32ab7eacb115e07d57ff1ee0655e353c5601a171f3c170aad0caa275f63d16ec",
     "OSWitness.Linux.FrameWritten":
