@@ -18,8 +18,9 @@ set_option autoImplicit false
 def nrRead : Nat := 63
 
 /-- The errors of `read`. On a socket also `ECONNRESET` 104, `ENOTCONN` 107 and `ECONNREFUSED` 111, on a timerfd
-`ECANCELED` 125, on a descriptor of `fsopen` `ENODATA` 61 and `EMSGSIZE` 90. -/
-def readErrnos : List Nat := [EINTR, EIO, EBADF, EAGAIN, EFAULT, EISDIR, EINVAL, 61, 90, 104, 107, 111, 125]
+`ECANCELED` 125, on a descriptor of `fsopen` `ENODATA` 61 and `EMSGSIZE` 90, on a pipe with a watch queue `ENOBUFS` 105. -/
+def readErrnos : List Nat := [EINTR, EIO, EBADF, EAGAIN, ENOMEM, EFAULT, EISDIR, EINVAL, 61, EOVERFLOW, 90,
+  104, 105, 107, 111, 125]
 
 /-- A-F7b: `read` reads no user memory. -/
 def readReads (_args : Fin 6 → BitVec 64) : List Buffer := []

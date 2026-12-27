@@ -91,11 +91,11 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.silentWith":
         "5d2930d73d353918381e465411229bbd51e845e10b6dae7a0ba3d698785664b7",
     "OSWitness.Linux.readErrnos":
-        "84b7f7a03f177ff0944d536ca8ed362cf1c68697cdecaea2e94d5e383d624de5",
+        "e3b6ab4c18fe9a63b65f19d8916ae16a077178ffc9569e074519c13aba54af20",
     "OSWitness.Linux.getdents64Row":
         "178f4b34b5c832848b483fd02a23c0136282b56c795e5bb90414b34f674e7307",
     "OSWitness.Linux.unmodelledRow":
-        "76faacafa9abee67e54493e77fb53d2ebf8d5017fa488d96447aa5b208341636",
+        "47b55965bbaf6bf9c1f598570989c31a514f0fb100268d929e8e734ab07099f6",
     "OSWitness.Linux.readRow":
         "9983be5ad143226e6cb800fe1e373df365204de07113e449a32d6ff8bf2978f0",
     "OSWitness.Linux.closeRow":
@@ -103,7 +103,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.shutdownRow":
         "873886de92a8e474dbb3ac5e18f5531b31e834fe70eb14002370d274517e4778",
     "OSWitness.Linux.ioctlRow":
-        "86e358201e3fe9f4857594e3e96985ca412d0c7d321bac9667bcc370c0880d52",
+        "a8d3fa459ad8a74a60320b25b58324b565acf69b472f04251ea692334ff950dc",
     "OSWitness.Linux.epollPwaitRow":
         "41285140a2fb516d9966b3e992a8779810dfd80d767c3770979ce48cf27c7c98",
     "OSWitness.Linux.syncECs":
