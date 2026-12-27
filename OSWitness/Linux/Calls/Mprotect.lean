@@ -20,8 +20,9 @@ set_option autoImplicit false
 def nrMprotect : Nat := 226
 
 /-- EINVAL (alignment, bad prot bits, GROWSDOWN/UP misuse), ENOMEM (unmapped page in range,
-end overflow), EACCES (no VM_MAY* for the new bits, MDWE), EINTR (killable mmap lock). -/
-def mprotectErrnos : List Nat := [EACCES, EINTR, EINVAL, ENOMEM]
+end overflow), EACCES (no VM_MAY* for the new bits, MDWE), EINTR (killable mmap lock), EPERM
+(a sealed page, mm/mprotect.c:707). -/
+def mprotectErrnos : List Nat := [EACCES, EINTR, EINVAL, ENOMEM, EPERM]
 
 /-- A recorded page after `mprotect(prot)`: the permissions `prot` gives, the same backing,
 except that a read-only private file page made writable is copy-on-write. -/

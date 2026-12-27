@@ -50,6 +50,10 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.readlinkatRow":
+        "83a5854a33531a5943cb18f9a07743a560fc5cf51b0cef4f11008c54f2382720",
+    "OSWitness.Linux.futexRow":
+        "b32f5b5ca17c479833e154c68204c385fb65ff33207bee375464606ffa462f85",
     "OSWitness.Linux.unmodelledCalls":
         "63b34954924b7541f7402588c8df9ba6fc902b680408af084bcaa5d25d7dbc1c",
     "OSWitness.Linux.Dequeued":
@@ -57,33 +61,33 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.NoHandler":
         "2b5d9806f7d97f1467f6eb59abd74e53c1f6eb51d2ff61c6a69c437055f99116",
     "OSWitness.Linux.schedSetaffinityRow":
-        "7053c8621d260d6fcb7141c4f75343754b17a880e64fad8c87d3bc649d8ac5b1",
+        "fdd32a91ed4dbef7fba6f92bf51d6c5597576ebcdc148fa436dc52016a379ba0",
     "OSWitness.Linux.clockNanosleepRow":
-        "55860594aef9f597e2555cea3eadbe5373443834fc1625358c16f3db004a596f",
+        "ede4a128ea3790312262588dbf3f3fb065d79e464d5952dcb7ff7188c8cba3f7",
     "OSWitness.Linux.killErrnos":
-        "a476bc93ee2abf7bc301de0b5eca5c0bd117a065bca63cc6848811168e6758fc",
+        "96c9a92e4ef6f09e9faedb791486e2bcf5b3a85235db20505ae020f0699be9a1",
     "OSWitness.Linux.futexWaitErrnos":
-        "3d36e603a43ea4e5547fd5f89be25f9366dd42356491f63e205ecf169312665e",
+        "efc90b532a3a2ee6bcef370eb0f434770ab43281be0320d07cc7e1648aca9aa5",
     "OSWitness.Linux.madviseErrnos":
-        "2184cbec804e7cb60b68bb5d17ebbc8f2cd8b68b8ab5d6e588c360d3220146ff",
+        "370670510eec814862ba9d75e5995cc6ba48760fd45dc76af78842b850ce01c2",
     "OSWitness.Linux.cloneErrnos":
-        "ad02ab82719ab648dd8e1ab75597589d70a38872fb50b048e81c45b8e8feda09",
+        "cbf24369f1427fba3b0001e8d6e0094b5aaf4a9e492b3073cf0e717c42a65252",
     "OSWitness.Linux.mmapErrnos":
         "6f1ac0ea20d1ae56999904ede1ef77cdbeace133bfd2939b60fda582cbea0b61",
     "OSWitness.Linux.mprotectErrnos":
-        "c18ca9e3a270fc55918e167f4cfab68e3769689d4421761f46292c03d31b20b5",
+        "90753d1c1125fe2d7a16c549894722c2b4be7126c6d5e6d78078769f959a234a",
     "OSWitness.Linux.munmapErrnos":
-        "85c68cbbe1a932294968f09294afa2e13b7d9b5e3740fede980c9d5d77e57e89",
+        "1bac16cf1b40eb32e4f2f32383f628c9726262d4d9adb7ceb21a8d2d5caa719b",
     "OSWitness.Linux.waitErrnos":
-        "cfa829d39e9bcb384ebf7d6a98da0c6efe4c3149b4ac95c6255bba647ec3ce55",
+        "9d0e6426ff86f7d55153bb8d6bcec884f1989026028552e02178660c9a0d4b95",
     "OSWitness.Linux.fstatErrnos":
-        "52484d73a469d92bc615c227250bb41aa603d69f625b7aab21c74e89c5622240",
+        "3fd6094373accb984ad59db2ac428f1bfd63dea99b747821666f6fddbbeb6a4b",
     "OSWitness.Linux.newfstatatErrnos":
-        "5658006a45e413d299b8a737b7aafc17b8acda0ae5d92fde139f3cbb2823e3bb",
+        "53c591a015a4a9cfcc96fd98b684faf4f6dd79eb2f91596a539aef79af49bbba",
     "OSWitness.Linux.faccessatRow":
-        "16e70af62953e216fc5c8a21fda97e2a8291fb2f5dcd202dce9473ee046f4984",
+        "f1b96e144a294171f8f5f21cc6951a3221f841f471d9e8fc164f82b64cd17b18",
     "OSWitness.Linux.openatErrnos":
-        "ce148fef5aa346378cd3dbfec8c1baafdf56839bc470aec22c8adae1f0b61eb1",
+        "6bed6230449616e1a5ef4fbf933484d62cfacb36fcc8c161e660fd91868bf820",
     "OSWitness.Linux.SentThr":
         "17a84f22374f3ce3850cf00d128444abef35ec93fbcb376b9f8edac55f6fe460",
     "OSWitness.Linux.SentProc":
@@ -91,7 +95,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.silentWith":
         "5d2930d73d353918381e465411229bbd51e845e10b6dae7a0ba3d698785664b7",
     "OSWitness.Linux.readErrnos":
-        "e3b6ab4c18fe9a63b65f19d8916ae16a077178ffc9569e074519c13aba54af20",
+        "1a9483bb765ec867df0af327fc0577dc285e7f8853920781f7cce44c5b914e22",
     "OSWitness.Linux.getdents64Row":
         "178f4b34b5c832848b483fd02a23c0136282b56c795e5bb90414b34f674e7307",
     "OSWitness.Linux.unmodelledRow":

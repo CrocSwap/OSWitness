@@ -28,7 +28,7 @@ def nrKill : Nat := 129
 def nrTkill : Nat := 130
 def nrTgkill : Nat := 131
 
-def killErrnos : List Nat := [EAGAIN, EINVAL, EPERM, ESRCH]
+def killErrnos : List Nat := [EAGAIN, EINVAL, ENOMEM, EPERM, ESRCH]
 
 /-- A C `int` argument, signed (`pid_t`, `int sig`). -/
 def sintArg (x : BitVec 64) : Int := (x.setWidth 32).toInt

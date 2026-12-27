@@ -17,8 +17,8 @@ set_option autoImplicit false
 def nrMunmap : Nat := 215
 
 /-- EINVAL (alignment, zero or overflowing length), ENOMEM (VMA split over the map count
-limit), EINTR (killable mmap lock, mm/vma.c:3267). -/
-def munmapErrnos : List Nat := [EINTR, EINVAL, ENOMEM]
+limit), EINTR (killable mmap lock, mm/vma.c:3267), EPERM (a sealed page, mm/vma.c:1424). -/
+def munmapErrnos : List Nat := [EINTR, EINVAL, ENOMEM, EPERM]
 
 def munmapRow : CallRow LinuxK Nat := fun i r =>
   let addr := i.args 0

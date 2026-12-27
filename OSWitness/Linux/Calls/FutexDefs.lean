@@ -42,7 +42,7 @@ def futexDispatched (args : Fin 6 → BitVec 64) : Prop :=
 WAIT_REQUEUE_PI, LOCK_PI2. -/
 def futexTimed (args : Fin 6 → BitVec 64) : Prop := futexCmd args ∈ [0, 6, 9, 11, 13]
 
-def futexWaitErrnos : List Nat := [EAGAIN, EFAULT, EINTR, EINVAL, ETIMEDOUT]
+def futexWaitErrnos : List Nat := [EAGAIN, EFAULT, EINTR, EINVAL, ENOMEM, ETIMEDOUT]
 
 /-- A completion that writes nothing, edits no mapping and keeps `K`. -/
 def FutexQuiet (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' : UserSide) : Prop :=
@@ -65,7 +65,8 @@ def futexRow : CallRow LinuxK Nat := fun i r =>
     ∃ e u', r = .done e u' ∧ e.writes = [] ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
       (∃ W, e.k' = { i.k with waiting := W } ∧
         ∀ t, W t ≠ i.k.waiting t → i.k.waiting t = some (i.args 0) ∧ W t = none) ∧
-      ((∃ v, e.ret = .ok v ∧ v.toNat ≤ max val 1) ∨ e.ret = .err EINVAL ∨ e.ret = .err EFAULT)
+      ((∃ v, e.ret = .ok v ∧ v.toNat ≤ max val 1) ∨ e.ret = .err EINVAL ∨ e.ret = .err EFAULT ∨
+        e.ret = .err ENOMEM)
   else
     (∃ w, r = .block w) ∨ (∃ kind u', r = .restart kind [] u') ∨
     ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧

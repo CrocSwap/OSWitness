@@ -19,10 +19,10 @@ def nrNewfstatat : Nat := 79
 /-- `sizeof(struct stat)` on arm64. -/
 def statSize : Nat := 128
 
-def fstatErrnos : List Nat := [EBADF, EFAULT, ENOMEM, EOVERFLOW, EIO]
+def fstatErrnos : List Nat := [EBADF, EFAULT, ENOMEM, EOVERFLOW, EIO, ENOENT]
 
 def newfstatatErrnos : List Nat := [ENOENT, EBADF, ENOMEM, EACCES, EFAULT, ENOTDIR, EINVAL,
-  ENAMETOOLONG, ELOOP, EOVERFLOW, EIO]
+  ENAMETOOLONG, ELOOP, EOVERFLOW, EIO, EPERM, ESRCH]
 
 def fstatReads (_args : Fin 6 → BitVec 64) : List Buffer := []
 def fstatWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, statSize⟩]

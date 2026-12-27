@@ -33,7 +33,9 @@ def nrWait4 : Nat := 260
 /-- The child-exit wait queue: all ones, which is no user address. -/
 def waitChildKey : BitVec 64 := ~~~0#64
 
-def waitErrnos : List Nat := [EBADF, ECHILD, EFAULT, EINVAL, ESRCH]
+/-- The errors of `wait4` and `waitid`; `EAGAIN` only from `waitid` on a nonblocking pidfd
+(kernel/exit.c:1808). -/
+def waitErrnos : List Nat := [EAGAIN, EBADF, ECHILD, EFAULT, EINVAL, ESRCH]
 
 /-- `sizeof(siginfo_t)`. -/
 def siginfoSize : Nat := 128

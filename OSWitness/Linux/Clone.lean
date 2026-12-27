@@ -32,9 +32,10 @@ set_option autoImplicit false
 def nrClone : Nat := 220
 def nrClone3 : Nat := 435
 
-/-- copy_process / kernel_clone / clone3 argument checks (E2BIG: oversized clone_args). -/
-def cloneErrnos : List Nat := [E2BIG, EAGAIN, EBADF, EBUSY, EEXIST, EFAULT, EINTR, EINVAL, EMFILE,
-  ENFILE, ENOMEM, ENOSPC, EPERM, EUSERS]
+/-- copy_process / kernel_clone / clone3 argument checks (E2BIG: oversized clone_args), and the
+cgroup of `CLONE_INTO_CGROUP` (EACCES, ENODEV, EOPNOTSUPP: kernel/cgroup/cgroup.c). -/
+def cloneErrnos : List Nat := [E2BIG, EACCES, EAGAIN, EBADF, EBUSY, EEXIST, EFAULT, EINTR, EINVAL, EMFILE,
+  ENFILE, ENODEV, ENOMEM, EOPNOTSUPP, ENOSPC, EPERM, EUSERS]
 
 /-- The new thread's saved registers (arch/arm64/kernel/process.c `copy_thread`): the caller's
 registers at the call (PC already past the `SVC`) with X0 = 0, SP = the new stack when one is

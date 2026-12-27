@@ -28,9 +28,10 @@ def nrMadvise : Nat := 233
 def EHWPOISON : Nat := 133
 
 /-- The return values documented at mm/madvise.c:1997-2009, plus EINTR (killable lock, :1783),
-EACCES (:1027), EFAULT and EHWPOISON (populate, :985-987). -/
+EACCES (:1027), EFAULT and EHWPOISON (populate, :985-987), EBUSY (`MADV_COLLAPSE`, mm/khugepaged.c:2748),
+EOPNOTSUPP (`MADV_REMOVE`, fs/open.c:337). -/
 def madviseErrnos : List Nat :=
-  [EACCES, EAGAIN, EBADF, EFAULT, EHWPOISON, EINTR, EINVAL, EIO, ENOMEM, EPERM]
+  [EACCES, EAGAIN, EBADF, EBUSY, EFAULT, EHWPOISON, EINTR, EINVAL, EIO, ENOMEM, EOPNOTSUPP, EPERM]
 
 def madvDontneed : Nat := 4
 def madvFree : Nat := 8

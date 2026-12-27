@@ -132,7 +132,7 @@ def nrReadlinkat : Nat := 78
 def readlinkatReads (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, 4096⟩]
 def readlinkatWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 2, (args 3).toNat⟩]
 def readlinkatRow : CallRow LinuxK Nat := opaqueKeep 2 3
-  [EACCES, EBADF, EFAULT, EINVAL, EIO, ELOOP, ENAMETOOLONG, ENOENT, ENOMEM, ENOTDIR]
+  [EACCES, EBADF, EFAULT, EINVAL, EIO, ELOOP, ENAMETOOLONG, ENOENT, ENOMEM, ENOTDIR, EPERM, ESRCH]
 
 def nrGetcwd : Nat := 17
 def getcwdWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 0, (args 1).toNat⟩]
@@ -142,7 +142,7 @@ def nrFaccessat : Nat := 48
 def faccessatReads (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, 4096⟩]
 def faccessatRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v => v = 0)
   [EACCES, EBADF, EFAULT, EINVAL, EIO, ELOOP, ENAMETOOLONG, ENOENT, ENOMEM, ENOTDIR, EROFS, ETXTBSY,
-   EPERM]
+   EPERM, ESRCH]
 
 def nrEpollCtl : Nat := 21
 /-- `struct epoll_event` on arm64 (not packed). -/

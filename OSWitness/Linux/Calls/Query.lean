@@ -105,7 +105,7 @@ def clockNanosleepRow : CallRow LinuxK Nat := fun i r =>
   (∃ e u', r = .done e u' ∧ e.k' = i.k ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
     match e.ret with
     | .ok v => v = 0 ∧ e.writes = []
-    | .err n => n ∈ [EINTR, EINVAL, EFAULT, EOPNOTSUPP] ∧
+    | .err n => n ∈ [EINTR, EINVAL, EFAULT, EOPNOTSUPP, EPERM, ESRCH] ∧
         (e.writes = [] ∨ ((n = EINTR ∨ n = EFAULT) ∧ e.writes = clockNanosleepWrites i.args))) ∨
   (∃ kind ws u', r = .restart kind ws u' ∧ (ws = [] ∨ ws = clockNanosleepWrites i.args))
 
