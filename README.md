@@ -25,6 +25,9 @@ It may be useful if you:
 It is not a verified kernel. It doesn't prove that Linux keeps its side of the contract. It states that side exactly, so
 you can see what you are relying on and check the parts that can be checked.
 
+**Known defect:** the rules for starting a signal handler and for new memory (`mmap`, `brk`) forget that Linux ignores
+the top byte of an address. No ordinary run of a handler fits the rule. The repair is under way.
+
 ## What's in it
 
 | | |
