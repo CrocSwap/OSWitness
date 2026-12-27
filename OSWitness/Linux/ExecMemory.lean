@@ -10,7 +10,7 @@ Contents always means: in memory, or kept by Linux until the first use (`space.c
 FACTS ABOUT LINUX: `starts`, `count`, `vector`, `pages`, `stack`, `loaded`, `rights`, `filled`, `tagless`, `noRseq`.
 `argv` and `env` are what the program SEES. If the caller gives an empty `argv`, Linux puts in one empty text.
 CONDITIONS ON THE FILE: `File.read` below: static, not moved, no interpreter, no executable stack. Every part can be read, a part that is longer in memory than in the
-file can also be written, and the parts share no page and end at or below 2^47. Of the program headers only PT_LOAD, PT_NULL, PT_NOTE, PT_PHDR, PT_TLS, PT_GNU_STACK and
+file can also be written, and the parts share no page, start at 4096 or above and end at or below 2^47. Of the program headers only PT_LOAD, PT_NULL, PT_NOTE, PT_PHDR, PT_TLS, PT_GNU_STACK and
 PT_GNU_RELRO are allowed; so a file with PT_GNU_PROPERTY is not covered.
 A file that asks for an executable stack is NOT covered: `linuxLaunch` says that the area into which the stack grows is read-write, and for such a file Linux makes it rwx.
 NOT HERE: the program headers at AT_PHDR, the 16 bytes at AT_RANDOM, AT_SECURE, the vDSO, the heap, code pages marked for BTI. The start code of musl and of glibc needs some of them.
@@ -73,8 +73,9 @@ def readHeader (b : List (BitVec 8)) (h : Nat) : Option (List Part) :=
   | 0 | 4 | 6 | 7 | 0x6474e552 => some []
   | 0x6474e551 => if flags % 2 = 0 then some [] else none
   | 1 =>
+    -- not on page 0: there Linux can put a page of zeros over the part after loading it (MMAP_PAGE_ZERO, fs/binfmt_elf.c load_elf_binary)
     -- only a part that may be read (flag 4); longer than in the file: only one that may be read and written (flags 4 and 2)
-    if 0 < size ∧ flags / 4 % 2 = 1 ∧ (inFile = size ∨ inFile < size ∧ flags / 2 % 4 = 3) ∧ off + inFile ≤ b.length ∧ base % 4096 = off % 4096 ∧ base + size ≤ 2 ^ 47 then
+    if 0 < size ∧ flags / 4 % 2 = 1 ∧ (inFile = size ∨ inFile < size ∧ flags / 2 % 4 = 3) ∧ off + inFile ≤ b.length ∧ base % 4096 = off % 4096 ∧ 4096 ≤ base ∧ base + size ≤ 2 ^ 47 then
       some [⟨base, size, (b.drop off).take inFile, ⟨flags / 4 % 2 = 1, flags / 2 % 2 = 1, flags % 2 = 1⟩⟩]
     else none
   | _ => none
