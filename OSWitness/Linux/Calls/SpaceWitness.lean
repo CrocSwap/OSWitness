@@ -32,19 +32,19 @@ theorem sameUpToHW_refl (m : MapEntry) : SameUpToHW m m := ⟨rfl, rfl, rfl, rfl
 open Classical in
 /-- The user side after a call that drops residency in `b` and keeps everything else. -/
 private def dropIn (u : UserSide) (ret : Ret) (b : Buffer) : UserSide :=
-  ⟨ret.regs u.regs, fun va => if b.Contains va then none else u.map va,
-    fun va => if b.Contains va then none else u.mem va⟩
+  ⟨ret.regs u.regs, fun va => if b.ContainsT va then none else u.map va,
+    fun va => if b.ContainsT va then none else u.mem va⟩
 
 private theorem dropIn_framed {K : Type} (u : UserSide) (ret : Ret) (b : Buffer) (ws : List Buffer)
     (k' : K) : CallEffect.Framed ⟨ret, ws, [b], k', none⟩ u (dropIn u ret b) := by
   refine ⟨rfl, rfl, ?_, ?_⟩
   · intro va _
-    by_cases hc : b.Contains va
+    by_cases hc : b.ContainsT va
     · right; right; simp [dropIn, hc]
     · left; simp [dropIn, hc]
   · intro va hva
-    have hc : ¬ b.Contains va := fun h =>
-      hva (inBuffersT_of_inBuffers ((inBuffers_single b va).2 h))
+    have hc : ¬ b.ContainsT va := fun h =>
+      hva ((inBuffersT_single b va).2 h)
     simp only [dropIn, hc, ite_false]
     cases h : u.map va with
     | none => left; rfl
@@ -59,13 +59,13 @@ theorem anonArgs_3 (A : VA) : anonArgs A 3 = 0x22#64 := rfl
 
 open Classical in
 private def anonK (k : LinuxK) (b : Buffer) : LinuxK :=
-  { k with regions := fun va => if b.Contains va then some ⟨protPerms 3#64, .anon⟩ else k.regions va
-           stored := fun va => if b.Contains va then some 0#8 else k.stored va
-           stackReserve := fun va => ¬ b.Contains va ∧ k.stackReserve va }
+  { k with regions := fun va => if b.ContainsT va then some ⟨protPerms 3#64, .anon⟩ else k.regions va
+           stored := fun va => if b.ContainsT va then some 0#8 else k.stored va
+           stackReserve := fun va => ¬ b.ContainsT va ∧ k.stackReserve va }
 
 theorem mmapRow_anon_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A : VA)
     (hA : A.toNat % pageSize = 0)
-    (free : ∀ va, (⟨A, 4096⟩ : Buffer).Contains va → k.regions va = none) :
+    (free : ∀ va, (⟨A, 4096⟩ : Buffer).ContainsT va → k.regions va = none) :
     ∃ e u', mmapRow ⟨anonArgs A, u, k, tid⟩ (.done e u') ∧ e.ret = .ok A := by
   refine ⟨⟨.ok A, [⟨A, 4096⟩], [⟨A, 4096⟩], anonK k ⟨A, 4096⟩, none⟩, dropIn u (.ok A) ⟨A, 4096⟩,
     ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩, rfl⟩
@@ -90,13 +90,13 @@ theorem rangeArgs_2 (A L P : BitVec 64) : rangeArgs A L P 2 = P := rfl
 
 open Classical in
 private def unmapK (k : LinuxK) (b : Buffer) : LinuxK :=
-  { k with regions := fun va => if b.Contains va then none else k.regions va
-           stored := fun va => if b.Contains va then none else k.stored va }
+  { k with regions := fun va => if b.ContainsT va then none else k.regions va
+           stored := fun va => if b.ContainsT va then none else k.stored va }
 
 /-- `munmap(A, L)` of an aligned range with no stack-growth page returns 0 and drops its pages. -/
 theorem munmapRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : BitVec 64)
     (hA : A.toNat % pageSize = 0) (hL : 0 < L.toNat)
-    (noRes : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → ¬ k.stackReserve va)
+    (noRes : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).ContainsT va → ¬ k.stackReserve va)
     (noSplit : ¬ specialSplitAt k A ∧ ¬ specialSplitAt k (A + BitVec.ofNat 64 (pageRound L.toNat))) :
     ∃ e u', munmapRow ⟨rangeArgs A L 0#64, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
   refine ⟨⟨.ok 0#64, [], [⟨A, pageRound L.toNat⟩], unmapK k ⟨A, pageRound L.toNat⟩, none⟩,
@@ -110,14 +110,14 @@ theorem munmapRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : BitVec 6
 
 open Classical in
 private def reprotectK (k : LinuxK) (P : BitVec 64) (b : Buffer) : LinuxK :=
-  { k with regions := fun va => if b.Contains va then (k.regions va).map (reprotect P) else k.regions va }
+  { k with regions := fun va => if b.ContainsT va then (k.regions va).map (reprotect P) else k.regions va }
 
 /-- `mprotect(A, L, P)` of an aligned, fully recorded range returns 0 and reprotects every page. -/
 theorem mprotectRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L P : BitVec 64)
     (hA : A.toNat % pageSize = 0)
-    (rec : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va ≠ none)
+    (rec : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).ContainsT va → k.regions va ≠ none)
     (hwx : P.getLsbD 1 = true ∨ P.getLsbD 2 = true → ∀ va r,
-      (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va = some r → mprotectMayWX r.backing)
+      (⟨A, pageRound L.toNat⟩ : Buffer).ContainsT va → k.regions va = some r → mprotectMayWX r.backing)
     (noSplit : ¬ specialSplitAt k A ∧ ¬ specialSplitAt k (A + BitVec.ofNat 64 (pageRound L.toNat))) :
     ∃ e u', mprotectRow ⟨rangeArgs A L P, u, k, tid⟩ (.done e u') ∧ e.ret = .ok 0#64 := by
   refine ⟨⟨.ok 0#64, [], [⟨A, pageRound L.toNat⟩], reprotectK k P ⟨A, pageRound L.toNat⟩, none⟩,
@@ -143,13 +143,13 @@ private theorem keepU_framed {K : Type} (u : UserSide) (ret : Ret) (ws ms : List
 
 open Classical in
 private def dontneedK (k : LinuxK) (b : Buffer) : LinuxK :=
-  { k with stored := fun va => if b.Contains va then some 0#8 else k.stored va
-           lazyFree := fun va => ¬ b.Contains va ∧ k.lazyFree va }
+  { k with stored := fun va => if b.ContainsT va then some 0#8 else k.stored va
+           lazyFree := fun va => ¬ b.ContainsT va ∧ k.lazyFree va }
 
 /-- `madvise(A, L, MADV_DONTNEED)` on an aligned range of recorded anonymous pages. -/
 theorem madviseRow_dontneed_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : BitVec 64)
     (hA : A.toNat % pageSize = 0)
-    (anon : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va →
+    (anon : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).ContainsT va →
       ∃ r, k.regions va = some r ∧ r.backing = .anon) :
     ∃ e u', madviseRow ⟨rangeArgs A L (BitVec.ofNat 64 madvDontneed), u, k, tid⟩ (.done e u') ∧
       e.ret = .ok 0#64 := by
@@ -170,13 +170,13 @@ theorem madviseRow_dontneed_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L 
 
 open Classical in
 private def freeK (k : LinuxK) (u : UserSide) (b : Buffer) : LinuxK :=
-  { k with stored := fun va => if b.Contains va then (u.mem va <|> k.stored va) else k.stored va
-           lazyFree := fun va => b.Contains va ∨ k.lazyFree va }
+  { k with stored := fun va => if b.ContainsT va then (u.mem va <|> k.stored va) else k.stored va
+           lazyFree := fun va => b.ContainsT va ∨ k.lazyFree va }
 
 /-- `madvise(A, L, MADV_FREE)` on an aligned recorded range. -/
 theorem madviseRow_free_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : BitVec 64)
     (hA : A.toNat % pageSize = 0)
-    (rec : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).Contains va → k.regions va ≠ none) :
+    (rec : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).ContainsT va → k.regions va ≠ none) :
     ∃ e u', madviseRow ⟨rangeArgs A L (BitVec.ofNat 64 madvFree), u, k, tid⟩ (.done e u') ∧
       e.ret = .ok 0#64 := by
   refine ⟨⟨.ok 0#64, [⟨A, pageRound L.toNat⟩], [⟨A, pageRound L.toNat⟩],
@@ -202,14 +202,14 @@ theorem brkRow_query_admits (u : UserSide) (k : LinuxK) (tid : Nat) :
 
 open Classical in
 private def growK (k : LinuxK) (b : Buffer) (req : Nat) : LinuxK :=
-  { k with regions := fun va => if b.Contains va then some ⟨dataPerms, .anon⟩ else k.regions va
-           stored := fun va => if b.Contains va then some 0#8 else k.stored va
+  { k with regions := fun va => if b.ContainsT va then some ⟨dataPerms, .anon⟩ else k.regions va
+           stored := fun va => if b.ContainsT va then some 0#8 else k.stored va
            brk := req }
 
 /-- `brk(R)` growing the heap into free pages returns `R`. -/
 theorem brkRow_grow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (R : BitVec 64)
     (hs : k.startBrk ≤ R.toNat) (hg : pageRound k.brk ≤ pageRound R.toNat)
-    (free : ∀ va, (brkRange k.brk R.toNat).Contains va → k.regions va = none) :
+    (free : ∀ va, (brkRange k.brk R.toNat).ContainsT va → k.regions va = none) :
     ∃ e u', brkRow ⟨rangeArgs R 0#64 0#64, u, k, tid⟩ (.done e u') ∧ e.ret = .ok R := by
   refine ⟨⟨.ok R, [brkRange k.brk R.toNat], [brkRange k.brk R.toNat], growK k (brkRange k.brk R.toNat)
     R.toNat, none⟩, dropIn u (.ok R) (brkRange k.brk R.toNat), ⟨_, _, rfl, dropIn_framed u _ _ _ _, rfl, ?_⟩, rfl⟩

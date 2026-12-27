@@ -70,7 +70,7 @@ theorem framed_keeps_perms {K : Type} {e : CallEffect K} {u u' : UserSide} (h : 
 
 /-- D1568/F1: a call never changes the region set outside its `mapEdits`. -/
 theorem call_keeps_regions {K : Type} {sp : AddrSpaceSpec K} {k : K} {e : CallEffect K}
-    (h : sp.RegionsConfined k e) {va : VA} (hva : ¬ InBuffers e.mapEdits va) :
+    (h : sp.RegionsConfined k e) {va : VA} (hva : ¬ InBuffersT e.mapEdits va) :
     sp.region e.k' va = sp.region k va := h va hva
 
 /-- C2/R1: a seccomp kill never resumes. -/

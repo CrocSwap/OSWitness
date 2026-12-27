@@ -51,23 +51,22 @@ def mremapRow : CallRow LinuxK Nat := fun i r =>
         a.toNat % pageSize = 0 ∧ old.toNat % pageSize = 0 ∧ 0 < pn ∧
         (mayMove = false → a = old) ∧ (fixed = true → a = new) ∧
         e.mapEdits = [oldRng, newRng] ∧
-        (∀ va, oldRng.Contains va → i.k.regions va ≠ none) ∧
-        (po < pn ∨ dontUnmap = true → ∀ va r, oldRng.Contains va → i.k.regions va = some r →
+        (∀ va, oldRng.ContainsT va → i.k.regions va ≠ none) ∧
+        (po < pn ∨ dontUnmap = true → ∀ va r, oldRng.ContainsT va → i.k.regions va = some r →
           mremapMayExpand r.backing) ∧
         (0 < po → ¬ specialSplitAt i.k old ∧ ¬ specialSplitAt i.k (old + BitVec.ofNat 64 po)) ∧
         (pn < po → ¬ specialSplitAt i.k (old + BitVec.ofNat 64 pn)) ∧
         ∃ rg st, e.k' = { i.k with regions := rg, stored := st } ∧
-          (∀ va, ¬ oldRng.Contains va → ¬ newRng.Contains va →
+          (∀ va, ¬ oldRng.ContainsT va → ¬ newRng.ContainsT va →
             rg va = i.k.regions va ∧ st va = i.k.stored va) ∧
-          (∀ j, j < po → j < pn →
-            rg (a + BitVec.ofNat 64 j) = i.k.regions (old + BitVec.ofNat 64 j) ∧
-            space.content e.k' u' (a + BitVec.ofNat 64 j) =
+          (∀ j, j < po → j < pn → ∀ va, TagAlias (a + BitVec.ofNat 64 j) va →
+            rg va = i.k.regions (old + BitVec.ofNat 64 j) ∧
+            space.content e.k' u' va =
               space.content i.k i.user (old + BitVec.ofNat 64 j)) ∧
-          (∀ j, po ≤ j → j < pn → ∃ r0 b, i.k.regions old = some r0 ∧
-            rg (a + BitVec.ofNat 64 j) = some ⟨r0.perms, b⟩ ∧
-            (r0.backing = .anon → b = .anon ∧
-              space.content e.k' u' (a + BitVec.ofNat 64 j) = some 0#8)) ∧
-          (∀ va, oldRng.Contains va → ¬ newRng.Contains va →
+          (∀ j, po ≤ j → j < pn → ∀ va, TagAlias (a + BitVec.ofNat 64 j) va →
+            ∃ r0 b, i.k.regions old = some r0 ∧ rg va = some ⟨r0.perms, b⟩ ∧
+            (r0.backing = .anon → b = .anon ∧ space.content e.k' u' va = some 0#8)) ∧
+          (∀ va, oldRng.ContainsT va → ¬ newRng.ContainsT va →
             (dontUnmap = true → rg va = i.k.regions va ∧ space.content e.k' u' va = some 0#8) ∧
             (dontUnmap = false → rg va = none ∧ st va = none ∧ u'.map va = none))
     | .err errno => errno ∈ mremapErrnos ∧ e.mapEdits = [] ∧ e.k' = i.k

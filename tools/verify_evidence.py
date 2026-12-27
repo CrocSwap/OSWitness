@@ -59,9 +59,9 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.classifyWith":
         "bbffb8e22126f5719e5ea1e510d6519c889fe673d42212684d16938cbbb394d2",
     "OSWitness.Linux.mmapRow":
-        "7cadbe3512a8e1125325623c3cd7f03d9ed67d6570a5ff49f3d1d984d91af9d8",
+        "c7ff63555fa4539864ad951804252dcbc0289c1ec5c395d2e83d315621aa3bda",
     "OSWitness.Linux.mremapRow":
-        "cf9c52135237eb50dc71a151e0dbb9a610d0b734622b402380ae61b532a522e9",
+        "e789dd4cf7959cdbdf9a094a1173e9d0cc360f45616df4f0f90feb922aba44f7",
     "OSWitness.Linux.writeErrnos":
         "9b434dc2b21d8c9887388c121521a45f4b812ee603e0feed19a8455863b93d78",
     "OSWitness.Linux.writeRow":
@@ -69,21 +69,29 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.linuxSeccomp":
         "e6d64a5ce5c16302a03eaed6e5b86096cea817eafa965f5194d82a7393242ae9",
     "OSWitness.Linux.SilentK":
-        "1418ac7548caadfae76b2a5862056fea1a1e07b78053de7fd410e4d9017ccc88",
+        "f9f3b6c781ec628c57a19689e4d2c65e1b936912c2fe1aab7bbdd3c5f4ced777",
     "OSWitness.Linux.prlimit64Row":
         "ad19a3a24396373cd7d49c938bd0274069875cf9f2178da2160100b0e270b2bf",
     "OSWitness.Linux.provided":
-        "a691131bc6ea7d52c6f2f6b9d93970687b53fe4fec26b7fff3b4e6f1c3c7482a",
+        "32ab7eacb115e07d57ff1ee0655e353c5601a171f3c170aad0caa275f63d16ec",
     "OSWitness.Linux.FrameWritten":
-        "542e5312dd0249ff8a0b57cf23f003c40a4121b179604e04eb308d70c2e2fd5d",
+        "37b177f331761c7717c08512968ccf714070f800139e00fa4c615d2fbd6a63d6",
     "OSWitness.Linux.HandlerEntry":
-        "ab5bcff4a5b1f886a25a250a68df2065e9e98736031086e25024693b996d02f5",
+        "7aa4614257dfbfd6f4a9cbffb60877a5142fa9ccc1737c1bcebf67ea02905f34",
     "OSWitness.Linux.frameFailWritesWith":
-        "4202ba87b921b246ecc632f00e1e0974728b3341200d2be1e93a553dbfcf1720",
+        "fc9dd90ea807f7be0133cbf9ec36cfa2d61c4c1402c8a69b1046c5d0722a3ddc",
     "OSWitness.Linux.mprotectRow":
-        "8e55d694dcf8a1e17971709818beb92dcb03945497f1ec9804e5a8893354d7ea",
+        "7b5776d099490189e9a2e89af51d228656bf4f4a4cc7ef636cda0985679b76f6",
     "OSWitness.Linux.brkRow":
-        "c0bae4e67ebdc6e68b13578e4a348c98aa5848ed6c2d233259c08872bc0c44dc",
+        "721feb0dacda86e551e4bce5710f343d2413d51da86152cb272f888ceafb7ff3",
+    "OSWitness.Linux.privateBacking":
+        "045ae47a18da910f02e215b0a8b76757a22d8195bb3c89f79f81b3247b1d6c53",
+    "OSWitness.Linux.VvarMapped":
+        "cf72d5dcf03ee86e29e499e17dd850c6ea473e13fb613a3fa60bb7d3bcc58011",
+    "OSWitness.Linux.munmapRow":
+        "b1f0d4a1916997b0804873d8e59fcdac0b6add522507b720c7d92249c68dd1c1",
+    "OSWitness.Linux.madviseRow":
+        "b2869d6698dfa22276208be50a5482b6fd335eb35068ca5be11b48f3232a7f0c",
 }
 
 

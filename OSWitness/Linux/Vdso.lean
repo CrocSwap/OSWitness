@@ -91,22 +91,25 @@ noncomputable def vvarBytes (k : LinuxK) : List Buffer :=
     if VvarByte k (BitVec.ofNat 64 n) then some ⟨BitVec.ofNat 64 n, 1⟩ else none
 
 /-- C5 for Linux. `vvar` is the exec-time vvar base, which fixes `vdsoBase`. `timeOK` (D1654) finds the
-vvar pages from `k`: they must be mapped whole, at some `base`, as one block (`VvarMapped base k`).
-A whole move (`mremap` of the full VMA) is therefore followed. Linux never splits `[vvar]`
+vvar pages from `k`: they must be mapped whole, at some `base`, as one block. Every literal address of the
+block is a `VvarByte`, and every `VvarByte` is in the block under some top byte (D4701). So `k` may name the
+pages at their literal addresses only, or under every top byte as the call rows do. A whole move (`mremap` of
+the full VMA) is therefore followed. Linux never splits `[vvar]`
 (`special_mapping_split` is -EINVAL, mm/mmap.c:1405-1414), so it is always whole or absent. -/
 noncomputable def provided (vvar : VA) : ProvidedCode LinuxK where
   vdsoImage := vdsoImage
   vdsoBase := fun _ => vvar + BitVec.ofNat 64 vvarLen
   kernelRegions := vvarBytes
-  timeOK := fun k u u' => ∃ base, (∀ va, VvarByte k va ↔ InBuffers [⟨base, vvarLen⟩] va) ∧
+  timeOK := fun k u u' => ∃ base, (∀ va, InBuffers [⟨base, vvarLen⟩] va → VvarByte k va) ∧
+    (∀ va, VvarByte k va → InBuffersT [⟨base, vvarLen⟩] va) ∧
     vvarWordStep base u u'
 
-/-- The region set holds the vvar pages at `vvar` read-only, and no other kernel-updated region: the
-state exec leaves. Not an invariant (`munmap`/`mremap`/`MAP_FIXED` may move or drop `[vvar]`);
+/-- The region set holds the vvar pages at `vvar` read-only, under every top byte (D4701), and no other
+kernel-updated region: the state exec leaves. Not an invariant (`munmap`/`mremap`/`MAP_FIXED` may move or drop `[vvar]`);
 `KernelRegionsVvar` does not need it (`vvarBytes`). -/
 def VvarMapped (vvar : VA) (k : LinuxK) : Prop :=
   ∀ va, (∃ r, k.regions va = some r ∧ (r.backing = .vvar ∨ ∃ n, r.backing = .kernelWritten n) ∧
-    r.perms.write = false) ↔ InBuffers [⟨vvar, vvarLen⟩] va
+    r.perms.write = false) ↔ InBuffersT [⟨vvar, vvarLen⟩] va
 
 end OSWitness.Linux
 end

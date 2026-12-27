@@ -43,8 +43,8 @@ def mprotectRow : CallRow LinuxK Nat := fun i r =>
   let rng : Buffer := ⟨addr, pageRound len⟩
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = [] ∧ e.mapEdits = [rng] ∧
     ∃ rg, e.k' = { i.k with regions := rg } ∧
-      (∀ va, ¬ rng.Contains va → rg va = i.k.regions va) ∧
-      (∀ va, rng.Contains va → ∀ m, u'.map va = some m → ∃ r, rg va = some r ∧
+      (∀ va, ¬ rng.ContainsT va → rg va = i.k.regions va) ∧
+      (∀ va, rng.ContainsT va → ∀ m, u'.map va = some m → ∃ r, rg va = some r ∧
         (m.perms.read → r.perms.read) ∧ (m.perms.write → r.perms.write) ∧
         (m.perms.exec → r.perms.exec)) ∧
       match e.ret with
@@ -53,10 +53,10 @@ def mprotectRow : CallRow LinuxK Nat := fun i r =>
             (specialSplitAt i.k (addr + BitVec.ofNat 64 (pageRound len)) →
               ∀ r, i.k.regions (addr + BitVec.ofNat 64 (pageRound len) - 1#64) = some r →
                 reprotect prot r = r)) ∧
-          ∀ va, rng.Contains va → ∃ r, i.k.regions va = some r ∧ rg va = some (reprotect prot r) ∧
+          ∀ va, rng.ContainsT va → ∃ r, i.k.regions va = some r ∧ rg va = some (reprotect prot r) ∧
             (prot.getLsbD 1 = true ∨ prot.getLsbD 2 = true → mprotectMayWX r.backing)
       | .err errno => errno ∈ mprotectErrnos ∧
-          ∀ va, rng.Contains va → rg va = i.k.regions va ∨
+          ∀ va, rng.ContainsT va → rg va = i.k.regions va ∨
             ∃ r, i.k.regions va = some r ∧ rg va = some (reprotect prot r)
 
 end OSWitness.Linux

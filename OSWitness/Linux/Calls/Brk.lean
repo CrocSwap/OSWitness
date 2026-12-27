@@ -37,11 +37,11 @@ def brkRow : CallRow LinuxK Nat := fun i r =>
         (v = BitVec.ofNat 64 i.k.brk ∧ e.mapEdits = [] ∧ e.k' = i.k) ∨
         (v = i.args 0 ∧ i.k.startBrk ≤ req ∧ e.mapEdits = [rng] ∧
           ∃ rg st, e.k' = { i.k with regions := rg, stored := st, brk := req } ∧
-            ∀ va, (¬ rng.Contains va → rg va = i.k.regions va ∧ st va = i.k.stored va) ∧
-              (rng.Contains va → pageRound i.k.brk ≤ pageRound req →
+            ∀ va, (¬ rng.ContainsT va → rg va = i.k.regions va ∧ st va = i.k.stored va) ∧
+              (rng.ContainsT va → pageRound i.k.brk ≤ pageRound req →
                 i.k.regions va = none ∧ rg va = some ⟨dataPerms, .anon⟩ ∧
                 space.content e.k' u' va = some 0#8) ∧
-              (rng.Contains va → pageRound req < pageRound i.k.brk →
+              (rng.ContainsT va → pageRound req < pageRound i.k.brk →
                 rg va = none ∧ st va = none ∧ u'.map va = none))
     | .err errno => errno = EINTR ∧ e.mapEdits = [] ∧ e.k' = i.k
 

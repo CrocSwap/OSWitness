@@ -80,7 +80,9 @@ theorem silentK_kernel {reg : Option RseqReg} {k : LinuxK} {tid : Nat} {k1 k' : 
   · rcases h.1 hw with ⟨e, -⟩ | ⟨g, -⟩
     · exact .inl e
     · exact .inr g
-  · exact .inr (h.2 hw).1
+  · rcases (h.2 hw).1 with ⟨e, -⟩ | g
+    · exact .inl e
+    · exact .inr g
 
 /-- The silent kernel state is the residency change `k1`, or `k1` with only its signal state
 changed. -/

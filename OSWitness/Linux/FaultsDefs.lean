@@ -113,7 +113,9 @@ def RseqRedirect (reg : Option RseqReg) (u u' : UserSide) : Prop :=
     | none => True
 
 /-- The kernel-state and register part of a silent event after the residency change `k1`. When the
-rseq kernel fields are not writable, `SIGSEGV` is forced (`SilentSegv`) and the registers are kept:
+rseq kernel fields are not writable, either nothing happens or `SIGSEGV` is forced (`SilentSegv`), and the
+registers are kept. Nothing happens if the thread was not switched out: Linux then does not touch the
+area (`kernel/rseq.c:298`, D4701). If it was, the store fails:
 in 7.0 `rseq_update_usr` (`rseq_entry.h:521-545`) does the id stores, then `rseq_cs := 0`, and only
 then sets the PC, so a failing store returns before the PC moves (burn-5 C2). When they are writable,
 either the state is kept with the fixup (`RseqRedirect`) or a store still fails (OOM, HWPOISON, an
@@ -122,7 +124,9 @@ def SilentK (reg : Option RseqReg) (k : LinuxK) (tid : Nat) (k1 k' : LinuxK) (u 
     Prop :=
   (RseqWritable reg k → (k' = k1 ∧ RseqRedirect reg u u') ∨
       (SilentSegv k1 k' tid ∧ u'.regs = u.regs)) ∧
-    (¬ RseqWritable reg k → SilentSegv k1 k' tid ∧ u'.regs = u.regs)
+    (¬ RseqWritable reg k →
+      ((k' = k1 ∧ ∀ r, reg = some r → ∀ va, InBuffersT r.kernelFields va →
+          space.content k' u' va = space.content k u va) ∨ SilentSegv k1 k' tid) ∧ u'.regs = u.regs)
 
 /-- A silent event (interrupt, preemption, migration): the thread's rseq update (A-F4) and a
 residency change; `rseqOf` is the thread's rseq registration. The residency change keeps content
@@ -132,7 +136,8 @@ The kernel stores to the thread's rseq kernel fields with `put_user` on the way 
 (`rseq_update_cpu_node_id`, `rseq_ip_fixup`; `include/linux/rseq_entry.h` in 7.0). When every byte
 of them is writable in the region set (`RseqWritable`; `put_user` faults a writable, non-resident
 page in), the kernel state is the residency change or (a store can still fail) `SIGSEGV` forced; otherwise
-the store fails and the kernel forces `SIGSEGV` on the thread (`SilentSegv`), which `ReturnToUser` then delivers (Doug D2276). -/
+nothing happens (the thread was not switched out), or the store fails and the kernel forces `SIGSEGV` on the thread (`SilentSegv`), which
+`ReturnToUser` then delivers (Doug D2276, D4701). -/
 def silentWith (rseqOf : LinuxK → Nat → Option RseqReg) (u : UserSide) (k : LinuxK) (tid : Nat)
     (u' : UserSide) (k' : LinuxK) : Prop :=
   RseqUpdate (rseqOf k tid) u u' ∧

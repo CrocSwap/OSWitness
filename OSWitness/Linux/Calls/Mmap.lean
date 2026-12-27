@@ -16,6 +16,8 @@ always true in Linux: a failed `MAP_FIXED` call can already have removed the old
 itself refuses the mapping (a socket, a private `memfd_secret` file; mm/vma.c:2448, measured on
 GB10). Don't use the row for such a call. `MAP_FIXED_NOREPLACE` over a recorded page fails with
 `EEXIST` (ledger F4, mm/mmap.c:411).
+The record holds a page under every top byte (`Buffer.ContainsT`, D4701): Linux ignores the top byte of a
+user address (TBI0, arch/arm64/mm/proc.S:503), so the program reaches the page at all 256 addresses.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -42,12 +44,13 @@ def mapFixedNoReplaceBit : Nat := 20
 def protPerms (prot : BitVec 64) : Perms :=
   ⟨prot.getLsbD 0 || prot.getLsbD 1, prot.getLsbD 1, prot.getLsbD 2⟩
 
-/-- The backing of page `va` of a new private mapping at `a`. -/
+/-- The backing of page `va` of a new private mapping at `a`. The offset in the mapping does not depend on
+the top byte of `va`. -/
 def privateBacking (k : LinuxK) (anon : Bool) (prot : BitVec 64) (fd off : Nat) (a va : VA) :
     Option Backing :=
   if anon then some .anon
   else (k.fds fd).map fun d =>
-    let o := off + (va.toNat - a.toNat)
+    let o := off + (va - a).toNat % 2 ^ 56
     if prot.getLsbD 1 then .fileCopyOnWrite d.obj o else .fileReadOnly d.obj o
 
 def mmapRow : CallRow LinuxK Nat := fun i r =>
@@ -67,13 +70,13 @@ def mmapRow : CallRow LinuxK Nat := fun i r =>
         let rng : Buffer := ⟨a, pageRound len⟩
         a.toNat % pageSize = 0 ∧ 0 < len ∧ (fixed = true → a = addr) ∧
         (noReplace = true → a = addr) ∧ e.mapEdits = [rng] ∧
-        (fixed = false → ∀ va, rng.Contains va → i.k.regions va = none ∨ i.k.stackReserve va) ∧
-        (noReplace = true → ∀ va, rng.Contains va → i.k.regions va = none) ∧
-        (∀ va, rng.Contains va → ¬ e.k'.stackReserve va) ∧
-        (∀ va, ¬ rng.Contains va → e.k'.regions va = i.k.regions va ∧
+        (fixed = false → ∀ va, rng.ContainsT va → i.k.regions va = none ∨ i.k.stackReserve va) ∧
+        (noReplace = true → ∀ va, rng.ContainsT va → i.k.regions va = none) ∧
+        (∀ va, rng.ContainsT va → ¬ e.k'.stackReserve va) ∧
+        (∀ va, ¬ rng.ContainsT va → e.k'.regions va = i.k.regions va ∧
           e.k'.stored va = i.k.stored va ∧ (e.k'.stackReserve va ↔ i.k.stackReserve va)) ∧
         (priv = true →
-          ∀ va, rng.Contains va →
+          ∀ va, rng.ContainsT va →
             (∃ b, privateBacking i.k anon prot fd off a va = some b ∧
               e.k'.regions va = some ⟨protPerms prot, b⟩) ∧
             (anon = true → space.content e.k' u' va = some 0#8) ∧

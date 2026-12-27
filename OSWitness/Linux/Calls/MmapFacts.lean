@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.Calls.Mmap
+public import OSWitness.Contract.Effects
 /-!
 # `mmap`: non-vacuity (checklist G6). No `K` admits a successful mmap returning an address that
 is not page-aligned, or a successful `MAP_FIXED_NOREPLACE` mmap over a recorded page.
@@ -34,7 +35,7 @@ theorem mmapRow_noReplace_free (i : CallInput LinuxK Nat) (e : CallEffect LinuxK
   obtain ⟨-, -, -, hnr, -, -, free, -⟩ := hc
   have ha := hnr nr
   subst ha
-  exact rec (free nr va hit)
+  exact rec (free nr va (Buffer.containsT_of_contains hit))
 
 /-- Page rounding gives a page multiple that covers the length (mm/mmap.c:369 PAGE_ALIGN). -/
 theorem pageRound_aligned (n : Nat) : pageRound n % pageSize = 0 := by

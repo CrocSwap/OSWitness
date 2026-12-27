@@ -170,7 +170,7 @@ theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : ResidencyRefined tid)
     intro k u u' k' hq h
     have hS' := hS.1 u k u' k' h
     obtain ⟨hr, ⟨st, lz, hK⟩, _⟩ := h
-    have hH := handledBlocked_silent (k1 := space.setResidency k st lz) rfl hq.handled hK
+    have hH := handledBlocked_silent (k := k) (k1 := space.setResidency k st lz) rfl hq.handled hK
     rcases silentK_sig hK with rfl | ⟨s, rfl⟩
     all_goals
       refine ⟨⟨?_, fun _ => rfl, fun va hF => ?_⟩,

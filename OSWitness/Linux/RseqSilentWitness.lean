@@ -3,14 +3,15 @@ module
 public import OSWitness.Linux.Faults
 public import OSWitness.Linux.LawsC4Facts
 /-!
-# Witnesses for both arms of `silentWith` (Doug D2276)
+# Witnesses for the arms of `silentWith` (Doug D2276, D4701)
 
 A silent event stores to the thread's rseq kernel fields with `put_user`. `linuxOS_silent_rseq_ok`:
 the `struct rseq` at 0 lies in a writable region, and the event keeps the kernel state (the
 residency change of the identity). `linuxOS_silent_rseq_segv`: no region maps it, so the store fails
 and the event forces `SIGSEGV`: the kernel state gains SIGSEGV pending for the thread.
 `linuxOS_silent_rseq_segv_in_cs`: the same inside a named critical section, with the PC kept (burn-5
-C2). The first two start from a launch state with a registration at 0, all user memory unreadable (so no critical section is
+C2). `linuxOS_silent_rseq_untouched`: no region maps it and nothing happens, because the thread was not switched
+out (D4701). The first two start from a launch state with a registration at 0, all user memory unreadable (so no critical section is
 named and the registers are kept), SIGSEGV blocked and nothing pending.
 -/
 @[expose] public section
@@ -86,7 +87,7 @@ private theorem segv_of (k0 : LinuxK) (tid : Nat) (u : UserSide)
         else k.sig.action 11).handler = _
       simp [k, kRseq, sigBit, space]
   refine ⟨withSig k ss,
-    ⟨hu, ⟨k.stored, k.lazyFree, fun h => (hnw h).elim, fun _ => ⟨seg, rfl⟩⟩,
+    ⟨hu, ⟨k.stored, k.lazyFree, fun h => (hnw h).elim, fun _ => ⟨.inr seg, rfl⟩⟩,
       fun _ _ => .inl rfl, fun _ _ => .inl rfl, fun _ h => h⟩, hnw, ?_, ?_⟩
   · simp [k, kRseq]
   · simp [withSig, ss, k, kRseq, sigBit]
@@ -101,6 +102,20 @@ theorem linuxOS_silent_rseq_segv : ∃ u k tid k',
   obtain ⟨s, k0, tid, -⟩ := B5Witness.linuxLaunch_init_admits
   obtain ⟨k', h⟩ := segv_of vvar vdso fa k0 tid _ (upd_refl (userSide s))
   exact ⟨_, _, tid, k', h⟩
+
+/-- **Nothing happens (D4701).** No region maps the registered `struct rseq`, and the silent event keeps the
+user side and the kernel state, with no SIGSEGV: Linux does not touch the area if the thread was not
+switched out (`kernel/rseq.c:298`). -/
+theorem linuxOS_silent_rseq_untouched : ∃ u k tid,
+    (linuxOS vvar vdso fa).faults.silent u k tid u k ∧ ¬ RseqWritable (linuxRseqOf k tid) k ∧
+    k.sig.pending tid &&& sigBit 11 = 0#64 := by
+  obtain ⟨s, k0, tid, -⟩ := B5Witness.linuxLaunch_init_admits
+  obtain ⟨_, _, hnw, hp, -⟩ := segv_of vvar vdso fa k0 tid _ (upd_refl (userSide s))
+  let k := kRseq k0 (fun _ => none)
+  exact ⟨uNone (userSide s), k, tid,
+    ⟨upd_refl _, ⟨k.stored, k.lazyFree, fun h => (hnw h).elim,
+      fun _ => ⟨.inl ⟨rfl, fun _ _ _ _ => rfl⟩, rfl⟩⟩, fun _ _ => .inl rfl, fun _ _ => .inl rfl,
+      fun _ h => h⟩, hnw, hp⟩
 
 /-- User memory naming a critical section: `rseq_cs` (offset 8) is `0x40`, and the `struct rseq_cs`
 there has `start_ip` 0, `post_commit_offset` 64 and `abort_ip` 128. -/

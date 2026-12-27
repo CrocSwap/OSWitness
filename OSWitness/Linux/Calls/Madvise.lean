@@ -60,15 +60,15 @@ def madviseRow : CallRow LinuxK Nat := fun i r =>
   let rng : Buffer := ⟨addr, pageRound len⟩
   (∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = [rng] ∧ e.mapEdits = [rng] ∧
     ∃ st lz, e.k' = { i.k with stored := st, lazyFree := lz } ∧
-      (∀ va, ¬ rng.Contains va → st va = i.k.stored va ∧ (lz va ↔ i.k.lazyFree va)) ∧
-      (∀ va, rng.Contains va → ∀ m, u'.map va = some m → ∃ r, i.k.regions va = some r ∧
+      (∀ va, ¬ rng.ContainsT va → st va = i.k.stored va ∧ (lz va ↔ i.k.lazyFree va)) ∧
+      (∀ va, rng.ContainsT va → ∀ m, u'.map va = some m → ∃ r, i.k.regions va = some r ∧
         (m.perms.read → r.perms.read) ∧ (m.perms.write → r.perms.write) ∧
         (m.perms.exec → r.perms.exec)) ∧
       match e.ret with
       | .ok v => v = 0#64 ∧ addr.toNat % pageSize = 0 ∧
-          ∀ va, rng.Contains va → i.k.regions va ≠ none ∧ adviceEffect advice i.k e.k' i.user u' va
+          ∀ va, rng.ContainsT va → i.k.regions va ≠ none ∧ adviceEffect advice i.k e.k' i.user u' va
       | .err errno => errno ∈ madviseErrnos ∧
-          ∀ va, rng.Contains va →
+          ∀ va, rng.ContainsT va →
             SamePage i.k e.k' i.user u' va ∨ adviceEffect advice i.k e.k' i.user u' va) ∨
   (advice ∉ madvDontneed :: madvFree :: madvKeeps ∧ ∃ u', r = .restart .restartNoIntr [] u')
 

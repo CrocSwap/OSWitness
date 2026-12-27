@@ -34,6 +34,10 @@ def TagAlias (w va : VA) : Prop := w.toNat % 2 ^ 56 = va.toNat % 2 ^ 56
 /-- The top-byte closure of `InBuffers`: some byte of `bs` is an alias of `va` (D2475). -/
 def InBuffersT (bs : List Buffer) (va : VA) : Prop := ∃ w, InBuffers bs w ∧ TagAlias w va
 
+/-- `va` lies in `b` under some top byte: a byte of `b` is an alias of `va` (D4701). The program sees a
+new, changed or removed page of `b` at every such address, so a map edit of `b` is an edit there too. -/
+def Buffer.ContainsT (b : Buffer) (va : VA) : Prop := ∃ w, b.Contains w ∧ TagAlias w va
+
 /-- A call's return value: a result in X0, or a negative errno. -/
 inductive Ret where
   | ok (v : BitVec 64)

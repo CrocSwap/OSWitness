@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.Calls.Munmap
+public import OSWitness.Contract.Effects
 /-!
 # `munmap`: non-vacuity (A-F11). No `K` admits a successful munmap that leaves a page of the range
 (other than stack growth pages) in the record.
@@ -22,7 +23,7 @@ theorem munmapRow_clears (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' 
   obtain ⟨-, -, -, -, -, -, rg, st, hk, hall⟩ := hc
   apply kept
   rw [hk]
-  exact ((hall va).1 hit notRes).1
+  exact ((hall va).1 (Buffer.containsT_of_contains hit) notRes).1
 
 end OSWitness.Linux
 end

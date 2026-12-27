@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.Calls.Madvise
+public import OSWitness.Contract.Effects
 /-!
 # `madvise`: non-vacuity (A-F11). No `K` admits a successful `MADV_DONTNEED` after which a
 private anonymous page of the range reads as a nonzero byte, nor a successful madvise over an
@@ -22,7 +23,7 @@ theorem madviseRow_dontneed_zero (i : CallInput LinuxK Nat) (e : CallEffect Linu
   rcases hm with ⟨e', u'', hd, -, -, -, st, lz, -, -, -, hc⟩ | ⟨-, _, hd⟩
   · cases hd
     rw [h] at hc
-    have eff := (hc.2.2 va hit).2
+    have eff := (hc.2.2 va (Buffer.containsT_of_contains hit)).2
     unfold adviceEffect at eff
     rw [if_pos adv] at eff
     rw [eff.1 r hr anon] at reads
@@ -38,7 +39,7 @@ theorem madviseRow_recorded (i : CallInput LinuxK Nat) (e : CallEffect LinuxK)
   rcases hm with ⟨e', u'', hd, -, -, -, st, lz, -, -, -, hc⟩ | ⟨-, _, hd⟩
   · cases hd
     rw [h] at hc
-    exact (hc.2.2 va hit).1 hole
+    exact (hc.2.2 va (Buffer.containsT_of_contains hit)).1 hole
   · cases hd
 
 end OSWitness.Linux

@@ -18,10 +18,12 @@ def MapWithin (region : VA → Option Region) (s : State) : Prop :=
     (e.perms.read → r.perms.read) ∧ (e.perms.write → r.perms.write) ∧
     (e.perms.exec → r.perms.exec)
 
-/-- A completed call edits the region set only inside its `mapEdits` ranges (A-F1). -/
+/-- A completed call edits the region set only inside its `mapEdits` ranges (A-F1), under every top byte
+(`InBuffersT`, D4701): the program sees a new page at its tagged addresses too, and `MapWithin` wants a
+region there. -/
 def AddrSpaceSpec.RegionsConfined {K : Type} (sp : AddrSpaceSpec K) (k : K) (e : CallEffect K) :
     Prop :=
-  ∀ va, ¬ InBuffers e.mapEdits va → sp.region e.k' va = sp.region k va
+  ∀ va, ¬ InBuffersT e.mapEdits va → sp.region e.k' va = sp.region k va
 
 /-- The byte the process owns at `va`: resident through `userMem`, otherwise as stored. -/
 def AddrSpaceSpec.content {K : Type} (sp : AddrSpaceSpec K) (k : K) (u : UserSide) (va : VA) :

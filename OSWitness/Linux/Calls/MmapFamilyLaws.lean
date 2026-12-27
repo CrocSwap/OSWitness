@@ -14,13 +14,13 @@ namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
-theorem not_contains_of_single {b : Buffer} {va : VA} (h : ¬ InBuffers [b] va) :
-    ¬ b.Contains va :=
-  fun c => h ⟨b, List.mem_singleton.mpr rfl, c⟩
+theorem not_containsT_of_single {b : Buffer} {va : VA} (h : ¬ InBuffersT [b] va) :
+    ¬ b.ContainsT va :=
+  fun ⟨w, c, a⟩ => h ⟨w, ⟨b, List.mem_singleton.mpr rfl, c⟩, a⟩
 
-theorem not_contains_of_pair {b c : Buffer} {va : VA} (h : ¬ InBuffers [b, c] va) :
-    ¬ b.Contains va ∧ ¬ c.Contains va :=
-  ⟨fun x => h ⟨b, by simp, x⟩, fun x => h ⟨c, by simp, x⟩⟩
+theorem not_containsT_of_pair {b c : Buffer} {va : VA} (h : ¬ InBuffersT [b, c] va) :
+    ¬ b.ContainsT va ∧ ¬ c.ContainsT va :=
+  ⟨fun ⟨w, x, a⟩ => h ⟨w, ⟨b, by simp, x⟩, a⟩, fun ⟨w, x, a⟩ => h ⟨w, ⟨c, by simp, x⟩, a⟩⟩
 
 variable {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
 
@@ -34,7 +34,7 @@ theorem mmapRow_regionsConfined (h : mmapRow i (.done e u')) : space.RegionsConf
   | ok a =>
     obtain ⟨-, -, -, -, hme, -, -, -, out, -⟩ := hc
     rw [hme] at hva
-    exact (out va (not_contains_of_single hva)).1
+    exact (out va (not_containsT_of_single hva)).1
   | err n =>
     obtain ⟨-, -, hk, -⟩ := hc
     rw [hk]
@@ -51,7 +51,7 @@ theorem munmapRow_regionsConfined (h : munmapRow i (.done e u')) :
     obtain ⟨-, -, -, hme, -, -, rg, st, hk, hall⟩ := hc
     rw [hme] at hva
     rw [hk]
-    exact ((hall va).2.2 (not_contains_of_single hva)).1
+    exact ((hall va).2.2 (not_containsT_of_single hva)).1
   | err n =>
     obtain ⟨-, -, hk⟩ := hc
     rw [hk]
@@ -64,7 +64,7 @@ theorem mprotectRow_regionsConfined (h : mprotectRow i (.done e u')) :
   show e.k'.regions va = i.k.regions va
   rw [hme] at hva
   rw [hk]
-  exact out va (not_contains_of_single hva)
+  exact out va (not_containsT_of_single hva)
 
 theorem brkRow_regionsConfined (h : brkRow i (.done e u')) : space.RegionsConfined i.k e := by
   obtain ⟨e', u'', hr, -, -, hc⟩ := h
@@ -78,7 +78,7 @@ theorem brkRow_regionsConfined (h : brkRow i (.done e u')) : space.RegionsConfin
     · rw [hk]
     · rw [hme] at hva
       rw [hk]
-      exact ((hall va).1 (not_contains_of_single hva)).1
+      exact ((hall va).1 (not_containsT_of_single hva)).1
   | err n =>
     obtain ⟨-, -, hk⟩ := hc
     rw [hk]
@@ -103,7 +103,7 @@ theorem mremapRow_regionsConfined (h : mremapRow i (.done e u')) :
   | ok a =>
     obtain ⟨-, -, -, -, -, hme, -, -, -, -, rg, st, hk, out, -⟩ := hc
     rw [hme] at hva
-    obtain ⟨no, nn⟩ := not_contains_of_pair hva
+    obtain ⟨no, nn⟩ := not_containsT_of_pair hva
     rw [hk]
     exact (out va no nn).1
   | err n =>

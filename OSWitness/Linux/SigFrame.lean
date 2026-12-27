@@ -116,11 +116,12 @@ def FrameField.Covers (f : FrameField) (base va : VA) : Prop :=
   ∃ j, j < f.width ∧ va = base + BitVec.ofNat 64 (f.off + j)
 
 /-- The memory after the frame writes: every stated field has its value, every written byte is
-present, and a byte outside the fields keeps its content. -/
+present, and an address keeps its content unless it is a byte of a field under some top byte: with TBI0
+(arch/arm64/mm/proc.S:503) the program reads a written byte at all its tagged addresses (D4701). -/
 def FrameWritten (fs : List FrameField) (base : VA) (m m' : VA → Option (BitVec 8)) : Prop :=
   (∀ f ∈ fs, ∀ v, f.val = some v → WritesLE m' (base + BitVec.ofNat 64 f.off) f.width v) ∧
   (∀ f ∈ fs, ∀ j, j < f.width → m' (base + BitVec.ofNat 64 (f.off + j)) ≠ none) ∧
-  (∀ va, (∀ f ∈ fs, ¬ f.Covers base va) → m' va = m va)
+  (∀ va, (∀ f ∈ fs, ∀ w, TagAlias w va → ¬ f.Covers base w) → m' va = m va)
 
 /-- The saved `pstate` word carries the thread's NZCV, DIT and SSBS, and is an EL0 `pstate`. -/
 def PstateSaved (m' : VA → Option (BitVec 8)) (at_ : VA) (r : UserRegs) : Prop :=
@@ -204,17 +205,17 @@ def frameFailsWith (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) : Prop :
 as before (up to residency: a written page may be faulted in), and memory changed only at bytes of
 the frame range `[frameAt top, top)` that are writable (`setup_sigframe`/`__save_altstack` use
 `__put_user_error`, which records a fault and goes on), or in residency; content outside the
-writable frame bytes is kept. -/
+writable frame bytes is kept. The frame range is meant under every top byte (`InBuffersT`, D4701). -/
 def frameFailWritesWith (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) (u₁ : UserSide) : Prop :=
   let d := k.sig.action s.num
   let top := sigStackTop (k.sig.altStack tid) d u.regs.sp
   let frame := frameAt top
   u₁.regs = u.regs ∧ MapConfinedRes [] u.map u₁.map ∧
   (∀ va, u₁.mem va = u.mem va ∨ u.mem va = none ∨ u₁.mem va = none ∨
-    (InBuffers [⟨frame, (top - frame).toNat⟩] va ∧ space.Allows k va .write)) ∧
+    (InBuffersT [⟨frame, (top - frame).toNat⟩] va ∧ space.Allows k va .write)) ∧
   -- content (resident or stored) is kept except at writable frame bytes (burn-3 n1): residency
   -- alone would let a byte paged back in take any value
-  ∀ va, ¬ (InBuffers [⟨frame, (top - frame).toNat⟩] va ∧ space.Allows k va .write) →
+  ∀ va, ¬ (InBuffersT [⟨frame, (top - frame).toNat⟩] va ∧ space.Allows k va .write) →
     space.content k u₁ va = space.content k u va
 
 /-- F11: what `get_signal` did to `s` before the failed frame. It is taken off `tid`'s pending sets,

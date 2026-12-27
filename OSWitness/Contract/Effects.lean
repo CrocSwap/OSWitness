@@ -18,6 +18,20 @@ theorem inBuffersT_of_inBuffers {bs : List Buffer} {va : VA} (h : InBuffers bs v
     InBuffersT bs va :=
   ⟨va, h, rfl⟩
 
+theorem Buffer.containsT_of_contains {b : Buffer} {va : VA} (h : b.Contains va) : b.ContainsT va :=
+  ⟨va, h, rfl⟩
+
+theorem inBuffersT_single (b : Buffer) (va : VA) : InBuffersT [b] va ↔ b.ContainsT va := by
+  simp [InBuffersT, InBuffers, Buffer.ContainsT]
+
+theorem TagAlias.symm {v w : VA} (h : TagAlias v w) : TagAlias w v := Eq.symm h
+
+theorem TagAlias.trans {u v w : VA} (h : TagAlias u v) (h' : TagAlias v w) : TagAlias u w := Eq.trans h h'
+
+/-- The closure is closed: membership does not depend on the top byte. -/
+theorem Buffer.ContainsT.alias {b : Buffer} {v w : VA} (h : b.ContainsT v) (a : TagAlias v w) :
+    b.ContainsT w := let ⟨x, hx, hv⟩ := h; ⟨x, hx, hv.trans a⟩
+
 theorem memConfinedT_of_memConfined {bs : List Buffer} {m m' : VA → Option (BitVec 8)}
     (h : MemConfined bs m m') : MemConfinedT bs m m' :=
   fun va hv => h va (fun h' => hv (inBuffersT_of_inBuffers h'))

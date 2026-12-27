@@ -73,7 +73,7 @@ private theorem frameWritten_of (fv : FrameField → Nat) {fs : List FrameField}
     (hb : ∀ f ∈ fs, f.off + f.width < 2 ^ 64) (hv : ∀ f ∈ fs, ∀ v, f.val = some v → fv f = v)
     (base : VA) (m : VA → Option (BitVec 8)) : FrameWritten fs base m (writeFields fv fs base m) := by
   refine ⟨fun f hf v hfv => hv f hf v hfv ▸ writeFields_field fv hd hb base m hf, ?_,
-    fun va hn => writeFields_outside fv fs base m hn⟩
+    fun va hn => writeFields_outside fv fs base m fun f hf => hn f hf va rfl⟩
   intro f hf j hj
   have hbf := hb f hf
   have e : base + BitVec.ofNat 64 (f.off + j) = base + BitVec.ofNat 64 f.off + BitVec.ofNat 64 j := by

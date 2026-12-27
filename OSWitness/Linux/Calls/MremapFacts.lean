@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.Calls.Mremap
+public import OSWitness.Contract.Effects
 /-!
 # `mremap`: non-vacuity (A-F11). No `K` admits a successful mremap whose moved page reads a byte
 other than the one the old page held.
@@ -21,7 +22,7 @@ theorem mremapRow_moves (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' :
   cases hr
   rw [h] at hc
   obtain ⟨-, -, -, -, -, -, -, -, -, -, rg, st, -, -, mv, -⟩ := hc
-  exact differs (mv j jo jn).2
+  exact differs (mv j jo jn _ rfl).2
 
 /-- sve-c (B3 vvar): no successful mremap grows a `[vvar]` mapping (EFAULT, mm/mremap.c:1740). -/
 theorem mremapRow_vvar_grow (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' : UserSide)
@@ -35,7 +36,7 @@ theorem mremapRow_vvar_grow (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (
   cases hd
   rw [h] at hc
   obtain ⟨-, -, -, -, -, -, -, hx, -⟩ := hc
-  exact (hx (Or.inl grow) va r hit hr).2.1 hv
+  exact (hx (Or.inl grow) va r (Buffer.containsT_of_contains hit) hr).2.1 hv
 
 
 end OSWitness.Linux

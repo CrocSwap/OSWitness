@@ -163,7 +163,7 @@ theorem linuxOS_silent_rseq_reachable : ∃ s k0 tid e1 u1 e2 u2 u u' va,
   have hreg1 : ∀ a, (⟨0x100000#64, 4096⟩ : Buffer).Contains a →
       e1.k'.regions a = some ⟨protPerms 3#64, .anon⟩ := by
     intro a ha
-    obtain ⟨⟨b, hb, hreg⟩, -⟩ := hpriv trivial a ha
+    obtain ⟨⟨b, hb, hreg⟩, -⟩ := hpriv trivial a (Buffer.containsT_of_contains ha)
     simp [privateBacking] at hb
     rw [hreg, ← hb]
   -- rseq

@@ -40,9 +40,9 @@ theorem kernelRegionsVvar_at (vvar : VA) (k : LinuxK) (va : VA) :
         r.perms.write = false := by
   rw [provided_kernelRegions]; exact inBuffers_vvarBytes k va
 
-/-- At an exec-time state (`VvarMapped`), those bytes are exactly the vvar range. -/
+/-- At an exec-time state (`VvarMapped`), those bytes are exactly the vvar range, under every top byte. -/
 theorem vvarBytes_of_mapped {vvar : VA} {k : LinuxK} (h : VvarMapped vvar k) (va : VA) :
-    InBuffers ((provided vvar).kernelRegions k) va ↔ InBuffers [⟨vvar, vvarLen⟩] va := by
+    InBuffers ((provided vvar).kernelRegions k) va ↔ InBuffersT [⟨vvar, vvarLen⟩] va := by
   rw [provided_kernelRegions]; exact (inBuffers_vvarBytes k va).trans (h va)
 
 /-- E-2 (A-F2a), the spine law: a Linux contract with `provided vvar` discharges `KernelRegionsVvar`
