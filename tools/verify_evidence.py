@@ -50,6 +50,18 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.unmodelledRow":
+        "1bcb4f3a38c287d6c55890a74c049660581691eacbc7a49eef6c42581801ec74",
+    "OSWitness.Linux.readRow":
+        "a5036b76d268500e939fef255f8ef654664cde1cc8b81e4a1d4440b6d7037644",
+    "OSWitness.Linux.closeRow":
+        "9a28c53dd0330430b13f55527ca82271cf91e2a0d249b7cd8f76fe1fdc9d5eea",
+    "OSWitness.Linux.shutdownRow":
+        "d82e44469d49fb56cb0ffeec878bbaea321d3f4ff73db17d9a7bda3de81ac931",
+    "OSWitness.Linux.ioctlRow":
+        "9933ab84aab152dd1f95b241eb605685a8c1ff0de77c03d583475ef18ea84c56",
+    "OSWitness.Linux.epollPwaitRow":
+        "41285140a2fb516d9966b3e992a8779810dfd80d767c3770979ce48cf27c7c98",
     "OSWitness.Linux.syncECs":
         "647c632ed454153be2f14091d369c3886975e1c3901162fbfaaf7762ba10eee6",
     "OSWitness.Linux.accessTrapEC":
