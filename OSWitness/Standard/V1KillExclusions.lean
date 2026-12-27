@@ -47,5 +47,9 @@ theorem linux_unlisted_kill : ¬ KillExclusionsBacked linuxExits [⟨17⟩] [⟨
     · have h : DefaultAction.ignore = .terminate := h
       cases h
 
+/-- SIGTERM (15) is such a kill only while it is pending. -/
+theorem linux_sigterm_pending {k : LinuxK} (h : ¬ FatalPending k 15) : ¬ linuxExits.externalKill k ⟨15⟩ :=
+  fun e => e.elim (by decide : 15 ∉ externalKillSigs) h
+
 end OSWitness.Standard
 end
