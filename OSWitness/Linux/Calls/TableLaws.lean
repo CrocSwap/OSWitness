@@ -220,6 +220,11 @@ theorem unmodelledRow_good (o : Bool) : RowGood o (unmodelledRow o) := by
     exact ⟨hw ho, rfl, rfl⟩
   all_goals cases hd
 
+theorem uncoveredRow_good (c : UnmodelledCall) : RowGood c.output (uncoveredRow c) := by
+  intro i e u' h
+  obtain ⟨b, e₀, h₀, rfl⟩ := uncoveredRow_done h
+  exact unmodelledRow_good c.output i e₀ u' h₀
+
 theorem ioctlRow_good : RowGood true ioctlRow :=
   sigAfter_good (fun _ _ _ ⟨_, _, h⟩ => ⟨_, h⟩) (unmodelledRow_good true)
 

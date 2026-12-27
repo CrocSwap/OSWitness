@@ -8,9 +8,9 @@ public import OSWitness.Linux.Calls.TableDefs
 # The Linux call table (`CallTable LinuxK Nat`), for the `linuxOS` assembly (B2, sve-v B6 request)
 
 * `row`: every modelled arm64 number maps to its lane's row (`linuxRowList`); then the census's
-  "may be called, unmodelled" numbers (`unmodelledCalls`) map to `unmodelledRow`; anything else is
-  `none` (the spine returns ENOSYS). That ENOSYS is not a fact about Linux: 7.0.0-1019 implements most
-  of these numbers too, `execve`, `setitimer` and `mlock2` among them. Don't use it for them. `rt_sigreturn` (139) has no row: the spine routes it through
+  "may be called, unmodelled" numbers (`unmodelledCalls`) map to `unmodelledRow`, and the
+  51 numbers of `uncoveredCalls`, `execve` and `setitimer` among them, to `uncoveredRow` (D4769); anything else is
+  `none` (the spine returns ENOSYS). `rt_sigreturn` (139) has no row: the spine routes it through
   `signals.sigreturn` (D1598). `restart_syscall` (128) has no lane row yet: it gets the most
   permissive row, `unmodelledRow false` (D1589).
 * `seccomp`: strict mode allows exactly read, write, exit and rt_sigreturn and kills the thread

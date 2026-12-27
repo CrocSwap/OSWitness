@@ -19,8 +19,11 @@ A call can send its caller a signal: `sendto` to a closed peer raises `SIGPIPE` 
 and urgent data to a socket of its own raises `SIGURG` (net/unix/af_unix.c:2364). A signal chosen with
 `F_SETSIG` is not covered.
 `setuid` and related calls can reset `dumpable` (kernel/cred.c:382-388). One thing is not covered:
-`ppoll` and `io_uring_enter` with a signal mask can deliver a signal that was blocked before the call.
-Don't use these rows in that case.
+`ppoll` with a signal mask can deliver a signal that was blocked before the call. Don't use its row in that case.
+
+51 more calls have an effect, at once or later, that this row doesn't describe (`uncoveredCalls`, D4769). Their
+row, `uncoveredRow`, allows everything that this row allows, and it also lets the record end at the call as
+`Termination.notCovered`.
 
 `output = true` marks calls that can write to a descriptor (they belong in `outputCalls`).
 -/
@@ -206,9 +209,6 @@ def unmodelledCalls : List UnmodelledCall := [
   ⟨290, "pkey_free", false⟩,
   ⟨291, "statx", false⟩,
   ⟨294, "kexec_file_load", false⟩,
-  ⟨425, "io_uring_setup", false⟩,
-  ⟨426, "io_uring_enter", true⟩,
-  ⟨427, "io_uring_register", false⟩,
   ⟨428, "open_tree", false⟩,
   ⟨429, "move_mount", false⟩,
   ⟨430, "fsopen", false⟩,
@@ -271,6 +271,75 @@ def unmodelledRow (output : Bool) : CallRow LinuxK Nat := fun i r =>
         sigBit 29) = 0#64 ∧
       (output = false → written = i.k.written)) ∨
   (∃ key, r = .block key) ∨ (∃ kind ws u', r = .restart kind ws u')
+
+/-- Calls with an effect, at once or later, that `unmodelledRow` doesn't describe (D4769). Examples: a timer that sends
+a signal later (`setitimer`), a new program (`execve`), work that Linux does after the call has returned (`io_submit`,
+io_uring), and other limits (`setrlimit`). -/
+def uncoveredCalls : List UnmodelledCall := [
+  ⟨0, "io_setup", false⟩,
+  ⟨2, "io_submit", true⟩,
+  ⟨58, "vhangup", false⟩,
+  ⟨72, "pselect6", false⟩,
+  ⟨74, "signalfd4", false⟩,
+  ⟨75, "vmsplice", true⟩,
+  ⟨92, "personality", false⟩,
+  ⟨97, "unshare", false⟩,
+  ⟨103, "setitimer", false⟩,
+  ⟨105, "init_module", false⟩,
+  ⟨106, "delete_module", false⟩,
+  ⟨107, "timer_create", false⟩,
+  ⟨110, "timer_settime", false⟩,
+  ⟨111, "timer_delete", false⟩,
+  ⟨117, "ptrace", false⟩,
+  ⟨133, "rt_sigsuspend", false⟩,
+  ⟨137, "rt_sigtimedwait", false⟩,
+  ⟨138, "rt_sigqueueinfo", false⟩,
+  ⟨142, "reboot", false⟩,
+  ⟨143, "setregid", false⟩,
+  ⟨145, "setreuid", false⟩,
+  ⟨151, "setfsuid", false⟩,
+  ⟨152, "setfsgid", false⟩,
+  ⟨164, "setrlimit", false⟩,
+  ⟨184, "mq_notify", false⟩,
+  ⟨196, "shmat", false⟩,
+  ⟨221, "execve", false⟩,
+  ⟨229, "munlock", false⟩,
+  ⟨231, "munlockall", false⟩,
+  ⟨240, "rt_tgsigqueueinfo", false⟩,
+  ⟨241, "perf_event_open", false⟩,
+  ⟨262, "fanotify_init", false⟩,
+  ⟨268, "setns", false⟩,
+  ⟨273, "finit_module", false⟩,
+  ⟨274, "sched_setattr", false⟩,
+  ⟨280, "bpf", false⟩,
+  ⟨281, "execveat", false⟩,
+  ⟨282, "userfaultfd", false⟩,
+  ⟨283, "membarrier", false⟩,
+  ⟨284, "mlock2", false⟩,
+  ⟨292, "io_pgetevents", false⟩,
+  ⟨424, "pidfd_send_signal", false⟩,
+  ⟨425, "io_uring_setup", false⟩,
+  ⟨426, "io_uring_enter", true⟩,
+  ⟨427, "io_uring_register", false⟩,
+  ⟨441, "epoll_pwait2", false⟩,
+  ⟨449, "futex_waitv", false⟩,
+  ⟨454, "futex_wake", false⟩,
+  ⟨455, "futex_wait", false⟩,
+  ⟨456, "futex_requeue", false⟩,
+  ⟨462, "mseal", false⟩]
+
+/-- `munlock`, `munlockall` and `mlock2`: afterwards not every page may be locked. -/
+def unlockCalls : List Nat := [229, 231, 284]
+
+/-- The row of a call in `uncoveredCalls`. Either everything that `unmodelledRow` allows happens (for `unlockCalls`,
+`mlockedAll` may become false as well), or the record ends at the call as not covered. After the first case the
+model goes on without the effects that the row doesn't describe: a claim about the time after such a call can be
+false. `Standard.Covered` says that a program makes no such call. -/
+def uncoveredRow (c : UnmodelledCall) : CallRow LinuxK Nat := fun i r =>
+  unmodelledRow c.output i r ∨
+  (c.nr ∈ unlockCalls ∧ ∃ e u', unmodelledRow c.output i (.done e u') ∧
+    r = .done { e with k' := { e.k' with mlockedAll := false } } u') ∨
+  r = .terminal .notCovered
 
 end OSWitness.Linux
 end

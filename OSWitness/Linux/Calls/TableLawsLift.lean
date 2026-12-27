@@ -9,7 +9,8 @@ public import OSWitness.Linux.Calls.RowGoodSve
 
 The hypothesis `hl`: every `linuxRowList` entry is `RowGood`, as an output call exactly when its number is in
 `linuxOutputCalls`. From it, every row `linuxRow` returns is `RowGood` (`linuxRow_good`): listed rows
-via `lookup`, census-unmodelled rows via `unmodelledRow_good` and `unmodelled_output_listed`. The
+via `lookup`, census-unmodelled rows via `unmodelledRow_good` and `unmodelled_output_listed`, and the rows of
+`uncoveredCalls` in the same way. The
 three `linuxOS` laws, and owner/syncSet kept for every call (for B5 `FootprintsByCalls`), follow.
 -/
 @[expose] public noncomputable section
@@ -43,14 +44,22 @@ theorem linuxRow_good (hl : ∀ p ∈ linuxRowList, RowGood (decide (p.1 ∈ lin
   · rename_i row' hlk
     cases h
     exact hl _ (lookup_mem _ _ _ hlk)
-  · obtain ⟨c, hc, hrow⟩ := Option.map_eq_some_iff.mp h
-    subst hrow
-    have hmem := List.mem_of_find?_eq_some hc
-    have hnr : c.nr = n := by simpa using List.find?_some hc
-    cases ho : c.output
-    · exact RowGood.mono _ (ho ▸ unmodelledRow_good c.output)
-    · have hn : n ∈ linuxOutputCalls := hnr ▸ B2Witness.unmodelled_output_listed c hmem ho
-      exact good_out (ho ▸ unmodelledRow_good c.output) hn
+  · split at h
+    · rename_i c hc
+      cases h
+      have hmem := List.mem_of_find?_eq_some hc
+      have hnr : c.nr = n := by simpa using List.find?_some hc
+      cases ho : c.output
+      · exact RowGood.mono _ (unmodelledRow_good false)
+      · exact good_out (unmodelledRow_good true) (hnr ▸ B2Witness.unmodelled_output_listed c hmem ho)
+    · obtain ⟨c, hc, hrow⟩ := Option.map_eq_some_iff.mp h
+      subst hrow
+      have hmem := List.mem_of_find?_eq_some hc
+      have hnr : c.nr = n := by simpa using List.find?_some hc
+      have hg := uncoveredRow_good c
+      cases ho : c.output <;> rw [ho] at hg
+      · exact RowGood.mono _ hg
+      · exact good_out hg (hnr ▸ B2Witness.uncovered_output_listed c hmem ho)
 
 variable (vvar vdso : VA) (fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction)
 

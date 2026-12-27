@@ -54,6 +54,12 @@ theorem unmodelledRow_ssbs (o : Bool) :
   · cases hd; exact hf.1
   all_goals cases hd
 
+theorem uncoveredRow_ssbs (c : UnmodelledCall) :
+    ∀ i e u', uncoveredRow c i (.done e u') → e.ssbs = none := by
+  intro i e u' h
+  obtain ⟨b, e₀, h₀, rfl⟩ := uncoveredRow_done h
+  exact unmodelledRow_ssbs c.output i e₀ u' h₀
+
 /-- A change of the kernel state after the call doesn't edit SSBS. -/
 theorem andThen_ssbs {row : CallRow LinuxK Nat} {R : CallInput LinuxK Nat → LinuxK → LinuxK → Prop}
     (h : ∀ i e u', row i (.done e u') → e.ssbs = none) :
@@ -191,9 +197,13 @@ theorem linuxCalls_ssbs_only_prctl53
       subst hp
       exact ⟨hn, prctlRow_ssbs i e u' hr hs⟩
     · exact absurd (hnone i e u' hr) hs
-  · obtain ⟨c, -, hrow⟩ := Option.map_eq_some_iff.mp h
-    subst hrow
-    exact absurd (unmodelledRow_ssbs c.output i e u' hr) hs
+  · split at h
+    · rename_i c _
+      cases h
+      exact absurd (unmodelledRow_ssbs c.output i e u' hr) hs
+    · obtain ⟨c, -, hrow⟩ := Option.map_eq_some_iff.mp h
+      subst hrow
+      exact absurd (uncoveredRow_ssbs c i e u' hr) hs
 
 end TableLaws
 end OSWitness.Linux

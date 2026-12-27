@@ -443,6 +443,10 @@ set_option maxRecDepth 4096 in
 theorem unmodelled_output_listed :
     ∀ c ∈ unmodelledCalls, c.output = true → c.nr ∈ linuxOutputCalls := by decide
 
+set_option maxRecDepth 4096 in
+theorem uncovered_output_listed :
+    ∀ c ∈ uncoveredCalls, c.output = true → c.nr ∈ linuxOutputCalls := by decide
+
 theorem b2_output_listed : ∀ n ∈ b2OutputCalls, n ∈ linuxOutputCalls := by decide
 
 end B2Witness

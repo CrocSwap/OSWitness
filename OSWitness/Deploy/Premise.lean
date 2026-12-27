@@ -214,12 +214,18 @@ inductive StopSource where
   | external (sig : Signal)
 
 /-- Why the process ended, as the deployment's receipt records it (for Linux, exit status,
-signal and SIGSYS `si_code`). Covers every terminal reason, not only the three narrowed ones. -/
+signal and SIGSYS `si_code`). Covers every terminal reason, not only the three narrowed ones.
+
+`notCovered` is no end of the process (D4769). A run is recorded up to its first call with an effect, at once or later,
+that our rules don't describe. States, memory and output are those before the call; what the call or a program
+started by it prints is not in the output. If one of several threads makes the call, the record ends for all. Such a
+record is marked as not covered, never as a run that still goes on. -/
 inductive StopCause where
   | exitCall
   | seccompKill
   | externalKill
   | fatalSignal
+  | notCovered
 
 /-- The observed terminal stop of one history, with the recorded cause and the exact terminal
 writes per output stream (F3, F5). The receipt is the observed ending of one history (`Ending`
@@ -266,6 +272,8 @@ def CauseOK (k : O.K) (tid : O.Tid) (z : Stop) : Prop :=
        ∃ sig, O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killBySignal sig)
   | .externalKill => ∃ sig, O.exits.externalKill k sig ∧ z.reason = O.killedBy sig
   | .fatalSignal => ∃ sig core, z.reason = .killed sig core
+  | .notCovered => ∃ t, z.via = .entry t ∧ SvcEntry z.pre t ∧ z.reason = .notCovered ∧
+      O.SvcEvent (userSide t) k tid (.terminal z.reason) ∧ (∀ p, ¬ z.writes p) ∧ z.termOut = ([], [])
 
 /-- F3 terminal law. Output is exactly the last kernel state's output followed by the
 recorded terminal writes per stream. Memory writes lie in the OS terminal footprint `termFP`

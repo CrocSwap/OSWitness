@@ -258,6 +258,11 @@ private theorem unmodelledRow_good (o : Bool) : RowGoodT o (unmodelledRow o) := 
     exact ⟨hw ho, rfl, rfl⟩
   all_goals cases hd
 
+private theorem uncoveredRow_good (c : UnmodelledCall) : RowGoodT c.output (uncoveredRow c) := by
+  intro i e u' h
+  obtain ⟨b, e₀, h₀, rfl⟩ := uncoveredRow_done h
+  exact unmodelledRow_good c.output i e₀ u' h₀
+
 private theorem ioctlRow_good : RowGoodT true ioctlRow :=
   sigAfter_good (fun _ _ _ ⟨_, _, h⟩ => ⟨_, h⟩) (unmodelledRow_good true)
 
@@ -578,9 +583,13 @@ private theorem linuxRow_keeps (n : Nat) (row : CallRow LinuxK Nat) (h : linuxRo
   · rename_i row' hlk
     cases h
     exact linuxRowList_keeps _ (TableLaws.lookup_mem _ _ _ hlk)
-  · obtain ⟨c, -, hrow⟩ := Option.map_eq_some_iff.mp h
-    subst hrow
-    exact rowKeeps_of_goodT (unmodelledRow_good c.output)
+  · split at h
+    · rename_i c _
+      cases h
+      exact rowKeeps_of_goodT (unmodelledRow_good c.output)
+    · obtain ⟨c, -, hrow⟩ := Option.map_eq_some_iff.mp h
+      subst hrow
+      exact rowKeeps_of_goodT (uncoveredRow_good c)
 
 /-! ## Composition over an event (as `V1ProcessFrame.event_frame`, with no policy) -/
 

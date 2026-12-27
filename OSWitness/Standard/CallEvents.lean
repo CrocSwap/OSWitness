@@ -2,7 +2,8 @@
 module
 public import OSWitness.Standard.StatementsDefs
 /-! A terminal step is an exit, a seccomp kill or an external kill.
-A thread fault alone has no terminal successor here. -/
+A thread fault alone has no terminal successor here. A call that isn't covered (`Termination.notCovered`, D4769) has no
+step here either, and nothing is promised about it. -/
 @[expose] public noncomputable section
 namespace OSWitness.Standard.Call
 open Sail OSWitness.Machine OSWitness.Contract OSWitness.Deploy OSWitness.Standard

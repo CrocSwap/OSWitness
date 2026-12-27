@@ -15,12 +15,15 @@ structure Signal where
   num : Nat
   deriving DecidableEq
 
-/-- C8: how a process ends. -/
+/-- C8: how a process ends, or why its record ends. -/
 inductive Termination where
   | exited (code : UInt8)
   /-- `core`: the signal's default action is core-dump class, not whether a dump was produced
   (Q5 ruling, D1568). -/
   | killed (sig : Signal) (core : Bool)
+  /-- The record ends at a call that has an effect, at once or later, that the OS rules don't describe (D4769).
+  This is not the end of the program, and nothing is promised about what follows. -/
+  | notCovered
 
 /-- The result of one kernel event. -/
 inductive EventOutcome (K Tid : Type) where

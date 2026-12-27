@@ -28,9 +28,8 @@ public import OSWitness.Contract.Laws
 /-!
 # The table of Linux calls
 
-A call other than rt_sigreturn that is in neither list, `linuxRowList` or `unmodelledCalls`, is said to
-return ENOSYS. For most numbers that Linux knows this is false. A program that uses one of them is not
-covered.
+A call other than rt_sigreturn that is in none of the lists `linuxRowList`, `unmodelledCalls` and
+`uncoveredCalls` is said to return ENOSYS. The record of a run may end at a call in `uncoveredCalls` as not covered.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -70,11 +69,14 @@ def linuxRowList : List (Nat × CallRow LinuxK Nat) :=
     -- no lane row yet: the most permissive row
     (nrRestartSyscall, unmodelledRow false) ]
 
-/-- The row of call `n`: modelled, else census-unmodelled, else none (ENOSYS). -/
+/-- The row of call `n`: modelled, else census-unmodelled, else not fully covered (D4769), else none (ENOSYS). -/
 def linuxRow (n : Nat) : Option (CallRow LinuxK Nat) :=
   match linuxRowList.lookup n with
   | some row => some row
-  | none => (unmodelledCalls.find? (·.nr = n)).map fun c => unmodelledRow c.output
+  | none =>
+    match unmodelledCalls.find? (·.nr = n) with
+    | some c => some (unmodelledRow c.output)
+    | none => (uncoveredCalls.find? (·.nr = n)).map uncoveredRow
 
 /-- Seccomp strict mode's allowed calls on arm64 (kernel/seccomp.c:1056 `mode1_syscalls`). -/
 def seccompStrictAllowed : List Nat := [nrRead, nrWrite, nrExit, nrRtSigreturn]
