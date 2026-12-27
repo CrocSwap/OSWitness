@@ -50,6 +50,8 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.getdents64Row":
+        "93518209cd7c40d75f1797312109cdbffb440fd9dc80b30906014bdd3e199d55",
     "OSWitness.Linux.unmodelledRow":
         "1bcb4f3a38c287d6c55890a74c049660581691eacbc7a49eef6c42581801ec74",
     "OSWitness.Linux.readRow":
