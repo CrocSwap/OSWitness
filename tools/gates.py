@@ -4,7 +4,7 @@ G-lock (spine hash-lock, D1588) retired by Doug D2589.
 Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation. Prints the cost of each."""
 import argparse, collections, json, os, re, subprocess, sys, time
 
-ISAWITNESS_PIN = "8d7ab0543c40224cca019a4672aca68be365e031"
+ISAWITNESS_PIN = "f938a83479135e8e4ad52fe683c83d1b0329e07f"
 LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard", "DeployTies"]
 # DESIGN §9: what each package may import inside OSWitness (strictly downward).
 ALLOWED = {

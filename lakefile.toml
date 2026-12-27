@@ -9,7 +9,7 @@ moreLeanArgs = ["-j1", "-M12288", "-EhasSorry"]
 [[require]]
 name = "IsaWitness"
 git = "https://github.com/CrocSwap/IsaWitness.git"
-rev = "8d7ab0543c40224cca019a4672aca68be365e031"
+rev = "f938a83479135e8e4ad52fe683c83d1b0329e07f"
 
 [[lean_lib]]
 name = "OSWitness.Machine"
