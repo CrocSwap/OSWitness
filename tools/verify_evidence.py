@@ -50,6 +50,10 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.RseqCsCleared":
+        "5000d8b58bec3934e719fd7539b70fcea1781c0a3b8f518e5f91ae4156b4e04a",
+    "OSWitness.Linux.rseqRow":
+        "cbb7e96d5d3202d44ed5f1ebc7f4d87f5a9a76cf6cf32ccbd7a0516d95e26de9",
     "OSWitness.Linux.linuxCalls":
         "7479cb06de28369b3133988fd0bab561e3c1033356614f0dfe49697c59d8273e",
     "OSWitness.Linux.linuxSyncOf":
@@ -175,7 +179,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.SentProc":
         "d71da3c4d07e017818be289085b64b235f64241ae0a8ba162a722d23dbc61ebe",
     "OSWitness.Linux.silentWith":
-        "5d2930d73d353918381e465411229bbd51e845e10b6dae7a0ba3d698785664b7",
+        "e89dabbbf99e8aca92fe44f61b828aed008a2b778bd807455c7094254378ff07",
     "OSWitness.Linux.readErrnos":
         "78f29e0adeb2efbfff91ce5a069046b8962c11b05dae2d850a6c3af1da302e2a",
     "OSWitness.Linux.getdents64Row":
