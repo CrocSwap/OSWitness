@@ -21,12 +21,12 @@ theorem mmapRow_aligned (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' :
   exact mis hc.1
 
 /-- F4 non-vacuity: no `K` admits a successful `MAP_FIXED_NOREPLACE` mmap over a recorded page
-(mm/mmap.c:411: such a call fails with `EEXIST`). -/
+that is not a stack reserve page (mm/mmap.c:411: such a call fails with `EEXIST`). -/
 theorem mmapRow_noReplace_free (i : CallInput LinuxK Nat) (e : CallEffect LinuxK)
     (u' : UserSide) (a : BitVec 64) (h : e.ret = .ok a)
     (nr : (i.args 3).getLsbD mapFixedNoReplaceBit = true)
     (va : VA) (hit : (⟨i.args 0, pageRound (i.args 1).toNat⟩ : Buffer).Contains va)
-    (rec : i.k.regions va ≠ none) :
+    (rec : i.k.regions va ≠ none) (ns : ¬ i.k.stackReserve va) :
     ¬ mmapRow i (.done e u') := by
   intro hm
   obtain ⟨e', u'', hr, -, -, hc⟩ := hm
@@ -35,7 +35,7 @@ theorem mmapRow_noReplace_free (i : CallInput LinuxK Nat) (e : CallEffect LinuxK
   obtain ⟨-, -, -, hnr, -, -, free, -⟩ := hc
   have ha := hnr nr
   subst ha
-  exact rec (free nr va (Buffer.containsT_of_contains hit))
+  exact (free nr va (Buffer.containsT_of_contains hit)).elim rec ns
 
 /-- Page rounding gives a page multiple that covers the length (mm/mmap.c:369 PAGE_ALIGN). -/
 theorem pageRound_aligned (n : Nat) : pageRound n % pageSize = 0 := by

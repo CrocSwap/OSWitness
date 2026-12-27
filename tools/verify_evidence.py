@@ -50,6 +50,8 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.specialSplitAt":
+        "82e87c13da15e1dfd586e7cc04140048482b66427f9aaef4be7b8972673072d7",
     "OSWitness.Linux.closeErrnos":
         "7414a45140afddbb64c60e40dd9dc1320921cdb99b2b21c61880e893a037177a",
     "OSWitness.Linux.writeReads":
@@ -137,7 +139,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.classifyWith":
         "c52e7a4e4f2b8ec4a2ead65ddb8ecbf93f3ac673ad57da7bf7e3fed3a94eb6ec",
     "OSWitness.Linux.mmapRow":
-        "b56e54e1f9d0cff873af5010d2c667496a127db8bb3c2e94d321234ee039749b",
+        "f306bd0845dff633e31ecca9df8dfb3ff078a227c73da13c20e164e1cd6ba95a",
     "OSWitness.Linux.mremapRow":
         "fc5ab9170b8e4fb4883b2843853b4d1a31f998348d72c9669c7e9797754ab9e8",
     "OSWitness.Linux.writeErrnos":
@@ -169,7 +171,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.munmapRow":
         "4c2fa30a469dc9bb6ef421045a3af2cd4b1384a74d0aae2f46a8834b43cebd1c",
     "OSWitness.Linux.madviseRow":
-        "2679d710d5b838dbf614624efd1898ad30f7936c4bbc75efcf6e60a682057431",
+        "2dfeec7056af36254a350e9dcfee48262418b8f263b4da0fd094c709e29070bb",
     "OSWitness.Linux.openatRow":
         "67cee65a4898e31e33a13c4e9d38f5330565d2b9b2d972448e40fd22293ec7e8",
     "OSWitness.Linux.writevRow":

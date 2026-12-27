@@ -74,7 +74,8 @@ def mmapRow : CallRow LinuxK Nat := fun i r =>
         a.toNat % pageSize = 0 ∧ 0 < len ∧ (fixed = true → a = addr) ∧
         (noReplace = true → a = addr) ∧ e.mapEdits = [rng] ∧
         (fixed = false → ∀ va, rng.ContainsT va → i.k.regions va = none ∨ i.k.stackReserve va) ∧
-        (noReplace = true → ∀ va, rng.ContainsT va → i.k.regions va = none) ∧
+        -- Linux looks only at real mappings (mm/mmap.c:411-414), and a stack reserve page is none (D4701)
+        (noReplace = true → ∀ va, rng.ContainsT va → i.k.regions va = none ∨ i.k.stackReserve va) ∧
         (∀ va, rng.ContainsT va → ¬ e.k'.stackReserve va) ∧
         (∀ va, ¬ rng.ContainsT va → e.k'.regions va = i.k.regions va ∧
           e.k'.stored va = i.k.stored va ∧ (e.k'.stackReserve va ↔ i.k.stackReserve va)) ∧
