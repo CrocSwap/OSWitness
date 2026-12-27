@@ -68,7 +68,8 @@ lake build
   rules with the source of Linux. We have checked most of their reports, and most were right, at least in part. A few we
   have not checked yet. For many of the right ones we have either repaired the rule, or the lists or the comments in the
   Lean files say what is not covered. Known differences are, for example, that a failed call of `mmap` at a fixed
-  address can still remove old pages, and that Linux can start two signal handlers in one return to the program. Some
+  address can still remove old pages, and that on some cores two fields of the register FPCR read as 0 in a signal
+  handler, where our rules keep the old values. Some
   common cases are not covered: memory that is mapped twice with `MAP_SHARED`, because a change at one address then
   shows at the other, too; several threads, if one opens or closes descriptors or changes the arguments while another
   one is in a call, or if they have different seccomp filters; and a program started with `vfork`, `posix_spawn` or
