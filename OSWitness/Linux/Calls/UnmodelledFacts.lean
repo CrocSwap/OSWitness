@@ -14,8 +14,10 @@ namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
+set_option maxRecDepth 4096 in
 theorem unmodelled_nodup : (unmodelledCalls.map (·.nr)).Nodup := by decide
 
+set_option maxRecDepth 4096 in
 theorem unmodelled_not_modelled :
     ∀ c ∈ unmodelledCalls, c.nr ∉ [nrRead, nrWrite, nrOpenat, nrClose, nrFstat, nrNewfstatat] := by
   decide

@@ -50,6 +50,8 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.unmodelledCalls":
+        "63b34954924b7541f7402588c8df9ba6fc902b680408af084bcaa5d25d7dbc1c",
     "OSWitness.Linux.Dequeued":
         "4276da5371546c95ad468426e2f777fe192470e67b237d161a4c0057ed7904a8",
     "OSWitness.Linux.NoHandler":
@@ -163,7 +165,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.tgkillRow":
         "09d36b2dec5829a9209f154114c62b81e5a4c33f44e8bd7b3a487d351680733b",
     "OSWitness.Linux.linuxRow":
-        "8c3babac34d7964a6ef2d5470e758ba036feb4b8dccc97de72c08fa6ba37a50f",
+        "5d2d15deb326c73e89300544bab9e8e01c18e6820372cf244bc066bf6b14eb8f",
     "OSWitness.Linux.WriteErrPost":
         "8902ab0cce5ae784202c62f90ae7ba0145c9ddfedb0c79a561525fe473b02e0c",
     "OSWitness.Linux.linuxLaunch":

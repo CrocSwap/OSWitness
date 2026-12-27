@@ -439,6 +439,7 @@ theorem seccompRow_filter_admits (i : CallInput LinuxK Nat)
 
 /-! ## F-B2-1: output flags agree with `linuxOutputCalls` -/
 
+set_option maxRecDepth 4096 in
 theorem unmodelled_output_listed :
     ∀ c ∈ unmodelledCalls, c.output = true → c.nr ∈ linuxOutputCalls := by decide
 

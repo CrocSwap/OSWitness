@@ -49,6 +49,7 @@ theorem prctlRow_keeps_output {i : CallInput LinuxK Nat} {e : CallEffect LinuxK}
     rw [hk]
   · rw [hm.2.1]
 
+set_option maxRecDepth 4096 in
 /-- No call gets both its own row and the permissive one. -/
 theorem unmodelled_disjoint_b2 : ∀ c ∈ unmodelledCalls, c.nr ∉ b2Modelled := by decide
 
