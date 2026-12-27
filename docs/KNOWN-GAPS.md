@@ -19,7 +19,7 @@ shows at the other, too; several threads, if one opens or closes descriptors or 
 one is in a call, or if they have different seccomp filters, or if one of them has got a descriptor table of its own
 with `close_range`; a program that raises its own stack limit with `prlimit64`, because Linux then lets the stack grow
 further and our rules don't; and a program started with `vfork`, `posix_spawn` or `system` that changes the memory
-mappings or leaves a process behind that shares the memory. For 51 Linux calls, for example `setitimer`, `execve` and
+mappings or leaves a process behind that shares the memory. For 34 Linux calls, for example `ptrace`, `execve` and
 the calls of io_uring, our rules don't say everything that Linux does. The model allows nearly any result of such a
 call. What else the call does, at once or later, is missing. In our model a run may therefore end at such a call, and
 it is then marked as not covered. Other calls have gaps in special cases that are not marked in this way, for example

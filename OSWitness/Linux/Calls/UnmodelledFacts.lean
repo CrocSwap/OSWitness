@@ -35,15 +35,13 @@ theorem uncoveredRow_of_unmodelled {c : UnmodelledCall} {i : CallInput LinuxK Na
 
 /-- The record may end at every such call. -/
 theorem uncoveredRow_notCovered (c : UnmodelledCall) (i : CallInput LinuxK Nat) :
-    uncoveredRow c i (.terminal .notCovered) := .inr (.inr rfl)
+    uncoveredRow c i (.terminal .notCovered) := .inr rfl
 
-/-- A completed call is one that `unmodelledRow` allows, but perhaps for `mlockedAll`. -/
+/-- A completed call is one that `unmodelledRow` allows. -/
 theorem uncoveredRow_done {c : UnmodelledCall} {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
-    (h : uncoveredRow c i (.done e u')) : ∃ b, ∃ e₀, unmodelledRow c.output i (.done e₀ u') ∧
-      e = { e₀ with k' := { e₀.k' with mlockedAll := b } } := by
-  rcases h with h | ⟨-, e₀, u₀, h, hd⟩ | hd
-  · exact ⟨e.k'.mlockedAll, e, h, rfl⟩
-  · cases hd; exact ⟨false, e₀, h, rfl⟩
+    (h : uncoveredRow c i (.done e u')) : unmodelledRow c.output i (.done e u') := by
+  rcases h with h | hd
+  · exact h
   · cases hd
 
 theorem unmodelledRow_keeps_output {i : CallInput LinuxK Nat} {e : CallEffect LinuxK}

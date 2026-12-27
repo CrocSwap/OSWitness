@@ -57,8 +57,7 @@ theorem unmodelledRow_ssbs (o : Bool) :
 theorem uncoveredRow_ssbs (c : UnmodelledCall) :
     ∀ i e u', uncoveredRow c i (.done e u') → e.ssbs = none := by
   intro i e u' h
-  obtain ⟨b, e₀, h₀, rfl⟩ := uncoveredRow_done h
-  exact unmodelledRow_ssbs c.output i e₀ u' h₀
+  exact unmodelledRow_ssbs c.output i e u' (uncoveredRow_done h)
 
 /-- A change of the kernel state after the call doesn't edit SSBS. -/
 theorem andThen_ssbs {row : CallRow LinuxK Nat} {R : CallInput LinuxK Nat → LinuxK → LinuxK → Prop}
@@ -153,7 +152,7 @@ theorem prctlRow_ssbs : ∀ i e u', prctlRow i (.done e u') → e.ssbs ≠ none 
 /-- Each listed entry is `prctl`, or a row whose completed results never edit SSBS. -/
 theorem linuxRowList_ssbs : ∀ p ∈ linuxRowList, (p.1 = nrPrctl ∧ p.2 = prctlRow) ∨
     ∀ i e u', p.2 i (.done e u') → e.ssbs = none := by
-  simp only [linuxRowList, List.forall_mem_cons]
+  simp only [linuxRowList, afterRowList, List.cons_append, List.nil_append, List.forall_mem_cons]
   refine ⟨Or.inr readRow_ssbs, Or.inr writeRow_ssbs, Or.inr openatRow_ssbs, Or.inr closeRow_ssbs,
     Or.inr fstatRow_ssbs, Or.inr newfstatatRow_ssbs, Or.inr (queryRow_ssbs _ _),
     Or.inr (queryRow_ssbs _ _), Or.inr clockNanosleepRow_ssbs, Or.inr (queryRow_ssbs _ _),
@@ -178,7 +177,11 @@ theorem linuxRowList_ssbs : ∀ p ∈ linuxRowList, (p.1 = nrPrctl ∧ p.2 = prc
     Or.inr exitRow_ssbs, Or.inr exitGroupRow_ssbs, Or.inr setTidAddressRow_ssbs,
     Or.inr setRobustListRow_ssbs, Or.inr wait4Row_ssbs, Or.inr waitidRow_ssbs,
     Or.inr cloneRow_ssbs, Or.inr clone3Row_ssbs, Or.inr futexRow_ssbs, Or.inr rseqRow_ssbs,
-    Or.inr (unmodelledRow_ssbs false), fun _ h => nomatch h⟩
+    Or.inr (unmodelledRow_ssbs false), Or.inr (andThen_ssbs (unmodelledRow_ssbs false)),
+    Or.inr (andThen_ssbs (unmodelledRow_ssbs false)), Or.inr (andThen_ssbs (unmodelledRow_ssbs false)),
+    Or.inr (andThen_ssbs (unmodelledRow_ssbs false)), Or.inr (andThen_ssbs (unmodelledRow_ssbs false)),
+    Or.inr (andThen_ssbs (unmodelledRow_ssbs false)), Or.inr (andThen_ssbs (unmodelledRow_ssbs false)),
+    fun _ h => nomatch h⟩
 
 /-- burn-3 S1: the only completed call result that edits PSTATE.SSBS is a successful
 `prctl(PR_SET_SPECULATION_CTRL, …)` (call 167, option 53). -/

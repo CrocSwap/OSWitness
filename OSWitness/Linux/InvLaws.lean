@@ -258,10 +258,36 @@ private theorem unmodelledRow_good (o : Bool) : RowGoodT o (unmodelledRow o) := 
     exact ⟨hw ho, rfl, rfl⟩
   all_goals cases hd
 
-private theorem uncoveredRow_good (c : UnmodelledCall) : RowGoodT c.output (uncoveredRow c) := by
-  intro i e u' h
-  obtain ⟨b, e₀, h₀, rfl⟩ := uncoveredRow_done h
-  exact unmodelledRow_good c.output i e₀ u' h₀
+private theorem uncoveredRow_good (c : UnmodelledCall) : RowGoodT c.output (uncoveredRow c) :=
+  fun i e u' h => unmodelledRow_good c.output i e u' (uncoveredRow_done h)
+
+/-- A change after the call that keeps what the laws speak about. -/
+private theorem after_good {out : Bool} {row : CallRow LinuxK Nat} {R : CallInput LinuxK Nat → LinuxK → LinuxK → Prop}
+    (hR : ∀ i k k', R i k k' → TameT k k') (h : RowGoodT out row) : RowGoodT out (row.andThen R) := by
+  rintro i e u' (⟨e₀, u₀, k', hr, hs, hd⟩ | ⟨hn, -⟩)
+  · cases hd
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := h i e₀ u' hr
+    obtain ⟨t₁, t₂, t₃, t₄, t₅, t₆, t₇⟩ := hR _ _ _ hs
+    refine ⟨h₁, fun va hv => (congrFun t₁ va).trans (h₂ va hv), fun ho => ?_, t₅.trans h₄.1, t₆.trans h₄.2.1, t₇.trans h₄.2.2⟩
+    obtain ⟨o₁, o₂, o₃⟩ := h₃ ho
+    exact ⟨t₂.trans o₁, t₃.trans o₂, t₄.trans o₃⟩
+  · exact absurd rfl (hn e u')
+
+private theorem withSig_tameT (k : LinuxK) (σ : SigState) : TameT k (withSig k σ) := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+private theorem unlockRow_good : RowGoodT false unlockRow :=
+  after_good (by rintro i k _ (rfl | rfl) <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) (unmodelledRow_good false)
+
+private theorem timerChangeRow_good : RowGoodT false timerChangeRow :=
+  after_good (by rintro i k _ ⟨_, _, rfl⟩; exact withSig_tameT _ _) (unmodelledRow_good false)
+
+private theorem sigtimedwaitRow_good : RowGoodT false sigtimedwaitRow :=
+  after_good (by rintro i k _ ⟨_, _, rfl⟩; exact withSig_tameT _ _) (unmodelledRow_good false)
+
+private theorem sigqueueRow_good : RowGoodT false sigqueueRow := by
+  refine after_good ?_ (unmodelledRow_good false)
+  rintro i k _ (rfl | ⟨_, _, _, _, _, _, rfl⟩ | (rfl | rfl) | ⟨_, rfl | rfl⟩)
+  all_goals first | exact tameT_refl _ | exact withSig_tameT _ _
 
 private theorem ioctlRow_good : RowGoodT true ioctlRow :=
   sigAfter_good (fun _ _ _ ⟨_, _, h⟩ => ⟨_, h⟩) (unmodelledRow_good true)
@@ -540,7 +566,7 @@ private theorem clone3Row_keeps : RowKeeps clone3Row := by
   · cases h; exact Keeps.of_eq (by rw [hk])
 
 private theorem linuxRowList_keeps : ∀ p ∈ linuxRowList, RowKeeps p.2 := by
-  simp only [linuxRowList, List.forall_mem_cons]
+  simp only [linuxRowList, afterRowList, List.cons_append, List.nil_append, List.forall_mem_cons]
   refine ⟨rowKeeps_of_goodT readRow_good, rowKeeps_of_goodT writeRow_good,
     rowKeeps_of_goodT openatRow_good, rowKeeps_of_goodT closeRow_good,
     rowKeeps_of_goodT fstatRow_good, rowKeeps_of_goodT newfstatatRow_good,
@@ -573,7 +599,10 @@ private theorem linuxRowList_keeps : ∀ p ∈ linuxRowList, RowKeeps p.2 := by
     rowKeeps_of_goodT setRobustListRow_good, rowKeeps_of_goodT wait4Row_good,
     rowKeeps_of_goodT waitidRow_good, cloneRow_keeps, clone3Row_keeps,
     rowKeeps_of_goodT futexRow_good, rowKeeps_of_goodT rseqRow_good,
-    rowKeeps_of_goodT (unmodelledRow_good false), fun _ h => nomatch h⟩
+    rowKeeps_of_goodT (unmodelledRow_good false),
+    rowKeeps_of_goodT timerChangeRow_good, rowKeeps_of_goodT timerChangeRow_good,
+    rowKeeps_of_goodT sigtimedwaitRow_good, rowKeeps_of_goodT sigqueueRow_good,
+    rowKeeps_of_goodT unlockRow_good, rowKeeps_of_goodT unlockRow_good, rowKeeps_of_goodT unlockRow_good, fun _ h => nomatch h⟩
 
 /-- Every row `linuxRow` returns keeps the thread ids distinct. -/
 private theorem linuxRow_keeps (n : Nat) (row : CallRow LinuxK Nat) (h : linuxRow n = some row) :

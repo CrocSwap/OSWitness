@@ -8,18 +8,18 @@ public import OSWitness.Linux.Calls.Table
 /-!
 # No run ends as not covered (D4769)
 
-For 51 Linux calls our rules don't say everything that Linux does (`uncoveredCalls`). The record of a run may end
+For 34 Linux calls our rules don't say everything that Linux does (`uncoveredCalls`). The record of a run may end
 at such a call as `Termination.notCovered`. `Covered` is the separate statement that this can't happen to a program:
 no reachable state has an event that ends as not covered. It belongs beside every claim about runs with system
 calls. The claims themselves don't say it.
 
-* `event_notCovered`: such an event is an SVC with one of the 51 numbers that seccomp allows.
+* `event_notCovered`: such an event is an SVC with one of the 34 numbers that seccomp allows.
 * `covered_iff`: so a program is covered exactly if it reaches no such SVC.
 * `Covered.ending`: then no observed ending of the program is "not covered".
-* `svc_notCovered`: at each of the 51 numbers, `execve` for example, the record can end so if seccomp allows or logs
+* `svc_notCovered`: at each of the 34 numbers, `execve` for example, the record can end so if seccomp allows or logs
   the call.
 * `cause_notCovered`: the receipt of a record that ends so says it, and only then.
-* `covered_of_filter`: for example, if at every reachable state the seccomp filter lets none of the 51 through.
+* `covered_of_filter`: for example, if at every reachable state the seccomp filter lets none of the 34 through.
 -/
 @[expose] public section
 namespace OSWitness.Standard
@@ -43,7 +43,7 @@ def ReachedAt (P : RealRun → O.K → Prop) (main : Nat) (k : O.K) (s : State) 
 It speaks only of runs of one thread (`SeqRunK` has only steps of `main`), not of the calls of other threads. `P` must
 be the one of the claim beside it: if no run satisfies `P`, this is true for no reason.
 
-Only the 51 calls of `uncoveredCalls` are meant. Other gaps are not in it, for example `ppoll` (73) and `epoll_pwait`
+Only the 34 calls of `uncoveredCalls` are meant. Other gaps are not in it, for example `ppoll` (73) and `epoll_pwait`
 (22) with a signal mask, where Linux can deliver a signal that is blocked outside the call. The lists in Linux/Ledger name more. -/
 def Covered (P : RealRun → O.K → Prop) (main : Nat) : Prop :=
   ∀ k s t, ReachedAt O real D tidOf P main k s → EntryStep real s t →
@@ -98,10 +98,10 @@ private theorem outcome {O : OSContract} {u : UserSide} {k : O.K} {tid : O.Tid} 
 /-! ## Linux -/
 
 private theorem rowNever : ∀ p ∈ linuxRowList, ∀ i, ¬ p.2 i (.terminal .notCovered) := by
-  simp only [linuxRowList, List.forall_mem_cons]
+  simp only [linuxRowList, afterRowList, List.cons_append, List.nil_append, List.forall_mem_cons]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, fun _ h => nomatch h⟩ <;> intro i h
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ h => nomatch h⟩ <;> intro i h
   all_goals first
     | (cases h; done)
     | (obtain ⟨_, _, h, _⟩ := h; cases h; done)
@@ -111,7 +111,7 @@ private theorem rowNever : ∀ p ∈ linuxRowList, ∀ i, ¬ p.2 i (.terminal .n
         schedYieldRow, identity, plainDone, dupRow, eventfd2Row, epollCreate1Row, fcntlRow, ioctlRow, unmodelledRow,
         getdents64Row, opaqueKeep, shutdownRow, keepRow, madviseRow, tgkillRow, threadKill,
         setTidAddressRow, setRobustListRow, wait4Row, waitidRow, WaitShape, cloneRow, clone3Row, cloneEffect,
-        futexRow] at h; done)
+        futexRow, timerChangeRow, sigtimedwaitRow, sigqueueRow, unlockRow] at h; done)
 
 private theorem unmodelledNever {o : Bool} {i : CallInput LinuxK Nat} :
     ¬ unmodelledRow o i (.terminal .notCovered) := by
@@ -132,7 +132,7 @@ theorem row_notCovered {n : Nat} {row : CallRow LinuxK Nat} {i : CallInput Linux
 
 variable {vvar vdso : VA} {fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction}
 
-/-- The event ends as not covered only at an SVC with one of the 51 numbers that seccomp allows. -/
+/-- The event ends as not covered only at an SVC with one of the 34 numbers that seccomp allows. -/
 theorem event_notCovered {s t : State} {k : LinuxK} {tid : Nat}
     (h : (linuxOS vvar vdso fa).Event s t k tid (.terminal .notCovered)) :
     (entryOf s t).kind = .sync ∧ (entryOf s t).ec = 0x15#6 ∧
@@ -184,7 +184,7 @@ theorem linuxRow_uncovered : ∀ c ∈ uncoveredCalls, linuxRow c.nr = some (unc
   repeat' apply And.intro
   all_goals first | rfl | exact fun _ h => nomatch h
 
-/-- The new ending is not empty: an SVC with one of the 51 numbers can end so if seccomp allows or logs the call. -/
+/-- The new ending is not empty: an SVC with one of the 34 numbers can end so if seccomp allows or logs the call. -/
 theorem svc_notCovered {c : UnmodelledCall} (hc : c ∈ uncoveredCalls) {u : UserSide} {k : LinuxK} {tid : Nat}
     (hn : callNr u = c.nr) (hs : linuxSeccomp fa k (callNr u) (callArgs u) = .allow ∨
       linuxSeccomp fa k (callNr u) (callArgs u) = .log) :
@@ -239,7 +239,7 @@ variable {vvar vdso : VA} {fa : List (List Nat) → Nat → (Fin 6 → BitVec 64
   {real : Type} [Sail.SailReal real] {D : DeploymentConstraints (linuxOS vvar vdso fa)} {tidOf : Nat → Nat}
   {P : RealRun → LinuxK → Prop} {main : Nat}
 
-/-- A program is covered exactly if it reaches no SVC with one of the 51 numbers that seccomp allows or logs. -/
+/-- A program is covered exactly if it reaches no SVC with one of the 34 numbers that seccomp allows or logs. -/
 theorem covered_iff : Covered (linuxOS vvar vdso fa) real D tidOf P main ↔
     ∀ k s t, ReachedAt (linuxOS vvar vdso fa) real D tidOf P main k s → EntryStep real s t → SvcEntry s t →
       (∃ c ∈ uncoveredCalls, c.nr = callNr (userSide t)) →
@@ -256,7 +256,7 @@ theorem covered_iff : Covered (linuxOS vvar vdso fa) real D tidOf P main ↔
     obtain ⟨hk, hec, hc, ha⟩ := Covered.event_notCovered hev
     exact ha.elim (h k s t hs he ⟨hk, hec⟩ hc).1 (h k s t hs he ⟨hk, hec⟩ hc).2
 
-/-- A program is covered if the filter lets none of the 51 calls through at any reachable state. -/
+/-- A program is covered if the filter lets none of the 34 calls through at any reachable state. -/
 theorem covered_of_filter
     (h : ∀ k s, ReachedAt (linuxOS vvar vdso fa) real D tidOf P main k s → ∀ c ∈ uncoveredCalls, ∀ args,
       linuxSeccomp fa k c.nr args ≠ .allow ∧ linuxSeccomp fa k c.nr args ≠ .log) :

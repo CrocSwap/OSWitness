@@ -9,7 +9,7 @@ public import OSWitness.Linux.Calls.TableDefs
 
 * `row`: every modelled arm64 number maps to its lane's row (`linuxRowList`); then the census's
   "may be called, unmodelled" numbers (`unmodelledCalls`) map to `unmodelledRow`, and the
-  51 numbers of `uncoveredCalls`, `execve` and `setitimer` among them, to `uncoveredRow` (D4769); anything else is
+  34 numbers of `uncoveredCalls`, `execve` and `ptrace` among them, to `uncoveredRow` (D4769); anything else is
   `none` (the spine returns ENOSYS). `rt_sigreturn` (139) has no row: the spine routes it through
   `signals.sigreturn` (D1598). `restart_syscall` (128) has no lane row yet: it gets the most
   permissive row, `unmodelledRow false` (D1589).

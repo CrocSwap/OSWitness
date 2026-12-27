@@ -21,7 +21,7 @@ a signal chosen with `F_SETSIG`.
 `setuid` and related calls can reset `dumpable` (kernel/cred.c:382-388). One thing is not covered:
 `ppoll` with a signal mask can deliver a signal that was blocked before the call. Don't use its row in that case.
 
-51 more calls have an effect, at once or later, that this row doesn't describe (`uncoveredCalls`, D4769). Their
+34 more calls have an effect, at once or later, that this row doesn't describe (`uncoveredCalls`, D4769). Their
 row, `uncoveredRow`, allows everything that this row allows, and it also lets the record end at the call as
 `Termination.notCovered`.
 
@@ -82,6 +82,7 @@ def unmodelledCalls : List UnmodelledCall := [
   ⟨53, "fchmodat", false⟩,
   ⟨54, "fchownat", false⟩,
   ⟨55, "fchown", false⟩,
+  ⟨58, "vhangup", false⟩,
   ⟨60, "quotactl", false⟩,
   ⟨65, "readv", false⟩,
   ⟨67, "pread64", false⟩,
@@ -106,7 +107,9 @@ def unmodelledCalls : List UnmodelledCall := [
   ⟨100, "get_robust_list", false⟩,
   ⟨101, "nanosleep", false⟩,
   ⟨102, "getitimer", false⟩,
+  ⟨103, "setitimer", false⟩,
   ⟨104, "kexec_load", false⟩,
+  ⟨107, "timer_create", false⟩,
   ⟨108, "timer_gettime", false⟩,
   ⟨109, "timer_getoverrun", false⟩,
   ⟨112, "clock_settime", false⟩,
@@ -116,12 +119,16 @@ def unmodelledCalls : List UnmodelledCall := [
   ⟨136, "rt_sigpending", false⟩,
   ⟨140, "setpriority", false⟩,
   ⟨141, "getpriority", false⟩,
+  ⟨143, "setregid", false⟩,
   ⟨144, "setgid", false⟩,
+  ⟨145, "setreuid", false⟩,
   ⟨146, "setuid", false⟩,
   ⟨147, "setresuid", false⟩,
   ⟨148, "getresuid", false⟩,
   ⟨149, "setresgid", false⟩,
   ⟨150, "getresgid", false⟩,
+  ⟨151, "setfsuid", false⟩,
+  ⟨152, "setfsgid", false⟩,
   ⟨153, "times", false⟩,
   ⟨154, "setpgid", false⟩,
   ⟨155, "getpgid", false⟩,
@@ -145,6 +152,7 @@ def unmodelledCalls : List UnmodelledCall := [
   ⟨181, "mq_unlink", false⟩,
   ⟨182, "mq_timedsend", false⟩,
   ⟨183, "mq_timedreceive", false⟩,
+  ⟨184, "mq_notify", false⟩,
   ⟨185, "mq_getsetattr", false⟩,
   ⟨186, "msgget", false⟩,
   ⟨187, "msgctl", false⟩,
@@ -194,10 +202,12 @@ def unmodelledCalls : List UnmodelledCall := [
   ⟨265, "open_by_handle_at", false⟩,
   ⟨266, "clock_adjtime", false⟩,
   ⟨267, "syncfs", false⟩,
+  ⟨268, "setns", false⟩,
   ⟨269, "sendmmsg", true⟩,
   ⟨270, "process_vm_readv", false⟩,
   ⟨271, "process_vm_writev", false⟩,
   ⟨272, "kcmp", false⟩,
+  ⟨274, "sched_setattr", false⟩,
   ⟨275, "sched_getattr", false⟩,
   ⟨276, "renameat2", false⟩,
   ⟨279, "memfd_create", false⟩,
@@ -272,50 +282,33 @@ def unmodelledRow (output : Bool) : CallRow LinuxK Nat := fun i r =>
       (output = false → written = i.k.written)) ∨
   (∃ key, r = .block key) ∨ (∃ kind ws u', r = .restart kind ws u')
 
-/-- Calls with an effect, at once or later, that `unmodelledRow` doesn't describe (D4769). Examples: a timer that sends
-a signal later (`setitimer`), a new program (`execve`), work that Linux does after the call has returned (`io_submit`,
-io_uring), and other limits (`setrlimit`). -/
+/-- Calls with an effect, at once or later, that `unmodelledRow` doesn't describe (D4769). Examples: a new program
+(`execve`), work that Linux does after the call has returned (`io_submit`, io_uring), a wait with another signal mask
+(`rt_sigsuspend`), a descriptor table for one thread (`unshare`), and other limits (`setrlimit`). What a timer does later (`setitimer`) is a signal from outside, so it is not in this list. -/
 def uncoveredCalls : List UnmodelledCall := [
   ⟨0, "io_setup", false⟩,
   ⟨2, "io_submit", true⟩,
-  ⟨58, "vhangup", false⟩,
   ⟨72, "pselect6", false⟩,
   ⟨74, "signalfd4", false⟩,
   ⟨75, "vmsplice", true⟩,
   ⟨92, "personality", false⟩,
   ⟨97, "unshare", false⟩,
-  ⟨103, "setitimer", false⟩,
   ⟨105, "init_module", false⟩,
   ⟨106, "delete_module", false⟩,
-  ⟨107, "timer_create", false⟩,
-  ⟨110, "timer_settime", false⟩,
-  ⟨111, "timer_delete", false⟩,
   ⟨117, "ptrace", false⟩,
   ⟨133, "rt_sigsuspend", false⟩,
-  ⟨137, "rt_sigtimedwait", false⟩,
-  ⟨138, "rt_sigqueueinfo", false⟩,
   ⟨142, "reboot", false⟩,
-  ⟨143, "setregid", false⟩,
-  ⟨145, "setreuid", false⟩,
-  ⟨151, "setfsuid", false⟩,
-  ⟨152, "setfsgid", false⟩,
   ⟨164, "setrlimit", false⟩,
-  ⟨184, "mq_notify", false⟩,
   ⟨196, "shmat", false⟩,
   ⟨221, "execve", false⟩,
-  ⟨229, "munlock", false⟩,
-  ⟨231, "munlockall", false⟩,
   ⟨240, "rt_tgsigqueueinfo", false⟩,
   ⟨241, "perf_event_open", false⟩,
   ⟨262, "fanotify_init", false⟩,
-  ⟨268, "setns", false⟩,
   ⟨273, "finit_module", false⟩,
-  ⟨274, "sched_setattr", false⟩,
   ⟨280, "bpf", false⟩,
   ⟨281, "execveat", false⟩,
   ⟨282, "userfaultfd", false⟩,
   ⟨283, "membarrier", false⟩,
-  ⟨284, "mlock2", false⟩,
   ⟨292, "io_pgetevents", false⟩,
   ⟨424, "pidfd_send_signal", false⟩,
   ⟨425, "io_uring_setup", false⟩,
@@ -328,18 +321,12 @@ def uncoveredCalls : List UnmodelledCall := [
   ⟨456, "futex_requeue", false⟩,
   ⟨462, "mseal", false⟩]
 
-/-- `munlock`, `munlockall` and `mlock2`: afterwards not every page may be locked. -/
-def unlockCalls : List Nat := [229, 231, 284]
-
-/-- The row of a call in `uncoveredCalls`. Either everything that `unmodelledRow` allows happens (for `unlockCalls`,
-`mlockedAll` may become false as well), or the record ends at the call as not covered. After the first case the
+/-- The row of a call in `uncoveredCalls`. Either everything that `unmodelledRow` allows happens, or
+the record ends at the call as not covered. After the first case the
 model goes on without the effects that the row doesn't describe: a claim about the time after such a call can be
 false. `Standard.Covered` says that a program makes no such call. -/
 def uncoveredRow (c : UnmodelledCall) : CallRow LinuxK Nat := fun i r =>
-  unmodelledRow c.output i r ∨
-  (c.nr ∈ unlockCalls ∧ ∃ e u', unmodelledRow c.output i (.done e u') ∧
-    r = .done { e with k' := { e.k' with mlockedAll := false } } u') ∨
-  r = .terminal .notCovered
+  unmodelledRow c.output i r ∨ r = .terminal .notCovered
 
 end OSWitness.Linux
 end

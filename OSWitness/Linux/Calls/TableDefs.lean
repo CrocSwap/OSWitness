@@ -10,6 +10,7 @@ public import OSWitness.Linux.Calls.Sched
 public import OSWitness.Linux.Calls.Fd
 public import OSWitness.Linux.Calls.Prctl
 public import OSWitness.Linux.Calls.Unmodelled
+public import OSWitness.Linux.Calls.After
 public import OSWitness.Linux.Calls.MmapFamilyLawsDefs
 public import OSWitness.Linux.Calls.Sigaction
 public import OSWitness.Linux.Calls.Sigprocmask
@@ -67,7 +68,7 @@ def linuxRowList : List (Nat × CallRow LinuxK Nat) :=
     (nrSetRobustList, setRobustListRow), (nrWait4, wait4Row), (nrWaitid, waitidRow),
     (nrClone, cloneRow), (nrClone3, clone3Row), (nrFutex, futexRow), (nrRseq, rseqRow),
     -- no lane row yet: the most permissive row
-    (nrRestartSyscall, unmodelledRow false) ]
+    (nrRestartSyscall, unmodelledRow false) ] ++ afterRowList
 
 /-- The row of call `n`: modelled, else census-unmodelled, else not fully covered (D4769), else none (ENOSYS). -/
 def linuxRow (n : Nat) : Option (CallRow LinuxK Nat) :=

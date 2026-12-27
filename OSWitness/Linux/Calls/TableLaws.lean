@@ -220,10 +220,36 @@ theorem unmodelledRow_good (o : Bool) : RowGood o (unmodelledRow o) := by
     exact ⟨hw ho, rfl, rfl⟩
   all_goals cases hd
 
-theorem uncoveredRow_good (c : UnmodelledCall) : RowGood c.output (uncoveredRow c) := by
-  intro i e u' h
-  obtain ⟨b, e₀, h₀, rfl⟩ := uncoveredRow_done h
-  exact unmodelledRow_good c.output i e₀ u' h₀
+theorem uncoveredRow_good (c : UnmodelledCall) : RowGood c.output (uncoveredRow c) :=
+  fun i e u' h => unmodelledRow_good c.output i e u' (uncoveredRow_done h)
+
+/-- A change after the call that keeps what the laws speak about. -/
+theorem after_good {out : Bool} {row : CallRow LinuxK Nat} {R : CallInput LinuxK Nat → LinuxK → LinuxK → Prop}
+    (hR : ∀ i k k', R i k k' → Tame k k') (h : RowGood out row) : RowGood out (row.andThen R) := by
+  rintro i e u' (⟨e₀, u₀, k', hr, hs, hd⟩ | ⟨hn, -⟩)
+  · cases hd
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := h i e₀ u' hr
+    obtain ⟨t₁, t₂, t₃, t₄, t₅, t₆⟩ := hR _ _ _ hs
+    refine ⟨h₁, fun va hv => (congrFun t₁ va).trans (h₂ va hv), fun ho => ?_, t₅.trans h₄.1, t₆.trans h₄.2⟩
+    obtain ⟨o₁, o₂, o₃⟩ := h₃ ho
+    exact ⟨t₂.trans o₁, t₃.trans o₂, t₄.trans o₃⟩
+  · exact absurd rfl (hn e u')
+
+theorem withSig_tame (k : LinuxK) (σ : SigState) : Tame k (withSig k σ) := ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem unlockRow_good : RowGood false unlockRow :=
+  after_good (by rintro i k _ (rfl | rfl) <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩) (unmodelledRow_good false)
+
+theorem timerChangeRow_good : RowGood false timerChangeRow :=
+  after_good (by rintro i k _ ⟨_, _, rfl⟩; exact withSig_tame _ _) (unmodelledRow_good false)
+
+theorem sigtimedwaitRow_good : RowGood false sigtimedwaitRow :=
+  after_good (by rintro i k _ ⟨_, _, rfl⟩; exact withSig_tame _ _) (unmodelledRow_good false)
+
+theorem sigqueueRow_good : RowGood false sigqueueRow := by
+  refine after_good ?_ (unmodelledRow_good false)
+  rintro i k _ (rfl | ⟨_, _, _, _, _, _, rfl⟩ | (rfl | rfl) | ⟨_, rfl | rfl⟩)
+  all_goals first | exact tame_refl _ | exact withSig_tame _ _
 
 theorem ioctlRow_good : RowGood true ioctlRow :=
   sigAfter_good (fun _ _ _ ⟨_, _, h⟩ => ⟨_, h⟩) (unmodelledRow_good true)

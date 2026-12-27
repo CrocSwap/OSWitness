@@ -89,7 +89,7 @@ theorem linuxRow_ownerKept (hl : ∀ p ∈ linuxRowList, RowGood (decide (p.1 �
 `unmodelledRow false`). Only `ioctl` (29), `write` (64) and `writev` (66) are output calls in the list. -/
 theorem linuxRowList_good :
     ∀ p ∈ linuxRowList, RowGood (decide (p.1 ∈ linuxOutputCalls)) p.2 := by
-  simp only [linuxRowList, List.forall_mem_cons]
+  simp only [linuxRowList, afterRowList, List.cons_append, List.nil_append, List.forall_mem_cons]
   refine ⟨RowGood.mono _ readRow_good, good_out writeRow_good (by decide),
     RowGood.mono _ openatRow_good, RowGood.mono _ closeRow_good, RowGood.mono _ fstatRow_good,
     RowGood.mono _ newfstatatRow_good, RowGood.mono _ clockGettimeRow_good,
@@ -118,7 +118,10 @@ theorem linuxRowList_good :
     RowGood.mono _ setTidAddressRow_good, RowGood.mono _ setRobustListRow_good,
     RowGood.mono _ wait4Row_good, RowGood.mono _ waitidRow_good, RowGood.mono _ cloneRow_good,
     RowGood.mono _ clone3Row_good, RowGood.mono _ futexRow_good, RowGood.mono _ rseqRow_good,
-    RowGood.mono _ (unmodelledRow_good false), fun _ h => nomatch h⟩
+    RowGood.mono _ (unmodelledRow_good false),
+    RowGood.mono _ timerChangeRow_good, RowGood.mono _ timerChangeRow_good,
+    RowGood.mono _ sigtimedwaitRow_good, RowGood.mono _ sigqueueRow_good, RowGood.mono _ unlockRow_good,
+    RowGood.mono _ unlockRow_good, RowGood.mono _ unlockRow_good, fun _ h => nomatch h⟩
 
 theorem linuxOS_callsFramed : (linuxOS vvar vdso fa).CallsFramed :=
   linuxOS_callsFramed_of vvar vdso fa linuxRowList_good
