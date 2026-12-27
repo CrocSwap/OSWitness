@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Standard.V1SealPath
 public import OSWitness.Standard.V1SealLink
 
 /-! D2660/D2667 · the seal path as a transition system. Statements here; `toReceipts` and
@@ -62,16 +63,6 @@ def SealStep (k : LinuxK) (st : RunStep) (o : Option CycleObs) (k' : LinuxK) : P
     (o = none ∧ AtomicAction vvar vdso fa real D tidOf main k k' st)
 
 /-! ## 2. Paths and the card form -/
-
-/-- Finite paths over any step relation `R`, from `(k, s)` to `(kf, sf)`, with raw actions,
-the records before each action and at the end, and the labels. -/
-inductive PathOf {L : Type} (R : LinuxK → RunStep → L → LinuxK → Prop) :
-    LinuxK → State → List RunStep → List LinuxK → List L → LinuxK → State → Prop
-  | nil (k : LinuxK) (s : State) : PathOf R k s [] [k] [] k s
-  | cons {k k' kf : LinuxK} {s sf : State} {st : RunStep} {o : L}
-      {rest : List RunStep} {ks : List LinuxK} {os : List L} :
-      st.pre = s → R k st o k' → PathOf R k' st.post rest ks os kf sf →
-      PathOf R k s (st :: rest) (k :: ks) (o :: os) kf sf
 
 /-- **(2)** The model paths. -/
 abbrev Path := PathOf (SealStep vvar vdso fa real D tidOf main)

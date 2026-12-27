@@ -1,5 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
+public import OSWitness.Standard.V1SealPath
 public import OSWitness.Standard.V1SingleThread
 
 /-! First slice of the link from a cut. The source of histories is supplied
@@ -11,15 +12,6 @@ namespace OSWitness.Standard.V1ProcessFrame
 open Sail OSWitness.Machine OSWitness.Contract OSWitness.Deploy OSWitness.Linux
 open IsaWitness.Std (State)
 set_option autoImplicit false
-
-/-- Source of an action. An entry retains the actual intermediate machine
-state, and a wake retains the selected saved and replacement register sets. -/
-inductive Source where
-  | user
-  | entry (t : State)
-  | wake (saved restored : UserRegs)
-  | environment
-  | repark
 
 /-- Raw observations. Birth is independently indexed so that omitting a
 creation from the atomic labels cannot discharge the correspondence check. -/
