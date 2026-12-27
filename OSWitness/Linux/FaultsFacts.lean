@@ -34,11 +34,12 @@ theorem faultsByRegion {O : OSContract} (hK : O.K = LinuxK) (hT : O.Tid = Nat)
   by_cases hk : ent.kind = .sync
   · simp only [hk, ite_true]
     constructor
-    · rintro (⟨al, _⟩ | ⟨_, h⟩)
+    · rintro (⟨al, _⟩ | ⟨_, h | ⟨_, _, h⟩⟩)
       · exact al
       · cases h
+      · cases h
     · intro nal
-      exact .inr ⟨nal, rfl⟩
+      exact .inr ⟨nal, .inl rfl⟩
   · exact absurd (faultAccess_sync fa) hk
 
 /-- A-F4: the silent step is the thread's rseq update. -/
@@ -60,16 +61,18 @@ theorem resolve_regions {ent : Entry} {k k' : LinuxK} {tid : Nat} (h : resolve e
 
 /-! ## Negatives (non-vacuity) -/
 
-/-- An abort the region set allows is never `SIGSEGV`, unless it is a tag-check fault. -/
+/-- An abort the region set allows is never `SIGSEGV`, unless it is a tag-check fault or on a page into which
+the stack would have to grow. -/
 theorem allowed_not_segv {ent : Entry} {k : LinuxK} {tid : Nat} {va : VA} {acc : AccessKind}
     (fa : faultAccess ent = some (va, acc)) (al : space.Allows k va acc)
-    (nt : tagCheckFault ent = false) :
+    (nt : tagCheckFault ent = false) (ns : ¬ k.stackReserve va) :
     ¬ classifyWith emulates ent k tid (.unresolved SIGSEGV) := by
   simp only [classifyWith, fa, faultAccess_sync fa, ite_true]
-  rintro (⟨_, h | h | ⟨t, _⟩⟩ | ⟨nal, _⟩)
+  rintro (⟨_, h | h | ⟨t, _⟩ | ⟨sr, _⟩⟩ | ⟨nal, _⟩)
   · cases h
   · cases h
   · rw [nt] at t; cases t
+  · exact ns sr
   · exact nal al
 
 /-- An unknown-instruction entry (EC 0) is only `SIGILL`: never resolved, emulated or silent. -/

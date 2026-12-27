@@ -54,7 +54,7 @@ theorem linuxOS_abort_not_emulated {vvar vdso : VA}
   obtain ⟨⟨va, acc⟩, hva⟩ := Option.isSome_iff_exists.1 hfa
   simp only [linuxOS, gb10Faults, faultsEmul, faultsWith, classifyWith, hs, ↓reduceIte, hva]
   intro hc
-  rcases hc with ⟨-, hc | hc | ⟨-, hc⟩⟩ | ⟨-, hc⟩ <;> cases hc
+  rcases hc with ⟨-, hc | hc | ⟨-, hc⟩ | ⟨-, hc⟩⟩ | ⟨-, hc | ⟨-, -, hc⟩⟩ <;> cases hc
 
 /-- **The card's `hNoEmu`**, from an asynchronous entry or a synchronous abort entry. -/
 theorem linuxOS_not_emulated_of_kind_or_abort {vvar vdso : VA}

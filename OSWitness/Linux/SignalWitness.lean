@@ -91,7 +91,7 @@ theorem guard_fault_segv (emulates : Entry → Prop) {ent : Entry} {k : LinuxK} 
     {va : VA} {acc : AccessKind} (fa : faultAccess ent = some (va, acc))
     (nal : ¬ space.Allows k va acc) : classifyWith emulates ent k tid (.unresolved SIGSEGV) := by
   simp only [classifyWith, fa, faultAccess_sync fa, ite_true]
-  exact .inr ⟨nal, trivial⟩
+  exact .inr ⟨nal, .inl trivial⟩
 
 /-- E2 `MRS MIDR_EL1`: a trapped read of an emulated register is classified emulated, with a value. -/
 theorem midr_emulated (midrs : List (BitVec 64)) (idValue : SysRegId → BitVec 64) (ctr : BitVec 64)

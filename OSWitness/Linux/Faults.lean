@@ -9,23 +9,27 @@ arm64 Linux handles synchronous exceptions from EL0 in `el0t_64_sync_handler`
 - data / instruction abort (EC 0x24 / 0x20): `do_mem_abort` → `do_page_fault`
   (`arch/arm64/mm/fault.c:556`, table at :866). An access the VMA set allows is resolved (the page
   is faulted in), or ends in `SIGBUS` (`VM_FAULT_SIGBUS` :745, external abort :878). An access the
-  VMA set does not allow is `SIGSEGV` (:776). Not in the classification: an external abort on a
+  VMA set does not allow is `SIGSEGV` (:776), or `SIGBUS` if it is an alignment fault (:799-806). A stack
+  page can also be `SIGSEGV`, if the stack can't grow (`mm/vma.c:3066-3088`). Not in the classification: an external abort on a
   table walk is `SIGKILL` (:881-885); cache maintenance (`DC CVAC`, `DC CIVAC`, `IC IVAU`) on a
   read-only page is resolved, although `ESR.WnR` is set (:534-537 tests `ESR.CM` too); an access to
   a guard page (`madvise` 102) is `SIGSEGV`, although the VMA set allows it.
 - trapped system instruction (EC 0x18, `do_el0_sys`, `traps.c:814`): `MRS` of the ID space and of
   `CTR_EL0` is emulated (`Linux.Emulated`); any other trapped instruction is `SIGILL`. The
   cache-maintenance and `CNTVCT`/`CNTFRQ` hooks need traps the deployment leaves off
-  (`SCTLR_EL1.UCI`, no timer erratum); the deployment instance states that (B6).
+  (`SCTLR_EL1.UCI`, no timer erratum); the deployment instance states that (B6). Not covered: a program
+  that asks for the counter trap itself (`PR_SET_TSC`, `traps.c:622`: `SIGSEGV`).
 - `WFI` and `WFIT` (EC 0x01): NOT modelled correctly. Linux 7.0 leaves `nTWI` clear, so they trap,
   and `wfi_handler` (`traps.c:655`) skips the instruction without a signal. The classification here
   gives `SIGILL`. Don't use it for code with `WFI` or `WFIT`. `WFE` is not trapped (`nTWE` is set).
 - unknown instruction (EC 0x00, `do_el0_undef`, `traps.c:455`): `SIGILL`. Its `try_emulate_mrs`
   path never applies on a chip with `FEAT_IDST` (GB10: `Chip/GB10/Data.lean`), where ID-space
-  `MRS` traps as EC 0x18.
+  `MRS` traps as EC 0x18, if the instruction in memory is still the one that trapped (Linux reads it
+  again, `traps.c:463`).
 - BTI (0x0D) and FPAC (0x1C): `SIGILL` (`traps.c:490`, `:514`). GCS (0x2D): `SIGSEGV` (`:504`).
 - PC or SP alignment (EC 0x22, 0x26): `SIGBUS`. Trapped floating point (EC 0x2C): `SIGFPE`.
-- `BRK`, breakpoint, step, watchpoint (EC 0x3C, 0x30, 0x32, 0x34): `SIGTRAP`.
+- `BRK`, breakpoint, step, watchpoint (EC 0x3C, 0x30, 0x32, 0x34): `SIGTRAP`. `BRK #5` of an
+  uprobe gives no signal; only root can set one (`NOPTRACE`).
 - SVE or SME access (EC 0x19, 0x1D): the unit is enabled and the thread resumes with its user side
   unchanged (resolved). Not modelled: `SIGKILL` if the small allocation for the state fails.
 - FP/SIMD access (EC 0x07): classified as resolved here, but Linux never resolves it

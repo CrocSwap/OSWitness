@@ -50,6 +50,8 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.externalKillSigs":
+        "ce24bc071627aaafe91bd592448f638297026df6060d7ded248229e1fb19650b",
     "OSWitness.Linux.readlinkatRow":
         "83a5854a33531a5943cb18f9a07743a560fc5cf51b0cef4f11008c54f2382720",
     "OSWitness.Linux.futexRow":
@@ -117,7 +119,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.RseqRedirect":
         "46f1da7b2d8548ce79a2c85f422c46a5c5e812446725d16807ad085caef68228",
     "OSWitness.Linux.classifyWith":
-        "bbffb8e22126f5719e5ea1e510d6519c889fe673d42212684d16938cbbb394d2",
+        "c52e7a4e4f2b8ec4a2ead65ddb8ecbf93f3ac673ad57da7bf7e3fed3a94eb6ec",
     "OSWitness.Linux.mmapRow":
         "b56e54e1f9d0cff873af5010d2c667496a127db8bb3c2e94d321234ee039749b",
     "OSWitness.Linux.mremapRow":

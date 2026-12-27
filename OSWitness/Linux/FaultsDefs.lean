@@ -48,8 +48,14 @@ def classifyWith (emulates : Entry → Prop) (ent : Entry) (k : LinuxK) (_ : Nat
     match faultAccess ent with
     | some (va, acc) =>
         (space.Allows k va acc ∧ (c = .resolved ∨ c = .unresolved SIGBUS ∨
-          (tagCheckFault ent = true ∧ c = .unresolved SIGSEGV))) ∨
-        (¬ space.Allows k va acc ∧ c = .unresolved SIGSEGV)
+          (tagCheckFault ent = true ∧ c = .unresolved SIGSEGV) ∨
+          -- a stack page, if the stack can't grow: a limit, no memory, another mapping too close
+          -- (mm/vma.c:3066-3088, :3204-3207, D4701)
+          (k.stackReserve va ∧ c = .unresolved SIGSEGV))) ∨
+        (¬ space.Allows k va acc ∧ (c = .unresolved SIGSEGV ∨
+          -- an alignment fault (`ESR.DFSC` = 0x21) comes before the check of the page
+          -- (arch/arm64/mm/fault.c:799-806, :895, D4701)
+          (ent.ec = 0x24#6 ∧ ent.esr.extractLsb' 0 6 = 0x21#6 ∧ c = .unresolved SIGBUS)))
     | none =>
         if ent.ec = 0x18#6 then (emulates ent ∧ c = .emulated) ∨ (¬ emulates ent ∧ c = .unresolved SIGILL)
         else if accessTrapEC ent.ec then c = .resolved
