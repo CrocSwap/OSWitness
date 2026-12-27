@@ -50,6 +50,10 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.Exec.File.read":
+        "cb166f0b1baacd3f90b9aab1df854cabd8aa9a5aa3ed406664308de0bed80a62",
+    "OSWitness.Linux.LowestFreeFrom":
+        "52f3e8abe3cfa5d2d268dab475293ba8ec98c87de5f5db549e10154660e3e657",
     "OSWitness.Linux.vvarWordStep":
         "2c3006971934d140d96d659ba78c99480427897474910a8c7d4e27290b209fed",
     "OSWitness.Linux.exitGroupRow":
@@ -89,7 +93,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.schedSetschedulerRow":
         "fe1f85136fc391418378f17674a476f62534269921662996df40e7c962a94968",
     "OSWitness.Linux.seccompErrnos":
-        "c2a16a186764a45cf3737a783d4746d6879305ae9cdd01465cb8e99bfa0b833c",
+        "b22b4fb0953f66f223e17c9da1a0e844bb478da5f9f0e4c430d68cc5124c193f",
     "OSWitness.Linux.prctlErrnos":
         "c93b8052e4438e8eed58b96423849b27ba0af48d85929e8d516c79bb3e4386e9",
     "OSWitness.Linux.TableLaws.OutKept":
@@ -125,7 +129,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.unmodelledCalls":
         "63b34954924b7541f7402588c8df9ba6fc902b680408af084bcaa5d25d7dbc1c",
     "OSWitness.Linux.Dequeued":
-        "4276da5371546c95ad468426e2f777fe192470e67b237d161a4c0057ed7904a8",
+        "ccf8e81f24b24859588374413b470b8aaadd8231c3b3fae8139757bec2b2ae7e",
     "OSWitness.Linux.NoHandler":
         "2b5d9806f7d97f1467f6eb59abd74e53c1f6eb51d2ff61c6a69c437055f99116",
     "OSWitness.Linux.schedSetaffinityRow":

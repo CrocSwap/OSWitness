@@ -137,7 +137,9 @@ def PstateSaved (m' : VA → Option (BitVec 8)) (at_ : VA) (r : UserRegs) : Prop
     BitVec.ofNat 64 p &&& 0x3df#64 = 0#64
 
 /-- The pending sets after the instance of signal `n` is taken from thread `tid`: from the private
-set first, else the shared set; a real-time signal may stay pending. -/
+set first, else the shared set; a real-time signal may stay pending. A fault puts its own private signal into
+the queue and Linux takes that one, so the same signal sent to the process stays pending: 4 `SIGILL`, 5 `SIGTRAP`,
+7 `SIGBUS`, 8 `SIGFPE`, 11 `SIGSEGV`, 31 `SIGSYS` (kernel/signal.c:668-707, 1320, D4701). -/
 def Dequeued (k k' : LinuxK) (tid n : Nat) : Prop :=
   let b := sigBit n
   let priv := k.sig.pending tid
@@ -147,7 +149,7 @@ def Dequeued (k k' : LinuxK) (tid n : Nat) : Prop :=
    else
     k'.sig.pending tid = priv ∧
       (k'.sig.sharedPending = k.sig.sharedPending &&& ~~~b ∨
-        (32 ≤ n ∧ k'.sig.sharedPending = k.sig.sharedPending))) ∧
+        ((32 ≤ n ∨ n ∈ [4, 5, 7, 8, 11, 31]) ∧ k'.sig.sharedPending = k.sig.sharedPending))) ∧
   ∀ t, t ≠ tid → k'.sig.pending t = k.sig.pending t
 
 /-- Everything but the signal state is unchanged. -/

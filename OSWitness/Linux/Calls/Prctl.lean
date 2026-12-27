@@ -112,7 +112,8 @@ def seccompGetNotifSizes : Nat := 3
 def bpfMaxInsns : Nat := 4096
 
 /-- 524 is `ENOTSUPP`: the filter can't be compiled (kernel/bpf/core.c:2635, D4701). -/
-def seccompErrnos : List Nat := [EACCES, EBUSY, EFAULT, EINVAL, ENOMEM, EOPNOTSUPP, EPERM, ESRCH, 524]
+def seccompErrnos : List Nat := [EACCES, EBUSY, EFAULT, EINVAL, EMFILE, ENFILE, ENOMEM, EOPNOTSUPP, EPERM,
+  ESRCH, 524]
 
 /-- The `struct sock_fprog` at X2 (u16 length, u64 filter pointer at +8) names `prog`, whose
 instructions are the 8-byte words at the filter pointer, read from the process's content. -/
