@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.Calls.Common
+public import OSWitness.Linux.Kill
 /-!
 # `read(fd, buf, count)` (arm64 nr 63)
 
@@ -16,7 +17,9 @@ set_option autoImplicit false
 
 def nrRead : Nat := 63
 
-def readErrnos : List Nat := [EINTR, EIO, EBADF, EAGAIN, EFAULT, EISDIR, EINVAL]
+/-- The errors of `read`. On a socket also `ECONNRESET` 104, `ENOTCONN` 107 and `ECONNREFUSED` 111, on a timerfd
+`ECANCELED` 125, on a descriptor of `fsopen` `ENODATA` 61 and `EMSGSIZE` 90. -/
+def readErrnos : List Nat := [EINTR, EIO, EBADF, EAGAIN, EFAULT, EISDIR, EINVAL, 61, 90, 104, 107, 111, 125]
 
 /-- A-F7b: `read` reads no user memory. -/
 def readReads (_args : Fin 6 → BitVec 64) : List Buffer := []
@@ -24,11 +27,15 @@ def readReads (_args : Fin 6 → BitVec 64) : List Buffer := []
 /-- `read` writes at most `count` bytes at `buf`. -/
 def readWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, (args 2).toNat⟩]
 
-def readRow : CallRow LinuxK Nat := fun i r =>
+/-- A completed `read` may leave `SIGIO` (29) pending in its caller, if the caller also owns the other end
+and that end has `O_ASYNC`, or if it has asked for notices about the file or its directory (measured on GB10,
+D4701). A signal chosen with `F_SETSIG` is not covered. -/
+def readRow : CallRow LinuxK Nat := CallRow.andThen (fun i r =>
   (outRead 1 2 readErrnos i r ∧
     ∀ e u' n, r = .done e u' → e.ret = .ok n →
       ∃ d, i.k.fds (fdArg (i.args 0)) = some d ∧ d.readable = true) ∨
-  (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
+  (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u'))
+  (fun i k k' => ∃ k₁, SentThr k k₁ i.tid 29 ∧ SentProc k₁ k' 29)
 
 end OSWitness.Linux
 end

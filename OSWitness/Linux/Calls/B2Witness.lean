@@ -55,7 +55,7 @@ theorem writeRow_admits (i : CallInput LinuxK Nat) (d : FileDesc)
       (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }, none⟩ u') := by
   refine Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, d, hfd, hw, Nat.le_refl _, id, ?_⟩
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
-  exact ⟨bytes, hlen, hc, _, _, rfl, Or.inl rfl, Or.inl (Or.inl rfl)⟩
+  exact ⟨bytes, hlen, hc, _, _, rfl, Or.inl rfl, ⟨_, Or.inl rfl, Or.inl rfl⟩⟩
 
 /-- F1 (ledger research FINDINGS F1): a write whose buffer page was faulted in during the copy.
 The user map may gain a mapping (`none` to present) or change only in residency (`MapConfinedRes`),
@@ -72,7 +72,7 @@ theorem writeRow_admits_faultIn (i : CallInput LinuxK Nat) (d : FileDesc)
       (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }, none⟩ u') := by
   refine Or.inl ⟨_, u', rfl, rfl, rfl, ⟨rfl, hr, hm, hmap⟩, d, hfd, hw, Nat.le_refl _, id, ?_⟩
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
-  exact ⟨bytes, hlen, hc, _, _, rfl, Or.inl rfl, Or.inl (Or.inl rfl)⟩
+  exact ⟨bytes, hlen, hc, _, _, rfl, Or.inl rfl, ⟨_, Or.inl rfl, Or.inl rfl⟩⟩
 
 /-- A short write: `n` bytes accepted (`0 < n ≤ count`) and those `n` bytes appended. -/
 theorem writeRow_admits_short (i : CallInput LinuxK Nat) (d : FileDesc)
@@ -87,7 +87,7 @@ theorem writeRow_admits_short (i : CallInput LinuxK Nat) (d : FileDesc)
       (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }, none⟩ u') := by
   refine Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, d, hfd, hw, hn, fun _ => hpos, ?_⟩
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
-  exact ⟨bytes, hlen, hc, _, _, rfl, Or.inl rfl, Or.inl (Or.inl rfl)⟩
+  exact ⟨bytes, hlen, hc, _, _, rfl, Or.inl rfl, ⟨_, Or.inl rfl, Or.inl rfl⟩⟩
 
 /-- A short write to a pipe whose last reader closed in between: `n` bytes are written, the call returns
 `n`, and `SIGPIPE` is pending for the caller (fs/pipe.c:501-507, D4701). -/
@@ -105,7 +105,7 @@ theorem writeRow_admits_short_sigpipe (i : CallInput LinuxK Nat) (d : FileDesc)
         if t = i.tid then i.k.sig.pending t ||| sigBit sigPipe else i.k.sig.pending t } }, none⟩ u') := by
   refine Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, d, hfd, hw, Nat.le_of_lt hn, fun _ => hpos, ?_⟩
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
-  exact ⟨bytes, hlen, hc, _, _, rfl, Or.inr ⟨hn, Or.inr rfl⟩, Or.inl (Or.inl rfl)⟩
+  exact ⟨bytes, hlen, hc, _, _, rfl, Or.inr ⟨hn, Or.inr rfl⟩, ⟨_, Or.inl rfl, Or.inl rfl⟩⟩
 
 theorem readRow_admits (i : CallInput LinuxK Nat) (d : FileDesc)
     (hfd : i.k.fds (fdArg (i.args 0)) = some d) (hrd : d.readable = true) (n : BitVec 64)
@@ -113,15 +113,38 @@ theorem readRow_admits (i : CallInput LinuxK Nat) (d : FileDesc)
     (hm : MemConfinedRes [⟨i.args 1, (i.args 2).toNat⟩] i.user.mem u'.mem)
     (hmap : u'.map = i.user.map) :
     readRow i (.done ⟨.ok n, [⟨i.args 1, (i.args 2).toNat⟩], [], i.k, none⟩ u') :=
-  Or.inl ⟨⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, fun _ hb => List.mem_singleton.mp hb, hn⟩,
-    fun _ _ _ _ _ => ⟨d, hfd, hrd⟩⟩
+  Or.inl ⟨⟨.ok n, [⟨i.args 1, (i.args 2).toNat⟩], [], i.k, none⟩, u', _, Or.inl ⟨⟨_, u', rfl, rfl, rfl,
+    framed_of hr hm hmap, fun _ hb => List.mem_singleton.mp hb, hn⟩, fun _ _ _ _ _ => ⟨d, hfd, hrd⟩⟩,
+    ⟨_, Or.inl rfl, Or.inl rfl⟩, rfl⟩
+
+/-- The same `read`, and `SIGIO` is pending for the caller afterwards (measured on GB10, D4701). -/
+theorem readRow_admits_sigio (i : CallInput LinuxK Nat) (d : FileDesc)
+    (hfd : i.k.fds (fdArg (i.args 0)) = some d) (hrd : d.readable = true) (n : BitVec 64)
+    (hn : n.toNat ≤ (i.args 2).toNat) (u' : UserSide) (hr : u'.regs = (Ret.ok n).regs i.user.regs)
+    (hm : MemConfinedRes [⟨i.args 1, (i.args 2).toNat⟩] i.user.mem u'.mem)
+    (hmap : u'.map = i.user.map) :
+    readRow i (.done ⟨.ok n, [⟨i.args 1, (i.args 2).toNat⟩], [], withSig i.k { i.k.sig with
+      pending := fun t => if t = i.tid then i.k.sig.pending t ||| sigBit 29 else i.k.sig.pending t },
+      none⟩ u') :=
+  Or.inl ⟨⟨.ok n, [⟨i.args 1, (i.args 2).toNat⟩], [], i.k, none⟩, u', _, Or.inl ⟨⟨_, u', rfl, rfl, rfl,
+    framed_of hr hm hmap, fun _ hb => List.mem_singleton.mp hb, hn⟩, fun _ _ _ _ _ => ⟨d, hfd, hrd⟩⟩,
+    ⟨_, Or.inr rfl, Or.inl rfl⟩, rfl⟩
+
+/-- `setuid` of a program that was dumpable: it may not be so afterwards (kernel/cred.c:382-388, D4701). -/
+theorem unmodelledRow_admits_dumpable (i : CallInput LinuxK Nat) (b : Bool) (u' : UserSide)
+    (hr : u'.regs = (Ret.ok 0).regs i.user.regs) (hm : MemConfinedRes [] i.user.mem u'.mem)
+    (hmap : u'.map = i.user.map) :
+    unmodelledRow false i (.done ⟨.ok 0, [], [], { i.k with dumpable := b }, none⟩ u') :=
+  Or.inl ⟨_, u', rfl, framed_of hr hm hmap, fun _ _ => rfl, i.k.fds, i.k.written, i.k.regions,
+    i.k.stored, i.k.lazyFree, i.k.discards, b, 0, 0, by simp, by simp, fun _ => rfl⟩
 
 theorem closeRow_admits (i : CallInput LinuxK Nat)
     (hfd : (i.k.fds (fdArg (i.args 0))).isSome = true) (u' : UserSide)
     (hr : u'.regs = (Ret.ok 0).regs i.user.regs) (hm : MemConfinedRes [] i.user.mem u'.mem)
     (hmap : u'.map = i.user.map) :
     closeRow i (.done ⟨.ok 0, [], [], i.k.dropFd (fdArg (i.args 0)), none⟩ u') :=
-  ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, rfl, hfd, rfl⟩
+  Or.inl ⟨⟨.ok 0, [], [], i.k.dropFd (fdArg (i.args 0)), none⟩, u', _,
+    ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, rfl, hfd, rfl⟩, ⟨_, Or.inl rfl, Or.inl rfl⟩, rfl⟩
 
 theorem openatRow_admits (i : CallInput LinuxK Nat) (j o : Nat) (hj : i.k.fds j = none)
     (hlow : ∀ m, m < j → i.k.fds m ≠ none) (hj64 : j < 2 ^ 64) (u' : UserSide)
@@ -131,8 +154,10 @@ theorem openatRow_admits (i : CallInput LinuxK Nat) (j o : Nat) (hj : i.k.fds j 
       ⟨o, openReadable (openFlags i.args), openWritable (openFlags i.args)⟩, none⟩ u') := by
   have hj' : (BitVec.ofNat 64 j).toNat = j := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt hj64
-  refine Or.inl ⟨⟨_, u', rfl, rfl, framed_of hr hm hmap,
-    ⟨by rw [hj']; exact hj, by rw [hj']; exact hlow, _, rfl, rfl, by rw [hj']⟩, rfl⟩, ?_⟩
+  refine Or.inl ⟨⟨.ok (BitVec.ofNat 64 j), [], [], i.k.setFd j
+      ⟨o, openReadable (openFlags i.args), openWritable (openFlags i.args)⟩, none⟩, u', _,
+    Or.inl ⟨⟨_, u', rfl, rfl, framed_of hr hm hmap,
+      ⟨by rw [hj']; exact hj, by rw [hj']; exact hlow, _, rfl, rfl, by rw [hj']⟩, rfl⟩, ?_⟩, ⟨_, Or.inl rfl, Or.inl rfl⟩, rfl⟩
   · intro e u'' n h hret
     cases h
     cases hret
@@ -334,7 +359,7 @@ theorem writevRow_admits (i : CallInput LinuxK Nat) (d : FileDesc)
       (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }, none⟩ u') := by
   refine Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, d, hfd, hw, ?_⟩
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
-  exact ⟨bytes, hlen, _, _, rfl, Or.inl rfl, Or.inl (Or.inl rfl)⟩
+  exact ⟨bytes, hlen, _, _, rfl, Or.inl rfl, ⟨_, Or.inl rfl, Or.inl rfl⟩⟩
 
 /-! ### `prctl` and `seccomp` -/
 

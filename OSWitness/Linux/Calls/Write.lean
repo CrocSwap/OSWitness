@@ -41,7 +41,7 @@ is sent. -/
 def WriteErrPost (i : CallInput LinuxK Nat) (errno : Nat) (k' : LinuxK) : Prop :=
   ∃ k₁, (k₁ = i.k ∨ (errno = EPIPE ∧ SentThr i.k k₁ i.tid sigPipe) ∨
       (errno = EFBIG ∧ SentThr i.k k₁ i.tid 25)) ∧
-    (SentThr k₁ k' i.tid 29 ∨ SentProc k₁ k' 29)
+    (∃ k₂, SentThr k₁ k₂ i.tid 29 ∧ SentProc k₂ k' 29)
 
 theorem SentThr.sig {k k' : LinuxK} {tid n : Nat} (h : SentThr k k' tid n) : ∃ σ, k' = withSig k σ :=
   h.elim (fun h => ⟨k.sig, h⟩) fun h => ⟨_, h⟩
@@ -51,9 +51,12 @@ theorem SentProc.sig {k k' : LinuxK} {n : Nat} (h : SentProc k k' n) : ∃ σ, k
 
 /-- Signals sent one after the other change the signal state only. -/
 theorem sent_sig {k₀ k₁ k' : LinuxK} {t n m : Nat} (h₁ : SentThr k₀ k₁ t n)
-    (h₂ : SentThr k₁ k' t m ∨ SentProc k₁ k' m) : ∃ σ, k' = withSig k₀ σ := by
+    (h₂ : ∃ k₂, SentThr k₁ k₂ t m ∧ SentProc k₂ k' m) : ∃ σ, k' = withSig k₀ σ := by
   obtain ⟨σ, rfl⟩ := h₁.sig
-  rcases h₂ with h | h <;> obtain ⟨τ, rfl⟩ := h.sig <;> exact ⟨τ, rfl⟩
+  obtain ⟨k₂, a, b⟩ := h₂
+  obtain ⟨τ, rfl⟩ := a.sig
+  obtain ⟨υ, rfl⟩ := b.sig
+  exact ⟨υ, rfl⟩
 
 theorem WriteErrPost.sig {i : CallInput LinuxK Nat} {n : Nat} {k' : LinuxK} (h : WriteErrPost i n k') :
     ∃ σ, k' = withSig i.k σ := by
@@ -64,9 +67,10 @@ theorem WriteErrPost.sig {i : CallInput LinuxK Nat} {n : Nat} {k' : LinuxK} (h :
   · exact sent_sig h h₂
 
 /-- The errors of `write`. For a pipe: `ENOMEM` (fs/pipe.c:515-519), and `EXDEV` = 18 if it has a watch
-queue (fs/pipe.c:451-452). -/
+queue (fs/pipe.c:451-452). For a socket: `EMSGSIZE` 90, `ECONNRESET` 104, `ENOBUFS` 105, `ENOTCONN` 107 and
+`ECONNREFUSED` 111. -/
 def writeErrnos : List Nat := [EPERM, EINTR, EIO, EBADF, EAGAIN, EFAULT, EINVAL, EFBIG, ENOSPC,
-  EPIPE, EDESTADDRREQ, EDQUOT, ENOMEM, 18]
+  EPIPE, EDESTADDRREQ, EDQUOT, ENOMEM, 18, 90, 104, 105, 107, 111]
 
 /-- A-F7b: `write` reads at most `count` bytes at `buf` and writes no user memory. This is an
 over-approximate footprint: a `discards` object reads none (F2), and `readsOf` sees only the
@@ -89,7 +93,7 @@ def writeRow : CallRow LinuxK Nat := fun i r =>
             ∃ k₀ k₁, k₀ = { i.k with written := fun o =>
               if o = d.obj then i.k.written o ++ bytes else i.k.written o } ∧
               (k₁ = k₀ ∨ (n.toNat < count ∧ SentThr k₀ k₁ i.tid sigPipe)) ∧
-              (SentThr k₁ e.k' i.tid 29 ∨ SentProc k₁ e.k' 29)
+              (∃ k₂, SentThr k₁ k₂ i.tid 29 ∧ SentProc k₂ e.k' 29)
     | .err errno => errno ∈ writeErrnos ∧ WriteErrPost i errno e.k') ∨
   (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 

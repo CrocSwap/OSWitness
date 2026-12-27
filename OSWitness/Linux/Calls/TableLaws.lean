@@ -94,7 +94,17 @@ theorem RowGood.mono {row : CallRow LinuxK Nat} (b : Bool) (h : RowGood false ro
 
 /-! ## B2 rows -/
 
+/-- A signal that a completed call sends afterwards changes nothing that the laws speak about. -/
+theorem sigAfter_good {out : Bool} {row : CallRow LinuxK Nat} {R : CallInput LinuxK Nat → LinuxK → LinuxK → Prop}
+    (hR : ∀ i k k', R i k k' → ∃ σ, k' = withSig k σ) (h : RowGood out row) : RowGood out (row.andThen R) := by
+  rintro i e u' (⟨e₀, u₀, k', hr, hs, hd⟩ | ⟨hn, -⟩)
+  · cases hd
+    obtain ⟨σ, rfl⟩ := hR _ _ _ hs
+    exact h i e₀ u' hr
+  · exact absurd rfl (hn e u')
+
 theorem readRow_good : RowGood false readRow := by
+  refine sigAfter_good (fun _ _ _ h => sent_sig (n := 0) (Or.inl rfl) h) ?_
   rintro i e u' (⟨h, -⟩ | ⟨_, hd⟩ | ⟨_, _, hd⟩)
   · exact outRead_good false 1 2 readErrnos i e u' h
   all_goals cases hd
@@ -133,12 +143,14 @@ theorem writevRow_good : RowGood true writevRow := by
   all_goals cases hd
 
 theorem openatRow_good : RowGood false openatRow := by
+  refine sigAfter_good (fun _ _ _ h => sent_sig (n := 0) (Or.inl rfl) h) ?_
   rintro i e u' (⟨h, -⟩ | ⟨_, hd⟩ | ⟨_, _, hd⟩)
   · exact fdCreate_good false none openatInstall
       (fun i fd k' ⟨_, _, d, _, _, hk⟩ => hk ▸ setFd_tame _ _ _) i e u' h
   all_goals cases hd
 
 theorem closeRow_good : RowGood false closeRow := by
+  refine sigAfter_good (fun _ _ _ h => sent_sig (n := 0) (Or.inl rfl) h) ?_
   rintro i e u' ⟨e', u'', hd, -, -, hf, hm⟩
   cases hd
   rcases hret : e.ret with v | n <;> rw [hret] at hm
@@ -201,26 +213,29 @@ theorem fcntlRow_good : RowGood false fcntlRow := by
     all_goals cases hd
 
 theorem unmodelledRow_good (o : Bool) : RowGood o (unmodelledRow o) := by
-  rintro i e u' (⟨e', u'', hd, hf, hrc, fds, w, rg, st, lz, ds, hk, hw⟩ | ⟨_, hd⟩ | ⟨_, _, _, hd⟩)
+  rintro i e u' (⟨e', u'', hd, hf, hrc, fds, w, rg, st, lz, ds, du, mi, sh, hk, -, hw⟩ | ⟨_, hd⟩ | ⟨_, _, _, hd⟩)
   · cases hd
     refine ⟨hf.2, hrc, fun ho => ?_, by rw [hk]; exact ⟨rfl, rfl⟩⟩
     rw [hk]
     exact ⟨hw ho, rfl, rfl⟩
   all_goals cases hd
 
-theorem ioctlRow_good : RowGood false ioctlRow := unmodelledRow_good false
+theorem ioctlRow_good : RowGood false ioctlRow :=
+  sigAfter_good (fun _ _ _ ⟨_, _, h⟩ => ⟨_, h⟩) (unmodelledRow_good false)
 
 theorem lseekRow_good : RowGood false lseekRow := keepRow_good false _ _ _
 theorem faccessatRow_good : RowGood false faccessatRow := keepRow_good false _ _ _
 theorem epollCtlRow_good : RowGood false epollCtlRow := keepRow_good false _ _ _
-theorem shutdownRow_good : RowGood false shutdownRow := keepRow_good false _ _ _
+theorem shutdownRow_good : RowGood false shutdownRow :=
+  sigAfter_good (fun _ _ _ h => sent_sig (n := 0) (Or.inl rfl) h) (keepRow_good false _ _ _)
 theorem mlockallRow_good : RowGood false mlockallRow := by
   rintro i e u' ⟨e', u'', hd, -, hf, -, hm⟩
   cases hd
   rcases hret : e.ret with v | n <;> rw [hret] at hm
   · exact good_of_tame hf (by rw [hm.2]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩)
   · exact good_of_tame hf (by rw [hm.2]; exact tame_refl _)
-theorem getdents64Row_good : RowGood false getdents64Row := opaqueKeep_good false _ _ _
+theorem getdents64Row_good : RowGood false getdents64Row :=
+  sigAfter_good (fun _ _ _ h => sent_sig (n := 0) (Or.inl rfl) h) (opaqueKeep_good false _ _ _)
 theorem readlinkatRow_good : RowGood false readlinkatRow := opaqueKeep_good false _ _ _
 theorem getcwdRow_good : RowGood false getcwdRow := opaqueKeep_good false _ _ _
 

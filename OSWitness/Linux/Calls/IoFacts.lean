@@ -24,6 +24,9 @@ theorem readRow_not_over (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' 
     (n : BitVec 64) (h : e.ret = .ok n) (over : (i.args 2).toNat < n.toNat) :
     ¬ readRow i (.done e u') := by
   intro hr
+  rcases hr with ⟨e₀, u₀, k', hr, -, he⟩ | ⟨hn, -⟩
+  case inr => exact hn e u' rfl
+  cases he
   rcases hr with ⟨⟨e', u'', hd, -, -, -, -, hm⟩, -⟩ | ⟨key, hb⟩ | ⟨kind, _, hb⟩
   · cases hd
     rw [h] at hm
@@ -35,16 +38,24 @@ theorem readRow_not_over (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' 
 theorem closeRow_released {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
     {v : BitVec 64} (h : closeRow i (.done e u')) (ok : e.ret = .ok v) :
     e.k'.fds (fdArg (i.args 0)) = none := by
+  rcases h with ⟨e₀, u₀, k', h, hs, he⟩ | ⟨hn, -⟩
+  case inr => exact absurd rfl (hn e u')
+  cases he
+  obtain ⟨σ, rfl⟩ : ∃ σ, k' = withSig e₀.k' σ := sent_sig (n := 0) (Or.inl rfl) hs
   obtain ⟨e', u'', hd, -, -, -, hm⟩ := h
   cases hd
   rw [ok] at hm
   obtain ⟨-, -, hk⟩ := hm
+  show e₀.k'.fds _ = none
   rw [hk]
   simp [LinuxK.dropFd]
 
 theorem openatRow_fresh {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
     {fd : BitVec 64} (h : openatRow i (.done e u')) (ok : e.ret = .ok fd) :
     i.k.fds fd.toNat = none := by
+  rcases h with ⟨e₀, u₀, k', h, -, he⟩ | ⟨hn, -⟩
+  case inr => exact absurd rfl (hn e u')
+  cases he
   rcases h with ⟨⟨e', u'', hd, -, -, hm⟩, -⟩ | ⟨key, hb⟩ | ⟨kind, _, hb⟩
   · cases hd
     rw [ok] at hm

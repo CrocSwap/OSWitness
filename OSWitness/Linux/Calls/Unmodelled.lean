@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.Calls.Common
+public import OSWitness.Linux.Signals
 /-!
 # Implemented but unmodelled calls (lane B2, D1589; boss: never ENOSYS for an implemented call)
 
@@ -8,13 +9,18 @@ Linux 7.0.0-1019 implements every call listed here. Each gets the most
 permissive row the frozen spine allows. It may complete with any return, write any user memory
 (declared reads and writes are the whole address space) and edit any mapping inside its
 `mapEdits`. It may change in `K` only the descriptors, the regions inside `mapEdits` (A-F1),
-the stored bytes, `lazyFree`, `discards` and, for an output call, `written`. Every other part
+the stored bytes, `lazyFree`, `discards`, `dumpable`, for an output call `written`, and it may leave
+`SIGPIPE` (13), `SIGTTIN` (21), `SIGTTOU` (22), `SIGURG` (23), `SIGXFSZ` (25) and `SIGIO` (29) pending for its thread and the process
+(D4701). Every other part
 of `K` is kept, including any field added later. It may also block, or restart after writing any
 memory (`ppoll`/`pselect6` write the remaining timeout before `restart_block`; D1596 (6)).
 
-The rows keep the signal state, and Linux does not always do that (measured on GB10): `sendto` to a
-closed peer raises `SIGPIPE`, which can end the process; `ppoll` and `pselect6` with a signal mask
-can deliver a signal that was blocked before the call. Don't use these rows in those cases.
+A call can send its caller a signal: `sendto` to a closed peer raises `SIGPIPE` (measured on GB10),
+and urgent data to a socket of its own raises `SIGURG` (net/unix/af_unix.c:2364). A signal chosen with
+`F_SETSIG` is not covered.
+`setuid` and related calls can reset `dumpable` (kernel/cred.c:382-388). One thing is not covered:
+`ppoll` and `io_uring_enter` with a signal mask can deliver a signal that was blocked before the call.
+Don't use these rows in that case.
 
 `output = true` marks calls that can write to a descriptor (they belong in `outputCalls`).
 -/
@@ -110,7 +116,7 @@ def unmodelledWrites (_args : Fin 6 → BitVec 64) : List Buffer := allMemory
 
 def unmodelledRow (output : Bool) : CallRow LinuxK Nat := fun i r =>
   (∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ space.RegionsConfined i.k e ∧
-    ∃ fds written regions stored lazyFree discards,
+    ∃ fds written regions stored lazyFree discards dumpable mine shared,
       e.k' =
         { i.k with
           fds := fds
@@ -118,7 +124,13 @@ def unmodelledRow (output : Bool) : CallRow LinuxK Nat := fun i r =>
           regions := regions
           stored := stored
           lazyFree := lazyFree
-          discards := discards } ∧
+          discards := discards
+          dumpable := dumpable
+          sig := { i.k.sig with
+            pending := fun t => if t = i.tid then i.k.sig.pending t ||| mine else i.k.sig.pending t
+            sharedPending := i.k.sig.sharedPending ||| shared } } ∧
+      (mine ||| shared) &&& ~~~(sigBit 13 ||| sigBit 21 ||| sigBit 22 ||| sigBit 23 ||| sigBit 25 |||
+        sigBit 29) = 0#64 ∧
       (output = false → written = i.k.written)) ∨
   (∃ key, r = .block key) ∨ (∃ kind ws u', r = .restart kind ws u')
 

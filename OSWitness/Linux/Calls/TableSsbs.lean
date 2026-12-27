@@ -54,7 +54,16 @@ theorem unmodelledRow_ssbs (o : Bool) :
   · cases hd; exact hf.1
   all_goals cases hd
 
+/-- A change of the kernel state after the call doesn't edit SSBS. -/
+theorem andThen_ssbs {row : CallRow LinuxK Nat} {R : CallInput LinuxK Nat → LinuxK → LinuxK → Prop}
+    (h : ∀ i e u', row i (.done e u') → e.ssbs = none) :
+    ∀ i e u', row.andThen R i (.done e u') → e.ssbs = none := by
+  rintro i e u' (⟨e₀, u₀, k', hr, -, hd⟩ | ⟨hn, -⟩)
+  · cases hd; exact h i e₀ u' hr
+  · exact absurd rfl (hn e u')
+
 theorem readRow_ssbs : ∀ i e u', readRow i (.done e u') → e.ssbs = none := by
+  refine andThen_ssbs ?_
   rintro i e u' (⟨h, -⟩ | ⟨_, hd⟩ | ⟨_, _, hd⟩)
   · exact outRead_ssbs _ _ _ i e u' h
   all_goals cases hd
@@ -70,11 +79,13 @@ theorem writevRow_ssbs : ∀ i e u', writevRow i (.done e u') → e.ssbs = none 
   all_goals cases hd
 
 theorem openatRow_ssbs : ∀ i e u', openatRow i (.done e u') → e.ssbs = none := by
+  refine andThen_ssbs ?_
   rintro i e u' (⟨h, -⟩ | ⟨_, hd⟩ | ⟨_, _, hd⟩)
   · exact fdCreate_ssbs _ _ i e u' h
   all_goals cases hd
 
 theorem closeRow_ssbs : ∀ i e u', closeRow i (.done e u') → e.ssbs = none := by
+  refine andThen_ssbs ?_
   rintro i e u' ⟨e', u'', hd, -, -, hf, -⟩; cases hd; exact hf.1
 
 theorem fstatRow_ssbs : ∀ i e u', fstatRow i (.done e u') → e.ssbs = none := by
@@ -144,9 +155,10 @@ theorem linuxRowList_ssbs : ∀ p ∈ linuxRowList, (p.1 = nrPrctl ∧ p.2 = prc
     Or.inr (identity_ssbs _), Or.inr (queryRow_ssbs _ _), Or.inr prlimit64Row_ssbs,
     Or.inr getrandomRow_ssbs, Or.inr dupRow_ssbs, Or.inr eventfd2Row_ssbs,
     Or.inr epollCreate1Row_ssbs, Or.inr pipe2Row_ssbs, Or.inr fcntlRow_ssbs,
-    Or.inr (unmodelledRow_ssbs false), Or.inr (keepRow_ssbs _ _ _), Or.inr (opaqueKeep_ssbs _ _ _),
+    Or.inr (andThen_ssbs (unmodelledRow_ssbs false)), Or.inr (keepRow_ssbs _ _ _),
+    Or.inr (andThen_ssbs (opaqueKeep_ssbs _ _ _)),
     Or.inr (opaqueKeep_ssbs _ _ _), Or.inr (opaqueKeep_ssbs _ _ _), Or.inr (keepRow_ssbs _ _ _),
-    Or.inr (keepRow_ssbs _ _ _), Or.inr epollPwaitRow_ssbs, Or.inr (keepRow_ssbs _ _ _),
+    Or.inr (keepRow_ssbs _ _ _), Or.inr epollPwaitRow_ssbs, Or.inr (andThen_ssbs (keepRow_ssbs _ _ _)),
     Or.inr mlockallRow_ssbs, Or.inr writevRow_ssbs,
     Or.inr (keepRow_ssbs _ _ _), Or.inr (keepRow_ssbs _ _ _), Or.inr (keepRow_ssbs _ _ _),
     Or.inr (keepRow_ssbs _ _ _), Or.inr (fun i e u' h => outRead_ssbs _ _ _ i e u' h),

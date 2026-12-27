@@ -38,6 +38,13 @@ abbrev CallRow (K Tid : Type) := CallInput K Tid → CallResult K → Prop
 def CallRow.Framed {K Tid : Type} (row : CallRow K Tid) : Prop :=
   ∀ i e u', row i (.done e u') → e.FramedSsbs i.user u'
 
+/-- `row`, and after a completed call the kernel state may change once more by `R`, for example by a signal
+that the call sends to its caller. A blocked or interrupted call can't change it (D4701). -/
+def CallRow.andThen {K Tid : Type} (row : CallRow K Tid) (R : CallInput K Tid → K → K → Prop) :
+    CallRow K Tid := fun i r =>
+  (∃ e u' k', row i (.done e u') ∧ R i e.k' k' ∧ r = .done { e with k' := k' } u') ∨
+  ((∀ e u', r ≠ .done e u') ∧ row i r)
+
 /-- What a seccomp filter does with a call. -/
 inductive SeccompAction where
   | allow

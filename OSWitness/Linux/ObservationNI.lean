@@ -108,6 +108,31 @@ theorem SentProc.res {k k' : LinuxK} {n : Nat} (h : SentProc k k' n) (st lz) :
   · exact Or.inl rfl
   · exact Or.inr rfl
 
+/-- A noninterfering row stays so when the call may send a signal afterwards. -/
+theorem sentAfter_ni (row : CallRow LinuxK Nat) (n : Nat) (reads : (Fin 6 → BitVec 64) → List Buffer)
+    (h : RowNIRes space row reads) :
+    RowNIRes space (row.andThen fun i k k' => ∃ k₁, SentThr k k₁ i.tid n ∧ SentProc k₁ k' n) reads := by
+  intro i i' hs r hr
+  have ht := hs.2.1
+  rcases hr with ⟨e, u, k', hr, hsent, rfl⟩ | ⟨hn, hr⟩
+  · obtain ⟨r', h1, h2⟩ := h i i' hs _ hr
+    cases r' with
+    | done e' v =>
+      obtain ⟨q1, q2, q3, q4, ⟨st, lz, hk⟩, q6⟩ := h2
+      refine ⟨.done { e' with k' := space.setResidency k' st lz } v, Or.inl ⟨e', v, _, h1, ?_, rfl⟩,
+        q1, q2, q3, q4, ⟨st, lz, rfl⟩, q6⟩
+      show ∃ k₁, SentThr e'.k' k₁ i'.tid n ∧ SentProc k₁ _ n
+      rw [hk, ht]
+      obtain ⟨k₁, a, b⟩ := hsent
+      exact ⟨_, SentThr.res a st lz, SentProc.res b st lz⟩
+    | _ => exact h2.elim
+  · obtain ⟨r', h1, h2⟩ := h i i' hs r hr
+    refine ⟨r', Or.inr ⟨?_, h1⟩, h2⟩
+    rintro e v rfl
+    cases r with
+    | done e₀ u₀ => exact hn e₀ u₀ rfl
+    | _ => exact h2.elim
+
 /-- `write`: the appended bytes are the content of the declared read buffer, so they agree in both
 runs, and a residency-only difference in `K` carries through to the post-state. -/
 theorem writeRow_ni : RowNIRes space writeRow writeReads := by
@@ -142,7 +167,7 @@ theorem writeRow_ni : RowNIRes space writeRow writeReads := by
         · rcases h₁ with rfl | ⟨short, h⟩
           · exact Or.inl rfl
           · exact Or.inr ⟨by rw [ha]; exact short, by rw [ht]; exact SentThr.res h st lz⟩
-        · rw [ht]; exact h₂.imp (fun h => SentThr.res h st lz) (fun h => SentProc.res h st lz)
+        · rw [ht]; obtain ⟨k₂, a, b⟩ := h₂; exact ⟨_, SentThr.res a st lz, SentProc.res b st lz⟩
         have hin : InBuffers (writeReads i.args) (i.args 1 + BitVec.ofNat 64 j) :=
           ⟨_, List.mem_singleton_self _, j, by
             show j < (i.args 2).toNat
@@ -154,7 +179,7 @@ theorem writeRow_ni : RowNIRes space writeRow writeReads := by
       obtain ⟨hn, hpost⟩ := hm
       refine ⟨hn, ?_⟩
       obtain ⟨k₁, h₁, h₂⟩ := hpost
-      refine ⟨space.setResidency k₁ st lz, ?_, by rw [ht]; exact h₂.imp (fun h => SentThr.res h st lz) (fun h => SentProc.res h st lz)⟩
+      refine ⟨space.setResidency k₁ st lz, ?_, by rw [ht]; obtain ⟨k₂, a, b⟩ := h₂; exact ⟨_, SentThr.res a st lz, SentProc.res b st lz⟩⟩
       rw [ht, hk']
       rcases h₁ with rfl | ⟨he, h⟩ | ⟨he, h⟩
       · exact Or.inl rfl
@@ -172,7 +197,8 @@ variable (reads : (Fin 6 → BitVec 64) → List Buffer)
 theorem lseekRow_ni : RowNIRes space lseekRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
 theorem faccessatRow_ni : RowNIRes space faccessatRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
 theorem epollCtlRow_ni : RowNIRes space epollCtlRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
-theorem shutdownRow_ni : RowNIRes space shutdownRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem shutdownRow_ni : RowNIRes space shutdownRow reads :=
+  sentAfter_ni _ _ _ (keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h)
 theorem mlockallRow_ni : RowNIRes space mlockallRow reads := by
   intro i i' hs r hr
   obtain ⟨ha, -, -, -, ⟨st, lz, hk'⟩, -⟩ := hs
@@ -226,6 +252,7 @@ theorem opaqueKeep_ni (buf len : Fin 6) (errnos : List Nat) :
 
 /-- `read`: `outRead` plus a readable descriptor on success; residency leaves `fds` unchanged. -/
 theorem readRow_ni : RowNIRes space readRow reads := by
+  refine sentAfter_ni _ _ _ ?_
   intro i i' hs r hr
   obtain ⟨ha, -, -, -, ⟨st, lz, hk'⟩, -⟩ := hs
   rcases hr with ⟨hr, hfd⟩ | ⟨key, rfl⟩ | ⟨kind, u', rfl⟩

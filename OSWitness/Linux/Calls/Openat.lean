@@ -1,6 +1,7 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
 public import OSWitness.Linux.Calls.Common
+public import OSWitness.Linux.Kill
 /-!
 # `openat(dirfd, path, flags, mode)` (arm64 nr 56)
 
@@ -45,9 +46,11 @@ def openatInstall (i : CallInput LinuxK Nat) (fd : BitVec 64) (k' : LinuxK) : Pr
     ∃ d : FileDesc, d.readable = openReadable (openFlags i.args) ∧
       d.writable = openWritable (openFlags i.args) ∧ k' = i.k.setFd j d
 
-def openatRow : CallRow LinuxK Nat := fun i r =>
+def openatRow : CallRow LinuxK Nat := CallRow.andThen (fun i r =>
   (fdCreate none openatInstall i r ∧ ErrIn openatErrnos r) ∨
-  (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
+  (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u'))
+  -- `SIGIO`, if the program has asked for notices about the file or its directory (fs/open.c:1088, D4701)
+  (fun i k k' => ∃ k₁, SentThr k k₁ i.tid 29 ∧ SentProc k₁ k' 29)
 
 end OSWitness.Linux
 end

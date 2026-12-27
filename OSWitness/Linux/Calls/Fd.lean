@@ -109,7 +109,12 @@ def fcntlRow : CallRow LinuxK Nat := fun i r =>
 def nrIoctl : Nat := 29
 def ioctlReads (args : Fin 6 → BitVec 64) : List Buffer := unmodelledReads args
 def ioctlWrites (args : Fin 6 → BitVec 64) : List Buffer := unmodelledWrites args
-def ioctlRow : CallRow LinuxK Nat := unmodelledRow false
+/-- As a call without a model, and any new signals may be pending in the caller, because the drivers differ;
+for example `SIGWINCH` after `TIOCSWINSZ` (drivers/tty/tty_io.c:2336, D4701). -/
+def ioctlRow : CallRow LinuxK Nat := (unmodelledRow false).andThen fun i k k' =>
+  ∃ mine shared, k' = withSig k { k.sig with
+    pending := fun t => if t = i.tid then k.sig.pending t ||| mine else k.sig.pending t
+    sharedPending := k.sig.sharedPending ||| shared }
 
 def nrLseek : Nat := 62
 /-- Offsets are not modelled: any result, `K` kept. -/
@@ -117,7 +122,10 @@ def lseekRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ _ => True)
   [EBADF, EINVAL, ENXIO, EOVERFLOW, ESPIPE]
 
 def nrGetdents64 : Nat := 61
-def getdents64Row : CallRow LinuxK Nat := opaqueKeep 1 2 [EBADF, EFAULT, EINVAL, ENOENT, ENOTDIR]
+def getdents64Row : CallRow LinuxK Nat :=
+  -- `SIGIO`, if the program has asked for notices about the directory (fs/readdir.c:110, D4701)
+  (opaqueKeep 1 2 [EBADF, EFAULT, EINVAL, ENOENT, ENOTDIR]).andThen
+    (fun i k k' => ∃ k₁, SentThr k k₁ i.tid 29 ∧ SentProc k₁ k' 29)
 def getdents64Writes (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, (args 2).toNat⟩]
 
 def nrReadlinkat : Nat := 78
@@ -158,8 +166,10 @@ def epollPwaitRow : CallRow LinuxK Nat := fun i r =>
   (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 
 def nrShutdown : Nat := 210
-def shutdownRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v => v = 0)
-  [EBADF, EINVAL, ENOTCONN, ENOTSOCK]
+/-- `shutdown` may leave `SIGIO` (29) pending in its caller, as `read` does (measured on GB10, D4701). -/
+def shutdownRow : CallRow LinuxK Nat := CallRow.andThen (keepRow (fun _ => []) (fun _ v => v = 0)
+  [EBADF, EINVAL, ENOTCONN, ENOTSOCK])
+  (fun i k k' => ∃ k₁, SentThr k k₁ i.tid 29 ∧ SentProc k₁ k' 29)
 
 def nrMlockall : Nat := 230
 /-- `MCL_CURRENT | MCL_FUTURE` (include/uapi/asm-generic/mman-common.h: 1 | 2). -/
@@ -201,7 +211,7 @@ def writevRow : CallRow LinuxK Nat := fun i r =>
           ∃ bytes : List (BitVec 8), bytes.length = n.toNat ∧
             ∃ k₀ k₁, k₀ = { i.k with written := fun o =>
               if o = d.obj then i.k.written o ++ bytes else i.k.written o } ∧
-              SentThr k₀ k₁ i.tid sigPipe ∧ (SentThr k₁ e.k' i.tid 29 ∨ SentProc k₁ e.k' 29)
+              SentThr k₀ k₁ i.tid sigPipe ∧ (∃ k₂, SentThr k₁ k₂ i.tid 29 ∧ SentProc k₂ e.k' 29)
     | .err errno => errno ∈ writeErrnos ∧ WriteErrPost i errno e.k') ∨
   (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 
