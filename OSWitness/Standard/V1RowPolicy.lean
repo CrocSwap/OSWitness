@@ -18,7 +18,7 @@ private theorem write {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u : Us
       obtain ⟨σ, eq⟩ := sent_sig (h₁.elim Or.inl And.right) h₂
       rw [eq]
       exact ⟨rfl, rfl, rfl⟩
-  · obtain ⟨σ, eq⟩ := post.2.sig
+  · obtain ⟨w, σ, eq⟩ := post.2.kept
     rw [eq]
     exact ⟨rfl, rfl, rfl⟩
 

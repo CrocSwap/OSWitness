@@ -227,7 +227,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.writeErrnos":
         "78cc69b0cd2aac536bbf4980de5e1103746990a61548340ae5c6bb8f4514fedf",
     "OSWitness.Linux.writeRow":
-        "acf41d40dd8e7dcd8bbad9354f27b6d09445ef034ad22c219e33c6ec273a1f7e",
+        "92b11a340933851881fd5afc93a615309b34350c9abda7429a383ed28e9efad2",
     "OSWitness.Linux.linuxSeccomp":
         "36d0c0c05c7b190b1c4fcfcc6886a7f4e59bf9c6d71e0d10d18df315ccf8c41d",
     "OSWitness.Linux.SilentK":
@@ -257,7 +257,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.openatRow":
         "9ca8b91262a796a6d919c5fc241f01b285da322b8bd0183ec6e41e7ad4ba6e56",
     "OSWitness.Linux.writevRow":
-        "825cc351c7e952545d122603c48609c8518a1a657212035a6437287cc4aae82c",
+        "83c0bb4e0627bfa46f6b270b64c7475c7053653d0b526d714ec6fdb3790a18ab",
     "OSWitness.Linux.frameFields":
         "7eeb5afe5951f096e7bf0dfec31e00b2dfa02aafd240b22bc7878ec8bd73bdb1",
     "OSWitness.Linux.frameFailsWith":
@@ -273,7 +273,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.linuxRow":
         "6b88f5e95a43097758c9def50a3a416f333358c04015a3a66f869d8d02239f23",
     "OSWitness.Linux.WriteErrPost":
-        "8902ab0cce5ae784202c62f90ae7ba0145c9ddfedb0c79a561525fe473b02e0c",
+        "fd740462dcc2b10c46266acf0712adca1744bf6965c40beb1e1c704b3fde800c",
     "OSWitness.Linux.linuxLaunch":
         "0c4455db5af1e5124a42f2be428f58bb661ad51c721e4e426f27d6f92586d14f",
 }

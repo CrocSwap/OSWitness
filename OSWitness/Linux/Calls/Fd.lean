@@ -203,7 +203,8 @@ whole address space. -/
 def writevReads (args : Fin 6 → BitVec 64) : List Buffer := unmodelledReads args
 
 /-- Like `write`, with the appended bytes gathered from the iovecs (opaque here). The total count is
-opaque too, so `SIGPIPE` is allowed with any count, not only with a short one. -/
+opaque too, so `SIGPIPE` is allowed with any count, not only with a short one. After an error any bytes may have been added, but not
+after `EINTR` and `EAGAIN` (D4918). -/
 def writevRow : CallRow LinuxK Nat := fun i r =>
   let fd := fdArg (i.args 0)
   (∃ e u', r = .done e u' ∧ e.writes = [] ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
@@ -215,7 +216,7 @@ def writevRow : CallRow LinuxK Nat := fun i r =>
             ∃ k₀ k₁, k₀ = { i.k with written := fun o =>
               if o = d.obj then i.k.written o ++ bytes else i.k.written o } ∧
               SentThr k₀ k₁ i.tid sigPipe ∧ (∃ k₂, SentThr k₁ k₂ i.tid 29 ∧ SentProc k₂ e.k' 29)
-    | .err errno => errno ∈ writeErrnos ∧ WriteErrPost i errno e.k') ∨
+    | .err errno => errno ∈ writeErrnos ∧ WriteErrPost i (fun _ => True) errno e.k') ∨
   (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 
 end OSWitness.Linux

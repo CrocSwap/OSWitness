@@ -38,10 +38,13 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
 - **User namespaces.** In a new user namespace Linux shows other numbers for the user and group ids as soon as somebody
   writes the mapping. Our rules keep the numbers that the record has.
 - **Output files.** `openat` with `O_TRUNC` empties an output file, and `madvise` with `MADV_REMOVE` makes a hole in it. An
-  ordinary store into a shared mapping of the file changes it, too. In our rules the output stays as it was there. If
-  `write` or `writev` returns an error, the bytes can still be in the file, for example if it is open with `O_SYNC` or
-  `O_DSYNC`, or on a FUSE file system. On FUSE there can also be more bytes in the file than the call reports. In our
-  rules the output has only what the call reports.
+  ordinary store into a shared mapping of the file changes it, too. In our rules the output stays as it was there. After an
+  error from `write` or `writev` our rules say: for `EINTR` and `EAGAIN` the output is as before. For every other error it
+  is as before, or bytes have been added: for `write` a first part of the buffer, for `writev` the rule doesn't say which
+  bytes. Linux can do more. On FUSE and on some network file systems, bytes can be in the file after `EINTR` and `EAGAIN`,
+  too. On FUSE there can also be more bytes in the file than the call reports. With `O_DIRECT` a later part can be there
+  without an earlier one. And after an error Linux doesn't move the position in the file. If the program then writes
+  again, but less, the rest of the first write can stand behind it, unless the file is open with `O_APPEND`.
 - **Signal frames.** A program that changes the frame of a signal by hand, or returns from a signal with a frame that
   Linux refuses.
 - **Two types of cores.** On the GB10, only the Cortex-A725 keeps the fields LEN and STRIDE of the register FPCR, and only

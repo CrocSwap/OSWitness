@@ -176,15 +176,22 @@ theorem writeRow_ni : RowNIRes space writeRow writeReads := by
         rw [ha, ← hk', hc _ hin]
         exact hb j hj
     | err n =>
-      obtain ⟨hn, hpost⟩ := hm
-      refine ⟨hn, ?_⟩
-      obtain ⟨k₁, h₁, h₂⟩ := hpost
-      refine ⟨space.setResidency k₁ st lz, ?_, by rw [ht]; obtain ⟨k₂, a, b⟩ := h₂; exact ⟨_, SentThr.res a st lz, SentProc.res b st lz⟩⟩
-      rw [ht, hk']
-      rcases h₁ with rfl | ⟨he, h⟩ | ⟨he, h⟩
-      · exact Or.inl rfl
-      · exact Or.inr (Or.inl ⟨he, SentThr.res h st lz⟩)
-      · exact Or.inr (Or.inr ⟨he, SentThr.res h st lz⟩)
+      obtain ⟨hn, k₀, k₁, h₀, h₁, h₂⟩ := hm
+      refine ⟨hn, space.setResidency k₀ st lz, space.setResidency k₁ st lz, ?_, ?_,
+        by rw [ht]; obtain ⟨k₂, a, b⟩ := h₂; exact ⟨_, SentThr.res a st lz, SentProc.res b st lz⟩⟩
+      · rcases h₀ with h | ⟨n₁, n₂, d, bytes, hfd, hw, hd, ⟨hl, hb⟩, h⟩
+        · exact Or.inl (by rw [h, hk'])
+        · refine Or.inr ⟨n₁, n₂, d, bytes, by rw [hk', ha]; exact hfd, hw, by rw [hk']; exact hd,
+            ⟨by rw [ha]; exact hl, fun j hj => ?_⟩, by rw [h, hk']; rfl⟩
+          have hin : InBuffers (writeReads i.args) (i.args 1 + BitVec.ofNat 64 j) :=
+            ⟨_, List.mem_singleton_self _, j, Nat.lt_of_lt_of_le hj hl, rfl⟩
+          rw [ha, hc _ hin]
+          exact hb j hj
+      · rw [ht]
+        rcases h₁ with rfl | ⟨he, h⟩ | ⟨he, h⟩
+        · exact Or.inl rfl
+        · exact Or.inr (Or.inl ⟨he, SentThr.res h st lz⟩)
+        · exact Or.inr (Or.inr ⟨he, SentThr.res h st lz⟩)
   · exact ⟨.block key, Or.inr (Or.inl ⟨key, rfl⟩), rfl⟩
   · exact ⟨.restart kind [] i'.user, Or.inr (Or.inr ⟨kind, _, rfl⟩), rfl, rfl,
       fun _ h => nomatch h⟩

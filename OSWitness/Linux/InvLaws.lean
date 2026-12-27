@@ -159,7 +159,7 @@ private theorem writeRow_good : RowGoodT true writeRow := by
         · obtain ⟨_, _, _, _, _, rfl, h₁, h₂⟩ := hrest
           obtain ⟨σ, hk⟩ := sent_sig (h₁.elim Or.inl And.right) h₂
           rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩
-      · obtain ⟨σ, hk⟩ := hm.2.sig; rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩
+      · obtain ⟨w, σ, hk⟩ := hm.2.kept; rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩
     refine ⟨hf.2, fun va _ => congrFun h3.1 va, ?_, h3.2⟩
     intro h; cases h
   all_goals cases hd
@@ -175,7 +175,7 @@ private theorem writevRow_good : RowGoodT true writevRow := by
         · obtain ⟨_, _, _, _, rfl, h₁, h₂⟩ := hrest
           obtain ⟨σ, hk⟩ := sent_sig h₁ h₂
           rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩
-      · obtain ⟨σ, hk⟩ := hm.2.sig; rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩
+      · obtain ⟨w, σ, hk⟩ := hm.2.kept; rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩
     refine ⟨hf.2, fun va _ => congrFun h3.1 va, ?_, h3.2⟩
     intro h; cases h
   all_goals cases hd

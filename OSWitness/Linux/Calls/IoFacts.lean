@@ -69,6 +69,48 @@ theorem fstatRow_keeps {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : 
   cases hd
   exact hk
 
+/-- After an error from `write` the output is as before, or a first part of the buffer has been added. After `EINTR` and
+`EAGAIN` it is as before. -/
+theorem writeRow_error {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide} {n : Nat} {d : FileDesc}
+    (h : writeRow i (.done e u')) (he : e.ret = .err n) (hd : i.k.fds (fdArg (i.args 0)) = some d) :
+    e.k'.written d.obj = i.k.written d.obj ∨ (n ≠ EINTR ∧ n ≠ EAGAIN ∧ ∃ bytes : List (BitVec 8),
+      bytes.length ≤ (i.args 2).toNat ∧ (∀ j (h : j < bytes.length),
+        space.content i.k i.user (i.args 1 + BitVec.ofNat 64 j) = some bytes[j]) ∧
+      e.k'.written d.obj = i.k.written d.obj ++ bytes) := by
+  rcases h with ⟨e', u'', hr, -, -, -, hm⟩ | ⟨key, hb⟩ | ⟨kind, _, hb⟩
+  · cases hr
+    rw [he] at hm
+    obtain ⟨-, k₀, k₁, h₀, h₁, h₂⟩ := hm
+    obtain ⟨σ, hk⟩ := sentErr_sig h₁ h₂
+    have hw : e.k'.written = k₀.written := by rw [hk]; rfl
+    rw [hw]
+    rcases h₀ with h | ⟨n₁, n₂, d', bytes, hd', -, -, ⟨hl, hb⟩, h⟩
+    · exact .inl (by rw [h])
+    · cases hd'.symm.trans hd
+      exact .inr ⟨n₁, n₂, bytes, hl, hb, by rw [h]; simp⟩
+  · cases hb
+  · cases hb
+
+/-- Fixed test: after `EINTR` and `EAGAIN` nothing new is in the output. -/
+theorem writeRow_again {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide} {n : Nat} {d : FileDesc}
+    (h : writeRow i (.done e u')) (he : e.ret = .err n) (again : n = EINTR ∨ n = EAGAIN)
+    (hd : i.k.fds (fdArg (i.args 0)) = some d) : e.k'.written d.obj = i.k.written d.obj := by
+  rcases writeRow_error h he hd with h | ⟨n₁, n₂, -⟩
+  · exact h
+  · exact (again.elim n₁ n₂).elim
+
+/-- Fixed test: an error with a byte in the output that isn't in the buffer is not allowed, for example with `EIO`. -/
+theorem writeRow_other_byte {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide} {d : FileDesc} {b : BitVec 8}
+    (he : e.ret = .err EIO) (hd : i.k.fds (fdArg (i.args 0)) = some d)
+    (other : space.content i.k i.user (i.args 1) ≠ some b)
+    (out : e.k'.written d.obj = i.k.written d.obj ++ [b]) : ¬ writeRow i (.done e u') := by
+  intro h
+  rcases writeRow_error h he hd with h | ⟨-, -, bytes, -, hb, h⟩
+  · have := congrArg List.length (out.symm.trans h)
+    simp at this
+  · cases List.append_cancel_left (out.symm.trans h)
+    exact other (by simpa using hb 0 (by simp))
+
 theorem writeRow_discards_keeps {i : CallInput LinuxK Nat} {e : CallEffect LinuxK}
     {u' : UserSide} {n : BitVec 64} (h : writeRow i (.done e u')) (ok : e.ret = .ok n)
     (dis : ∀ d, i.k.fds (fdArg (i.args 0)) = some d → i.k.discards d.obj = true) :

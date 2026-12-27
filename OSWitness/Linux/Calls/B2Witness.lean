@@ -13,7 +13,8 @@ Covered rows include
 
 * `write(fd, buf, count)` on an open, writable, non-discarding object returns `count` and
   appends the `count` bytes at `buf`.
-* A short write of `0 < n ≤ count` bytes is admitted too (`writeRow_admits_short`).
+* A short write of `0 < n ≤ count` bytes is admitted too (`writeRow_admits_short`), and an error although a first part of
+  the buffer is in the output (`writeRow_admits_error`).
 * `read` on a readable descriptor returns any `n ≤ count` with the buffer written; EOF is `n = 0`.
 * `close` of an open descriptor returns 0 and drops it.
 * `openat` returns the lowest free descriptor, bound with the requested access.
@@ -56,6 +57,20 @@ theorem writeRow_admits (i : CallInput LinuxK Nat) (d : FileDesc)
   refine Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, d, hfd, hw, Nat.le_refl _, id, ?_⟩
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
   exact ⟨bytes, hlen, hc, _, _, rfl, Or.inl rfl, ⟨_, Or.inl rfl, Or.inl rfl⟩⟩
+
+/-- Fixed test: `EIO` with a first part of the buffer in the output, as with `O_SYNC` (D4918). -/
+theorem writeRow_admits_error (i : CallInput LinuxK Nat) (d : FileDesc)
+    (hfd : i.k.fds (fdArg (i.args 0)) = some d) (hw : d.writable = true)
+    (hnd : i.k.discards d.obj = false) (bytes : List (BitVec 8))
+    (hlen : bytes.length ≤ (i.args 2).toNat)
+    (hc : ∀ j (h : j < bytes.length),
+      space.content i.k i.user (i.args 1 + BitVec.ofNat 64 j) = some bytes[j])
+    (u' : UserSide) (hr : u'.regs = (Ret.err EIO).regs i.user.regs)
+    (hm : MemConfinedRes [] i.user.mem u'.mem) (hmap : u'.map = i.user.map) :
+    writeRow i (.done ⟨.err EIO, [], [], { i.k with written := fun o =>
+      (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }, none⟩ u') :=
+  Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, List.mem_range'_1.mpr ⟨by decide, by decide⟩, _, _,
+    Or.inr ⟨by decide, by decide, d, bytes, hfd, hw, hnd, ⟨hlen, hc⟩, rfl⟩, Or.inl rfl, ⟨_, Or.inl rfl, Or.inl rfl⟩⟩
 
 /-- F1 (ledger research FINDINGS F1): a write whose buffer page was faulted in during the copy.
 The user map may gain a mapping (`none` to present) or change only in residency (`MapConfinedRes`),
