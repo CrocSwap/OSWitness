@@ -50,6 +50,10 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.gb10Faults":
+        "81595151a7d46e8e1a2efd179fa649b845a4332a4d9f13bd473e37c4157e673b",
+    "OSWitness.Linux.ContentKept":
+        "9852e94c1e8417f6e849ed68b6442f65184af4c247b7581bb3ecee45415cc6e3",
     "OSWitness.Linux.RseqCsCleared":
         "5000d8b58bec3934e719fd7539b70fcea1781c0a3b8f518e5f91ae4156b4e04a",
     "OSWitness.Linux.rseqRow":
@@ -215,7 +219,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.linuxSeccomp":
         "36d0c0c05c7b190b1c4fcfcc6886a7f4e59bf9c6d71e0d10d18df315ccf8c41d",
     "OSWitness.Linux.SilentK":
-        "208b1e0b69ef499c7a0ac5d072272109ebf76c54cc82a90c5c56d086aeb2c5e5",
+        "612c54fea85ce4d4b0d469834f22e61fbc46e2d85ffbb85efb19504babe76c08",
     "OSWitness.Linux.prlimit64Row":
         "3dcae7c2de9c9b68635c6018cc06e116c64c799ecd755d2b9712ab91f7b1a59d",
     "OSWitness.Linux.provided":
