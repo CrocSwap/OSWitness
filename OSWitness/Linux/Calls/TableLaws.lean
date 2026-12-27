@@ -269,6 +269,44 @@ theorem sigqueueRow_good : RowGood false sigqueueRow := by
   rintro i k _ (rfl | ⟨_, _, _, _, _, _, rfl⟩ | (rfl | rfl) | ⟨_, rfl | rfl⟩)
   all_goals first | exact tame_refl _ | exact withSig_tame _ _
 
+theorem idsChange_tame {k k' : LinuxK} {tid : Nat} {R : Ids → Ids → Prop} (h : IdsChange k tid R k') : Tame k k' := by
+  obtain ⟨_, _, rfl, -⟩ := h
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem setIdsRow_good (R : CallInput LinuxK Nat → Ids → Ids → Prop) : RowGood false (setIdsRow R) := by
+  rintro i e u' ⟨e', u'', hd, -, hf, -, hm⟩
+  cases hd
+  rcases hret : e.ret with v | n <;> rw [hret] at hm
+  · exact good_of_tame hf (idsChange_tame hm.2)
+  · exact good_of_eq hf hm
+
+theorem setFsRow_good (get : Ids → BitVec 32) (R : CallInput LinuxK Nat → Ids → Ids → Prop) :
+    RowGood false (setFsRow get R) := by
+  rintro i e u' ⟨e', u'', v, hd, -, hf, -, -, -, h⟩
+  cases hd; exact good_of_tame hf (idsChange_tame h)
+
+theorem getIdRow_good (get : Ids → BitVec 32) : RowGood false (getIdRow get) := by
+  rintro i e u' ⟨e', u'', v, hd, hk, -, hf, -⟩
+  cases hd; exact good_of_eq hf hk
+
+theorem getThreeRow_good (get : Ids → IdSet) : RowGood false (getThreeRow get) := by
+  rintro i e u' ⟨e', u'', hd, hk, -, hf, -⟩
+  cases hd; exact good_of_eq hf hk
+
+theorem getgroupsRow_good : RowGood false getgroupsRow := by
+  rintro i e u' ⟨e', u'', hd, hk, -, hf, -⟩
+  cases hd; exact good_of_eq hf hk
+
+theorem namespaceRow_good : RowGood false namespaceRow :=
+  after_good (by rintro i k _ (rfl | rfl) <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩) (unmodelledRow_good false)
+
+theorem idRowList_good : ∀ p ∈ idRowList, RowGood false p.2 := by
+  simp only [idRowList, List.forall_mem_cons]
+  exact ⟨setIdsRow_good _, setIdsRow_good _, setIdsRow_good _, setIdsRow_good _, setIdsRow_good _,
+    getThreeRow_good _, setIdsRow_good _, getThreeRow_good _, setFsRow_good _ _, setFsRow_good _ _, getgroupsRow_good,
+    setIdsRow_good _, getIdRow_good _, getIdRow_good _, getIdRow_good _, getIdRow_good _, namespaceRow_good,
+    fun _ h => nomatch h⟩
+
 theorem ioctlRow_good : RowGood true ioctlRow :=
   sigAfter_good (fun _ _ _ ⟨_, _, h⟩ => ⟨_, h⟩) (unmodelledRow_good true)
 

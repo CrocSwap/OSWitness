@@ -307,6 +307,44 @@ private theorem sigqueueRow_good : RowGoodT false sigqueueRow := by
   rintro i k _ (rfl | ⟨_, _, _, _, _, _, rfl⟩ | (rfl | rfl) | ⟨_, rfl | rfl⟩)
   all_goals first | exact tameT_refl _ | exact withSig_tameT _ _
 
+private theorem idsChange_tame {k k' : LinuxK} {tid : Nat} {R : Ids → Ids → Prop} (h : IdsChange k tid R k') : TameT k k' := by
+  obtain ⟨_, _, rfl, -⟩ := h
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+private theorem setIdsRow_good (R : CallInput LinuxK Nat → Ids → Ids → Prop) : RowGoodT false (setIdsRow R) := by
+  rintro i e u' ⟨e', u'', hd, -, hf, -, hm⟩
+  cases hd
+  rcases hret : e.ret with v | n <;> rw [hret] at hm
+  · exact good_of_tame hf (idsChange_tame hm.2)
+  · exact good_of_eq hf hm
+
+private theorem setFsRow_good (get : Ids → BitVec 32) (R : CallInput LinuxK Nat → Ids → Ids → Prop) :
+    RowGoodT false (setFsRow get R) := by
+  rintro i e u' ⟨e', u'', v, hd, -, hf, -, -, -, h⟩
+  cases hd; exact good_of_tame hf (idsChange_tame h)
+
+private theorem getIdRow_good (get : Ids → BitVec 32) : RowGoodT false (getIdRow get) := by
+  rintro i e u' ⟨e', u'', v, hd, hk, -, hf, -⟩
+  cases hd; exact good_of_eq hf hk
+
+private theorem getThreeRow_good (get : Ids → IdSet) : RowGoodT false (getThreeRow get) := by
+  rintro i e u' ⟨e', u'', hd, hk, -, hf, -⟩
+  cases hd; exact good_of_eq hf hk
+
+private theorem getgroupsRow_good : RowGoodT false getgroupsRow := by
+  rintro i e u' ⟨e', u'', hd, hk, -, hf, -⟩
+  cases hd; exact good_of_eq hf hk
+
+private theorem namespaceRow_good : RowGoodT false namespaceRow :=
+  after_good (by rintro i k _ (rfl | rfl) <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) (unmodelledRow_good false)
+
+private theorem idRowList_good : ∀ p ∈ idRowList, RowGoodT false p.2 := by
+  simp only [idRowList, List.forall_mem_cons]
+  exact ⟨setIdsRow_good _, setIdsRow_good _, setIdsRow_good _, setIdsRow_good _, setIdsRow_good _,
+    getThreeRow_good _, setIdsRow_good _, getThreeRow_good _, setFsRow_good _ _, setFsRow_good _ _, getgroupsRow_good,
+    setIdsRow_good _, getIdRow_good _, getIdRow_good _, getIdRow_good _, getIdRow_good _, namespaceRow_good,
+    fun _ h => nomatch h⟩
+
 private theorem ioctlRow_good : RowGoodT true ioctlRow :=
   sigAfter_good (fun _ _ _ ⟨_, _, h⟩ => ⟨_, h⟩) (unmodelledRow_good true)
 
@@ -584,7 +622,9 @@ private theorem clone3Row_keeps : RowKeeps clone3Row := by
   · cases h; exact Keeps.of_eq (by rw [hk])
 
 private theorem linuxRowList_keeps : ∀ p ∈ linuxRowList, RowKeeps p.2 := by
-  simp only [linuxRowList, afterRowList, List.cons_append, List.nil_append, List.forall_mem_cons]
+  rw [linuxRowList, List.forall_mem_append]
+  refine ⟨?_, fun p hp => rowKeeps_of_goodT (idRowList_good p hp)⟩
+  simp only [afterRowList, List.cons_append, List.nil_append, List.forall_mem_cons]
   refine ⟨rowKeeps_of_goodT readRow_good, rowKeeps_of_goodT writeRow_good,
     rowKeeps_of_goodT openatRow_good, rowKeeps_of_goodT closeRow_good,
     rowKeeps_of_goodT fstatRow_good, rowKeeps_of_goodT newfstatatRow_good,

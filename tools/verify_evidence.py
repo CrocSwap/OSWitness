@@ -53,7 +53,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.sigreturnWith":
         "6a34d18bf6ba037b33a3079e599b34f4f021066af02068afb20f8e822a27e11a",
     "OSWitness.Linux.linuxRowList":
-        "736b8ac4e1d6b99ca059c2870a2db86476dbbad1654875ec4b8550d8f5343097",
+        "0c826c223c95ebec868832211bccd67fc522a2e6bba8e82fe4a83ae752a45c67",
     "OSWitness.Linux.linuxExits":
         "a251e6dcbe64dfd1796fb50dcef82b40e60db9b0c5627750a9c3cad2fd1ea79c",
     "OSWitness.Linux.fcntlRow":
@@ -97,7 +97,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.WaitShape":
         "ce623730ec79f96554560ef194ee9aa10ec737647da616838d380560a1394df8",
     "OSWitness.Linux.cloneNewThread":
-        "0c383aa9b2905cdb6ccdd5ca6aa4cf03f6acb5f21fc5f943c749eda839e474b2",
+        "e6c51953f0c1a0108ec48132b851fd11ebab4b5177a00ecc79cd9bbc0f3ec594",
     "OSWitness.Linux.cloneEffect":
         "a34979429f4693f7c3fb986d9a99e45383202d3d9683803131b2bf3839daaa7b",
     "OSWitness.Linux.clone3Row":
@@ -155,7 +155,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.futexRow":
         "cb507e7a5221cc2d7bc616451e7a9e801cc5e52e515f2e246b20c72d6c30a1dc",
     "OSWitness.Linux.unmodelledCalls":
-        "d9bff2bf4c5a901066317d7caaa99da897cd614cfcd0d41841d57a9fe6248a8f",
+        "627f2e8282b6ed8353b6da8f161a0c9ae287f3628d3cddaff4f3f254599c76f7",
     "OSWitness.Linux.Dequeued":
         "22f4bb240c2550b85004f907958071c7fb401f61e2d5939be89a75b91d81919d",
     "OSWitness.Linux.NoHandler":
@@ -199,7 +199,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.getdents64Row":
         "c0b16008a1511190d4c01ba6a6247383406c6259edf5f3cc6fec26f89255ae2b",
     "OSWitness.Linux.unmodelledRow":
-        "2acab29197457579bc051a40ad0c24796fad95c1e2f9479e787292dc6988e792",
+        "e78e8ded79bd2104247afe9226fb416e1488517149ae9bfe10b322b70a675f51",
     "OSWitness.Linux.readRow":
         "aa5b58790feae6d1c8fb8d4315ba87ce57098d1197f7cb03baec82f6691bf78c",
     "OSWitness.Linux.closeRow":

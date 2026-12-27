@@ -58,7 +58,7 @@ def cloneAltStack (k : LinuxK) (tid : Nat) (flags : BitVec 64) : AltStack :=
 /-- `K` after `CLONE_THREAD` creates thread `v` from thread `tid` (kernel/fork.c `copy_process`;
 reviewer-3 B5-M2): `v` joins the thread list with saved registers `r`; no rseq area (`rseq_fork`
 under `CLONE_VM`), no robust list, `clear_child_tid` = `ctid`, the PAC keys and tagged-address
-control of `tid` (the thread struct is copied), no wait, an empty pending set, the blocked set of
+control of `tid` (the thread struct is copied), the user and group ids of `tid`, no wait, an empty pending set, the blocked set of
 `tid`, and the alternate stack reset unless `CLONE_VFORK` (0x4000). -/
 def cloneNewThread (k : LinuxK) (tid v : Nat) (flags : BitVec 64) (r : UserRegs)
     (ctid : Option VA) : LinuxK :=
@@ -70,6 +70,7 @@ def cloneNewThread (k : LinuxK) (tid v : Nat) (flags : BitVec 64) (r : UserRegs)
     robustList := fun t => if t = v then none else k.robustList t
     pacKeys := fun t => if t = v then k.pacKeys tid else k.pacKeys t
     taggedAddrCtrl := fun t => if t = v then k.taggedAddrCtrl tid else k.taggedAddrCtrl t
+    ids := fun t => if t = v then k.ids tid else k.ids t
     waiting := fun t => if t = v then none else k.waiting t
     sig := { k.sig with
       pending := fun t => if t = v then 0#64 else k.sig.pending t

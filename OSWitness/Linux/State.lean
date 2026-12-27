@@ -13,6 +13,20 @@ namespace OSWitness.Linux
 open OSWitness.Machine OSWitness.Contract
 set_option autoImplicit false
 
+/-- Real, effective and saved id, and the id that Linux uses for files (`uid`, `euid`, `suid`, `fsuid` in
+`struct cred`, include/linux/cred.h; the same for groups). -/
+structure IdSet where
+  real : BitVec 32
+  eff : BitVec 32
+  saved : BitVec 32
+  fs : BitVec 32
+
+/-- The user ids, the group ids and the further groups of a thread. -/
+structure Ids where
+  user : IdSet
+  group : IdSet
+  groups : List (BitVec 32)
+
 /-- An open file description, by kernel object. -/
 structure FileDesc where
   obj : Nat
@@ -103,6 +117,9 @@ structure LinuxK where
   owner : VA → Option Nat
   syncSet : VA → Prop
   declaredBy : VA → Option Nat
+  /-- Per thread: its user and group ids as it sees them, or `none` if we don't know them. `Calls/Ids.lean` has the
+  calls. -/
+  ids : Nat → Option Ids := fun _ => none
 
 /-- Thread `tid` waits on `key`: only `waiting` changes (R2). -/
 def park (k : LinuxK) (tid : Nat) (key : BitVec 64) : LinuxK :=

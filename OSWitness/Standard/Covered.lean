@@ -97,8 +97,16 @@ private theorem outcome {O : OSContract} {u : UserSide} {k : O.K} {tid : O.Tid} 
 
 /-! ## Linux -/
 
+private theorem idNever : ∀ p ∈ idRowList, ∀ i, ¬ p.2 i (.terminal .notCovered) := by
+  simp only [idRowList, List.forall_mem_cons]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ h => nomatch h⟩ <;> intro i h
+  all_goals simp [namespaceRow, CallRow.andThen, unmodelledRow, setregidRow, setgidRow, setreuidRow, setuidRow, setresuidRow,
+    setresgidRow, setgroupsRow, setIdsRow, setfsuidRow, setfsgidRow, setFsRow, getThreeRow, getgroupsRow, getIdRow] at h
+
 private theorem rowNever : ∀ p ∈ linuxRowList, ∀ i, ¬ p.2 i (.terminal .notCovered) := by
-  simp only [linuxRowList, afterRowList, List.cons_append, List.nil_append, List.forall_mem_cons]
+  rw [linuxRowList, List.forall_mem_append]
+  refine ⟨?_, idNever⟩
+  simp only [afterRowList, List.cons_append, List.nil_append, List.forall_mem_cons]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ h => nomatch h⟩ <;> intro i h

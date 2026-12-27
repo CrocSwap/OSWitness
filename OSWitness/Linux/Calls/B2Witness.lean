@@ -130,7 +130,7 @@ theorem readRow_admits_sigio (i : CallInput LinuxK Nat) (d : FileDesc)
     framed_of hr hm hmap, fun _ hb => List.mem_singleton.mp hb, hn⟩, fun _ _ _ _ _ => ⟨d, hfd, hrd⟩⟩,
     ⟨_, Or.inr rfl, Or.inl rfl⟩, rfl⟩
 
-/-- `setuid` of a program that was dumpable: it may not be so afterwards (kernel/cred.c:382-388, D4701). -/
+/-- `dumpable` may change in a call with the loose rule. -/
 theorem unmodelledRow_admits_dumpable (i : CallInput LinuxK Nat) (b : Bool) (u' : UserSide)
     (hr : u'.regs = (Ret.ok 0).regs i.user.regs) (hm : MemConfinedRes [] i.user.mem u'.mem)
     (hmap : u'.map = i.user.map) :

@@ -89,7 +89,9 @@ theorem linuxRow_ownerKept (hl : ∀ p ∈ linuxRowList, RowGood (decide (p.1 �
 `unmodelledRow false`). Only `ioctl` (29), `write` (64) and `writev` (66) are output calls in the list. -/
 theorem linuxRowList_good :
     ∀ p ∈ linuxRowList, RowGood (decide (p.1 ∈ linuxOutputCalls)) p.2 := by
-  simp only [linuxRowList, afterRowList, List.cons_append, List.nil_append, List.forall_mem_cons]
+  rw [linuxRowList, List.forall_mem_append]
+  refine ⟨?_, fun p hp => RowGood.mono _ (idRowList_good p hp)⟩
+  simp only [afterRowList, List.cons_append, List.nil_append, List.forall_mem_cons]
   refine ⟨RowGood.mono _ readRow_good, good_out writeRow_good (by decide),
     RowGood.mono _ openatRow_good, RowGood.mono _ closeRow_good, RowGood.mono _ fstatRow_good,
     RowGood.mono _ newfstatatRow_good, RowGood.mono _ clockGettimeRow_good,

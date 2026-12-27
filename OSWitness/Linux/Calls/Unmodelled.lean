@@ -18,7 +18,7 @@ memory (`ppoll`/`pselect6` write the remaining timeout before `restart_block`; D
 A call can send its caller a signal: `sendto` to a closed peer raises `SIGPIPE` (measured on GB10),
 and urgent data to a socket of its own raises `SIGURG` (net/unix/af_unix.c:2364). `Arrived` covers
 a signal chosen with `F_SETSIG`.
-`setuid` and related calls can reset `dumpable` (kernel/cred.c:382-388). One thing is not covered:
+The calls that set user and group ids have rows of their own, `Calls/Ids.lean`. One thing is not covered:
 `ppoll` with a signal mask can deliver a signal that was blocked before the call. Don't use its row in that case.
 
 33 more calls have an effect, at once or later, that this row doesn't describe (`uncoveredCalls`, D4769). Their
@@ -119,23 +119,11 @@ def unmodelledCalls : List UnmodelledCall := [
   ⟨136, "rt_sigpending", false⟩,
   ⟨140, "setpriority", false⟩,
   ⟨141, "getpriority", false⟩,
-  ⟨143, "setregid", false⟩,
-  ⟨144, "setgid", false⟩,
-  ⟨145, "setreuid", false⟩,
-  ⟨146, "setuid", false⟩,
-  ⟨147, "setresuid", false⟩,
-  ⟨148, "getresuid", false⟩,
-  ⟨149, "setresgid", false⟩,
-  ⟨150, "getresgid", false⟩,
-  ⟨151, "setfsuid", false⟩,
-  ⟨152, "setfsgid", false⟩,
   ⟨153, "times", false⟩,
   ⟨154, "setpgid", false⟩,
   ⟨155, "getpgid", false⟩,
   ⟨156, "getsid", false⟩,
   ⟨157, "setsid", false⟩,
-  ⟨158, "getgroups", false⟩,
-  ⟨159, "setgroups", false⟩,
   ⟨161, "sethostname", false⟩,
   ⟨162, "setdomainname", false⟩,
   ⟨163, "getrlimit", false⟩,
@@ -144,10 +132,6 @@ def unmodelledCalls : List UnmodelledCall := [
   ⟨170, "settimeofday", false⟩,
   ⟨171, "adjtimex", false⟩,
   ⟨173, "getppid", false⟩,
-  ⟨174, "getuid", false⟩,
-  ⟨175, "geteuid", false⟩,
-  ⟨176, "getgid", false⟩,
-  ⟨177, "getegid", false⟩,
   ⟨180, "mq_open", false⟩,
   ⟨181, "mq_unlink", false⟩,
   ⟨182, "mq_timedsend", false⟩,
@@ -202,7 +186,6 @@ def unmodelledCalls : List UnmodelledCall := [
   ⟨265, "open_by_handle_at", false⟩,
   ⟨266, "clock_adjtime", false⟩,
   ⟨267, "syncfs", false⟩,
-  ⟨268, "setns", false⟩,
   ⟨269, "sendmmsg", true⟩,
   ⟨270, "process_vm_readv", false⟩,
   ⟨271, "process_vm_writev", false⟩,
