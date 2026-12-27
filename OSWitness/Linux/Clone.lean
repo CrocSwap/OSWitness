@@ -24,8 +24,11 @@ pidfd word may already be written (:2276, before later failures).
 In the standard deployment seccomp kills any clone (A-F12b); the row is the truthful kernel
 behaviour (D1592).
 
-Not covered: `CLONE_VM` without `CLONE_THREAD`, as `vfork`, `posix_spawn` and `system` use it. The child works
-in the caller's memory and can change it before and after the call returns (measured on GB10, D4701).
+`vfork`, `posix_spawn` and `system` call it with `CLONE_VM` and `CLONE_VFORK` (measured on GB10, D4701). With these
+two the call may change any memory that the caller may write; the caller waits until the child has called `execve`
+or ended (kernel/fork.c:1478-1496, :2700). Not covered: a child that changes the mappings or leaves a process behind
+that shares the memory. Not covered: `CLONE_VM` without `CLONE_THREAD` and without `CLONE_VFORK`, or with
+`CLONE_FILES` or `CLONE_SIGHAND`.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -80,7 +83,11 @@ def cloneEffect (i : CallInput LinuxK Nat) (flags : BitVec 64) (pw : List Buffer
   (∃ u', r = .restart .restartNoIntr [] u') ∨
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.mapEdits = [] ∧
     match e.ret with
-    | .ok v => 0 < v.toNat ∧ v.toNat ∉ i.k.threads ∧ (∀ b ∈ e.writes, b ∈ pw) ∧
+    | .ok v => 0 < v.toNat ∧ v.toNat ∉ i.k.threads ∧
+        -- or: the child has written it, while the caller waited (`vfork`, see the head of this file)
+        (∀ b ∈ e.writes, b ∈ pw ∨ (flags.getLsbD 8 = true ∧ flags.getLsbD 14 = true ∧ flags.getLsbD 16 = false ∧
+          flags.getLsbD 10 = false ∧ flags.getLsbD 11 = false ∧
+          ∀ va, b.Contains va → space.Allows i.k va .write)) ∧
         ∃ fds, (∀ fd, fds fd ≠ i.k.fds fd → flags.getLsbD 12 = true ∧ i.k.fds fd = none) ∧
           (flags.getLsbD 16 = true → e.k' = { cloneNewThread i.k i.tid v.toNat flags
             (cloneChildRegs i.user.regs flags sp tls)

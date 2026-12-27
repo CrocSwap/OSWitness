@@ -95,7 +95,9 @@ private theorem readable_ok {k : LinuxK} {m : VA → Option (BitVec 8)} {p : VA}
   · omega
   · exact h (rd j hj)
 
-/-- `rt_sigprocmask` with a readable `set` and a valid `how` installs exactly the new mask. -/
+/-- `rt_sigprocmask` with a readable `set` and a valid `how` installs exactly the new mask.
+Not covered: input on a page that Linux can't bring in although our record has its bytes, for example a stack page
+when the stack can't grow, or a mapped file that was cut short. The call then returns `EFAULT`. -/
 theorem sigprocmaskRow_exact {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide} {w : Nat}
     {b : BitVec 64} (h8 : (i.args 3).toNat = 8) (hs : i.args 1 ≠ 0#64)
     (low : (i.args 1).toNat + 8 ≤ 2 ^ 48)
@@ -121,7 +123,9 @@ theorem sigprocmaskRow_exact {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} 
       · exact hr
       · exact absurd z nz
 
-/-- `rt_sigaction` with a readable `act`, for a signal whose action may be changed, installs exactly that action. -/
+/-- `rt_sigaction` with a readable `act`, for a signal whose action may be changed, installs exactly that action.
+Not covered: input on a page that Linux can't bring in although our record has its bytes, for example a stack page
+when the stack can't grow, or a mapped file that was cut short. The call then returns `EFAULT`. -/
 theorem sigactionRow_exact {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide} {w h f r m : Nat}
     (h8 : (i.args 3).toNat = 8) (hs : i.args 1 ≠ 0#64) (low : (i.args 1).toNat + 32 ≤ 2 ^ 48)
     (rd : ∀ j < 32, space.Allows i.k (i.args 1 + BitVec.ofNat 64 j) .read)
@@ -155,7 +159,9 @@ theorem sigactionRow_exact {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u
       · exact ho
       · exact absurd z nz
 
-/-- `sigaltstack` with a readable `ss` that `do_sigaltstack` accepts sets exactly that stack. -/
+/-- `sigaltstack` with a readable `ss` that `do_sigaltstack` accepts sets exactly that stack.
+Not covered: input on a page that Linux can't bring in although our record has its bytes, for example a stack page
+when the stack can't grow, or a mapped file that was cut short. The call then returns `EFAULT`. -/
 theorem sigaltstackRow_exact {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
     {w sp fl sz : Nat} {new : AltStack} (hs : i.args 0 ≠ 0#64) (low : (i.args 0).toNat + 24 ≤ 2 ^ 48)
     (rd : ∀ j < 24, space.Allows i.k (i.args 0 + BitVec.ofNat 64 j) .read)

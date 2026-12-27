@@ -71,11 +71,11 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.cloneNewThread":
         "f552565266398d2ec10ace10bd7719f9b702f0d4935b29cd6047628ce7d987df",
     "OSWitness.Linux.cloneEffect":
-        "11e269d280efaf2f5e1801fdf3423fc51d1ef637a5a4d0c616910cdc77adced4",
+        "a34979429f4693f7c3fb986d9a99e45383202d3d9683803131b2bf3839daaa7b",
     "OSWitness.Linux.clone3Row":
-        "cff450b33d819a7018de251669e764f695ebd744ac65a59b03bae8c4a58b04b2",
+        "7e8f22be8ca509b2d94558a2422ed369f288a188817a444bb5df172b7d211d3f",
     "OSWitness.Linux.cloneRow":
-        "0f6c43e177b8c2c4e0c0bc5b8f27691fd6444ca4a89bda680c98fab024fefee1",
+        "2c64941d84155151d57dacb7af6e94b1f5ab413e484b80091efd280aa4a7b4df",
     "OSWitness.Linux.prctlRow":
         "1b9d06340253bdeb29163634f3f8fc28ed2bf7a83eaf8156e7930da9116bc9de",
     "OSWitness.Linux.epollPwaitReads":
@@ -115,11 +115,11 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.fcntlErrnos":
         "3210119069ea49990c244d01e53cdea8d42d2917a69b09bbabe75aa75e077338",
     "OSWitness.Linux.sigactionRow":
-        "ba70b19f25c8ad082550090d7876285a5d66bbbdaf537a7a38b10dd734364333",
+        "0f2032beb161f32494f0e1f6740056b4c5f7e251b06eec06a52e63e3490b01fd",
     "OSWitness.Linux.sigaltstackRow":
-        "c95c6fa6b44f1a84cc98ae28c5f5ac46c4302cae2e4337d5af286fe64b53fd68",
+        "a3380803d0506bd7e36844ad78a77c01849fb249b241aefecad89eee99ba1679",
     "OSWitness.Linux.sigprocmaskRow":
-        "8dcdb341945518e75da8aab33b16b776baf20c9c210c0573a377bbeb1f94044f",
+        "839077dfb86260b8ef3cef4fdaee10be33f61adf16357687a170e954d8b45cd2",
     "OSWitness.Linux.externalKillSigs":
         "ce24bc071627aaafe91bd592448f638297026df6060d7ded248229e1fb19650b",
     "OSWitness.Linux.readlinkatRow":

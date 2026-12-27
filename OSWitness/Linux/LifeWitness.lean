@@ -23,6 +23,8 @@ Reviewer-3 B5 (H1-H3, M3) adds:
 - `futex(U, FUTEX_WAIT_PRIVATE, V)` blocks when the word's content equals `V`, resident or not (H2a);
 - `clone3` with CLONE_THREAD succeeds, its arguments read from the content
   (H3a), and creates the thread (M2);
+- `clone(CLONE_VM | CLONE_VFORK | SIGCHLD, 0)`, as `vfork` calls it, returns with memory that the child has
+  changed (D4701);
 - `tgkill(pid, tid, SIGABRT)` and `kill(pid, sig)` on the own process queue
   the signal;
 - `rseq` unregister returns 0 and clears the registration.
@@ -165,6 +167,25 @@ theorem clone3Row_thread_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A : VA)
         fun _ h => absurd rfl h, fun _ => rfl, fun h => absurd (hthread.symm.trans h) (by decide)⟩⟩, rfl, rfl⟩
   simp only [List.mem_singleton] at hb
   simp [hb]
+
+/-- `clone(CLONE_VM | CLONE_VFORK | SIGCHLD, 0)`, as `vfork` calls it: it may return the child's id with any memory
+`mem'` that differs from the caller's only in `b`, if the caller may write all of `b` (D4701). -/
+theorem cloneRow_vfork_admits (u : UserSide) (k : LinuxK) (tid : Nat) (b : Buffer) (mem' : VA → Option (BitVec 8))
+    (hm : MemConfinedRes [b] u.mem mem') (hw : ∀ va, b.Contains va → space.Allows k va .write) (v : BitVec 64)
+    (hv0 : 0 < v.toNat) (hvt : v.toNat ∉ k.threads) :
+    ∃ e u', cloneRow ⟨args4 0x4111#64 0#64 0#64 0#64, u, k, tid⟩ (.done e u') ∧ e.ret = .ok v ∧ u'.mem = mem' := by
+  refine ⟨⟨.ok v, [b], [], { k with children := v.toNat :: k.children, fds := k.fds }, none⟩,
+    ⟨(Ret.ok v).regs u.regs, u.map, mem'⟩, Or.inr ⟨_, _, rfl, ⟨rfl, rfl, hm, fun va _ => ?_⟩, rfl, hv0, hvt,
+      fun c hc => ?_, k.fds, fun _ h => absurd rfl h,
+      fun h => absurd (show (0x4111#64).getLsbD 16 = true from h) (by decide), fun _ => ⟨_, rfl, Or.inl rfl⟩⟩, rfl, rfl⟩
+  · show u.map va = none ∨ u.map va = none ∨ ∃ e e', u.map va = some e ∧ u.map va = some e' ∧ SameUpToHW e e'
+    cases h : u.map va with
+    | none => exact Or.inl rfl
+    | some m => exact Or.inr (Or.inr ⟨m, m, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+  · cases List.mem_singleton.mp hc
+    exact Or.inr ⟨(by decide : (0x4111#64).getLsbD 8 = true), (by decide : (0x4111#64).getLsbD 14 = true),
+      (by decide : (0x4111#64).getLsbD 16 = false), (by decide : (0x4111#64).getLsbD 10 = false),
+      (by decide : (0x4111#64).getLsbD 11 = false), hw⟩
 
 /-- `tgkill(P, T, SIGABRT)` to a thread of the own process queues SIGABRT on it. -/
 theorem tgkillRow_abort_admits (u : UserSide) (k : LinuxK) (tid : Nat) (P T : BitVec 64)
