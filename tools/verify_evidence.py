@@ -183,7 +183,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.SentProc":
         "d71da3c4d07e017818be289085b64b235f64241ae0a8ba162a722d23dbc61ebe",
     "OSWitness.Linux.silentWith":
-        "e89dabbbf99e8aca92fe44f61b828aed008a2b778bd807455c7094254378ff07",
+        "b91e96be1f284f5ad511fa770390b42d846c39f2e044e78579cb5ab58cff733f",
     "OSWitness.Linux.readErrnos":
         "78f29e0adeb2efbfff91ce5a069046b8962c11b05dae2d850a6c3af1da302e2a",
     "OSWitness.Linux.getdents64Row":
