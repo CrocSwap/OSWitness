@@ -11,6 +11,9 @@ public import OSWitness.Linux.Calls.Fd
 Scheduling policy, priority and affinity are not modelled, so every row keeps `K`. A placement
 change is invisible to the user views, and grounding row Schedule covers physical placement
 separately. `sched_getaffinity` returns the number of mask bytes it copied.
+
+Not covered: a system with SELinux. It can forbid the calls about scheduling with `EACCES`
+(security/selinux/hooks.c:4560-4570). GB10 has none (/sys/kernel/security/lsm, D4701).
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

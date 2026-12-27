@@ -50,6 +50,12 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.exitRow":
+        "f5c188ae9abb7792de112aed188319ff7945e5f4e3415fba8626c6844a190422",
+    "OSWitness.Linux.dataPerms":
+        "d97bdf50e1738726f6763ccce8540bd11199bc7c2eedf88ae38fc1007ae5fc11",
+    "OSWitness.Linux.protPerms":
+        "d39217c5b147cccfac12f751ff10f4840328a5461fe8e715abc36a185e5f0a3e",
     "OSWitness.Linux.Exec.File.read":
         "cb166f0b1baacd3f90b9aab1df854cabd8aa9a5aa3ed406664308de0bed80a62",
     "OSWitness.Linux.LowestFreeFrom":
@@ -57,7 +63,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.vvarWordStep":
         "2c3006971934d140d96d659ba78c99480427897474910a8c7d4e27290b209fed",
     "OSWitness.Linux.exitGroupRow":
-        "c72333e806bbcdd247eb89ba0e073a772da7e42212707cbe1d266a00a4a75375",
+        "84f445e5e5981f7b8c40005fa2b4803eabf82b99c827585a961680445277b2ce",
     "OSWitness.Linux.LaunchRegs":
         "12bfc74002b9fa32b2e05d09175629571d1ee014a8651d3d6dff911b0d11ae86",
     "OSWitness.Linux.exitWords":
@@ -69,7 +75,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.WaitShape":
         "ce623730ec79f96554560ef194ee9aa10ec737647da616838d380560a1394df8",
     "OSWitness.Linux.cloneNewThread":
-        "f552565266398d2ec10ace10bd7719f9b702f0d4935b29cd6047628ce7d987df",
+        "0c383aa9b2905cdb6ccdd5ca6aa4cf03f6acb5f21fc5f943c749eda839e474b2",
     "OSWitness.Linux.cloneEffect":
         "a34979429f4693f7c3fb986d9a99e45383202d3d9683803131b2bf3839daaa7b",
     "OSWitness.Linux.clone3Row":
