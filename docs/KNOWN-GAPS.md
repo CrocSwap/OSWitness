@@ -12,16 +12,36 @@ right ones we have either repaired the rule, or the lists or the comments in the
 Known differences are, for example, that a failed call of `mmap` at a fixed address can still remove old pages, and
 that on some cores two fields of the register FPCR read as 0 in a signal handler, where our rules keep the old values.
 
+## Several threads that use the same memory
+
+Theorems about several threads that contain steps of Linux may not hold on a real processor, if several threads, or
+Linux and another thread, use the same memory at the same time. Our rules treat each step of Linux as one step at one
+moment, and a real processor doesn't guarantee that. This is not repaired yet.
+
 ## Some common cases are not covered
 
-Some common cases are not covered: memory that is mapped twice with `MAP_SHARED`, because a change at one address then
-shows at the other, too; several threads, if one opens or closes descriptors or changes the arguments while another
-one is in a call, or if they have different seccomp filters, or if one of them has got a descriptor table of its own
-with `close_range`; a program that removes pages of its own stack, or a mapping that lies where the stack would grow,
-because Linux then lets the stack grow there again and our rules don't; a program whose stack limit is raised by
-another process; and a program started with `vfork`, `posix_spawn` or `system` that changes the memory mappings or
-leaves a process behind that shares the memory. For 33 Linux calls, for example `ptrace`, `execve` and the calls of
-io_uring, our rules don't say everything that Linux does. The model allows nearly any result of such a call. What else
-the call does, at once or later, is missing. In our model a run may therefore end at such a call, and it is then
-marked as not covered. Other calls have gaps in special cases that are not marked in this way, for example `ppoll` and
-`epoll_pwait` with a signal mask. Other rules have been changed and wait for approval.
+- **Shared memory.** Memory that is mapped twice with `MAP_SHARED`, because a change at one address then shows at the
+  other, too.
+- **Several threads,** if one opens or closes descriptors or changes the arguments while another one is in a call, or if
+  they have different seccomp filters, or if one of them has got a descriptor table of its own with `close_range`.
+- **The stack.** A program that removes pages of its own stack, or a mapping that lies where the stack would grow,
+  because Linux then lets the stack grow there again and our rules don't. Also a program whose stack limit is raised by
+  another process.
+- **Child processes.** A program started with `vfork`, `posix_spawn` or `system` that changes the memory mappings or
+  leaves a process behind that shares the memory.
+- **Calls that wait.** A call that does a part of its work before it waits, for example a long write to a pipe. Linux
+  shows this part at once, our rules only at the end of the call.
+- **Output files.** Some calls change an output file without writing to it: `openat`, `openat2` and `open_by_handle_at`
+  with `O_TRUNC` empty it, and `madvise` and `process_madvise` with `MADV_REMOVE` make a hole in it. An ordinary store
+  into a shared mapping of the file changes it, too. In our rules the output stays as it was there.
+- **Signal frames.** A program that changes the frame of a signal by hand, or returns from a signal with a frame that
+  Linux refuses.
+- **33 Linux calls,** for example `ptrace`, `execve` and the calls of io_uring. Our rules don't say everything that Linux
+  does there. The model allows nearly any result of such a call. What else the call does, at once or later, is missing.
+  In our model a run may therefore end at such a call, and it is then marked as not covered. It may also go on without
+  the missing effects. **A statement about the time after such a call can then be false on Linux.** `Standard.Covered` in
+  [Covered.lean](../OSWitness/Standard/Covered.lean) is the statement that a program makes none of these calls. It
+  belongs beside every claim about a program with system calls.
+
+Other calls have gaps in special cases that are not marked in this way, for example `ppoll` and `epoll_pwait` with a
+signal mask. Other rules have been changed and wait for approval.

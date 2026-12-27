@@ -13,7 +13,8 @@ when it resumes.
 ## Why you might care
 
 A proof that code is correct usually assumes the code runs undisturbed from start to finish. On a real machine it
-doesn't. OSWitness is what lets you drop that assumption.
+doesn't. OSWitness puts a written contract in the place of that assumption: what Linux may do in between, and what it
+gives back.
 
 It may be useful if you:
 
@@ -61,7 +62,9 @@ lake build
 ## What you still have to trust
 
 - **Linux keeps the contract.** We studied a specific kernel and tested what we could, but this is evidence rather than
-  proof.
+  proof. The version we studied has two known faults that can break the contract. The
+  [guide of CertiFFI](https://github.com/CrocSwap/CertiFFI/blob/main/docs/MATRIX.md#linux-versions-with-known-faults)
+  names them.
 - **Some of our rules don't match Linux yet, and some common cases are not covered.** The lists in
   [`OSWitness/Linux/Ledger`](OSWitness/Linux/Ledger) mark a rule `pending` while it is open. A rule that is marked
   `accepted` can be wrong, too. [Known gaps](docs/KNOWN-GAPS.md) has the details.
