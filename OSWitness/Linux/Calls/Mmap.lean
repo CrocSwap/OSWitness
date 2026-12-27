@@ -18,6 +18,9 @@ GB10). Don't use the row for such a call. `MAP_FIXED_NOREPLACE` over a recorded 
 `EEXIST` (ledger F4, mm/mmap.c:411).
 The record holds a page under every top byte (`Buffer.ContainsT`, D4701): Linux ignores the top byte of a
 user address (TBI0, arch/arm64/mm/proc.S:503), so the program reaches the page at all 256 addresses.
+
+The rules hold only while nobody, neither the program nor another process, changes a file that is
+mapped here.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

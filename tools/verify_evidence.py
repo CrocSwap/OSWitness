@@ -65,7 +65,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.writeErrnos":
         "9b434dc2b21d8c9887388c121521a45f4b812ee603e0feed19a8455863b93d78",
     "OSWitness.Linux.writeRow":
-        "adfc8580180ba981f06a8b6c2e45ade76321b69fa63ab7e09bae9f0861881e76",
+        "2dee8ee92a805b8d15c8d84924a6a3d8c0496f89795cfbbaae81689a0c7fce39",
     "OSWitness.Linux.linuxSeccomp":
         "e6d64a5ce5c16302a03eaed6e5b86096cea817eafa965f5194d82a7393242ae9",
     "OSWitness.Linux.SilentK":
@@ -92,6 +92,10 @@ REOPENED_LEDGER = {
         "b1f0d4a1916997b0804873d8e59fcdac0b6add522507b720c7d92249c68dd1c1",
     "OSWitness.Linux.madviseRow":
         "b2869d6698dfa22276208be50a5482b6fd335eb35068ca5be11b48f3232a7f0c",
+    "OSWitness.Linux.openatRow":
+        "c56173494a9930d8f6ecb080cc8d39e533af5e058845399f9ed01936c8272195",
+    "OSWitness.Linux.writevRow":
+        "1b5c616848ab4241e5dbb0b7e4da63c4f7b1c7ae866b6cce91cb547f52b84adc",
 }
 
 
