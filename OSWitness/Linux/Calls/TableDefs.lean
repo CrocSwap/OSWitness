@@ -28,8 +28,9 @@ public import OSWitness.Contract.Laws
 /-!
 # The table of Linux calls
 
-A call that is in neither list, `linuxRowList` or `unmodelledCalls`, is said to return ENOSYS. For most
-numbers that Linux knows this is false. A program that uses one of them is not covered.
+A call other than rt_sigreturn that is in neither list, `linuxRowList` or `unmodelledCalls`, is said to
+return ENOSYS. For most numbers that Linux knows this is false. A program that uses one of them is not
+covered.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
