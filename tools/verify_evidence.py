@@ -149,7 +149,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.unmodelledCalls":
         "eb665124180766ecdda7ca82cb2e5f2cf49bdd7b24a784daa8e02966ccf5bb32",
     "OSWitness.Linux.Dequeued":
-        "ccf8e81f24b24859588374413b470b8aaadd8231c3b3fae8139757bec2b2ae7e",
+        "22f4bb240c2550b85004f907958071c7fb401f61e2d5939be89a75b91d81919d",
     "OSWitness.Linux.NoHandler":
         "2b5d9806f7d97f1467f6eb59abd74e53c1f6eb51d2ff61c6a69c437055f99116",
     "OSWitness.Linux.schedSetaffinityRow":
@@ -253,7 +253,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.frameFailsWith":
         "d15c7927c3c85187553904a0c6c32bddb55e136da66566a6b96bf92a1c5e5513",
     "OSWitness.Linux.linuxSignals":
-        "82906c3b7e601023411fb4c8db3949a14096f166ba6c73ce939b131c31ac3578",
+        "52c0d8dfecc973b71c4fda4911a7c75a9b7eaab8d1d60901b17b8b24702f3e22",
     "OSWitness.Linux.killRow":
         "6e9d37e60d1b02058b4fad032d3f3129dae11eb8f9c6e8667f0d843332ff4433",
     "OSWitness.Linux.tkillRow":

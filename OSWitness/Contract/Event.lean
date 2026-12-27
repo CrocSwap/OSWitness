@@ -84,15 +84,25 @@ def OSContract.FrameFailForces (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Sig
     (forced : Bool) : Prop :=
   sig ≠ O.signals.frameFailSig ∧ ¬ O.DefaultKills k tid sig forced ∧ O.signals.frameFails u k tid sig
 
-/-- Delivering `sig` (F11): when the handler frame for a signal other than `frameFailSig` cannot be
+/-- Delivering `sig` alone, without the other signals that may follow in the same return (`Deliver`) (F11): when the handler frame for a signal other than `frameFailSig` cannot be
 written, `sig` is consumed and the OS forces `frameFailSig` (Linux: `signal_setup_done` ->
 `force_sigsegv` -> `force_sig(SIGSEGV)`, which the installed handler can catch), from the user side
 the failed setup left (`frameFailWrites`); only a failed frame for `frameFailSig` itself kills
 (`force_fatal_sig`). Otherwise one attempt, `DeliverCore`. The forced `frameFailSig` is the next
 signal delivered (Linux `dequeue_synchronous_signal` picks it first unless an earlier synchronous
-signal is still queued; burn-3 l1).
+signal is still queued; burn-3 l1). -/
+def OSContract.DeliverOne (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal) (forced : Bool)
+    (o : EventOutcome O.K O.Tid) : Prop :=
+  (O.FrameFailForces u k tid sig forced ∧ ∃ k₁ u₁, O.signals.dequeue k tid sig k₁ ∧
+    O.signals.frameFailWrites u k tid sig u₁ ∧ O.DeliverCore u₁ k₁ tid O.signals.frameFailSig true o) ∨
+  (¬ O.FrameFailForces u k tid sig forced ∧ O.DeliverCore u k tid sig forced o)
 
-Not modelled: that earlier signal. Suppose a SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGFPE or SIGSYS with
+/-- Delivering `sig` and then any number of other signals before the thread runs again. Linux goes on until no
+deliverable signal is left (kernel/entry/common.c:41-82; measured on GB10), so one return to the program can drop
+several ignored signals or set up several handler frames. The next frame then saves the registers of the handler
+before it. This definition may also stop earlier.
+
+Not modelled: an earlier fault signal. Suppose a SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGFPE or SIGSYS with
 a positive `si_code` is already in the thread's own queue, and then a different signal is forced.
 Linux takes the earlier one first. Linux 7.0.0-1019 (GB10) does this even if the earlier signal is
 blocked (kernel/signal.c:683-690), and runs its handler if the handler's mask holds the forced
@@ -100,11 +110,24 @@ signal (measured on GB10). If the earlier signal has no handler, the process end
 not by the forced one (read in the same loop, not measured). Linux commit 4bd3a0e8e53d makes the
 loop skip blocked signals. That kernel does not have it. So for this kernel, use `Deliver` with
 `forced = true` only where no such signal is queued. -/
-def OSContract.Deliver (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Signal) (forced : Bool)
-    (o : EventOutcome O.K O.Tid) : Prop :=
-  (O.FrameFailForces u k tid sig forced ∧ ∃ k₁ u₁, O.signals.dequeue k tid sig k₁ ∧
-    O.signals.frameFailWrites u k tid sig u₁ ∧ O.DeliverCore u₁ k₁ tid O.signals.frameFailSig true o) ∨
-  (¬ O.FrameFailForces u k tid sig forced ∧ O.DeliverCore u k tid sig forced o)
+inductive OSContract.Deliver : UserSide → O.K → O.Tid → Signal → Bool → EventOutcome O.K O.Tid → Prop
+  | one {u k tid sig forced o} : O.DeliverOne u k tid sig forced o → Deliver u k tid sig forced o
+  /-- Another signal follows. It is deliverable in the kernel state after the first one. The state `t` in between is
+  no real return: the thread doesn't run there. -/
+  | more {u k tid sig forced t k₁ sig₂ o} : O.DeliverOne u k tid sig forced (.resume t tid k₁) →
+      O.Deliverable k₁ tid sig₂ → Deliver (userSide t) k₁ tid sig₂ false o → Deliver u k tid sig forced o
+
+/-- What holds for one delivery and carries over from one to the next holds for `Deliver`. -/
+theorem OSContract.Deliver.fold {O : OSContract}
+    {R : UserSide → O.K → O.Tid → Signal → Bool → EventOutcome O.K O.Tid → Prop}
+    (one : ∀ {u k tid sig forced o}, O.DeliverOne u k tid sig forced o → R u k tid sig forced o)
+    (more : ∀ {u k tid sig forced t k₁ sig₂ o}, O.DeliverOne u k tid sig forced (.resume t tid k₁) →
+      O.Deliverable k₁ tid sig₂ → R (userSide t) k₁ tid sig₂ false o → R u k tid sig forced o)
+    {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal} {forced : Bool} {o : EventOutcome O.K O.Tid}
+    (h : O.Deliver u k tid sig forced o) : R u k tid sig forced o := by
+  induction h with
+  | one h => exact one h
+  | more h hd _ ih => exact more h hd ih
 
 /-- Return to `tid` at `u`: a deliverable signal is delivered, otherwise `tid` resumes at exactly
 `u` with `k`. -/

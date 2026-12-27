@@ -137,10 +137,10 @@ theorem linux_deliverCore {k : LinuxK} {tid : Nat} {u : UserSide} {sig : Signal}
       exact .inr ⟨t, k', ho, hu, hs, ha, hb⟩
     · exact absurd (hk (fun e => hn (.inl e)) (fun e => hn (.inr e))) hnk
 
-theorem linux_deliver {k : LinuxK} {tid : Nat} {u : UserSide} {sig : Signal} {forced : Bool}
+theorem linux_deliverOne {k : LinuxK} {tid : Nat} {u : UserSide} {sig : Signal} {forced : Bool}
     {o : EventOutcome LinuxK Nat} (hh : HandledBlocked k tid)
     (hf : forced = true ∨ (linuxOS vvar vdso fa).Deliverable k tid sig)
-    (h : (linuxOS vvar vdso fa).Deliver u k tid sig forced o) :
+    (h : (linuxOS vvar vdso fa).DeliverOne u k tid sig forced o) :
     (∃ e, o = .terminal e) ∨
       ∃ t k', o = .resume t tid k' ∧ userSide t = u ∧ SigOnly k k' ∧
         k'.sig.action = k.sig.action ∧ k'.sig.blocked = k.sig.blocked := by
@@ -150,6 +150,30 @@ theorem linux_deliver {k : LinuxK} {tid : Nat} {u : UserSide} {sig : Signal} {fo
     dsimp only [frameFailsWith] at hff
     exact absurd (hk hff.1 hff.2.1) hnk
   · exact linux_deliverCore hk h
+
+/-- The same for several signals in one return: no handler runs for any of them. -/
+theorem linux_deliver {k : LinuxK} {tid : Nat} {u : UserSide} {sig : Signal} {forced : Bool}
+    {o : EventOutcome LinuxK Nat} (hh : HandledBlocked k tid)
+    (hf : forced = true ∨ (linuxOS vvar vdso fa).Deliverable k tid sig)
+    (h : (linuxOS vvar vdso fa).Deliver u k tid sig forced o) :
+    (∃ e, o = .terminal e) ∨
+      ∃ t k', o = .resume t tid k' ∧ userSide t = u ∧ SigOnly k k' ∧
+        k'.sig.action = k.sig.action ∧ k'.sig.blocked = k.sig.blocked := by
+  refine h.fold (R := fun u k tid sig forced o => HandledBlocked k tid →
+    (forced = true ∨ (linuxOS vvar vdso fa).Deliverable k tid sig) → (∃ e, o = .terminal e) ∨
+      ∃ t k', o = .resume t tid k' ∧ userSide t = u ∧ SigOnly k k' ∧
+        k'.sig.action = k.sig.action ∧ k'.sig.blocked = k.sig.blocked) (fun h hh hf => linux_deliverOne hh hf h) ?_ hh hf
+  · intro u k tid sig forced t k₁ sig₂ o h hd ih hh hf
+    rcases linux_deliverOne hh hf h with ⟨_, e⟩ | ⟨t, k₁, e, hu, ⟨s₁, rfl⟩, ha, hb⟩
+    · cases e
+    · cases e
+      have hh₁ : HandledBlocked (withSig k s₁) tid := fun n h1 h2 => by
+        simp only [withSig] at ha hb h1 h2 ⊢
+        rw [ha] at h1 h2; rw [hb]
+        exact hh n h1 h2
+      rcases ih hh₁ (.inr hd) with h | ⟨t', k', ho, hu', ⟨s', rfl⟩, ha', hb'⟩
+      · exact .inl h
+      · exact .inr ⟨t', _, ho, hu'.trans hu, ⟨s', rfl⟩, ha'.trans ha, hb'.trans hb⟩
 
 /-- **J4.** The Linux v1 instance of `QuietLaws`. -/
 theorem linuxQuietLaws (tid : Nat) (F : VA → Prop) (hS : ResidencyRefined tid) :

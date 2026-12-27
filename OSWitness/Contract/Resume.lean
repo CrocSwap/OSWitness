@@ -29,7 +29,10 @@ theorem deliverCore_resume {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal}
 
 theorem deliver_resume {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal} {forced : Bool}
     (h : O.Deliver u k tid sig forced (.resume r tid' k')) : O.resumeInv r k' tid' := by
-  rcases h with ⟨_, _, _, _, _, h⟩ | ⟨_, h⟩ <;> exact deliverCore_resume h
+  generalize ho : EventOutcome.resume r tid' k' = o at h
+  induction h with
+  | one h => subst ho; rcases h with ⟨_, _, _, _, _, h⟩ | ⟨_, h⟩ <;> exact deliverCore_resume h
+  | more _ _ _ ih => exact ih ho
 
 theorem returnAs_resume {u : UserSide} {k : O.K} {tid : O.Tid}
     (h : O.ReturnAs u k tid (.resume r tid' k')) : O.resumeInv r k' tid' := by

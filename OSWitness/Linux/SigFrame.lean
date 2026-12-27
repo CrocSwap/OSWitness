@@ -23,8 +23,8 @@ does not write keep their content.
 
 **Entry** (`setup_return` `:1475`): X0 = the signal, with `SA_SIGINFO` X1 = `&info` and X2 = `&uc`,
 SP = the frame, X29 = the frame record, X30 = `sa_restorer` with `SA_RESTORER`, else the vDSO
-`__kernel_rt_sigreturn` (vDSO + 0xa60 in the pinned image), PC = the handler. BTYPE and TCO are not
-part of the user view.
+`__kernel_rt_sigreturn` (vDSO + 0xa60 in the pinned image), PC = the handler. TCO is not part
+of the user view.
 
 **After** (`signal_delivered`, `kernel/signal.c`): blocked |= `sa_mask`, plus the signal unless
 `SA_NODEFER`; `SA_RESETHAND` resets the handler to `SIG_DFL` (`get_signal`, `:2938`); an

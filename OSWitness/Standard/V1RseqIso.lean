@@ -82,12 +82,19 @@ theorem outIso_deliverCore {u : UserSide} {k : LinuxK} {tid : Nat} {sig : Signal
   · trivial
   · exact isoFields_deliver hd
 
-theorem outIso_deliver {u : UserSide} {k : LinuxK} {tid : Nat} {sig : Signal} {forced : Bool}
-    {o : EventOutcome LinuxK Nat} (h : (linuxOS vvar vdso fa).Deliver u k tid sig forced o) :
+theorem outIso_deliverOne {u : UserSide} {k : LinuxK} {tid : Nat} {sig : Signal} {forced : Bool}
+    {o : EventOutcome LinuxK Nat} (h : (linuxOS vvar vdso fa).DeliverOne u k tid sig forced o) :
     OutIso k o := by
   rcases h with ⟨_, k₁, _, hq, _, hc⟩ | ⟨_, hc⟩
   · exact outIso_of (isoFields_dequeue hq) (outIso_deliverCore hc)
   · exact outIso_deliverCore hc
+
+theorem outIso_deliver {u : UserSide} {k : LinuxK} {tid : Nat} {sig : Signal} {forced : Bool}
+    {o : EventOutcome LinuxK Nat} (h : (linuxOS vvar vdso fa).Deliver u k tid sig forced o) :
+    OutIso k o := by
+  refine h.fold (R := fun _ k _ _ _ o => OutIso k o) outIso_deliverOne ?_
+  intro _ k _ _ _ _ k₁ _ _ h _ ih
+  exact outIso_of (show IsoFields k k₁ from outIso_deliverOne h) ih
 
 /-- **The wake arm**: a return to a thread keeps the fields. -/
 theorem outIso_returnAs {u : UserSide} {k : LinuxK} {tid : Nat} {o : EventOutcome LinuxK Nat}

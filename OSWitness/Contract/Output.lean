@@ -25,13 +25,20 @@ theorem deliverCore_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid 
   · cases hk
   · cases hk; exact h.2.2.1 _ _ _ _ _ _ hd
 
-theorem deliver_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal}
-    {forced : Bool} {o : EventOutcome O.K O.Tid} (d : O.Deliver u k tid sig forced o) :
+theorem deliverOne_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal}
+    {forced : Bool} {o : EventOutcome O.K O.Tid} (d : O.DeliverOne u k tid sig forced o) :
     O.KeepsOutput k o := by
   rcases d with ⟨-, k₁, u₁, hq, -, d⟩ | ⟨-, d⟩
   · intro k' hk
     rw [deliverCore_keeps h d k' hk]; exact h.2.2.2.2.2.2 _ _ _ _ hq
   · exact deliverCore_keeps h d
+
+theorem deliver_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal}
+    {forced : Bool} {o : EventOutcome O.K O.Tid} (d : O.Deliver u k tid sig forced o) :
+    O.KeepsOutput k o := by
+  induction d with
+  | one d => exact deliverOne_keeps h d
+  | more d _ _ ih => intro k' hk; rw [ih k' hk]; exact deliverOne_keeps h d _ rfl
 
 theorem returnAs_keeps (h : O.StepsKeepOutput) {u : UserSide} {k : O.K} {tid : O.Tid}
     {o : EventOutcome O.K O.Tid} (r : O.ReturnAs u k tid o) : O.KeepsOutput k o := by

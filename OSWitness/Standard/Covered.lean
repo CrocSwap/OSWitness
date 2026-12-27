@@ -59,7 +59,11 @@ private theorem delivery {O : OSContract} {u : UserSide} {k : O.K} {tid : O.Tid}
 
 private theorem deliver {O : OSContract} {u : UserSide} {k : O.K} {tid : O.Tid} {sig : Signal} {f : Bool} :
     ¬ O.Deliver u k tid sig f (.terminal .notCovered) := by
-  rintro (⟨_, _, _, _, _, h⟩ | ⟨_, h⟩) <;> exact delivery h
+  intro h
+  generalize ho : EventOutcome.terminal .notCovered = o at h
+  induction h with
+  | one h => subst ho; rcases h with ⟨_, _, _, _, _, h⟩ | ⟨_, h⟩ <;> exact delivery h
+  | more _ _ _ ih => exact ih ho
 
 private theorem returnAs {O : OSContract} {u : UserSide} {k : O.K} {tid : O.Tid} :
     ¬ O.ReturnAs u k tid (.terminal .notCovered) := by

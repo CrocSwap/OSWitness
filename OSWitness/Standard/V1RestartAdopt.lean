@@ -30,7 +30,7 @@ variable (O : OSContract)
 theorem kill_returnToUser {k : O.K} {tid : O.Tid} {o : EventOutcome O.K O.Tid} {sig : Signal}
     (hd : O.Deliverable k tid sig) (hk : O.DefaultKills k tid sig false)
     (ho : o = .terminal (O.killedBy sig)) (v : UserSide) : O.ReturnToUser v k tid o :=
-  .inl (.inr ⟨sig, hd, .inr ⟨fun hf => hf.2.1 hk, .inl ⟨hk, ho⟩⟩⟩)
+  .inl (.inr ⟨sig, hd, .one (.inr ⟨fun hf => hf.2.1 hk, .inl ⟨hk, ho⟩⟩)⟩)
 
 /-- The adopted arm narrows the old one at a kind whose continuations are the old two. -/
 theorem restart_narrows {u : UserSide} {k : O.K} {tid : O.Tid} {kind : RestartKind}
@@ -213,7 +213,7 @@ theorem linux_restartSys_handler_witness (vvar vdso : VA)
   · rw [show (linuxOS vvar vdso fa).signals.restart .restartSys
         (some ((linuxOS vvar vdso fa).signals.action k ⟨11⟩)) u = eintrUser u from hr]
     have hnk : ¬ (linuxOS vvar vdso fa).DefaultKills k (1 : Nat) ⟨11⟩ false := fun h => hn.2.1 h.1
-    refine .inr ⟨fun h => h.1 rfl, .inr (.inl ⟨hnk, ?_, rfl⟩)⟩
+    refine .one (.inr ⟨fun h => h.1 rfl, .inr (.inl ⟨hnk, ?_, rfl⟩)⟩)
     refine ⟨(by decide : (v1Action 11).handler ≠ sigDfl),
       (by decide : (v1Action 11).handler ≠ sigIgn), 128, ?_, .inr (Nat.le_refl _), ?_⟩
     · show 128 < (sigStackTop ⟨0#64, 0, 0#32⟩ (v1Action 11) 0x10000#64 -

@@ -48,12 +48,18 @@ private theorem delivery {sig : Signal} {forced : Bool}
     · simp only [HandlerEntry] at hd
       repeat (first | exact hd.1 | exact hd | obtain ⟨_, hd⟩ := hd)
 
-private theorem deliver {sig : Signal} {forced : Bool}
-    (h : (linuxOS vvar vdso fa).Deliver u k tid sig forced o) : Continues k o := by
+private theorem deliverOne {sig : Signal} {forced : Bool}
+    (h : (linuxOS vvar vdso fa).DeliverOne u k tid sig forced o) : Continues k o := by
   rcases h with ⟨_, l, _, hq, _, hc⟩ | ⟨_, hc⟩
   · simp only [linuxOS, linuxSignals, dequeueWith] at hq
     exact through (signalOnly hq.1) (delivery hc)
   · exact delivery hc
+
+private theorem deliver {sig : Signal} {forced : Bool}
+    (h : (linuxOS vvar vdso fa).Deliver u k tid sig forced o) : Continues k o := by
+  refine h.fold (R := fun _ k _ _ _ o => Continues k o) deliverOne ?_
+  intro _ k _ _ _ _ k₁ _ _ h _ ih
+  exact through (show Frame k k₁ from deliverOne h) ih
 
 theorem returnAs_frame (h : (linuxOS vvar vdso fa).ReturnAs u k tid o) :
     Continues k o := by
