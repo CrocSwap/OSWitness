@@ -38,6 +38,20 @@ theorem mremapRow_vvar_grow (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (
   obtain ⟨-, -, -, -, -, -, -, hx, -⟩ := hc
   exact (hx (Or.inl grow) va r (Buffer.containsT_of_contains hit) hr).2.1 hv
 
+/-- Without `MREMAP_MAYMOVE` the call returns the old address without its top byte: the same byte of
+memory, and for an address without a tag the same address (mm/mremap.c:1984). -/
+theorem mremapRow_inPlace (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' : UserSide)
+    (a : BitVec 64) (h : e.ret = .ok a) (stay : (i.args 3).getLsbD 0 = false)
+    (hm : mremapRow i (.done e u')) :
+    TagAlias a (i.args 0) ∧ ((i.args 0).toNat < 2 ^ 56 → a = i.args 0) := by
+  obtain ⟨e', u'', hr, -, -, hc⟩ := hm
+  cases hr
+  rw [h] at hc
+  obtain ⟨-, -, -, hs, -⟩ := hc
+  have hs := hs stay
+  refine ⟨?_, fun lt => BitVec.eq_of_toNat_eq ?_⟩
+  · unfold TagAlias; omega
+  · omega
 
 end OSWitness.Linux
 end

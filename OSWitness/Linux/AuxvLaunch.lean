@@ -63,7 +63,10 @@ def LaunchRegs (r : UserRegs) (auxv : List (Nat × BitVec 64)) : Prop :=
     r.sp.toNat % 16 = 0 ∧ r.dit = 0#1 ∧
     ((7, 0#64) ∈ auxv → (9, r.pc) ∈ auxv)
 
-/-- The kernel state `execve` leaves for thread `tid`. -/
+/-- The kernel state `execve` leaves for thread `tid`. It doesn't say how the record of the mappings looks
+at tagged addresses: `regions`, `stored`, `lazyFree` and `stackReserve` are meant under every top byte (see
+`LinuxK.regions`). Such a record can always be chosen. One with the plain addresses only fits here, too, but
+then no `mprotect` of a page from the start fits its row. -/
 def LaunchK (k : LinuxK) (tid : Nat) : Prop :=
   k.threads = [tid] ∧ k.written k.stdoutObj = [] ∧ k.written k.stderrObj = [] ∧
     (∃ d, k.fds 1 = some d ∧ d.obj = k.stdoutObj) ∧ (∃ d, k.fds 2 = some d ∧ d.obj = k.stderrObj) ∧

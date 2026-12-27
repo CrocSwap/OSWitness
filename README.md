@@ -62,6 +62,10 @@ lake build
 
 - **Linux keeps the contract.** We studied a specific kernel and tested what we could, but this is evidence rather than
   proof.
+- **Some of our rules don't match Linux yet.** The lists in [`OSWitness/Linux/Ledger`](OSWitness/Linux/Ledger) mark a
+  rule `pending` while it is open. If we know what is wrong, the row says it. For example, a failed call of `mmap` at a
+  fixed address can still remove old pages, and a write to a pipe can return a count and raise SIGPIPE, too. Other rules
+  have been changed and wait for approval.
 - **The machine stays as configured.** Many checks look at the start and end of a run. They can't prove that nothing
   changed in between.
 - **Everything [IsaWitness](https://github.com/CrocSwap/IsaWitness) relies on**, since OSWitness is built on it.

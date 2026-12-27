@@ -23,8 +23,15 @@ structure LinuxK where
   fds : Nat → Option FileDesc
   /-- Bytes written so far to each object, in order (stdout and stderr are observable). -/
   written : Nat → List (BitVec 8)
+  /-- The recorded mappings. The record is meant under every top byte: Linux sets TBI0, so a page that
+  is recorded at an address must be recorded in the same way at its 255 tagged addresses. No rule states
+  this condition. The rows for `mmap`, `munmap`, `mprotect`, `brk`, `mremap` and `madvise` need it, and
+  with a record of the plain addresses only, no `mprotect` of a page fits its row. The same holds for
+  `stored`, `lazyFree` and `stackReserve` (D4701). -/
   regions : VA → Option Region
+  /-- Content kept outside the user's mapping. Meant under every top byte, see `regions`. -/
   stored : VA → Option (BitVec 8)
+  /-- Pages given to `MADV_FREE`. Meant under every top byte, see `regions`. -/
   lazyFree : VA → Prop
   /-- The key each waiting thread waits on. -/
   waiting : Nat → Option (BitVec 64)
@@ -62,7 +69,8 @@ structure LinuxK where
   /-- Recorded pages that are the stack's growth area, not yet a VMA (B1, re sve-c B3): the launch
   records the area below the stack down to its RLIMIT_STACK extent as private anonymous read-write
   pages marked here, so a fault there that `expand_stack` (mm/mmap.c) resolves is inside the region
-  set (`FaultsByRegion`). A non-FIXED mmap may take such pages; munmap leaves them. -/
+  set (`FaultsByRegion`). A non-FIXED mmap may take such pages; munmap leaves them.
+  Meant under every top byte, see `regions`. -/
   stackReserve : VA → Prop
   /-- The objects fd 1 and fd 2 named at launch: their bytes are the observable output (C8, B5). -/
   stdoutObj : Nat

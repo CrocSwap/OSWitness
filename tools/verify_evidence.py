@@ -61,7 +61,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.mmapRow":
         "c7ff63555fa4539864ad951804252dcbc0289c1ec5c395d2e83d315621aa3bda",
     "OSWitness.Linux.mremapRow":
-        "e789dd4cf7959cdbdf9a094a1173e9d0cc360f45616df4f0f90feb922aba44f7",
+        "a334ee11a134d88c86b5e1ea083537976ac3eb185178f55573b40165edb50c96",
     "OSWitness.Linux.writeErrnos":
         "9b434dc2b21d8c9887388c121521a45f4b812ee603e0feed19a8455863b93d78",
     "OSWitness.Linux.writeRow":
@@ -69,7 +69,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.linuxSeccomp":
         "e6d64a5ce5c16302a03eaed6e5b86096cea817eafa965f5194d82a7393242ae9",
     "OSWitness.Linux.SilentK":
-        "f9f3b6c781ec628c57a19689e4d2c65e1b936912c2fe1aab7bbdd3c5f4ced777",
+        "208b1e0b69ef499c7a0ac5d072272109ebf76c54cc82a90c5c56d086aeb2c5e5",
     "OSWitness.Linux.prlimit64Row":
         "ad19a3a24396373cd7d49c938bd0274069875cf9f2178da2160100b0e270b2bf",
     "OSWitness.Linux.provided":
@@ -77,11 +77,11 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.FrameWritten":
         "37b177f331761c7717c08512968ccf714070f800139e00fa4c615d2fbd6a63d6",
     "OSWitness.Linux.HandlerEntry":
-        "7aa4614257dfbfd6f4a9cbffb60877a5142fa9ccc1737c1bcebf67ea02905f34",
+        "5a44e2aabcf8ae5c81c129a8015822c76d1b133dc0ddde8fabaf14ccb8fd22b4",
     "OSWitness.Linux.frameFailWritesWith":
         "fc9dd90ea807f7be0133cbf9ec36cfa2d61c4c1402c8a69b1046c5d0722a3ddc",
     "OSWitness.Linux.mprotectRow":
-        "7b5776d099490189e9a2e89af51d228656bf4f4a4cc7ef636cda0985679b76f6",
+        "2253f351897fefe40d284f65982594ce04a2ac2b9182cab9c3e70fb3c9f2b98d",
     "OSWitness.Linux.brkRow":
         "721feb0dacda86e551e4bce5710f343d2413d51da86152cb272f888ceafb7ff3",
     "OSWitness.Linux.privateBacking":

@@ -4,6 +4,7 @@ public import OSWitness.Standard.TaggedPage
 public import OSWitness.Linux.Calls.SpaceWitness
 public import OSWitness.Linux.SigFrameWitness
 public import OSWitness.Linux.LawsC4Facts
+public import OSWitness.Linux.OSDefs
 /-!
 # `mmap` and a signal handler between real machine states (D4701)
 
@@ -14,7 +15,8 @@ the ARM model on both sides and not with any function as memory:
 
 * `mmap_present`: a fresh 2 MB `mmap` whose page is present right after the call, inside the region record
   (`MapWithin`, which `linuxResumeInv` asks for at every return to the program);
-* `handler_started`: a delivered SIGUSR1 whose handler runs with the frame written on that page.
+* `handler_started`: SIGUSR1 is delivered to its handler, with the frame written on that page. It shows the
+  delivery, not a handler that runs: the page may not be executed, so the first instruction would fault.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Standard.TaggedPage
@@ -232,12 +234,15 @@ theorem readLE_congr {m m' : VA → Option (BitVec 8)} : ∀ (n : Nat) (va : VA)
       exact s ▸ h (j + 1) (by omega)
     simp only [readLE, h0, t]
 
-/-- **A started handler.** SIGUSR1 is delivered to a thread whose stack is the page. Both sides are states
+/-- **A delivered signal.** SIGUSR1 is delivered to a thread whose stack is the page. Both sides are states
 of the ARM model. The handler's frame is on the page: the FPSIMD magic word, which was 0, is there at its
-address and at its tagged address. -/
+address and at its tagged address. Neither the default kill nor a failed frame applies (`DefaultKills`,
+`frameFails`), so this is the arm of `DeliverCore` with a handler. Not shown: its `resumeInv`. -/
 theorem handler_started (vdso : VA) : ∃ (k : LinuxK) (tid : Nat) (d : Nat → BitVec 8) (k' : LinuxK),
     let s' := mach regs2 d true
     (linuxSignals vdso).deliver (userSide after) k tid ⟨10⟩ (userSide s') k' ∧
+    (∀ vvar fa forced, ¬ (linuxOS vvar vdso fa).DefaultKills k tid ⟨10⟩ forced) ∧
+    ¬ (linuxSignals vdso).frameFails (userSide after) k tid ⟨10⟩ ∧
     MapWithin (space.region k) after ∧ MapWithin (space.region k') s' ∧
     (userRegs s').pc = 0x201000#64 ∧ (userRegs s').sp = frame ∧
     userMem after (frame + 592#64) = some 0#8 ∧ userMem s' (frame + 592#64) = some 0x01#8 ∧
@@ -302,7 +307,23 @@ theorem handler_started (vdso : VA) : ∃ (k : LinuxK) (tid : Nat) (d : Nat → 
   have i592 : In (frame + 592#64) := by decide
   have i592' : In (0xab00000000000000#64 + (frame + 592#64)) := by decide
   have reg : space.region k' = space.region (mapped k0) := by obtain ⟨s, rfl⟩ := so; rfl
-  refine ⟨k, tid, d, k', ?_, mapWithin_mapped k0 good1 _, reg ▸ mapWithin_mapped k0 good2 _, rfl, rfl,
+  have noKill (vvar : VA) (fa) (forced : Bool) : ¬ (linuxOS vvar vdso fa).DefaultKills k tid ⟨10⟩ forced := by
+    rintro ⟨h | ⟨-, h | h⟩, -⟩
+    · exact absurd (show act.handler = 0#64 from h) (by decide)
+    · simp [linuxOS, linuxSignals, k, withSig, sig] at h
+    · exact absurd (show act.handler = 1#64 from h) (by decide)
+  have fits : ¬ (linuxSignals vdso).frameFails (userSide after) k tid ⟨10⟩ := by
+    intro h
+    change frameFailsWith (userSide after) k tid ⟨10⟩ at h
+    simp only [frameFailsWith] at h
+    rw [top] at h
+    obtain ⟨-, -, j, hj, ha⟩ := h
+    have hj : j < 4704 := Nat.lt_of_lt_of_eq hj (by decide)
+    have i : In (frame + BitVec.ofNat 64 j) := by
+      have v := at_ hj
+      unfold In untag; omega
+    exact ha ⟨⟨protPerms 3#64, .anon⟩, ite_eq_left i, by decide⟩
+  refine ⟨k, tid, d, k', ?_, noKill, fits, mapWithin_mapped k0 good1 _, reg ▸ mapWithin_mapped k0 good2 _, rfl, rfl,
     mem_in good1 i592, m0, ?_⟩
   · show deliverWith vdso (userSide after) k tid _ _ _
     unfold deliverWith
