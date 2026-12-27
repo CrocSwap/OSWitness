@@ -172,6 +172,18 @@ def Arrived (k k' : LinuxK) : Prop :=
       sharedPending := k.sig.sharedPending &&& ~~~sigClears n |||
         if added = true ∧ to = none then sigBit n else 0#64 }
 
+/-- The registers as the signal frame saves them. The FPCR fields LEN (bits 18:16) and STRIDE (bits 21:20) keep their
+value on a Cortex-A725 and are 0 on a Cortex-X925, also in the frame, and a move to a Cortex-X925 clears them for good
+(measured on GB10). `fp0` says that both are 0. -/
+def frameRegs (r : UserRegs) (fp0 : Bool) : UserRegs :=
+  { r with fpControl := if fp0 then r.fpControl &&& ~~~0x370000#64 else r.fpControl }
+
+@[simp] theorem frameRegs_gpr (r : UserRegs) (b : Bool) : (frameRegs r b).gpr = r.gpr := rfl
+@[simp] theorem frameRegs_sp (r : UserRegs) (b : Bool) : (frameRegs r b).sp = r.sp := rfl
+@[simp] theorem frameRegs_pc (r : UserRegs) (b : Bool) : (frameRegs r b).pc = r.pc := rfl
+@[simp] theorem frameRegs_vlow (r : UserRegs) (b : Bool) : (frameRegs r b).vlow = r.vlow := rfl
+@[simp] theorem frameRegs_fpStatus (r : UserRegs) (b : Bool) : (frameRegs r b).fpStatus = r.fpStatus := rfl
+
 /-- Delivery of signal `n` to thread `tid` whose handler is a function: frame, entry, state. -/
 def HandlerEntry (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat) (u' : UserSide)
     (k' : LinuxK) : Prop :=
@@ -182,8 +194,8 @@ def HandlerEntry (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat) (u' : Use
   let next := nextFrameAt top
   let old := k.sig.blocked tid
   let tramp := if hasFlag d saRestorer then d.restorer else vdso + BitVec.ofNat 64 sigtrampOff
-  ∃ esrRec sveLive : Bool,
-    FrameWritten (frameFields n d u.regs a old esrRec sveLive) frame u.mem u'.mem ∧
+  ∃ esrRec sveLive fp0 : Bool,
+    FrameWritten (frameFields n d (frameRegs u.regs fp0) a old esrRec sveLive) frame u.mem u'.mem ∧
     WritesLE u'.mem next 8 (u.regs.gpr 29).toNat ∧ WritesLE u'.mem (next + 8#64) 8 (u.regs.gpr 30).toNat ∧
     PstateSaved u'.mem (frame + 576#64) u.regs ∧
     u'.map = u.map ∧

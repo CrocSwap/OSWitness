@@ -59,7 +59,7 @@ theorem roundtrip {vdso : VA} {u : UserSide} {k : LinuxK} {tid n : Nat} {u' : Us
     (hs : sigreturnWith ur kr tid u'' k'') :
     u''.regs.pc = u.regs.pc ∧ u''.regs.sp = u.regs.sp ∧
       k''.sig.blocked tid = k.sig.blocked tid &&& ~~~unblockable := by
-  obtain ⟨e, sv, fw, _, _, _, _, hregs, _⟩ := he
+  obtain ⟨e, sv, fp, fw, _, _, _, _, hregs, _⟩ := he
   obtain ⟨_, _, mask, sp, pc, ps, fpsr, fpcr, g, v, hmask, _, hsp, hpc, _, _, _, _, _, _, _, hr,
     _, _, _, _, hb, _⟩ := hs
   have spEq : u'.regs.sp = frameAt (sigStackTop (k.sig.altStack tid) (k.sig.action n) u.regs.sp) := by

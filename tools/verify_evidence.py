@@ -231,7 +231,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.FrameWritten":
         "37b177f331761c7717c08512968ccf714070f800139e00fa4c615d2fbd6a63d6",
     "OSWitness.Linux.HandlerEntry":
-        "c9e4f4e13c834a17cfbbb7c0e574f5b200ae11995a866a492694b25901b4da93",
+        "c9d1ecde00d766ff3d67e3a98494c1dbd3607da03b87a5cd2d4121c081ca4437",
     "OSWitness.Linux.frameFailWritesWith":
         "fc9dd90ea807f7be0133cbf9ec36cfa2d61c4c1402c8a69b1046c5d0722a3ddc",
     "OSWitness.Linux.mprotectRow":

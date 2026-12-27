@@ -265,7 +265,7 @@ private theorem handlerEntry_admits_mem (vdso : VA) (u : UserSide) (k : LinuxK) 
   have e30 : frame + BitVec.ofNat 64 (frameBytes + 8) = nextFrameAt top + 8#64 := by
     rw [← hnext]; bv_omega
   rw [e30] at w30
-  refine ⟨⟨_, u.map, mem'⟩, withSig k (handlerSig k tid n), ⟨esr, sv,
+  refine ⟨⟨_, u.map, mem'⟩, withSig k (handlerSig k tid n), ⟨esr, sv, false,
     frameWritten_of _ hd hb (fun f _ v h => by simp [frameByteVal, h]) frame u.mem,
     w29, w30, pstateSaved_of u.regs w576, rfl, rfl, ⟨_, rfl⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, rfl⟩
   · unfold Dequeued
@@ -352,7 +352,7 @@ theorem sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n :
     {u' : UserSide} {k' : LinuxK} (he : HandlerEntry vdso u k tid n u' k') {ur : UserSide}
     (kr : LinuxK) (hsp : ur.regs.sp = u'.regs.sp) (hmem : ur.mem = u'.mem)
     (hsz : (k.sig.altStack tid).size < 2 ^ 64) : ∃ u'' k'', sigreturnWith ur kr tid u'' k'' := by
-  obtain ⟨e, sv, fw, _, _, ps, _, hregs, _⟩ := he
+  obtain ⟨e, sv, fp, fw, _, _, ps, _, hregs, _⟩ := he
   obtain ⟨p, hp, _, _, _, _, _, _, hvalid⟩ := ps
   have spEq : ur.regs.sp = frameAt (sigStackTop (k.sig.altStack tid) (k.sig.action n) u.regs.sp) := by
     rw [hsp, hregs]
@@ -361,7 +361,7 @@ theorem sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n :
   rw [← hmem] at fw hp
   subst spEq
   have rd : ∀ {off w v : Nat}, (⟨off, w, some v⟩ : FrameField) ∈
-      frameFields n (k.sig.action n) u.regs (k.sig.altStack tid) (k.sig.blocked tid) e sv → v < 256 ^ w →
+      frameFields n (k.sig.action n) (frameRegs u.regs fp) (k.sig.altStack tid) (k.sig.blocked tid) e sv → v < 256 ^ w →
       readLE ur.mem (ur.regs.sp + BitVec.ofNat 64 off) w = some v := fun m lt => field_reads fw m lt
   let k'' := withSig kr { kr.sig with
     blocked := fun t => if t = tid then BitVec.ofNat 64 (k.sig.blocked tid).toNat &&& ~~~unblockable else kr.sig.blocked t
@@ -386,11 +386,11 @@ theorem sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n :
       il := 0#1
       vlow := fun j => BitVec.ofNat 128 (u.regs.vlow j).toNat
       fpStatus := BitVec.ofNat 64 (u.regs.fpStatus.toNat % 2 ^ 32)
-      fpControl := BitVec.ofNat 64 (u.regs.fpControl.toNat % 2 ^ 32) }
+      fpControl := BitVec.ofNat 64 ((frameRegs u.regs fp).fpControl.toNat % 2 ^ 32) }
   refine ⟨⟨regs'', ur.map, ur.mem⟩, k'', ?_⟩
   unfold sigreturnWith
   refine ⟨al, ?_, (k.sig.blocked tid).toNat, u.regs.sp.toNat, u.regs.pc.toNat, p, u.regs.fpStatus.toNat % 2 ^ 32,
-    u.regs.fpControl.toNat % 2 ^ 32, fun j => (u.regs.gpr j).toNat, fun j => (u.regs.vlow j).toNat,
+    (frameRegs u.regs fp).fpControl.toNat % 2 ^ 32, fun j => (u.regs.gpr j).toNat, fun j => (u.regs.vlow j).toNat,
     rd (by simp [frameFields]) (by simpa using (k.sig.blocked tid).isLt),
     fun j => rd (gpr_field_mem _ _ _ _ _ _ _ j) (by simpa using (u.regs.gpr j).isLt),
     rd (by simp [frameFields]) (by simpa using u.regs.sp.isLt),

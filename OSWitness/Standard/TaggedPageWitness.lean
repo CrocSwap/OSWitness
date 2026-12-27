@@ -256,9 +256,9 @@ theorem handler_started (vdso : VA) : ∃ (k : LinuxK) (tid : Nat) (d : Nat → 
     simp [sigStackTop]; rfl
   simp only [HandlerEntry] at he
   rw [top] at he
-  obtain ⟨e, sv, ⟨f1, f2, f3⟩, w1, w2, ps, -, -, so, dq, rest⟩ := he
-  have small := fields_small 10 (k.sig.action 10) (userSide after).regs (k.sig.altStack tid) (k.sig.blocked tid) e sv
-  generalize hfs : frameFields 10 (k.sig.action 10) (userSide after).regs (k.sig.altStack tid)
+  obtain ⟨e, sv, fp, ⟨f1, f2, f3⟩, w1, w2, ps, -, -, so, dq, rest⟩ := he
+  have small := fields_small 10 (k.sig.action 10) (frameRegs (userSide after).regs fp) (k.sig.altStack tid) (k.sig.blocked tid) e sv
+  generalize hfs : frameFields 10 (k.sig.action 10) (frameRegs (userSide after).regs fp) (k.sig.altStack tid)
     (k.sig.blocked tid) e sv = fs at f1 f2 f3 small
   change ∀ f ∈ fs, ∀ v, f.val = some v → WritesLE u'.mem (frame + BitVec.ofNat 64 f.off) f.width v at f1
   change ∀ f ∈ fs, ∀ j, j < f.width → u'.mem (frame + BitVec.ofNat 64 (f.off + j)) ≠ none at f2
@@ -330,7 +330,7 @@ theorem handler_started (vdso : VA) : ∃ (k : LinuxK) (tid : Nat) (d : Nat → 
     rw [ite_eq_right (by show ¬ (act.handler = sigDfl ∨ act.handler = sigIgn); decide)]
     simp only [HandlerEntry]
     rw [top]
-    refine ⟨e, sv, ⟨by rw [hfs]; exact g1, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, so, dq, rest⟩
+    refine ⟨e, sv, fp, ⟨by rw [hfs]; exact g1, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, so, dq, rest⟩
     · rw [hfs]
       intro f hf j hj
       have b := small f hf
