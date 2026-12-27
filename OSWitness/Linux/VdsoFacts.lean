@@ -65,22 +65,6 @@ private theorem off_eq {vvar : VA} {a b : Nat} (ha : a < 2 ^ 56) (hb : b < 2 ^ 5
   have hv := vvar.isLt
   omega
 
-/-- The time-namespace page never changes: a process outside a time namespace never sees it written. -/
-theorem timens_page_fixed {vvar : VA} {u u' : UserSide} (h : vvarWordStep vvar u u')
-    {i : Nat} (hi : i < pageBytes) :
-    u'.mem (vvar + BitVec.ofNat 64 (pageBytes + i)) = u.mem (vvar + BitVec.ofNat 64 (pageBytes + i)) := by
-  obtain ⟨w, wa, wl, conf, rule⟩ := h
-  apply Classical.byContradiction
-  intro ne
-  obtain ⟨j, hj, eq⟩ := conf _ ne
-  have hw : pageBytes + i = w + j := by
-    refine (off_eq ?_ ?_ eq).symm <;> simp [pageBytes, vvarLen, vvarPages] at hi wl ⊢ <;> omega
-  have lo : pageBytes ≤ w := by simp [pageBytes] at hw hi ⊢; omega
-  have hi2 : w < 2 * pageBytes := by simp [pageBytes] at hw hi ⊢; omega
-  have nrec : ¬ w < timeRecsEnd := by simp [timeRecsEnd, clockRecs, clockRecBytes, pageBytes] at lo ⊢; omega
-  have npg : ¬ w < pageBytes := by omega
-  simp [wordRule, nrec, npg, hi2] at rule
-
 /-- A step that writes a non-leading word of a clock record needs that record's `seq` odd: a
 reader that sees the same even `seq` before and after its reads saw no such write. -/
 theorem data_needs_odd_seq {vvar : VA} {w : Nat} {u u' : UserSide} (h : wordRule vvar w u u')

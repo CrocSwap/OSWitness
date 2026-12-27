@@ -22,9 +22,9 @@ it even again. As environment steps (A-F7d) that is one aligned 8-byte word per 
 - the leading word of a record: `seq` + 1 with `clock_mode` unchanged, or `clock_mode` written while
   `seq` is odd;
 - any other word of a record: written only while that record's `seq` is odd;
-- the time-namespace page (`SIGBUS` on access outside a time namespace, `datastore.c:72`) and the
-  arch page (unused on arm64) never change; the `tz`/`hrtimer_res` words and the getrandom page
-  (`generation`, `is_ready`) change freely.
+- the arch page (unused on arm64) never changes; the time-namespace page (`SIGBUS` on access outside a time
+  namespace, `datastore.c:72`; in one it is the page with the running clock), the `tz`/`hrtimer_res` words and the
+  getrandom page (`generation`, `is_ready`) change freely.
 -/
 @[expose] public section
 namespace OSWitness.Linux
@@ -56,7 +56,8 @@ def vdsoImage : List (BitVec 8) := vdsoImageWords.flatMap leBytes
 def SeqOdd (m : VA → Option (BitVec 8)) (seqva : VA) : Prop :=
   ∃ s, readLE m seqva 4 = some s ∧ s % 2 = 1
 
-/-- What a step may do to the word at offset `w` (8-aligned) of the vvar pages at `vvar`. -/
+/-- What a step may do to the word at offset `w` (8-aligned) of the vvar pages at `vvar`. The second page may change
+too: in a time namespace of its own Linux keeps the running clock there (lib/vdso/datastore.c:48-75, D4701). -/
 def wordRule (vvar : VA) (w : Nat) (u u' : UserSide) : Prop :=
   if w < timeRecsEnd then
     let seqva := vvar + BitVec.ofNat 64 (w / clockRecBytes * clockRecBytes)
@@ -66,7 +67,7 @@ def wordRule (vvar : VA) (w : Nat) (u u' : UserSide) : Prop :=
         (readLE u'.mem seqva 4 = readLE u.mem seqva 4 ∧ SeqOdd u.mem seqva)
     else SeqOdd u.mem seqva
   else if w < pageBytes then True
-  else if w < 2 * pageBytes then False
+  else if w < 2 * pageBytes then True
   else if w < 3 * pageBytes then True
   else False
 
