@@ -90,5 +90,16 @@ theorem sigterm_arrives {k : LinuxK} {tid : Nat} (open_ : k.sig.blocked tid = 0#
   · show ¬ (k.sig.blocked tid &&& sigBit 15 ≠ 0#64)
     rw [open_]; decide
 
+/-- If moreover the program has no handler for it, that SIGTERM can end the process at the next entry into Linux. -/
+theorem sigterm_fatal {k : LinuxK} {tid : Nat} (mem : tid ∈ k.threads) (open_ : k.sig.blocked tid = 0#64)
+    (dfl : (k.sig.action 15).handler = 0#64) :
+    ∃ k', (linuxOS vvar vdso fa).signals.arrive k k' ∧ FatalPending k' 15 := by
+  refine ⟨_, ⟨15, none, true, by decide, by decide, by decide, rfl⟩, by decide, by decide, rfl, dfl, tid, mem, ?_, ?_⟩
+  · show k.sig.blocked tid &&& sigBit 15 = 0#64
+    rw [open_]; decide
+  · intro h
+    have := congrArg (·.getLsbD 14) h
+    simp [withSig, sigBit] at this
+
 end OSWitness.Standard.SeveralSignals
 end

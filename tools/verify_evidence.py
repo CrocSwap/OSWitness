@@ -50,6 +50,8 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.linuxExits":
+        "a251e6dcbe64dfd1796fb50dcef82b40e60db9b0c5627750a9c3cad2fd1ea79c",
     "OSWitness.Linux.fcntlRow":
         "9c4c37265f46d52fb6e03757d8da9d215c98e12f7a4cb9269d480894650974a1",
     "OSWitness.Linux.wordRule":
@@ -67,7 +69,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.linuxSyncOf":
         "80537d4a0e19b68d99f0b49f47b802d907abe7edb147363f6484ad0590475f40",
     "OSWitness.Linux.exitRow":
-        "f5c188ae9abb7792de112aed188319ff7945e5f4e3415fba8626c6844a190422",
+        "1cebbd33c397ad5cac13eb0ada0c0918b71273d98801d538c9371bcc077d2a53",
     "OSWitness.Linux.dataPerms":
         "d97bdf50e1738726f6763ccce8540bd11199bc7c2eedf88ae38fc1007ae5fc11",
     "OSWitness.Linux.protPerms":
@@ -79,7 +81,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.vvarWordStep":
         "2c3006971934d140d96d659ba78c99480427897474910a8c7d4e27290b209fed",
     "OSWitness.Linux.exitGroupRow":
-        "84f445e5e5981f7b8c40005fa2b4803eabf82b99c827585a961680445277b2ce",
+        "7cdbd7f00a5947484e373f9d9875c9383b8002915a573617b7dc40a308663748",
     "OSWitness.Linux.LaunchRegs":
         "12bfc74002b9fa32b2e05d09175629571d1ee014a8651d3d6dff911b0d11ae86",
     "OSWitness.Linux.exitWords":
@@ -143,7 +145,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.sigprocmaskRow":
         "839077dfb86260b8ef3cef4fdaee10be33f61adf16357687a170e954d8b45cd2",
     "OSWitness.Linux.externalKillSigs":
-        "065fa852dab36f74c900a1a3ba00e2b88450b6eb09bd2d306c2ee08a64ab3515",
+        "d51b0036123cf2ad4b285d81364e73bf2b177028bd232e3f06f4894d770455ad",
     "OSWitness.Linux.readlinkatRow":
         "83a5854a33531a5943cb18f9a07743a560fc5cf51b0cef4f11008c54f2382720",
     "OSWitness.Linux.futexRow":
@@ -187,7 +189,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.SentProc":
         "d71da3c4d07e017818be289085b64b235f64241ae0a8ba162a722d23dbc61ebe",
     "OSWitness.Linux.silentWith":
-        "b91e96be1f284f5ad511fa770390b42d846c39f2e044e78579cb5ab58cff733f",
+        "cbbd1889a86a9cdaefc89062fdf98228c447191c1bf73238dcbd92734a1b5980",
     "OSWitness.Linux.readErrnos":
         "78f29e0adeb2efbfff91ce5a069046b8962c11b05dae2d850a6c3af1da302e2a",
     "OSWitness.Linux.getdents64Row":

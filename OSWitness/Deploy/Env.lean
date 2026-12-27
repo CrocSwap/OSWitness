@@ -43,7 +43,8 @@ def LazyZero (k k' : O.K) (u u' : UserSide) : Prop :=
     ∀ va, O.space.content k' u' va = O.space.content k u va ∨
       (O.space.lazyFree k va ∧ O.space.content k' u' va = some 0#8)
 
-/-- A signal from outside becomes pending. The user side stays. It is delivered at a later return to the program. -/
+/-- A signal from outside becomes pending. The user side stays. It is delivered at a later return to the program.
+A deployment that lists its own, fewer effects has no arrivals; that is then its own assumption. -/
 def SignalArrival (k k' : O.K) (u u' : UserSide) : Prop := O.signals.arrive k k' ∧ u' = u
 
 /-- One named external effect on thread `tid`'s user side. -/

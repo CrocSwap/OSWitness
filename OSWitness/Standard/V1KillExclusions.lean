@@ -19,7 +19,14 @@ theorem linux_external_event (vvar vdso : VA) (fa) (s t : IsaWitness.Std.State)
     (k : LinuxK) (tid : Nat) (sig : Signal) (listed : sig.num ∈ externalKillSigs) :
     (linuxOS vvar vdso fa).Event s t k tid
       (.terminal ((linuxOS vvar vdso fa).killedBy sig)) :=
-  .inl ⟨sig, listed, rfl⟩
+  .inl ⟨sig, .inl listed, rfl⟩
+
+/-- A fatal signal that is pending can end the process at every entry into Linux, whatever the entry is. -/
+theorem linux_fatal_pending_event (vvar vdso : VA) (fa) (s t : IsaWitness.Std.State)
+    (k : LinuxK) (tid : Nat) (sig : Signal) (fatal : FatalPending k sig.num) :
+    (linuxOS vvar vdso fa).Event s t k tid
+      (.terminal ((linuxOS vvar vdso fa).killedBy sig)) :=
+  .inl ⟨sig, .inr fatal, rfl⟩
 
 /-- An external kill is possible even though the deployment has no
 approved decision excluding it. -/
@@ -27,14 +34,18 @@ theorem linux_no_kill_decision (k : LinuxK) :
     linuxExits.externalKill k ⟨9⟩ ∧ linuxExits.externalKill k ⟨24⟩ ∧
     linuxExits.externalKill k ⟨25⟩ ∧
     ¬ KillExclusionsBacked linuxExits [] [⟨9⟩] :=
-  ⟨by change 9 ∈ externalKillSigs; decide, by change 24 ∈ externalKillSigs; decide,
-    by change 25 ∈ externalKillSigs; decide,
+  ⟨.inl (by change 9 ∈ externalKillSigs; decide), .inl (by change 24 ∈ externalKillSigs; decide),
+    .inl (by change 25 ∈ externalKillSigs; decide),
     killExclusion_unbacked _ (.head _) (by simp)⟩
 
-/-- Even a hypothetical decision for signal 15 cannot make it a Linux
-external kill. This says nothing about a kill via another event branch. -/
-theorem linux_unlisted_kill : ¬ KillExclusionsBacked linuxExits [⟨15⟩] [⟨15⟩] :=
-  killExclusion_impossible _ (.head _) (fun _ => (by decide : 15 ∉ externalKillSigs))
+/-- Even a hypothetical decision for signal 17 (SIGCHLD) cannot make it a Linux external kill: its default action
+is to ignore it. This says nothing about a kill via another event branch. -/
+theorem linux_unlisted_kill : ¬ KillExclusionsBacked linuxExits [⟨17⟩] [⟨17⟩] :=
+  killExclusion_impossible _ (.head _) fun _ h => by
+    rcases h with h | ⟨-, -, h, -⟩
+    · exact absurd h (by decide)
+    · have h : DefaultAction.ignore = .terminate := h
+      cases h
 
 end OSWitness.Standard
 end
