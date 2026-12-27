@@ -33,10 +33,11 @@ def callNr (u : UserSide) : Nat := (u.regs.gpr 8).toNat % 2 ^ 32
 def callArgs (u : UserSide) : Fin 6 → BitVec 64 := fun j => u.regs.gpr ⟨j.val, by omega⟩
 
 /-- Registers after an emulated `MRS`: the target `Xt` (ESR ISS bits 9:5; 31 is XZR) gets `v`,
-and PC moves past the instruction. -/
+PC moves past the instruction, and BTYPE is 0, as after every instruction that isn't an indirect jump (Linux:
+arch/arm64/kernel/traps.c:375; measured on GB10). -/
 def emulatedRegs (ent : Entry) (v : BitVec 64) (r : UserRegs) : UserRegs :=
   let rt := (ent.esr.extractLsb' 5 5).toNat
-  { r with gpr := fun j => if j.val = rt then v else r.gpr j, pc := r.pc + 4#64 }
+  { r with gpr := fun j => if j.val = rt then v else r.gpr j, pc := r.pc + 4#64, btype := 0#2 }
 
 /-- Registers at a restarted call: PC back on the `SVC`, all else (X0 = first argument) kept. -/
 def rewound (u : UserSide) : UserSide := { u with regs := { u.regs with pc := u.regs.pc - 4#64 } }
