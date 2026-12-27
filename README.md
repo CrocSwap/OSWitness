@@ -72,9 +72,12 @@ lake build
   common cases are not covered: memory that is mapped twice with `MAP_SHARED`, because a change at one address then
   shows at the other, too; several threads, if one opens or closes descriptors or changes the arguments while another
   one is in a call, or if they have different seccomp filters; and a program started with `vfork`, `posix_spawn` or
-  `system` that changes the memory mappings or leaves a process behind that shares the memory. A system call that is in
-  none of our lists is not covered: our contract says that it returns ENOSYS. For most of these calls that is wrong, for
-  example for `setitimer` and `execve`. Other rules have been changed and wait for approval.
+  `system` that changes the memory mappings or leaves a process behind that shares the memory. For 51
+  Linux calls, for example `setitimer`, `execve` and the calls of io_uring, our rules don't say everything that Linux
+  does. The model allows nearly any result of such a call. What else the call does, at once or later, is missing. In
+  our model a run may therefore end at such a call, and it is then marked as not covered. Other calls have gaps in
+  special cases that are not marked in this way, for example `ppoll` and `epoll_pwait` with a signal mask. Other rules
+  have been changed and wait for approval.
 - **The machine stays as configured.** Many checks look at the start and end of a run. They can't prove that nothing
   changed in between.
 - **Everything [IsaWitness](https://github.com/CrocSwap/IsaWitness) relies on**, since OSWitness is built on it.
