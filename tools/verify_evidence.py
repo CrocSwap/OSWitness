@@ -143,7 +143,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.sigprocmaskRow":
         "839077dfb86260b8ef3cef4fdaee10be33f61adf16357687a170e954d8b45cd2",
     "OSWitness.Linux.externalKillSigs":
-        "ce24bc071627aaafe91bd592448f638297026df6060d7ded248229e1fb19650b",
+        "065fa852dab36f74c900a1a3ba00e2b88450b6eb09bd2d306c2ee08a64ab3515",
     "OSWitness.Linux.readlinkatRow":
         "83a5854a33531a5943cb18f9a07743a560fc5cf51b0cef4f11008c54f2382720",
     "OSWitness.Linux.futexRow":

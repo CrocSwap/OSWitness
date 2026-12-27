@@ -42,7 +42,10 @@ theorem same_env (env : EnvStepSC (linuxOS vvar vdso fa) k tid (userSide s) l (u
   constructor
   · simp only [userRegs, IsaWitness.Std.UserView.projRegs, regs]
   intro v hv
-  rcases env with ⟨eq, h⟩ | ⟨eq, h⟩ | h | h | ⟨eq, h⟩
+  rcases env with ⟨eq, h⟩ | ⟨eq, h⟩ | h | h | ⟨eq, h⟩ | ⟨⟨_, _, _, _, _, _, eq⟩, h⟩
+  rotate_right
+  · subst eq
+    exact lift v (congrFun (congrArg UserSide.mem h) v)
   · subst l
     have frame := h.2.2.1
     change MemConfinedT ((provided vvar).kernelRegions k) (userSide s).mem (userSide t).mem at frame
@@ -67,7 +70,7 @@ theorem same_env (env : EnvStepSC (linuxOS vvar vdso fa) k tid (userSide s) l (u
 theorem iso_env (env : EnvStepSC (linuxOS vvar vdso fa) k tid (userSide s) l (userSide t)) :
     IsoFields k l := by
   rcases env with ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨⟨_, _, rfl, _⟩, _⟩ |
-      ⟨⟨_, _, rfl, _⟩, _⟩ | ⟨rfl, _⟩ <;> exact ⟨rfl, rfl, rfl, rfl⟩
+      ⟨⟨_, _, rfl, _⟩, _⟩ | ⟨rfl, _⟩ | ⟨⟨_, _, _, _, _, _, rfl⟩, _⟩ <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- Only the fallback for absent bytes is needed at an actual block. -/
 def Backing (F : VA → Prop) (k l : LinuxK) (t : State) : Prop :=

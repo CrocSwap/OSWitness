@@ -197,7 +197,7 @@ theorem event_frame_noCall {p t : State} (none : ¬ SvcEntry p t)
 theorem env_frame {v : UserSide}
     (h : EnvStepSC (linuxOS vvar vdso fa) k tid u l v) : Frame k l := by
   rcases h with ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨⟨_, _, rfl, _⟩, _⟩ |
-      ⟨⟨_, _, rfl, _⟩, _⟩ | ⟨rfl, _⟩ <;> exact ⟨rfl, rfl, rfl⟩
+      ⟨⟨_, _, rfl, _⟩, _⟩ | ⟨rfl, _⟩ | ⟨⟨_, _, _, _, _, _, rfl⟩, _⟩ <;> exact ⟨rfl, rfl, rfl⟩
 
 end OSWitness.Standard.V1ProcessFrame
 end

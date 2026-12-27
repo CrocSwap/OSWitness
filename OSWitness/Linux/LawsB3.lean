@@ -54,6 +54,12 @@ theorem linuxOS_stepsKeepOutput : (linuxOS vvar vdso fa).StepsKeepOutput := by
     obtain ⟨h1, h2⟩ := output_sigOnly h.1
     simp only [OSContract.Output, linuxOS, h1, h2]
 
+/-- A signal from outside changes only pending signals. -/
+theorem linuxOS_arrivalsFramed : (linuxOS vvar vdso fa).ArrivalsFramed := by
+  rintro k k' ⟨n, to, added, -, -, -, rfl⟩
+  exact ⟨rfl, fun _ => rfl, fun _ _ => rfl, fun _ => Iff.rfl, fun _ _ => Iff.rfl, fun _ => Iff.rfl, fun _ => rfl,
+    fun h => ⟨h.nodup⟩⟩
+
 /-- E-1 for `linuxOS`: a residency change sets `stored`/`lazyFree` and keeps the rest. -/
 theorem linuxOS_residencyFrame : (linuxOS vvar vdso fa).ResidencyFrame := by
   intro k st lz

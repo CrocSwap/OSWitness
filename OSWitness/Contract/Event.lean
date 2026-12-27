@@ -84,7 +84,8 @@ def OSContract.FrameFailForces (u : UserSide) (k : O.K) (tid : O.Tid) (sig : Sig
     (forced : Bool) : Prop :=
   sig ≠ O.signals.frameFailSig ∧ ¬ O.DefaultKills k tid sig forced ∧ O.signals.frameFails u k tid sig
 
-/-- Delivering `sig` alone, without the other signals that may follow in the same return (`Deliver`) (F11): when the handler frame for a signal other than `frameFailSig` cannot be
+/-- Delivering one signal, `sig` (F11). Others may follow in the same return, see `Deliver`. When the
+handler frame for a signal other than `frameFailSig` cannot be
 written, `sig` is consumed and the OS forces `frameFailSig` (Linux: `signal_setup_done` ->
 `force_sigsegv` -> `force_sig(SIGSEGV)`, which the installed handler can catch), from the user side
 the failed setup left (`frameFailWrites`); only a failed frame for `frameFailSig` itself kills
@@ -109,7 +110,9 @@ blocked (kernel/signal.c:683-690), and runs its handler if the handler's mask ho
 signal (measured on GB10). If the earlier signal has no handler, the process ends by that signal and
 not by the forced one (read in the same loop, not measured). Linux commit 4bd3a0e8e53d makes the
 loop skip blocked signals. That kernel does not have it. So for this kernel, use `Deliver` with
-`forced = true` only where no such signal is queued. -/
+`forced = true` only where no such signal is queued. Another process can queue one, too: a SIGSEGV that it sends
+waits if it is blocked. If the program then has a real SIGSEGV fault, Linux doesn't queue the fault's own signal
+(kernel/signal.c:1063), and a waiting SIGILL, SIGTRAP or SIGBUS can come first. -/
 inductive OSContract.Deliver : UserSide → O.K → O.Tid → Signal → Bool → EventOutcome O.K O.Tid → Prop
   | one {u k tid sig forced o} : O.DeliverOne u k tid sig forced o → Deliver u k tid sig forced o
   /-- Another signal follows. It is deliverable in the kernel state after the first one. The state `t` in between is

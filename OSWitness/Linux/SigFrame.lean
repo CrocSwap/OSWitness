@@ -155,6 +155,23 @@ def Dequeued (k k' : LinuxK) (tid n : Nat) : Prop :=
 /-- Everything but the signal state is unchanged. -/
 def SigOnly (k k' : LinuxK) : Prop := ∃ s, k' = withSig k s
 
+/-- What signal `n` takes out of all pending sets when it is sent: a stop signal takes SIGCONT (18), and SIGCONT takes
+the stop signals 19 to 22 (kernel/signal.c:884-900). -/
+def sigClears (n : Nat) : BitVec 64 :=
+  if n ∈ [19, 20, 21, 22] then sigBit 18
+  else if n = 18 then sigBit 19 ||| sigBit 20 ||| sigBit 21 ||| sigBit 22 else 0#64
+
+/-- A signal `n` from outside arrives (kernel/signal.c `__send_signal_locked`), for the process (`to = none`) or for one
+thread. It is added to that pending set, or Linux drops it (`added = false`), for example because it is ignored; what
+it takes out goes in both cases. SIGKILL is not meant here, see `externalKillSigs`. -/
+def Arrived (k k' : LinuxK) : Prop :=
+  ∃ (n : Nat) (to : Option Nat) (added : Bool), 1 ≤ n ∧ n ≤ 64 ∧ n ≠ 9 ∧
+    k' = withSig k { k.sig with
+      pending := fun t => k.sig.pending t &&& ~~~sigClears n |||
+        if added = true ∧ to = some t then sigBit n else 0#64
+      sharedPending := k.sig.sharedPending &&& ~~~sigClears n |||
+        if added = true ∧ to = none then sigBit n else 0#64 }
+
 /-- Delivery of signal `n` to thread `tid` whose handler is a function: frame, entry, state. -/
 def HandlerEntry (vdso : VA) (u : UserSide) (k : LinuxK) (tid n : Nat) (u' : UserSide)
     (k' : LinuxK) : Prop :=

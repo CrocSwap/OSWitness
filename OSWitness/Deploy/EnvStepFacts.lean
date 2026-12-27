@@ -23,13 +23,14 @@ private theorem rseq_dit {reg : Option RseqReg} {u v : UserSide}
 preserve the DIT field of the user register view. -/
 theorem EnvStep.dit {O : OSContract} {k k' : O.K} {tid : O.Tid} {u v : UserSide}
     (step : EnvStep O k tid u k' v) : v.regs.dit = u.regs.dit := by
-  rcases step with ⟨_, hv⟩ | ⟨_, hw⟩ | content | lazy | ⟨_, hr⟩ | ⟨_, hp⟩
+  rcases step with ⟨_, hv⟩ | ⟨_, hw⟩ | content | lazy | ⟨_, hr⟩ | ⟨_, hp⟩ | ⟨_, rfl⟩
   · rw [hv.1]
   · rw [hw.1]
   · rw [content.2.1]
   · rw [lazy.2.1]
   · exact rseq_dit hr
   · rw [hp.1]
+  · rfl
 
 end OSWitness.Deploy
 end

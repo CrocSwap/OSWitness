@@ -52,6 +52,7 @@ theorem linuxOS_laws : (linuxOS vvar vdso fa).Laws where
   invEvent := linuxOS_invEvent vvar vdso fa
   invGhost := linuxOS_invGhost vvar vdso fa
   invResidency := linuxOS_invResidency vvar vdso fa
+  arrivalsFramed := linuxOS_arrivalsFramed vvar vdso fa
 
 end OSWitness.Linux
 end

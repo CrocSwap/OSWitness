@@ -15,12 +15,13 @@ theorem DeploymentConstraints.named (d : DeploymentConstraints O) :
 
 theorem namedEffectsSC (O : OSContract) : NamedEffects O (EnvStepSC O) := by
   intro k tid u k' v h
-  rcases h with a | b | c | d | e
+  rcases h with a | b | c | d | e | f
   · exact .inl a
   · exact .inr (.inl b)
   · exact .inr (.inr (.inl c))
   · exact .inr (.inr (.inr (.inl d)))
   · exact .inr (.inr (.inr (.inr (.inl e))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inr f)))))
 
 theorem NamedEffects.dit {effects} (h : NamedEffects O effects)
     {k k' : O.K} {tid : O.Tid} {u v : UserSide} (step : effects k tid u k' v) :

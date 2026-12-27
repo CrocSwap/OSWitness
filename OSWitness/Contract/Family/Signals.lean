@@ -59,6 +59,9 @@ structure SignalSpec (K Tid : Type) where
   arch/arm64/kernel/signal.c:1626-1686): re-issue the call, return the interrupted-call errno, or
   `restart_syscall`. -/
   restart : RestartKind → Option Disposition → UserSide → UserSide
+  /-- A signal from outside (another process, a timer, the terminal) becomes pending, for the process or for one
+  thread. It may also change what else is pending, and nothing more. -/
+  arrive : K → K → Prop
 
 end OSWitness.Contract
 end

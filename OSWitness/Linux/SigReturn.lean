@@ -99,6 +99,7 @@ def linuxSignals (vdso : VA) : SignalSpec LinuxK Nat where
   frameFailWrites := frameFailWritesWith
   /- D2269: Linux's restart table (`arch_do_signal_or_restart`). -/
   restart := restartUser
+  arrive := Arrived
 
 end OSWitness.Linux
 end

@@ -235,6 +235,17 @@ def OSContract.RowsKeepOutput : Prop :=
   ∀ n row, O.calls.row n = some row → n ∉ O.exits.outputCalls →
     ∀ i e u', row i (.done e u') → O.Output e.k' = O.Output i.k
 
+/-- A signal that arrives keeps the output, the view of memory, footprints and synchronization locations, saved
+registers and the invariant. -/
+def OSContract.ArrivalsFramed : Prop :=
+  ∀ k k', O.signals.arrive k k' → O.Output k' = O.Output k ∧
+    (∀ va, O.space.region k' va = O.space.region k va) ∧
+    (∀ u va, O.space.content k' u va = O.space.content k u va) ∧
+    (∀ va, O.space.lazyFree k' va ↔ O.space.lazyFree k va) ∧
+    (∀ tid va, O.threads.footprint k' tid va ↔ O.threads.footprint k tid va) ∧
+    (∀ va, O.threads.syncLocs k' va ↔ O.threads.syncLocs k va) ∧
+    (∀ tid, O.threads.saved k' tid = O.threads.saved k tid) ∧ (O.inv k → O.inv k')
+
 /-- The kernel steps that are not calls keep the output. -/
 def OSContract.StepsKeepOutput : Prop :=
   (∀ k tid r, O.Output (O.threads.save k tid r) = O.Output k) ∧
@@ -272,6 +283,7 @@ structure OSContract.Laws : Prop where
   invEvent : O.InvEvent
   invGhost : O.InvGhost
   invResidency : O.InvResidency
+  arrivalsFramed : O.ArrivalsFramed
 
 /-- An OS instance: a contract and its laws. -/
 structure OSInstance where

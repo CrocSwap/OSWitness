@@ -47,6 +47,7 @@ example : SignalSpec K Tid → K → Tid → Signal → K → Prop := fun S => S
 example : SignalSpec K Tid → UserSide → K → Tid → Signal → UserSide → Prop := fun S => S.frameFailWrites
 example : SignalSpec K Tid → RestartKind → Option Disposition → UserSide → UserSide :=
   fun S => S.restart
+example : SignalSpec K Tid → K → K → Prop := fun S => S.arrive
 example : Disposition → BitVec 64 := fun d => d.handler
 example : List DefaultAction := [.terminate, .core]
 

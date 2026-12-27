@@ -21,13 +21,14 @@ theorem vvar_keeps_regs {k : O.K} {u u' : UserSide} (h : VvarUpdate O k u u') :
 /-- No named external effect changes X0. -/
 theorem env_keeps_x0 {k k' : O.K} {tid : O.Tid} {u u' : UserSide} (h : EnvStep O k tid u k' u') :
     u'.regs.gpr 0 = u.regs.gpr 0 := by
-  rcases h with ⟨-, h⟩ | ⟨-, h⟩ | h | h | ⟨-, h⟩ | ⟨-, h⟩
+  rcases h with ⟨-, h⟩ | ⟨-, h⟩ | h | h | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, rfl⟩
   · rw [h.1]
   · rw [h.1]
   · rw [h.2.1]
   · rw [h.2.1]
   · exact rseq_keeps_x0 h
   · rw [h.1]
+  · rfl
 
 /-- A-F7: a peer never writes a byte of this thread's own footprint that is not a sync location,
 when footprints are disjoint. -/

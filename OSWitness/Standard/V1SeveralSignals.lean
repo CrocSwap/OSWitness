@@ -2,7 +2,7 @@
 module
 public import OSWitness.Linux.OSDefs
 /-!
-# Several signals in one return to the program
+# Several signals in one return to the program, and a signal from outside
 
 Linux delivers signals until none is left before the program runs again (kernel/entry/common.c:41-82). The example
 has two signals, both ignored: SIGCHLD (17) and SIGURG (23). After one return both are gone. `Deliver` allows this,
@@ -79,6 +79,16 @@ theorem two_ignored {t : State} {k : LinuxK} {tid : Nat} (hi : linuxResumeInv t 
         · have h0 : (waits k tid 0#64).sig.pending tid = 0#64 := by simp [waits, withSig]
           exact absurd (h0.symm.trans h) (by decide)
         · exact absurd h (by decide)
+
+/-- A SIGTERM (15) from outside can arrive at any time. If the thread doesn't block it, it can then be delivered. -/
+theorem sigterm_arrives {k : LinuxK} {tid : Nat} (open_ : k.sig.blocked tid = 0#64) :
+    ∃ k', (linuxOS vvar vdso fa).signals.arrive k k' ∧ (linuxOS vvar vdso fa).Deliverable k' tid ⟨15⟩ := by
+  refine ⟨_, ⟨15, none, true, by decide, by decide, by decide, rfl⟩, ?_, ?_⟩
+  · intro h
+    have := congrArg (·.getLsbD 14) h
+    simp [withSig, sigBit] at this
+  · show ¬ (k.sig.blocked tid &&& sigBit 15 ≠ 0#64)
+    rw [open_]; decide
 
 end OSWitness.Standard.SeveralSignals
 end
