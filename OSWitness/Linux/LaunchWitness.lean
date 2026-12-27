@@ -74,7 +74,7 @@ private def launchK0 : LinuxK where
 /-- A concrete state, kernel state and thread satisfy the Linux launch (so `LaunchShape`'s
 hypothesis is satisfiable: `linuxLaunch_shape`). -/
 theorem linuxLaunch_init_admits : ∃ s k tid, linuxLaunch.init s k tid := by
-  refine ⟨launchState0, launchK0, 1, ⟨?_, ?_, ?_, rfl, rfl, rfl, rfl⟩⟩
+  refine ⟨launchState0, launchK0, 1, ⟨?_, ?_, ?_, rfl, rfl, Or.inr rfl, rfl⟩⟩
   · refine ⟨fun j => ?_, fun j => ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, by decide, rfl,
       fun _ => by decide⟩
     · show launchRegs0.gpr[j] = 0#64
@@ -87,6 +87,13 @@ theorem linuxLaunch_init_admits : ∃ s k tid, linuxLaunch.init s k tid := by
     simp only [launchK0, launchAuxv0, List.map_map]
     rfl
   · exact ⟨rfl, rfl, rfl⟩
+
+/-- The same with SSBS 0, as on a host with `ssbd=force-on` (arch/arm64/kernel/proton-pack.c:656-661, D4701). -/
+theorem linuxLaunch_init_admits_ssbs0 :
+    ∃ s k tid, linuxLaunch.init s k tid ∧ s.regs.PSTATE.SSBS = 0#1 := by
+  obtain ⟨s, k, tid, regs, launch, base, bt, dit, -, keys⟩ := linuxLaunch_init_admits
+  exact ⟨{ s with regs := { s.regs with PSTATE := { s.regs.PSTATE with SSBS := 0#1 } } }, k, tid,
+    ⟨regs, launch, base, bt, dit, Or.inl rfl, keys⟩, rfl⟩
 
 end OSWitness.Linux.B5Witness
 end

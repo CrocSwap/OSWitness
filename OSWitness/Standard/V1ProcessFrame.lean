@@ -134,7 +134,7 @@ private theorem svc
   unfold OSContract.SvcEvent at h
   cases hd : (linuxOS vvar vdso fa).calls.seccomp k (callNr u) (callArgs u) <;>
     rw [hd] at h
-  case killThread | killProcess =>
+  case killThread | killProcess | killBySignal =>
     subst o
     trivial
   case trap => exact deliver h

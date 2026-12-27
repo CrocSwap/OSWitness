@@ -7,8 +7,18 @@ public import OSWitness.Linux.Kill
 
 On success the call returns `n ≤ count` (positive when `count > 0`), appends the first `n` bytes
 the process owns at `buf` to the object's stream, and writes no user memory or mapping. Errors
-leave `K` unchanged except `EPIPE`, which also raises `SIGPIPE` (C4, a later row). A blocking
+leave `K` unchanged except for signals (below). A blocking
 write parks; an interrupted one restarts per C4.
+
+A call can leave signals pending in its caller (D4701):
+* `SIGPIPE` with `EPIPE`, and with a short count: if the last reader of a pipe closes after a part was
+  written, Linux raises the signal and returns the count so far (fs/pipe.c:501-507);
+* `SIGXFSZ` (25) with `EFBIG` at the file-size limit (fs/read_write.c:1719);
+* `SIGIO` (29) with any count or error, for the thread or the process, if the caller is also the owner of the other
+  end and that end has `O_ASYNC` (fs/pipe.c:597, measured on GB10). A signal chosen with `F_SETSIG` is not covered.
+
+Not covered: a named pipe whose time can't be updated after the write. Linux then returns that error
+although the bytes are in the pipe (fs/pipe.c:603-617).
 
 F2 (D1589): an object that `discards` (`/dev/null`, `/dev/zero`) returns `min count MAX_RW_COUNT`,
 reads no byte of `buf` and appends nothing. F3: an unconnected datagram socket fails with
@@ -25,13 +35,38 @@ def nrWrite : Nat := 64
 `send_sig(SIGPIPE, current, 0)` when `EPIPE` is returned (fs/pipe.c, net/core/stream.c). -/
 def sigPipe : Nat := 13
 
-/-- The kernel state after a failed write: unchanged, or for `EPIPE` the calling thread may have
-`SIGPIPE` pending (B4 `SentThr`). The post is a record update (integrator convention). -/
+/-- The kernel state after a failed write: only signals of the caller may be new, `SIGPIPE` with `EPIPE`,
+`SIGXFSZ` (25) with `EFBIG` and `SIGIO` (29) with any error. `SentThr` and `SentProc` allow that nothing
+is sent. -/
 def WriteErrPost (i : CallInput LinuxK Nat) (errno : Nat) (k' : LinuxK) : Prop :=
-  k' = i.k ∨ (errno = EPIPE ∧ ∃ σ, k' = { i.k with sig := σ } ∧ SentThr i.k k' i.tid sigPipe)
+  ∃ k₁, (k₁ = i.k ∨ (errno = EPIPE ∧ SentThr i.k k₁ i.tid sigPipe) ∨
+      (errno = EFBIG ∧ SentThr i.k k₁ i.tid 25)) ∧
+    (SentThr k₁ k' i.tid 29 ∨ SentProc k₁ k' 29)
 
+theorem SentThr.sig {k k' : LinuxK} {tid n : Nat} (h : SentThr k k' tid n) : ∃ σ, k' = withSig k σ :=
+  h.elim (fun h => ⟨k.sig, h⟩) fun h => ⟨_, h⟩
+
+theorem SentProc.sig {k k' : LinuxK} {n : Nat} (h : SentProc k k' n) : ∃ σ, k' = withSig k σ :=
+  h.elim (fun h => ⟨k.sig, h⟩) fun h => ⟨_, h⟩
+
+/-- Signals sent one after the other change the signal state only. -/
+theorem sent_sig {k₀ k₁ k' : LinuxK} {t n m : Nat} (h₁ : SentThr k₀ k₁ t n)
+    (h₂ : SentThr k₁ k' t m ∨ SentProc k₁ k' m) : ∃ σ, k' = withSig k₀ σ := by
+  obtain ⟨σ, rfl⟩ := h₁.sig
+  rcases h₂ with h | h <;> obtain ⟨τ, rfl⟩ := h.sig <;> exact ⟨τ, rfl⟩
+
+theorem WriteErrPost.sig {i : CallInput LinuxK Nat} {n : Nat} {k' : LinuxK} (h : WriteErrPost i n k') :
+    ∃ σ, k' = withSig i.k σ := by
+  obtain ⟨k₁, h₁, h₂⟩ := h
+  rcases h₁ with h | ⟨-, h⟩ | ⟨-, h⟩
+  · exact sent_sig (n := 0) (Or.inl h) h₂
+  · exact sent_sig h h₂
+  · exact sent_sig h h₂
+
+/-- The errors of `write`. For a pipe: `ENOMEM` (fs/pipe.c:515-519), and `EXDEV` = 18 if it has a watch
+queue (fs/pipe.c:451-452). -/
 def writeErrnos : List Nat := [EPERM, EINTR, EIO, EBADF, EAGAIN, EFAULT, EINVAL, EFBIG, ENOSPC,
-  EPIPE, EDESTADDRREQ, EDQUOT]
+  EPIPE, EDESTADDRREQ, EDQUOT, ENOMEM, 18]
 
 /-- A-F7b: `write` reads at most `count` bytes at `buf` and writes no user memory. This is an
 over-approximate footprint: a `discards` object reads none (F2), and `readsOf` sees only the
@@ -51,8 +86,10 @@ def writeRow : CallRow LinuxK Nat := fun i r =>
           ∃ bytes : List (BitVec 8), bytes.length = n.toNat ∧
             (∀ j (h : j < bytes.length),
               space.content i.k i.user (buf + BitVec.ofNat 64 j) = some bytes[j]) ∧
-            e.k' = { i.k with written := fun o =>
-              if o = d.obj then i.k.written o ++ bytes else i.k.written o }
+            ∃ k₀ k₁, k₀ = { i.k with written := fun o =>
+              if o = d.obj then i.k.written o ++ bytes else i.k.written o } ∧
+              (k₁ = k₀ ∨ (n.toNat < count ∧ SentThr k₀ k₁ i.tid sigPipe)) ∧
+              (SentThr k₁ e.k' i.tid 29 ∨ SentProc k₁ e.k' 29)
     | .err errno => errno ∈ writeErrnos ∧ WriteErrPost i errno e.k') ∨
   (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 

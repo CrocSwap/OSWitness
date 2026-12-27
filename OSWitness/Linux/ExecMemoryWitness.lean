@@ -175,7 +175,7 @@ private theorem at_ {a : Nat} (lt : a < 2 ^ 56) (h : a / 4096 = stackPage ∨ a 
 
 /-! ## The launch record -/
 private theorem launched : linuxLaunch.init s K 1 := by
-  refine ⟨⟨fun j => ?_, fun j => ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, by decide +kernel, rfl, fun _ => by decide +kernel⟩, ?_, ?_, rfl, rfl, rfl, rfl⟩
+  refine ⟨⟨fun j => ?_, fun j => ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, by decide +kernel, rfl, fun _ => by decide +kernel⟩, ?_, ?_, rfl, rfl, Or.inr rfl, rfl⟩
   · show regs.gpr[j] = 0#64
     simp [regs]
   · show (regs._Z[j]).extractLsb' 0 128 = 0#128

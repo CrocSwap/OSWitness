@@ -91,7 +91,7 @@ def OSContract.ResumeKeys : Prop :=
 def OSContract.LaunchShape : Prop :=
   ∀ s k tid, O.launch.init s k tid →
     ResumeBase s ∧ s.regs.PSTATE.BTYPE = 0#2 ∧ s.regs.PSTATE.DIT = O.launch.launchDit ∧
-    s.regs.PSTATE.SSBS = O.launch.launchSsbs ∧ pacKeysOf s = O.threads.pacKeys k tid
+    O.launch.launchSsbs s.regs.PSTATE.SSBS ∧ pacKeysOf s = O.threads.pacKeys k tid
 
 /-- burn-3 V5'(ii), D1570: a call that sets footprints (`footprintCalls`, e.g. `mmap`) sets them as a
 function of its input and its user-visible result, so the footprint choice is not demonic. -/

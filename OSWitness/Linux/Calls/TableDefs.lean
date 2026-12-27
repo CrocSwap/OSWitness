@@ -79,10 +79,11 @@ def linuxRow (n : Nat) : Option (CallRow LinuxK Nat) :=
 /-- Seccomp strict mode's allowed calls on arm64 (kernel/seccomp.c:1056 `mode1_syscalls`). -/
 def seccompStrictAllowed : List Nat := [nrRead, nrWrite, nrExit, nrRtSigreturn]
 
-/-- The seccomp decision. `filterAction` classifies a call under the installed filter programs. -/
+/-- The seccomp decision. `filterAction` classifies a call under the installed filter programs. Strict mode
+ends the thread by `do_exit(SIGKILL)`, without a core (kernel/seccomp.c:1084). -/
 def linuxSeccomp (filterAction : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction)
     (k : LinuxK) (n : Nat) (args : Fin 6 → BitVec 64) : SeccompAction :=
-  if k.seccompStrict then (if n ∈ seccompStrictAllowed then .allow else .killThread)
+  if k.seccompStrict then (if n ∈ seccompStrictAllowed then .allow else .killBySignal SIGKILL)
   else if k.seccompFilters = [] then .allow
   else filterAction k.seccompFilters n args
 

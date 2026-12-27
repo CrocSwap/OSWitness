@@ -367,7 +367,7 @@ theorem sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n :
     blocked := fun t => if t = tid then BitVec.ofNat 64 (k.sig.blocked tid).toNat &&& ~~~unblockable else kr.sig.blocked t
     altStack := fun t => if t = tid then
         (match altStackUpdate (kr.sig.altStack tid) (BitVec.ofNat 64 u.regs.sp.toNat)
-            (BitVec.ofNat 64 (k.sig.altStack tid).sp.toNat) (BitVec.ofNat 32 (sasFlags (k.sig.altStack tid) u.regs.sp).toNat) (k.sig.altStack tid).size with
+            (BitVec.ofNat 64 (k.sig.altStack tid).sp.toNat) (BitVec.ofNat 32 (k.sig.altStack tid).flags.toNat) (k.sig.altStack tid).size with
           | .inr a' => a'
           | .inl _ => kr.sig.altStack tid)
       else kr.sig.altStack t }
@@ -400,9 +400,9 @@ theorem sigreturn_after_handler {vdso : VA} {u : UserSide} {k : LinuxK} {tid n :
     rd (by simp [frameFields]) (by simp; omega),
     fun j => rd (vlow_field_mem _ _ _ _ _ _ _ j) (by simpa using (u.regs.vlow j).isLt),
     rfl, rfl, rfl, ⟨_, rfl⟩, rfl, rfl, rfl, by simp [k'', withSig], fun t ht => by simp [k'', withSig, ht],
-    fun t ht => by simp [k'', withSig, ht], (k.sig.altStack tid).sp.toNat, (sasFlags (k.sig.altStack tid) u.regs.sp).toNat, (k.sig.altStack tid).size,
+    fun t ht => by simp [k'', withSig, ht], (k.sig.altStack tid).sp.toNat, (k.sig.altStack tid).flags.toNat, (k.sig.altStack tid).size,
     rd (by simp [frameFields]) (by simpa using (k.sig.altStack tid).sp.isLt),
-    rd (by simp [frameFields]) (by simpa using (sasFlags (k.sig.altStack tid) u.regs.sp).isLt),
+    rd (by simp [frameFields]) (by simpa using (k.sig.altStack tid).flags.isLt),
     rd (by simp [frameFields]) (by simpa using hsz), by simp only [k'', withSig, ↓reduceIte]; split <;> split <;> simp_all⟩
   -- the records
   have m592 := rd (off := 592) (w := 4) (v := fpsimdMagic) (by simp [frameFields]) (by decide)

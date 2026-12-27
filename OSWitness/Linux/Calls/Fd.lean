@@ -189,7 +189,8 @@ def nrWritev : Nat := 66
 whole address space. -/
 def writevReads (args : Fin 6 → BitVec 64) : List Buffer := unmodelledReads args
 
-/-- Like `write`, with the appended bytes gathered from the iovecs (opaque here). -/
+/-- Like `write`, with the appended bytes gathered from the iovecs (opaque here). The total count is
+opaque too, so `SIGPIPE` is allowed with any count, not only with a short one. -/
 def writevRow : CallRow LinuxK Nat := fun i r =>
   let fd := fdArg (i.args 0)
   (∃ e u', r = .done e u' ∧ e.writes = [] ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧
@@ -198,9 +199,10 @@ def writevRow : CallRow LinuxK Nat := fun i r =>
         ∃ d, i.k.fds fd = some d ∧ d.writable = true ∧
           if i.k.discards d.obj = true then e.k' = i.k else
           ∃ bytes : List (BitVec 8), bytes.length = n.toNat ∧
-            e.k' = { i.k with written := fun o =>
-              if o = d.obj then i.k.written o ++ bytes else i.k.written o }
-    | .err errno => errno ∈ ENOMEM :: writeErrnos ∧ WriteErrPost i errno e.k') ∨
+            ∃ k₀ k₁, k₀ = { i.k with written := fun o =>
+              if o = d.obj then i.k.written o ++ bytes else i.k.written o } ∧
+              SentThr k₀ k₁ i.tid sigPipe ∧ (SentThr k₁ e.k' i.tid 29 ∨ SentProc k₁ e.k' 29)
+    | .err errno => errno ∈ writeErrnos ∧ WriteErrPost i errno e.k') ∨
   (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
 
 end OSWitness.Linux

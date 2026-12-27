@@ -68,11 +68,12 @@ lake build
   nearly all of our rules with the source of Linux. When this version was closed, we had not yet checked more than 130
   of their reports about accepted rules. Since then we have checked most of these, and most were right, at least in
   part. Known differences are, for example, that a failed call of `mmap` at a fixed address can still remove old pages,
-  and that a write to a pipe can return a count and raise SIGPIPE, too. Our rules are also wrong where a program starts
-  another one with `vfork`, `posix_spawn` or `system`, because that one can change the memory of the program that starts
-  it, and where memory is mapped twice with `MAP_SHARED`, because a change at one address then shows at the other, too.
-  A system call that is in none of our lists is not covered: our contract says that it returns ENOSYS. For most of these
-  calls that is wrong, for example for `nanosleep` and `execve`. Other rules have been changed and wait for approval.
+  and that Linux can start two signal handlers in one return to the program. Our rules are also wrong where a program
+  starts another one with `vfork`, `posix_spawn` or `system`, because that one can change the memory of the program that
+  starts it, and where memory is mapped twice with `MAP_SHARED`, because a change at one address then shows at the
+  other, too. A system call that is in none of our lists is not covered: our contract says that it returns ENOSYS. For
+  most of these calls that is wrong, for example for `nanosleep` and `execve`. Other rules have been changed and wait
+  for approval.
 - **The machine stays as configured.** Many checks look at the start and end of a run. They can't prove that nothing
   changed in between.
 - **Everything [IsaWitness](https://github.com/CrocSwap/IsaWitness) relies on**, since OSWitness is built on it.

@@ -28,7 +28,8 @@ def TerminalEvent (p t : State) (kp : O.K) (tid : O.Tid) : EndCause → Prop
   | .seccompKill => ∃ o, O.Event p t kp tid (.terminal o) ∧ (entryOf p t).kind = .sync ∧
       (entryOf p t).ec = 0x15#6 ∧
       (O.calls.seccomp kp (callNr (userSide t)) (callArgs (userSide t)) = .killThread ∨
-       O.calls.seccomp kp (callNr (userSide t)) (callArgs (userSide t)) = .killProcess)
+       O.calls.seccomp kp (callNr (userSide t)) (callArgs (userSide t)) = .killProcess ∨
+       ∃ sig, O.calls.seccomp kp (callNr (userSide t)) (callArgs (userSide t)) = .killBySignal sig)
   | .externalKill => ∃ sig, O.exits.externalKill kp sig ∧
       O.Event p t kp tid (.terminal (O.killedBy sig))
 

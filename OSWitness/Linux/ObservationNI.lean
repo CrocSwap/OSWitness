@@ -96,6 +96,18 @@ theorem orBlockRestart_ni (row : CallRow LinuxK Nat) (reads : (Fin 6 → BitVec 
   · exact ⟨.restart kind [] i'.user, Or.inr (Or.inr ⟨kind, _, rfl⟩), rfl, rfl,
       fun _ h => nomatch h⟩
 
+theorem SentThr.res {k k' : LinuxK} {tid n : Nat} (h : SentThr k k' tid n) (st lz) :
+    SentThr (space.setResidency k st lz) (space.setResidency k' st lz) tid n := by
+  rcases h with rfl | rfl
+  · exact Or.inl rfl
+  · exact Or.inr rfl
+
+theorem SentProc.res {k k' : LinuxK} {n : Nat} (h : SentProc k k' n) (st lz) :
+    SentProc (space.setResidency k st lz) (space.setResidency k' st lz) n := by
+  rcases h with rfl | rfl
+  · exact Or.inl rfl
+  · exact Or.inr rfl
+
 /-- `write`: the appended bytes are the content of the declared read buffer, so they agree in both
 runs, and a residency-only difference in `K` carries through to the post-state. -/
 theorem writeRow_ni : RowNIRes space writeRow writeReads := by
@@ -124,8 +136,13 @@ theorem writeRow_ni : RowNIRes space writeRow writeReads := by
         refine ⟨by rw [ha]; exact hrest.1, ?_⟩
         rw [hrest.2]
       · simp only [hdis, Bool.false_eq_true, ↓reduceIte] at hrest ⊢
-        obtain ⟨bytes, hlen, hb, hk⟩ := hrest
-        refine ⟨bytes, hlen, fun j hj => ?_, by rw [hk]; rfl⟩
+        obtain ⟨bytes, hlen, hb, k₀, k₁, rfl, h₁, h₂⟩ := hrest
+        refine ⟨bytes, hlen, fun j hj => ?_, _, space.setResidency k₁ st lz, rfl, ?_, ?_⟩
+        rotate_left
+        · rcases h₁ with rfl | ⟨short, h⟩
+          · exact Or.inl rfl
+          · exact Or.inr ⟨by rw [ha]; exact short, by rw [ht]; exact SentThr.res h st lz⟩
+        · rw [ht]; exact h₂.imp (fun h => SentThr.res h st lz) (fun h => SentProc.res h st lz)
         have hin : InBuffers (writeReads i.args) (i.args 1 + BitVec.ofNat 64 j) :=
           ⟨_, List.mem_singleton_self _, j, by
             show j < (i.args 2).toNat
@@ -136,18 +153,13 @@ theorem writeRow_ni : RowNIRes space writeRow writeReads := by
     | err n =>
       obtain ⟨hn, hpost⟩ := hm
       refine ⟨hn, ?_⟩
-      rcases hpost with rfl | ⟨he, σ, rfl, hsent⟩
-      · exact Or.inl hk'.symm
-      · refine Or.inr ⟨he, σ, by rw [hk'] <;> rfl, ?_⟩
-        rw [ht]
-        rcases hsent with h | h
-        · have hσ : σ = i.k.sig := congrArg LinuxK.sig h
-          subst hσ
-          exact Or.inl (by rw [hk'] <;> rfl)
-        · have hσ := congrArg LinuxK.sig h
-          simp only [withSig] at hσ
-          subst hσ
-          exact Or.inr (by rw [hk'] <;> rfl)
+      obtain ⟨k₁, h₁, h₂⟩ := hpost
+      refine ⟨space.setResidency k₁ st lz, ?_, by rw [ht]; exact h₂.imp (fun h => SentThr.res h st lz) (fun h => SentProc.res h st lz)⟩
+      rw [ht, hk']
+      rcases h₁ with rfl | ⟨he, h⟩ | ⟨he, h⟩
+      · exact Or.inl rfl
+      · exact Or.inr (Or.inl ⟨he, SentThr.res h st lz⟩)
+      · exact Or.inr (Or.inr ⟨he, SentThr.res h st lz⟩)
   · exact ⟨.block key, Or.inr (Or.inl ⟨key, rfl⟩), rfl⟩
   · exact ⟨.restart kind [] i'.user, Or.inr (Or.inr ⟨kind, _, rfl⟩), rfl, rfl,
       fun _ h => nomatch h⟩

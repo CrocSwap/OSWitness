@@ -317,7 +317,7 @@ theorem handler_started (vdso : VA) : ∃ (k : LinuxK) (tid : Nat) (d : Nat → 
     change frameFailsWith (userSide after) k tid ⟨10⟩ at h
     simp only [frameFailsWith] at h
     rw [top] at h
-    obtain ⟨-, -, j, hj, ha⟩ := h
+    obtain ⟨-, -, j, hj, -, ha⟩ := h
     have hj : j < 4704 := Nat.lt_of_lt_of_eq hj (by decide)
     have i : In (frame + BitVec.ofNat 64 j) := by
       have v := at_ hj

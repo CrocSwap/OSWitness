@@ -87,12 +87,12 @@ variable {fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompActi
 
 /-- F4: with the deployed singleton filter (the `fourRows` hypothesis), seccomp kills number 128
 in both modes. A kernel-generated restart re-enters through SVC with X8 = 128, so it is
-covered as well. -/
+covered as well. Strict mode kills it with SIGKILL, the filter with SIGSYS. -/
 theorem restartKilled
     (only : ∀ n : Nat, n < 2^32 → ∀ args, fa [prog] n args ≠ .killProcess →
       n ∈ ([94, 64, 98, 22] : List Nat))
     (k : LinuxK) (installed : k.seccompFilters = [prog]) (args : Fin 6 → BitVec 64) :
-    linuxSeccomp fa k nrRestartSyscall args = .killThread ∨
+    linuxSeccomp fa k nrRestartSyscall args = .killBySignal SIGKILL ∨
       linuxSeccomp fa k nrRestartSyscall args = .killProcess := by
   cases mode : k.seccompStrict with
   | true =>
@@ -106,7 +106,19 @@ theorem restartKilled
     · exact h
     · exact absurd (only nrRestartSyscall (by decide) args h) (by decide)
 
-/-- F4: an SVC whose number is 128 ends the run with SIGSYS. It never dispatches to the
+/-- In strict mode a call outside the four allowed ones ends the run by SIGKILL without a core, and nothing
+else can happen (kernel/seccomp.c:1084, D4701). -/
+theorem strictKills (vvar vdso : VA) (k : LinuxK) (u : UserSide) (tid : Nat) (o : EventOutcome LinuxK Nat)
+    (strict : k.seccompStrict = true) (nr : callNr u ∉ seccompStrictAllowed) :
+    (linuxOS vvar vdso fa).SvcEvent u k tid o ↔ o = .terminal (.killed SIGKILL false) := by
+  have eq : (linuxOS vvar vdso fa).calls.seccomp k (callNr u) (callArgs u) = .killBySignal SIGKILL := by
+    show linuxSeccomp fa k _ _ = _
+    simp [linuxSeccomp, strict, nr]
+  unfold OSContract.SvcEvent
+  rw [eq]
+  exact Iff.rfl
+
+/-- F4: an SVC whose number is 128 ends the run with SIGSYS, or in strict mode with SIGKILL. It never dispatches to the
 all-memory row. -/
 theorem restartTerminal
     (only : ∀ n : Nat, n < 2^32 → ∀ args, fa [prog] n args ≠ .killProcess →
@@ -114,13 +126,16 @@ theorem restartTerminal
     (vvar vdso : VA) (k : LinuxK) (u : UserSide) (tid : Nat) (o : EventOutcome LinuxK Nat)
     (installed : k.seccompFilters = [prog]) (nr : callNr u = nrRestartSyscall)
     (h : (linuxOS vvar vdso fa).SvcEvent u k tid o) :
-    o = .terminal (.killed (linuxOS vvar vdso fa).calls.sigsys true) := by
+    o = .terminal (.killed SIGKILL false) ∨
+      o = .terminal (.killed (linuxOS vvar vdso fa).calls.sigsys true) := by
   have eq := restartKilled only k installed (callArgs u)
   rw [← nr] at eq
   change (linuxOS vvar vdso fa).calls.seccomp k (callNr u) (callArgs u) = _ ∨
     (linuxOS vvar vdso fa).calls.seccomp k (callNr u) (callArgs u) = _ at eq
   unfold OSContract.SvcEvent at h
-  rcases eq with eq | eq <;> rw [eq] at h <;> exact h
+  rcases eq with eq | eq <;> rw [eq] at h
+  · exact Or.inl h
+  · exact Or.inr h
 
 end OSWitness.Standard.V1ProcessFrame
 end

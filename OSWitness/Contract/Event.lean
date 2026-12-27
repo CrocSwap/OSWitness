@@ -168,7 +168,8 @@ def OSContract.SigreturnEvent (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventO
 /-- An SVC: the seccomp decision, then the signal return (D1598) or the row for the number (unknown
 numbers return `enosys`). A seccomp kill ends the process here. Linux forces SIGSYS for it when it
 ends the whole process, so the note at `OSContract.Deliver` applies: with an earlier fault signal
-queued, a handler ran and the process stayed alive (measured on GB10, 7.0.0-1019). -/
+queued, a handler ran and the process stayed alive (measured on GB10, 7.0.0-1019). Linux strict mode
+ends the thread with SIGKILL instead (`killBySignal`). -/
 def OSContract.SvcEvent (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome O.K O.Tid) :
     Prop :=
   match O.calls.seccomp k (callNr u) (callArgs u) with
@@ -179,6 +180,7 @@ def OSContract.SvcEvent (u : UserSide) (k : O.K) (tid : O.Tid) (o : EventOutcome
     | none => ∃ u', O.CallOutcome u k tid (.done ⟨.err O.calls.enosys, [], [], k, none⟩ u') o
   | .errno e => ∃ u', O.CallOutcome u k tid (.done ⟨.err e, [], [], k, none⟩ u') o
   | .killThread | .killProcess => o = .terminal (.killed O.calls.sigsys true)
+  | .killBySignal sig => o = .terminal (O.killedBy sig)
   | .trap => O.Deliver u k tid O.calls.sigsys true o
 
 /-- Any other entry, by its fault class (C3). -/

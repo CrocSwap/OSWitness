@@ -172,7 +172,7 @@ theorem linux_restartBlock_witness (vvar vdso : VA)
     · exact .inr (.inl rfl)
 
 set_option maxRecDepth 8000 in
-private theorem frame_pos : 0 < (sigStackTop ⟨0#64, 0, 0#32⟩ (v1Action 11) 0x10000#64 -
+private theorem frame_pos : 128 < (sigStackTop ⟨0#64, 0, 0#32⟩ (v1Action 11) 0x10000#64 -
     frameAt (sigStackTop ⟨0#64, 0, 0#32⟩ (v1Action 11) 0x10000#64)).toNat := by
   decide
 
@@ -215,8 +215,8 @@ theorem linux_restartSys_handler_witness (vvar vdso : VA)
     have hnk : ¬ (linuxOS vvar vdso fa).DefaultKills k (1 : Nat) ⟨11⟩ false := fun h => hn.2.1 h.1
     refine .inr ⟨fun h => h.1 rfl, .inr (.inl ⟨hnk, ?_, rfl⟩)⟩
     refine ⟨(by decide : (v1Action 11).handler ≠ sigDfl),
-      (by decide : (v1Action 11).handler ≠ sigIgn), 0, ?_, ?_⟩
-    · show 0 < (sigStackTop ⟨0#64, 0, 0#32⟩ (v1Action 11) 0x10000#64 -
+      (by decide : (v1Action 11).handler ≠ sigIgn), 128, ?_, .inr (Nat.le_refl _), ?_⟩
+    · show 128 < (sigStackTop ⟨0#64, 0, 0#32⟩ (v1Action 11) 0x10000#64 -
         frameAt (sigStackTop ⟨0#64, 0, 0#32⟩ (v1Action 11) 0x10000#64)).toNat
       exact frame_pos
     · rintro ⟨r, hr', -⟩

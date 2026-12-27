@@ -84,6 +84,7 @@ theorem svcEvent_resume {u : UserSide} {k : O.K} {tid : O.Tid}
   · obtain ⟨_, h⟩ := h; exact callOutcome_resume h
   · cases h
   · cases h
+  · cases h
   · exact deliver_resume h
 
 theorem faultEvent_resume {ent : Entry} {u : UserSide} {k : O.K} {tid : O.Tid}

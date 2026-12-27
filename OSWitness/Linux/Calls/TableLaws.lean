@@ -108,8 +108,10 @@ theorem writeRow_good : RowGood true writeRow := by
       · obtain ⟨d, -, -, -, -, hrest⟩ := hm
         split at hrest
         · rw [hrest.2]; exact ⟨rfl, rfl, rfl⟩
-        · obtain ⟨_, _, _, hk⟩ := hrest; rw [hk]; exact ⟨rfl, rfl, rfl⟩
-      · rcases hm.2 with hk | ⟨-, σ, hk, -⟩ <;> (rw [hk]; exact ⟨rfl, rfl, rfl⟩)
+        · obtain ⟨_, _, _, _, _, rfl, h₁, h₂⟩ := hrest
+          obtain ⟨σ, hk⟩ := sent_sig (h₁.elim Or.inl And.right) h₂
+          rw [hk]; exact ⟨rfl, rfl, rfl⟩
+      · obtain ⟨σ, hk⟩ := hm.2.sig; rw [hk]; exact ⟨rfl, rfl, rfl⟩
     refine ⟨hf.2, fun va _ => congrFun h3.1 va, ?_, h3.2⟩
     intro h; cases h
   all_goals cases hd
@@ -122,8 +124,10 @@ theorem writevRow_good : RowGood true writevRow := by
       · obtain ⟨d, -, -, hrest⟩ := hm
         split at hrest
         · rw [hrest]; exact ⟨rfl, rfl, rfl⟩
-        · obtain ⟨_, _, hk⟩ := hrest; rw [hk]; exact ⟨rfl, rfl, rfl⟩
-      · rcases hm.2 with hk | ⟨-, σ, hk, -⟩ <;> (rw [hk]; exact ⟨rfl, rfl, rfl⟩)
+        · obtain ⟨_, _, _, _, rfl, h₁, h₂⟩ := hrest
+          obtain ⟨σ, hk⟩ := sent_sig h₁ h₂
+          rw [hk]; exact ⟨rfl, rfl, rfl⟩
+      · obtain ⟨σ, hk⟩ := hm.2.sig; rw [hk]; exact ⟨rfl, rfl, rfl⟩
     refine ⟨hf.2, fun va _ => congrFun h3.1 va, ?_, h3.2⟩
     intro h; cases h
   all_goals cases hd
@@ -160,7 +164,9 @@ theorem prlimit64Row_good : RowGood false prlimit64Row := by
   · rcases hm.2.2 with hk | ⟨-, lim, hk⟩
     · exact good_of_eq hf hk
     · exact good_of_tame hf (by rw [hk]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩)
-  · exact good_of_eq hf hm.2
+  · rcases hm.2 with hk | ⟨-, -, -, lim, hk⟩
+    · exact good_of_eq hf hk
+    · exact good_of_tame hf (by rw [hk]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩)
 
 theorem getrandomRow_good : RowGood false getrandomRow := by
   rintro i e u' (h | ⟨_, hd⟩ | ⟨_, _, hd⟩)

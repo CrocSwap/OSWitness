@@ -83,7 +83,8 @@ def WakeRegs (r r' : UserRegs) : Prop :=
 
 /-- The kernel wakes thread `st.n`, blocked at `st.pre` (EL ≠ 0, its registers saved in `k`), as one
 atomic step: it returns to the thread at `WakeRegs` of the saved registers, with the current
-mappings and memory (Doug spine change 2, item 4). Its footprint is the bytes it changes. -/
+mappings and memory (Doug spine change 2, item 4). Its footprint is the bytes it changes. Only for calls
+that deliver nothing after the wake. Describe a blocked read or write as one completed step. -/
 def WakeStep (k k' : O.K) (st : RunStep) : Prop :=
   st.env = false ∧ ∃ reads writes sync, st.kind = .atomic reads writes sync none ∧
   st.pre.regs.PSTATE.EL ≠ 0#2 ∧
@@ -261,7 +262,8 @@ def CauseOK (k : O.K) (tid : O.Tid) (z : Stop) : Prop :=
   | .seccompKill => ∃ t, z.via = .entry t ∧ SvcEntry z.pre t ∧
       O.SvcEvent (userSide t) k tid (.terminal z.reason) ∧
       (O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killThread ∨
-       O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killProcess)
+       O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killProcess ∨
+       ∃ sig, O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killBySignal sig)
   | .externalKill => ∃ sig, O.exits.externalKill k sig ∧ z.reason = O.killedBy sig
   | .fatalSignal => ∃ sig core, z.reason = .killed sig core
 

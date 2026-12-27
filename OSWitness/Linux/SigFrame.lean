@@ -69,7 +69,7 @@ def sigStackTop (a : AltStack) (d : Disposition) (sp : BitVec 64) : BitVec 64 :=
 def nextFrameAt (top : BitVec 64) : BitVec 64 := (top - 16#64) &&& ~~~0xf#64
 def frameAt (top : BitVec 64) : BitVec 64 := nextFrameAt top - BitVec.ofNat 64 frameBytes
 
-/-- `sas_ss_flags(sp)`. -/
+/-- `sas_ss_flags(sp)`. The frame doesn't save this value but the stored flags of the stack, see `frameFields`. -/
 def sasFlags (a : AltStack) (sp : BitVec 64) : BitVec 32 :=
   if a.size = 0 then ssDisable else if onSigStack a sp then ssOnstack else 0#32
 
@@ -87,12 +87,14 @@ def sveLiveSize : Nat := 576
 thread's FP state is SVE (`fp_type = FP_STATE_SVE`: an SVE instruction ran; on 7.0 a syscall keeps
 the SVE format and only zeroes P/FFR (`sve_flush_live`, runtime-arch m11 case C)),
 so the SVE record carries the payload: Z0..Z31 (at vq = 1, the V registers), P0..P15 and FFR
-(not stated); otherwise it is the 16-byte header. Both with `vl` 16 (B4-1, burn-3). -/
+(not stated); otherwise it is the 16-byte header. Both with `vl` 16 (B4-1, burn-3).
+At 152 are the stored flags of the alternate stack (`__save_altstack`, kernel/signal.c:4474), also when the
+thread is on it (D4701). -/
 def frameFields (sig : Nat) (d : Disposition) (r : UserRegs) (a : AltStack) (oldMask : BitVec 64)
     (esrRec sveLive : Bool) : List FrameField :=
   (if hasFlag d saSiginfo then [⟨0, 4, some sig⟩, ⟨4, 124, none⟩] else []) ++
   [⟨128, 8, some 0⟩, ⟨136, 8, some 0⟩, ⟨144, 8, some a.sp.toNat⟩,
-    ⟨152, 4, some (sasFlags a r.sp).toNat⟩, ⟨160, 8, some a.size⟩, ⟨168, 8, some oldMask.toNat⟩,
+    ⟨152, 4, some a.flags.toNat⟩, ⟨160, 8, some a.size⟩, ⟨168, 8, some oldMask.toNat⟩,
     ⟨304, 8, none⟩] ++
   (List.finRange 31).map (fun j => ⟨312 + 8 * j.val, 8, some (r.gpr j).toNat⟩) ++
   [⟨560, 8, some r.sp.toNat⟩, ⟨568, 8, some r.pc.toNat⟩, ⟨576, 8, none⟩,
@@ -193,13 +195,15 @@ def NoHandler (u : UserSide) (k : LinuxK) (tid n : Nat) (u' : UserSide) (k' : Li
 /-- The handler frame cannot be written (`setup_rt_frame` fails: `get_sigframe` `access_ok` or a
 `__put_user` fault). What follows, `force_sigsegv(sig)` (`kernel/signal.c:1682`), is the spine's
 (F11): a kill for SIGSEGV itself (`force_fatal_sig`), else a forced SIGSEGV (`force_sig`), whose
-default applies when it is blocked or ignored. -/
+default applies when it is blocked or ignored. Without `SA_SIGINFO` Linux doesn't write the first 128
+bytes (arch/arm64/kernel/signal.c:1558-1559), so they don't have to be writable (D4701). -/
 def frameFailsWith (u : UserSide) (k : LinuxK) (tid : Nat) (s : Signal) : Prop :=
   let d := k.sig.action s.num
   let top := sigStackTop (k.sig.altStack tid) d u.regs.sp
   let frame := frameAt top
   d.handler ≠ sigDfl ∧ d.handler ≠ sigIgn ∧
-  (∃ j, j < (top - frame).toNat ∧ ¬ space.Allows k (frame + BitVec.ofNat 64 j) .write)
+  (∃ j, j < (top - frame).toNat ∧ (hasFlag d saSiginfo = true ∨ 128 ≤ j) ∧
+    ¬ space.Allows k (frame + BitVec.ofNat 64 j) .write)
 
 /-- F11-1 (burn-3): the user side after a failed `setup_rt_frame` for `s`: registers and mappings
 as before (up to residency: a written page may be faulted in), and memory changed only at bytes of

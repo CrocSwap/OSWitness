@@ -146,8 +146,10 @@ private theorem writeRow_good : RowGoodT true writeRow := by
       · obtain ⟨d, -, -, -, -, hrest⟩ := hm
         split at hrest
         · rw [hrest.2]; exact ⟨rfl, rfl, rfl, rfl⟩
-        · obtain ⟨_, _, _, hk⟩ := hrest; rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩
-      · rcases hm.2 with hk | ⟨-, σ, hk, -⟩ <;> (rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩)
+        · obtain ⟨_, _, _, _, _, rfl, h₁, h₂⟩ := hrest
+          obtain ⟨σ, hk⟩ := sent_sig (h₁.elim Or.inl And.right) h₂
+          rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩
+      · obtain ⟨σ, hk⟩ := hm.2.sig; rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩
     refine ⟨hf.2, fun va _ => congrFun h3.1 va, ?_, h3.2⟩
     intro h; cases h
   all_goals cases hd
@@ -160,8 +162,10 @@ private theorem writevRow_good : RowGoodT true writevRow := by
       · obtain ⟨d, -, -, hrest⟩ := hm
         split at hrest
         · rw [hrest]; exact ⟨rfl, rfl, rfl, rfl⟩
-        · obtain ⟨_, _, hk⟩ := hrest; rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩
-      · rcases hm.2 with hk | ⟨-, σ, hk, -⟩ <;> (rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩)
+        · obtain ⟨_, _, _, _, rfl, h₁, h₂⟩ := hrest
+          obtain ⟨σ, hk⟩ := sent_sig h₁ h₂
+          rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩
+      · obtain ⟨σ, hk⟩ := hm.2.sig; rw [hk]; exact ⟨rfl, rfl, rfl, rfl⟩
     refine ⟨hf.2, fun va _ => congrFun h3.1 va, ?_, h3.2⟩
     intro h; cases h
   all_goals cases hd
@@ -198,7 +202,9 @@ private theorem prlimit64Row_good : RowGoodT false prlimit64Row := by
   · rcases hm.2.2 with hk | ⟨-, lim, hk⟩
     · exact good_of_eq hf hk
     · exact good_of_tame hf (by rw [hk]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
-  · exact good_of_eq hf hm.2
+  · rcases hm.2 with hk | ⟨-, -, -, lim, hk⟩
+    · exact good_of_eq hf hk
+    · exact good_of_tame hf (by rw [hk]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
 
 private theorem getrandomRow_good : RowGoodT false getrandomRow := by
   rintro i e u' (h | ⟨_, hd⟩ | ⟨_, _, hd⟩)
@@ -678,7 +684,7 @@ private theorem svc (h : (linuxOS vvar vdso fa).SvcEvent u k tid o) : Continues 
   unfold OSContract.SvcEvent at h
   cases hd : (linuxOS vvar vdso fa).calls.seccomp k (callNr u) (callArgs u) <;>
     rw [hd] at h
-  case killThread | killProcess =>
+  case killThread | killProcess | killBySignal =>
     subst o
     trivial
   case trap => exact deliver h

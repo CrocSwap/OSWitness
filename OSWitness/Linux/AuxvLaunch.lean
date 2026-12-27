@@ -16,8 +16,8 @@ it on entry (arch/arm64/kernel/entry.S:49-50 `kernel_ventry`) and on switch (pro
 arch/arm64/kernel/fpsimd.c `fpsimd_flush_thread`). PSTATE.DIT is 0; PSTATE.SSBS follows the
 Spectre-v4 policy (arch/arm64/kernel/proton-pack.c:656-666, called from `start_thread`
 processor.h:340): 1 when the mitigation is off, or under the dynamic policy for a task without
-`TIF_SSBD`; verify after exec with the B7 probe. Two deployment conditions
-make it 1: the kernel's Spectre-v4 policy is not forced on (no `ssbd=force-on`), and the launcher
+`TIF_SSBD`; verify after exec with the B7 probe. `init` allows both values (D4701). A claim that needs 1
+must ask for it. Two deployment conditions make it 1: the kernel's Spectre-v4 policy is not forced on (no `ssbd=force-on`), and the launcher
 has not set `PR_SPEC_DISABLE` for SSB (`TIF_SSBD` survives exec unless `PR_SPEC_DISABLE_NOEXEC`,
 process.c:846-849). `start_thread_common` sets PSTATE to `PSR_MODE_EL0t`: EL0, AArch64, no
 single-step, BTYPE 0 (`ResumeBase`). The PAC keys are the ones `ptrauth_thread_init_user`
@@ -81,11 +81,11 @@ def LaunchK (k : LinuxK) (tid : Nat) : Prop :=
 
 def linuxLaunch : LaunchSpec LinuxK Nat where
   init := fun s k tid => LaunchRegs (userRegs s) k.auxv ∧ LaunchK k tid ∧ ResumeBase s ∧
-    s.regs.PSTATE.BTYPE = 0#2 ∧ s.regs.PSTATE.DIT = 0#1 ∧ s.regs.PSTATE.SSBS = 1#1 ∧
+    s.regs.PSTATE.BTYPE = 0#2 ∧ s.regs.PSTATE.DIT = 0#1 ∧ (s.regs.PSTATE.SSBS = 0#1 ∨ s.regs.PSTATE.SSBS = 1#1) ∧
     pacKeysOf s = k.pacKeys tid
   auxv := LinuxK.auxv
   launchDit := 0#1
-  launchSsbs := 1#1
+  launchSsbs := fun b => b = 0#1 ∨ b = 1#1
 
 end OSWitness.Linux
 end

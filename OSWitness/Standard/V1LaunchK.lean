@@ -36,7 +36,7 @@ theorem launchKFor_init {s : State} {tid : Nat}
     (hr : LaunchRegs (userRegs s) (launchAuxv (userRegs s).pc)) (hb : ResumeBase s)
     (hbt : s.regs.PSTATE.BTYPE = 0#2) (hd : s.regs.PSTATE.DIT = 0#1) (hs : s.regs.PSTATE.SSBS = 1#1) :
     linuxLaunch.init s (launchKFor s tid) tid :=
-  ⟨hr, launchKFor_launchK s tid, hb, hbt, hd, hs, rfl⟩
+  ⟨hr, launchKFor_launchK s tid, hb, hbt, hd, Or.inr hs, rfl⟩
 
 /-- `AT_ENTRY` is the PC, so the entry clause of `LaunchRegs` holds. -/
 theorem launchAuxv_entry (pc : BitVec 64) : (9, pc) ∈ launchAuxv pc := by

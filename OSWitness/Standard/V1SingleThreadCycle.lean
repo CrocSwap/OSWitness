@@ -121,7 +121,7 @@ theorem oneCycleSvcStop (vvar vdso : VA) (fa) (real : Type) [SailReal real]
     rcases dec with e | e <;> rw [e]
   have endp : Endpoint (linuxOS vvar vdso fa) real (0 : Nat) (KillEffects (linuxOS vvar vdso fa)) k s1 x (some z) :=
     ⟨⟨rfl, rfl⟩, ⟨entry, ev⟩, ⟨fun _ hc => hc, rfl⟩, fun _ _ => rfl, rfl⟩
-  have narrow : Narrow (linuxOS vvar vdso fa) k (0 : Nat) z t .seccompKill := ⟨rfl, rfl, ⟨sync, ec⟩, svcev, dec⟩
+  have narrow : Narrow (linuxOS vvar vdso fa) k (0 : Nat) z t .seccompKill := ⟨rfl, rfl, ⟨sync, ec⟩, svcev, dec.imp id Or.inl⟩
   have own : OwnStep (linuxOS vvar vdso fa) real D (0 : Nat) k s k s1 := ⟨k, s, .done ⟨rfl, rfl⟩, .inl ⟨cyc, el0, el1, rfl⟩⟩
   exact ⟨x, h, z, rfl, rfl, rfl, rfl, rfl, rfl, svcev, cut, obs, law, rfl, fun i a ha => by cases i <;> simp [h] at ha; subst a; rfl,
     cut.single (obs.path law) pol, obs.noBirth law pol inst mode, rfl, endp, rfl, narrow,

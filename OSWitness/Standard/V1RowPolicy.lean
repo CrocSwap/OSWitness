@@ -14,10 +14,13 @@ private theorem write {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u : Us
     split at w
     · rw [w.2]
       exact ⟨rfl, rfl, rfl⟩
-    · obtain ⟨_, _, _, eq⟩ := w
+    · obtain ⟨_, _, _, _, _, rfl, h₁, h₂⟩ := w
+      obtain ⟨σ, eq⟩ := sent_sig (h₁.elim Or.inl And.right) h₂
       rw [eq]
       exact ⟨rfl, rfl, rfl⟩
-  · rcases post.2 with eq | ⟨_, _, eq, _⟩ <;> rw [eq] <;> exact ⟨rfl, rfl, rfl⟩
+  · obtain ⟨σ, eq⟩ := post.2.sig
+    rw [eq]
+    exact ⟨rfl, rfl, rfl⟩
 
 private theorem futex {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u : UserSide}
     (h : futexRow i (.done e u)) : Frame i.k e.k' := by
@@ -89,7 +92,7 @@ variable (deny : ∀ args, fa [prog] 220 args = .killProcess ∧ fa [prog] 435 a
 include deny in
 theorem denied (k : LinuxK) (installed : k.seccompFilters = [prog])
     (args : Fin 6 → BitVec 64) (n : Nat) (clone : n = nrClone ∨ n = nrClone3) :
-    linuxSeccomp fa k n args = if k.seccompStrict then .killThread else .killProcess := by
+    linuxSeccomp fa k n args = if k.seccompStrict then .killBySignal SIGKILL else .killProcess := by
   cases mode : k.seccompStrict with
   | false =>
     simp only [linuxSeccomp, installed, mode, Bool.false_eq_true, ↓reduceIte, List.cons_ne_nil]
@@ -109,7 +112,8 @@ theorem cloneTerminal (vvar vdso : VA) (k : LinuxK) (u : UserSide) (tid : Nat)
     (o : EventOutcome LinuxK Nat) (installed : k.seccompFilters = [prog])
     (clone : callNr u = nrClone ∨ callNr u = nrClone3)
     (h : (linuxOS vvar vdso fa).SvcEvent u k tid o) :
-    o = .terminal (.killed (linuxOS vvar vdso fa).calls.sigsys true) := by
+    o = .terminal (if k.seccompStrict then .killed SIGKILL false
+      else .killed (linuxOS vvar vdso fa).calls.sigsys true) := by
   have eq := denied deny k installed (callArgs u) (callNr u) clone
   change (linuxOS vvar vdso fa).calls.seccomp k (callNr u) (callArgs u) = _ at eq
   unfold OSContract.SvcEvent at h

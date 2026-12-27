@@ -19,10 +19,10 @@ theorem linuxLaunch_outputEmpty (s : State) (k : LinuxK) (tid : Nat)
   ⟨h.2.1.2.1, h.2.1.2.2.1⟩
 
 /-- Reviewer-3 B5-M1: the Linux launch gives the spine's launch shape (`LaunchShape`: `ResumeBase`,
-BTYPE 0, DIT = `launchDit`, SSBS = `launchSsbs`, the PAC keys `K` records). -/
+BTYPE 0, DIT = `launchDit`, SSBS allowed by `launchSsbs`, the PAC keys `K` records). -/
 theorem linuxLaunch_shape (s : State) (k : LinuxK) (tid : Nat) (h : linuxLaunch.init s k tid) :
     ResumeBase s ∧ s.regs.PSTATE.BTYPE = 0#2 ∧ s.regs.PSTATE.DIT = linuxLaunch.launchDit ∧
-      s.regs.PSTATE.SSBS = linuxLaunch.launchSsbs ∧ pacKeysOf s = k.pacKeys tid :=
+      linuxLaunch.launchSsbs s.regs.PSTATE.SSBS ∧ pacKeysOf s = k.pacKeys tid :=
   h.2.2
 
 end OSWitness.Linux

@@ -19,9 +19,10 @@ structure LaunchSpec (K Tid : Type) where
   init : State → K → Tid → Prop
   /-- The complete auxiliary vector the kernel writes (A-F8), as (type, value) pairs. -/
   auxv : K → List (Nat × BitVec 64)
-  /-- PSTATE.DIT and PSTATE.SSBS at launch (A-F3; a kernel-version field, DESIGN Q5). -/
+  /-- PSTATE.DIT at launch (A-F3; a kernel-version field, DESIGN Q5). -/
   launchDit : BitVec 1
-  launchSsbs : BitVec 1
+  /-- The values of PSTATE.SSBS that a launch may give. It can depend on the host (D4701). -/
+  launchSsbs : BitVec 1 → Prop
 
 end OSWitness.Contract
 end

@@ -55,7 +55,7 @@ theorem writeRow_admits (i : CallInput LinuxK Nat) (d : FileDesc)
       (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }, none⟩ u') := by
   refine Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, d, hfd, hw, Nat.le_refl _, id, ?_⟩
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
-  exact ⟨bytes, hlen, hc, rfl⟩
+  exact ⟨bytes, hlen, hc, _, _, rfl, Or.inl rfl, Or.inl (Or.inl rfl)⟩
 
 /-- F1 (ledger research FINDINGS F1): a write whose buffer page was faulted in during the copy.
 The user map may gain a mapping (`none` to present) or change only in residency (`MapConfinedRes`),
@@ -72,7 +72,7 @@ theorem writeRow_admits_faultIn (i : CallInput LinuxK Nat) (d : FileDesc)
       (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }, none⟩ u') := by
   refine Or.inl ⟨_, u', rfl, rfl, rfl, ⟨rfl, hr, hm, hmap⟩, d, hfd, hw, Nat.le_refl _, id, ?_⟩
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
-  exact ⟨bytes, hlen, hc, rfl⟩
+  exact ⟨bytes, hlen, hc, _, _, rfl, Or.inl rfl, Or.inl (Or.inl rfl)⟩
 
 /-- A short write: `n` bytes accepted (`0 < n ≤ count`) and those `n` bytes appended. -/
 theorem writeRow_admits_short (i : CallInput LinuxK Nat) (d : FileDesc)
@@ -87,7 +87,25 @@ theorem writeRow_admits_short (i : CallInput LinuxK Nat) (d : FileDesc)
       (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }, none⟩ u') := by
   refine Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, d, hfd, hw, hn, fun _ => hpos, ?_⟩
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
-  exact ⟨bytes, hlen, hc, rfl⟩
+  exact ⟨bytes, hlen, hc, _, _, rfl, Or.inl rfl, Or.inl (Or.inl rfl)⟩
+
+/-- A short write to a pipe whose last reader closed in between: `n` bytes are written, the call returns
+`n`, and `SIGPIPE` is pending for the caller (fs/pipe.c:501-507, D4701). -/
+theorem writeRow_admits_short_sigpipe (i : CallInput LinuxK Nat) (d : FileDesc)
+    (hfd : i.k.fds (fdArg (i.args 0)) = some d) (hw : d.writable = true)
+    (hnd : i.k.discards d.obj = false) (n : BitVec 64) (hpos : 0 < n.toNat)
+    (hn : n.toNat < (i.args 2).toNat) (bytes : List (BitVec 8)) (hlen : bytes.length = n.toNat)
+    (hc : ∀ j (h : j < bytes.length),
+      space.content i.k i.user (i.args 1 + BitVec.ofNat 64 j) = some bytes[j])
+    (u' : UserSide) (hr : u'.regs = (Ret.ok n).regs i.user.regs)
+    (hm : MemConfinedRes [] i.user.mem u'.mem) (hmap : u'.map = i.user.map) :
+    writeRow i (.done ⟨.ok n, [], [], { i.k with
+      written := fun o => (if o = d.obj then i.k.written o ++ bytes else i.k.written o)
+      sig := { i.k.sig with pending := fun t =>
+        if t = i.tid then i.k.sig.pending t ||| sigBit sigPipe else i.k.sig.pending t } }, none⟩ u') := by
+  refine Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, d, hfd, hw, Nat.le_of_lt hn, fun _ => hpos, ?_⟩
+  simp only [hnd, Bool.false_eq_true, ↓reduceIte]
+  exact ⟨bytes, hlen, hc, _, _, rfl, Or.inr ⟨hn, Or.inr rfl⟩, Or.inl (Or.inl rfl)⟩
 
 theorem readRow_admits (i : CallInput LinuxK Nat) (d : FileDesc)
     (hfd : i.k.fds (fdArg (i.args 0)) = some d) (hrd : d.readable = true) (n : BitVec 64)
@@ -259,6 +277,17 @@ theorem prlimit64Row_admits (i : CallInput LinuxK Nat) (u' : UserSide)
     prlimit64Row i (.done ⟨.ok 0, prlimit64Writes i.args, [], i.k, none⟩ u') :=
   ⟨_, u', rfl, rfl, framed_of hr hm hmap, fun _ hb => hb, rfl, rfl, Or.inl rfl⟩
 
+/-- `prlimit64(0, res, &new, bad)`: the new limit is set, then the copy of the old one fails with `EFAULT`
+(kernel/sys.c:1792, :1801, D4701). -/
+theorem prlimit64Row_admits_efault (i : CallInput LinuxK Nat) (lim : Nat × Nat)
+    (hnew : i.args 2 ≠ 0) (hold : i.args 3 ≠ 0) (u' : UserSide)
+    (hr : u'.regs = (Ret.err EFAULT).regs i.user.regs)
+    (hm : MemConfinedRes [] i.user.mem u'.mem) (hmap : u'.map = i.user.map) :
+    prlimit64Row i (.done ⟨.err EFAULT, [], [],
+      { i.k with rlimits := fun res => if res = fdArg (i.args 1) then lim else i.k.rlimits res }, none⟩ u') :=
+  ⟨_, u', rfl, rfl, framed_of hr hm hmap, (fun _ hb => nomatch hb), by decide,
+    Or.inr ⟨rfl, hnew, hold, lim, rfl⟩⟩
+
 /-- `readlinkat(AT_FDCWD, "/proc/self/exe", buf, 4096)`: the path length `n ≤ 4096`. -/
 theorem readlinkatRow_admits (i : CallInput LinuxK Nat) (n : BitVec 64)
     (hn : n.toNat ≤ (i.args 3).toNat) (u' : UserSide) (hr : u'.regs = (Ret.ok n).regs i.user.regs)
@@ -305,7 +334,7 @@ theorem writevRow_admits (i : CallInput LinuxK Nat) (d : FileDesc)
       (if o = d.obj then i.k.written o ++ bytes else i.k.written o) }, none⟩ u') := by
   refine Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, d, hfd, hw, ?_⟩
   simp only [hnd, Bool.false_eq_true, ↓reduceIte]
-  exact ⟨bytes, hlen, rfl⟩
+  exact ⟨bytes, hlen, _, _, rfl, Or.inl rfl, Or.inl (Or.inl rfl)⟩
 
 /-! ### `prctl` and `seccomp` -/
 

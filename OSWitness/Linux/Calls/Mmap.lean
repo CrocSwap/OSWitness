@@ -1,6 +1,6 @@
 /- SPDX-License-Identifier: Apache-2.0 -/
 module
-public import OSWitness.Linux.State
+public import OSWitness.Linux.Calls.Common
 /-!
 # `mmap(addr, len, prot, flags, fd, off)` (arm64 nr 222)
 
@@ -61,7 +61,7 @@ def mmapRow : CallRow LinuxK Nat := fun i r =>
   let len := (i.args 1).toNat
   let prot := i.args 2
   let flags := i.args 3
-  let fd := (i.args 4).toNat
+  let fd := fdArg (i.args 4)  -- Linux takes 32 bits (mm/mmap.c:576, D4701)
   let off := (i.args 5).toNat
   let priv := flags.getLsbD 1 && !flags.getLsbD 0
   let anon := flags.getLsbD 5

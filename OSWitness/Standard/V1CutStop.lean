@@ -44,7 +44,8 @@ def Narrow (O : OSContract) (k : O.K) (tid : O.Tid) (z : Stop) (t : State) :
   | .seccompKill => z.cause = .seccompKill ∧ z.via = .entry t ∧ SvcEntry z.pre t ∧
       O.SvcEvent (userSide t) k tid (.terminal z.reason) ∧
       (O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killThread ∨
-       O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killProcess)
+       O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killProcess ∨
+       ∃ sig, O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killBySignal sig)
   | .externalKill => z.cause = .externalKill ∧
       ∃ sig, O.exits.externalKill k sig ∧ z.reason = O.killedBy sig
 

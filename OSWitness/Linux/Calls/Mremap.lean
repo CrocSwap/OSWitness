@@ -7,7 +7,8 @@ public import OSWitness.Linux.Calls.Mmap
 mm/mremap.c:1965. Flags `MREMAP_MAYMOVE` 1, `MREMAP_FIXED` 2, `MREMAP_DONTUNMAP` 4
 (include/uapi/linux/mman.h:9-11). On success the call returns a page-aligned address `a`. Without
 `MAYMOVE` that is `old` without its top byte, because Linux takes the tag off the old address first
-(:1984) and returns it so (:1530, :1563, :1576). Under `FIXED` it is `new`, whose tag Linux keeps. Every page of the old range must be recorded (EFAULT,
+(:1984) and returns it so (:1530, :1563, :1576). Under `FIXED` it is `new`;
+with a tag in `new` the call fails (:1977-1978, :1787). Every page of the old range must be recorded (EFAULT,
 :1725/:1741). The first `min` pages move: the page at `a + j` carries the region and the content
 the page at `old + j` had. A grown tail takes the permissions of the old mapping, and an anonymous
 tail reads as zero. Pages of the old range outside the new one leave the record, except under

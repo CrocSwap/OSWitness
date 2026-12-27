@@ -44,6 +44,9 @@ inductive SeccompAction where
   /-- v1: ends the process (single-threaded deployments); thread-only kill is TODO(C6). -/
   | killThread
   | killProcess
+  /-- Ends the process by `sig`, as its default action does (Linux strict mode: SIGKILL, no core). Like
+  `killThread` it stands for the end of the process only in single-threaded deployments. -/
+  | killBySignal (sig : Signal)
   | errno (e : Nat)
   | trap
   | log

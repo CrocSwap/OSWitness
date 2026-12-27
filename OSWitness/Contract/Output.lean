@@ -105,6 +105,7 @@ theorem svcEvent_keeps (h : O.StepsKeepOutput) (hr : O.RowsKeepOutput) {u : User
   · obtain ⟨u', c⟩ := ev; exact plain _ _ c
   · intro k' hk; subst ev; cases hk
   · intro k' hk; subst ev; cases hk
+  · intro k' hk; subst ev; cases hk
   · exact deliver_keeps h ev
 
 theorem faultEvent_keeps (h : O.StepsKeepOutput) {ent : Entry} {u : UserSide} {k : O.K}
