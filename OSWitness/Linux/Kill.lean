@@ -12,7 +12,8 @@ include the caller). :4166 `tgkill(tgid, tid, sig)` and :4182 `tkill(tid, sig)` 
 include/linux/signal.h:272 `valid_signal`); signal 0 only checks. A sent signal is queued as
 pending on the process (kill) or the thread (tkill/tgkill), unless the kernel discards it as
 ignored (`sig_ignored`, kernel/signal.c `prepare_signal`): whether it is queued is left to the
-disposition (C4, B4). Real-time queue overflow is EAGAIN. Delivery is C4's, at the next return
+disposition (C4, B4). Before that, SIGCONT takes the stop signals out of all pending sets of the process, and a stop
+signal takes SIGCONT out (`sigClears`), also if the new signal is then discarded. Real-time queue overflow is EAGAIN. Delivery is C4's, at the next return
 to user. Signals sent to other processes change nothing in this process's `K`. A positive `pid` that is the
 id of another thread of this process names this process (`kill_pid_info` finds the task and
 signals its thread group).
@@ -46,6 +47,21 @@ def SentThr (k k' : LinuxK) (tid sig : Nat) : Prop :=
   k' = k ∨ k' = withSig k { k.sig with
     pending := fun t => if t = tid then k.sig.pending t ||| sigBit sig else k.sig.pending t }
 
+/-- `K` after the signals that `sig` clears have left all pending sets of the process (kernel/signal.c:884-900). -/
+def clearOpposite (k : LinuxK) (sig : Nat) : LinuxK :=
+  withSig k { k.sig with
+    pending := fun t => k.sig.pending t &&& ~~~sigClears sig
+    sharedPending := k.sig.sharedPending &&& ~~~sigClears sig }
+
+/-- `kill` sends `sig` to this process: as `SentProc`, or the signals that `sig` clears go first. -/
+def KillSentProc (k k' : LinuxK) (sig : Nat) : Prop :=
+  SentProc k k' sig ∨ SentProc (clearOpposite k sig) k' sig
+
+/-- `tkill` or `tgkill` sends `sig` to thread `tid`: as `SentThr`, or the signals that `sig` clears go first, out of
+the sets of all threads. -/
+def KillSentThr (k k' : LinuxK) (tid sig : Nat) : Prop :=
+  SentThr k k' tid sig ∨ SentThr (clearOpposite k sig) k' tid sig
+
 /-- The common shape: framed, no writes, no map edits; errors keep `K`. -/
 def SignalCall (i : CallInput LinuxK Nat) (okK : LinuxK → Prop) (r : CallResult LinuxK) : Prop :=
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = [] ∧ e.mapEdits = [] ∧
@@ -58,7 +74,7 @@ def killRow : CallRow LinuxK Nat := fun i r =>
   let sig := sintArg (i.args 1)
   SignalCall i (fun k' =>
     if sig = 0 ∨ pid = -1 ∨ (0 < pid ∧ pid ≠ (i.k.pid : Int) ∧ pid.toNat ∉ i.k.threads) then k' = i.k
-    else SentProc i.k k' sig.toNat) r
+    else KillSentProc i.k k' sig.toNat) r
 
 /-- tkill/tgkill (`do_send_specific`): `tgid = none` for tkill. -/
 def threadKill (i : CallInput LinuxK Nat) (tgid : Option Int) (tid sigArg : BitVec 64)
@@ -68,7 +84,7 @@ def threadKill (i : CallInput LinuxK Nat) (tgid : Option Int) (tid sigArg : BitV
     | .ok v => v = 0#64 ∧ killSigOk sigArg ∧ 0 < sintArg tid ∧
         if sintArg sigArg = 0 ∨ (sintArg tid).toNat ∉ i.k.threads ∨
             (∃ g, tgid = some g ∧ g ≠ (i.k.pid : Int)) then e.k' = i.k
-        else SentThr i.k e.k' (sintArg tid).toNat (sintArg sigArg).toNat
+        else KillSentThr i.k e.k' (sintArg tid).toNat (sintArg sigArg).toNat
     | .err n => n ∈ killErrnos ∧ e.k' = i.k
 
 /-- `tkill(tid, sig)`: the thread group is not checked (`do_tkill(0, ...)`). -/

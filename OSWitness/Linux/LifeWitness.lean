@@ -200,8 +200,8 @@ theorem tgkillRow_abort_admits (u : UserSide) (k : LinuxK) (tid : Nat) (P T : Bi
   refine ⟨⟨.ok 0#64, [], [], _, none⟩, keepU u (.ok 0#64),
     Or.inl ⟨hP, _, _, rfl, keepU_framed u _ _ _ _, rfl, rfl, rfl, hok, hT, ?_⟩, rfl, rfl⟩
   rw [ite_eq_right]
-  · show SentThr k _ (sintArg T).toNat (sintArg (6#64)).toNat
-    rw [h6]; exact Or.inr rfl
+  · show KillSentThr k _ (sintArg T).toNat (sintArg (6#64)).toNat
+    rw [h6]; exact .inl (.inr rfl)
   · rintro (h | h | ⟨g, hg, hne⟩)
     · exact h60 h
     · exact h hTk
@@ -215,9 +215,9 @@ theorem killRow_self_admits (u : UserSide) (k : LinuxK) (tid : Nat) (P S : BitVe
   refine ⟨⟨.ok 0#64, [], [], _, none⟩, keepU u (.ok 0#64), ⟨_, _, rfl, keepU_framed u _ _ _ _, rfl, rfl, rfl,
     hS, ?_⟩, rfl, rfl⟩
   show (if sintArg S = 0 ∨ sintArg P = -1 ∨ (0 < sintArg P ∧ sintArg P ≠ (k.pid : Int) ∧
-    (sintArg P).toNat ∉ k.threads) then _ = k else SentProc k _ (sintArg S).toNat)
+    (sintArg P).toNat ∉ k.threads) then _ = k else KillSentProc k _ (sintArg S).toNat)
   rw [ite_eq_right]
-  · exact Or.inr rfl
+  · exact .inl (.inr rfl)
   · rintro (h | h | ⟨-, hne, -⟩)
     · exact hS0 h
     · rw [hPk] at h; omega

@@ -15,7 +15,8 @@ pages read as zero. The row says that an error changes nothing. That is not
 always true in Linux: a failed `MAP_FIXED` call can already have removed the old pages, if the file
 itself refuses the mapping (a socket, a private `memfd_secret` file; mm/vma.c:2448, measured on
 GB10). Don't use the row for such a call. `MAP_FIXED_NOREPLACE` over a recorded page fails with
-`EEXIST` (ledger F4, mm/mmap.c:411).
+`EEXIST` (ledger F4, mm/mmap.c:411). If the program asks for a fixed address in the last 4095 bytes, Linux returns
+this address (mm/mmap.c:407-409), and the program reads it as an error number, `2 ^ 64 - addr`: `fixedTop`.
 The record holds a page under every top byte (`Buffer.ContainsT`, D4701): Linux ignores the top byte of a
 user address (TBI0, arch/arm64/mm/proc.S:503), so the program reaches the page at all 256 addresses.
 
@@ -37,6 +38,11 @@ def mmapErrnos : List Nat :=
    ETXTBSY]
 
 def pageSize : Nat := 4096
+
+/-- Linux returns a fixed address in the last 4095 bytes as it is, and it reads as this error number (mm/mmap.c:407-409,
+measured on GB10). -/
+def fixedTop (addr : BitVec 64) (fixed : Bool) (errno : Nat) : Prop :=
+  fixed = true ∧ 2 ^ 64 - 4095 ≤ addr.toNat ∧ errno = 2 ^ 64 - addr.toNat
 
 def pageRound (n : Nat) : Nat := (n + pageSize - 1) / pageSize * pageSize
 
@@ -88,8 +94,8 @@ def mmapRow : CallRow LinuxK Nat := fun i r =>
               (m.perms.read → (protPerms prot).read) ∧ (m.perms.write → (protPerms prot).write) ∧
               (m.perms.exec → (protPerms prot).exec))) ∧
         ∃ R S T, e.k' = { i.k with regions := R, stored := S, stackReserve := T }
-    | .err errno => errno ∈ mmapErrnos ∧ e.mapEdits = [] ∧ e.k' = i.k ∧
-        (errno = EEXIST → noReplace = true ∧
+    | .err errno => (errno ∈ mmapErrnos ∨ fixedTop addr (fixed || noReplace) errno) ∧ e.mapEdits = [] ∧ e.k' = i.k ∧
+        (errno = EEXIST → fixedTop addr (fixed || noReplace) errno ∨ noReplace = true ∧
           ∃ va, (⟨addr, pageRound len⟩ : Buffer).Contains va ∧ i.k.regions va ≠ none)
 
 /-- A special mapping (`_install_special_mapping`: the vDSO, `[vvar]`; kernel-written pages are

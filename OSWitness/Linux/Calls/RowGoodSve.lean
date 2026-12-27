@@ -168,7 +168,7 @@ theorem killRow_good : RowGood false killRow := by
     have hk := hm.2.2
     split at hk
     · rw [hk]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-    · rcases hk with hk | hk <;> rw [hk] <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+    · rcases hk with (hk | hk) | (hk | hk) <;> rw [hk] <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
   | err n => rw [hm.2]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem threadKill_good (tgid : Option Int) (tid sigArg : BitVec 64) :
@@ -183,7 +183,7 @@ theorem threadKill_good (tgid : Option Int) (tid sigArg : BitVec 64) :
     obtain ⟨-, -, -, hm⟩ := hm
     split at hm
     · rw [hm]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-    · rcases hm with hk | hk <;> rw [hk] <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+    · rcases hm with (hk | hk) | (hk | hk) <;> rw [hk] <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
   | err n => rw [hm.2]; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem tkillRow_good : RowGood false tkillRow := fun i e u' h => threadKill_good _ _ _ i e u' h

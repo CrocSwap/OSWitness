@@ -135,7 +135,7 @@ theorem killRow_keepsGhost : RowKeepsGhost killRow := by
   refine signalCall_keepsGhost i _ (fun k' hk => ?_) e u' h
   split at hk
   · rw [hk]; exact ⟨rfl, rfl⟩
-  · exact sentProc_keepsGhost hk
+  · exact hk.elim sentProc_keepsGhost sentProc_keepsGhost
 
 theorem threadKill_keepsGhost (i : CallInput LinuxK Nat) (tgid : Option Int) (tid sigArg : BitVec 64)
     (e : CallEffect LinuxK) (u' : UserSide) (h : threadKill i tgid tid sigArg (.done e u')) :
@@ -148,7 +148,7 @@ theorem threadKill_keepsGhost (i : CallInput LinuxK Nat) (tgid : Option Int) (ti
     obtain ⟨-, -, -, hm⟩ := hm
     split at hm
     · rw [hm]; exact ⟨rfl, rfl⟩
-    · exact sentThr_keepsGhost hm
+    · exact hm.elim sentThr_keepsGhost sentThr_keepsGhost
   | err n => rw [hm.2]; exact ⟨rfl, rfl⟩
 
 theorem tkillRow_keepsGhost : RowKeepsGhost tkillRow :=

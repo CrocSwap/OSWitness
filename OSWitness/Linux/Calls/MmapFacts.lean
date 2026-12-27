@@ -37,6 +37,17 @@ theorem mmapRow_noReplace_free (i : CallInput LinuxK Nat) (e : CallEffect LinuxK
   subst ha
   exact (free nr va (Buffer.containsT_of_contains hit)).elim rec ns
 
+/-- Fixed test. An error number outside the list comes only from a fixed address in the last 4095 bytes. -/
+theorem mmapRow_errno (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' : UserSide) (n : Nat)
+    (h : e.ret = .err n) (hm : mmapRow i (.done e u')) (other : n ∉ mmapErrnos) :
+    2 ^ 64 - 4095 ≤ (i.args 0).toNat ∧ n = 2 ^ 64 - (i.args 0).toNat ∧ e.k' = i.k := by
+  obtain ⟨e', u'', hr, -, -, hc⟩ := hm
+  cases hr
+  rw [h] at hc
+  obtain ⟨num, -, hk, -⟩ := hc
+  obtain ⟨-, top, eq⟩ := num.resolve_left other
+  exact ⟨top, eq, hk⟩
+
 /-- Page rounding gives a page multiple that covers the length (mm/mmap.c:369 PAGE_ALIGN). -/
 theorem pageRound_aligned (n : Nat) : pageRound n % pageSize = 0 := by
   unfold pageRound

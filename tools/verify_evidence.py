@@ -50,6 +50,8 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.threadKill":
+        "7f5cb610969499aa173b3dde5325478b628ea3d8908cef2792d2ca241f534357",
     "OSWitness.Linux.closeFlushErrnos":
         "b8212e1010a37544e3edc37005cac216d2706f20904cb70398d4bdc32f9b3e2f",
     "OSWitness.Linux.sigreturnWith":
@@ -191,9 +193,9 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.openatErrnos":
         "6bed6230449616e1a5ef4fbf933484d62cfacb36fcc8c161e660fd91868bf820",
     "OSWitness.Linux.SentThr":
-        "aa55a7d79d0702a018e621fa674962382ffbf6fe5af550df7de40ec7b4808e0f",
+        "32c85a7ddcb8352a3cc269d6e06912af4685775e28d2dbe1d51e45decec371d6",
     "OSWitness.Linux.SentProc":
-        "75a81001793493dbae8a37b17a4d1ea0b9bd05a4908a528f01d317998b0db4d1",
+        "7191f420ec114fd2375c82c1c2cb1a32eeaa041c9b854e9d0d1ea3dfc3cf8b92",
     "OSWitness.Linux.silentWith":
         "5c33379c398f2c0550cf6efaaf9037c9aa7dd1a621918a1aefa2512bdd9c5ceb",
     "OSWitness.Linux.readErrnos":
@@ -221,7 +223,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.classifyWith":
         "c52e7a4e4f2b8ec4a2ead65ddb8ecbf93f3ac673ad57da7bf7e3fed3a94eb6ec",
     "OSWitness.Linux.mmapRow":
-        "312380fcaebb45c89783bffa1da7bc2c5b49aaff9e4d5949ec70c50e44ebd9a2",
+        "3c267926036a5b43d6b889cffa946a4f625593e8644b414c1d679a52defb53a4",
     "OSWitness.Linux.mremapRow":
         "0ae4b6eb19ce6b654544b160e8c00cfb12395151c39d336be73c7e84482afc28",
     "OSWitness.Linux.writeErrnos":
@@ -265,11 +267,11 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.linuxSignals":
         "52c0d8dfecc973b71c4fda4911a7c75a9b7eaab8d1d60901b17b8b24702f3e22",
     "OSWitness.Linux.killRow":
-        "6e9d37e60d1b02058b4fad032d3f3129dae11eb8f9c6e8667f0d843332ff4433",
+        "a90a0a436802e9f8d342ec7a35634925e2096c77f287874a4cb9933419718a1e",
     "OSWitness.Linux.tkillRow":
-        "21e17f6be17a4655a6b219b431d7b863efa8405123a304622e60e7ac2d4583b6",
+        "f351b39d054fd0852d558a4fa4d0c1264aa6631e36171dc7df3b13db286027d2",
     "OSWitness.Linux.tgkillRow":
-        "09d36b2dec5829a9209f154114c62b81e5a4c33f44e8bd7b3a487d351680733b",
+        "c71dda6524e150450dc844f5e9682d9fe18dc16d5827a071d7126f5e066ae20d",
     "OSWitness.Linux.linuxRow":
         "6b88f5e95a43097758c9def50a3a416f333358c04015a3a66f869d8d02239f23",
     "OSWitness.Linux.WriteErrPost":

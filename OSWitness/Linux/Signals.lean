@@ -22,6 +22,12 @@ def SIGSTOP : Signal := ⟨19⟩
 /-- `sigmask(n)`: bit `n - 1`, for 1 ≤ n ≤ 64. -/
 def sigBit (n : Nat) : BitVec 64 := if 1 ≤ n ∧ n ≤ 64 then BitVec.ofNat 64 (2 ^ (n - 1)) else 0#64
 
+/-- What signal `n` takes out of all pending sets when it is sent: a stop signal takes SIGCONT (18), and SIGCONT takes
+the stop signals 19 to 22 (kernel/signal.c:884-900). -/
+def sigClears (n : Nat) : BitVec 64 :=
+  if n ∈ [19, 20, 21, 22] then sigBit 18
+  else if n = 18 then sigBit 19 ||| sigBit 20 ||| sigBit 21 ||| sigBit 22 else 0#64
+
 def validSig (n : Nat) : Bool := 1 ≤ n && n ≤ 64
 
 /-- `sig_kernel_only`: SIGKILL, SIGSTOP. -/
