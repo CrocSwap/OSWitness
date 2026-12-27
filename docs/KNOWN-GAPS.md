@@ -31,6 +31,8 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
   leaves a process behind that shares the memory.
 - **Calls that wait.** A call that does a part of its work before it waits, for example a long write to a pipe. Linux
   shows this part at once, our rules only at the end of the call.
+- **Error numbers.** Calls on network sockets and on FUSE file systems can fail with error numbers that our lists don't
+  have, for example `ETIMEDOUT` for `read` and `write` on a TCP connection.
 - **Output files.** Some calls change an output file without writing to it: `openat`, `openat2` and `open_by_handle_at`
   with `O_TRUNC` empty it, and `madvise` and `process_madvise` with `MADV_REMOVE` make a hole in it. An ordinary store
   into a shared mapping of the file changes it, too. In our rules the output stays as it was there.
