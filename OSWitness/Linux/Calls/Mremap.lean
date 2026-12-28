@@ -20,6 +20,9 @@ calls ask no more (:1679-1681) and succeed over gaps (:1561-1563, :1826-1860; me
 what was at the new address before stays there. A gap is a page that isn't mapped: the record must hold every mapping of
 the old range. A special mapping counts as cut only where Linux has to cut it.
 
+Free pages below the stack (`stackReserve`) are recorded, but for Linux they are gaps (measured on GB10). In the old range
+they don't move and stay reserve, as in `munmap`. A page that arrives in the reserve is no reserve any more, as in `mmap`.
+
 An old length of 0 gives a second mapping of the same shared memory, and the old pages stay. Linux rounds a length above
 `2^64 - 4096` to 0 (`PAGE_ALIGN` in 64 bits), so it counts as 0 here, too (measured on GB10).
 
@@ -56,6 +59,7 @@ def mremapRow : CallRow LinuxK Nat := fun i r =>
   let fixed := flags.getLsbD 1
   let dontUnmap := flags.getLsbD 2
   let oldRng : Buffer := ⟨old, po⟩
+  let mapped : VA → Prop := fun va => i.k.regions va ≠ none ∧ ¬ i.k.stackReserve va
   ∃ e u', r = .done e u' ∧ e.Framed i.user u' ∧ e.writes = e.mapEdits ∧
     match e.ret with
     | .ok a =>
@@ -63,32 +67,37 @@ def mremapRow : CallRow LinuxK Nat := fun i r =>
         a.toNat % pageSize = 0 ∧ old.toNat % pageSize = 0 ∧ 0 < pn ∧
         (mayMove = false → a.toNat = old.toNat % 2 ^ 56) ∧ (fixed = true → a = new) ∧
         e.mapEdits = [oldRng, newRng] ∧
-        ((0 < po → ∀ va, (⟨old, pageSize⟩ : Buffer).ContainsT va → i.k.regions va ≠ none) ∧
-          (po < pn ∨ (dontUnmap = true ∧ fixed = false) → ∀ va, oldRng.ContainsT va → i.k.regions va ≠ none) ∧
-          (fixed = true → pn < po → ∀ va, (⟨old, pn⟩ : Buffer).ContainsT va → i.k.regions va ≠ none)) ∧
+        ((0 < po → ∀ va, (⟨old, pageSize⟩ : Buffer).ContainsT va → mapped va) ∧
+          (po < pn ∨ (dontUnmap = true ∧ fixed = false) → ∀ va, oldRng.ContainsT va → mapped va) ∧
+          (fixed = true → pn < po → ∀ va, (⟨old, pn⟩ : Buffer).ContainsT va → mapped va)) ∧
         (po < pn ∨ dontUnmap = true → ∀ va r, oldRng.ContainsT va → i.k.regions va = some r →
           mremapMayExpand r.backing) ∧
         (po < pn ∨ fixed = true ∨ dontUnmap = true → 0 < po →
           ¬ specialSplitAt i.k old ∧ ¬ specialSplitAt i.k (old + BitVec.ofNat 64 po)) ∧
         (pn < po → ¬ specialSplitAt i.k (old + BitVec.ofNat 64 pn) ∧
           ¬ specialSplitAt i.k (old + BitVec.ofNat 64 po)) ∧
-        ∃ rg st, e.k' = { i.k with regions := rg, stored := st } ∧
+        ∃ rg st sr, e.k' = { i.k with regions := rg, stored := st, stackReserve := sr } ∧
           (∀ va, ¬ oldRng.ContainsT va → ¬ newRng.ContainsT va →
-            rg va = i.k.regions va ∧ st va = i.k.stored va) ∧
+            rg va = i.k.regions va ∧ st va = i.k.stored va ∧ (sr va ↔ i.k.stackReserve va)) ∧
           (∀ j, j < po → j < pn → ∀ va, TagAlias (a + BitVec.ofNat 64 j) va →
-            (i.k.regions (old + BitVec.ofNat 64 j) ≠ none →
-              rg va = i.k.regions (old + BitVec.ofNat 64 j) ∧
+            (mapped (old + BitVec.ofNat 64 j) →
+              rg va = i.k.regions (old + BitVec.ofNat 64 j) ∧ ¬ sr va ∧
               space.content e.k' u' va = space.content i.k i.user (old + BitVec.ofNat 64 j)) ∧
-            (i.k.regions (old + BitVec.ofNat 64 j) = none →
-              rg va = i.k.regions va ∧ space.content e.k' u' va = space.content i.k i.user va)) ∧
+            (¬ mapped (old + BitVec.ofNat 64 j) →
+              rg va = i.k.regions va ∧ (sr va ↔ i.k.stackReserve va) ∧
+              space.content e.k' u' va = space.content i.k i.user va)) ∧
           (∀ j, po ≤ j → j < pn → ∀ va, TagAlias (a + BitVec.ofNat 64 j) va →
-            ∃ r0 b, i.k.regions old = some r0 ∧ rg va = some ⟨r0.perms, b⟩ ∧
+            ¬ sr va ∧ ∃ r0 b, i.k.regions old = some r0 ∧ rg va = some ⟨r0.perms, b⟩ ∧
             (r0.backing = .anon → b = .anon ∧ space.content e.k' u' va = some 0#8)) ∧
           (∀ va, oldRng.ContainsT va → ¬ newRng.ContainsT va →
+            (sr va ↔ i.k.stackReserve va) ∧
             (dontUnmap = true → rg va = i.k.regions va ∧
-              (∀ r, i.k.regions va = some r → r.backing = .anon → space.content e.k' u' va = some 0#8) ∧
-              (i.k.regions va = none → space.content e.k' u' va = space.content i.k i.user va)) ∧
-            (dontUnmap = false → rg va = none ∧ st va = none ∧ u'.map va = none))
+              (∀ r, i.k.regions va = some r → r.backing = .anon → ¬ i.k.stackReserve va →
+                space.content e.k' u' va = some 0#8) ∧
+              (¬ mapped va → space.content e.k' u' va = space.content i.k i.user va)) ∧
+            (dontUnmap = false →
+              (¬ i.k.stackReserve va → rg va = none ∧ st va = none ∧ u'.map va = none) ∧
+              (i.k.stackReserve va → rg va = i.k.regions va ∧ st va = i.k.stored va)))
     | .err errno => errno ∈ mremapErrnos ∧ e.mapEdits = [] ∧ e.k' = i.k
 
 end OSWitness.Linux

@@ -113,8 +113,8 @@ theorem mremapRow_spaceEdit (h : mremapRow i (.done e u')) : SpaceRowEdit i.k e.
   generalize hret : e.ret = ret at hm
   cases ret with
   | ok a =>
-    obtain ⟨-, -, -, -, -, -, -, -, -, -, rg, st, hk, -⟩ := hm
-    exact ⟨rg, st, i.k.lazyFree, i.k.stackReserve, i.k.brk, hk⟩
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, rg, st, sr, hk, -⟩ := hm
+    exact ⟨rg, st, i.k.lazyFree, sr, i.k.brk, hk⟩
   | err n =>
     obtain ⟨-, -, hk⟩ := hm
     rw [hk]; exact spaceRowEdit_refl _

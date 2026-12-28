@@ -100,7 +100,7 @@ theorem mremapRow_regionsConfined (h : mremapRow i (.done e u')) :
   generalize hret : e.ret = ret at hc
   cases ret with
   | ok a =>
-    obtain ⟨-, -, -, -, -, hme, -, -, -, -, rg, st, hk, out, -⟩ := hc
+    obtain ⟨-, -, -, -, -, hme, -, -, -, -, rg, st, sr, hk, out, -⟩ := hc
     rw [hme] at hva
     obtain ⟨no, nn⟩ := not_containsT_of_pair hva
     rw [hk]

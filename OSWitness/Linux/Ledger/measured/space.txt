@@ -1,13 +1,13 @@
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674140672
-ok  mmap anonymous page aligned                                             256683674140672
+ok  mmap returned aligned address                                           275272074846208
+ok  mmap anonymous page aligned                                             275272074846208
 ok  mmap anonymous initial content zero                                     0
 ok    syscall 222 pending signals unchanged                                 0
 ok  mmap NOREPLACE overlap: EEXIST                                          -17
 ok  mmap EEXIST preserves old page                                          0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674144768
-ok  mmap FIXED length 1 returns requested address                           256683674144768
+ok  mmap returned aligned address                                           275272074850304
+ok  mmap FIXED length 1 returns requested address                           275272074850304
 ok  mmap FIXED replaces whole rounded page with zero                        0
 ok  mmap fixed guard pages unchanged                                        0
 ok    syscall 222 pending signals unchanged                                 0
@@ -23,13 +23,13 @@ ok  mmap unaligned file offset: EINVAL                                      -22
 ok  mmap errors leave guard pages unchanged                                 0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674148864
-ok  mmap private read-only fd|HI, offset P: success                         256683674148864
+ok  mmap returned aligned address                                           275272074854400
+ok  mmap private read-only fd|HI, offset P: success                         275272074854400
 ok  mmap file second-page content                                           0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674148864
-ok  mmap private COW from read-only fd: success                             256683674148864
+ok  mmap returned aligned address                                           275272074854400
+ok  mmap private COW from read-only fd: success                             275272074854400
 ok  mmap COW initial bytes                                                  0
 ok  private mapping contains replacement                                    0
 ok  mmap COW write leaves file unchanged                                    4096
@@ -37,8 +37,8 @@ ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
 ok  mmap writable shared read-only fd: EACCES                               -13
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674148864
-ok  mmap shared read-only: success                                          256683674148864
+ok  mmap returned aligned address                                           275272074854400
+ok  mmap shared read-only: success                                          275272074854400
 ok  mmap shared file content                                                0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
@@ -46,12 +46,12 @@ ok  mmap MAP_SYNC on ordinary file: EOPNOTSUPP                              -95
 ok    syscall 222 pending signals unchanged                                 0
 ok  mmap pipe: ENODEV                                                       -19
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674140672
+ok  mmap returned aligned address                                           275272074846208
 ok    syscall 215 pending signals unchanged                                 0
 ok  munmap length 1: 0                                                      0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674144768
-ok  munmap rounded page absent (NOREPLACE)                                  256683674144768
+ok  mmap returned aligned address                                           275272074850304
+ok  munmap rounded page absent (NOREPLACE)                                  275272074850304
 ok    fresh hole mapping reads zero                                         0
 ok    syscall 215 pending signals unchanged                                 0
 ok  release fresh hole mapping                                              0
@@ -66,7 +66,7 @@ ok  munmap errors leave pages unchanged                                     0
 ok    syscall 215 pending signals unchanged                                 0
 --  munmap ENOMEM/EINTR/EPERM                                               no VMA exhaustion, lock contention or sealed mappings (0)
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674140672
+ok  mmap returned aligned address                                           275272074846208
 ok    syscall 226 pending signals unchanged                                 0
 ok  mprotect middle length 1 read-only: 0                                   0
 ok  mprotect read-only content and guards unchanged                         0
@@ -87,20 +87,20 @@ ok    syscall 226 pending signals unchanged                                 0
 ok  restore mapped pages                                                    0
 ok  mprotect partial error preserves stored bytes in mapped pages           0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674144768
-ok  mprotect spanning hole leaves it unmapped                               256683674144768
+ok  mmap returned aligned address                                           275272074850304
+ok  mprotect spanning hole leaves it unmapped                               275272074850304
 ok    fresh hole mapping reads zero                                         0
 ok    syscall 215 pending signals unchanged                                 0
 ok  release fresh hole mapping                                              0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674148864
+ok  mmap returned aligned address                                           275272074854400
 ok    syscall 226 pending signals unchanged                                 0
 ok  mprotect shared read-only file to writable: EACCES                      -13
 ok  mprotect EACCES content unchanged                                       0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674148864
+ok  mmap returned aligned address                                           275272074854400
 ok    syscall 226 pending signals unchanged                                 0
 ok  mprotect private read-only file to COW: 0                               0
 ok  mprotect COW original content                                           0
@@ -108,18 +108,18 @@ ok  reprotected private mapping contains replacement                        0
 ok  mprotect COW file unchanged                                             4096
 ok    syscall 215 pending signals unchanged                                 0
 --  mprotect EINTR/EPERM                                                    no mmap lock contention or sealed mappings (0)
-ok  brk query returns current positive break                                188892314157056
-ok  brk grow two pages returns requested break                              188892314165248
+ok  brk query returns current positive break                                211370186928128
+ok  brk grow two pages returns requested break                              211370186936320
 ok  brk new pages read zero                                                 1
-ok  brk shrink returns requested break                                      188892314157056
-ok  brk regrow returns requested break                                      188892314165248
+ok  brk shrink returns requested break                                      211370186928128
+ok  brk regrow returns requested break                                      211370186936320
 ok  brk regrown pages read zero                                             1
-ok  brk original break restored                                             188892314157056
-ok  brk immediately before refusal                                          188892314292224
-ok  brk below heap start returns old break                                  188892314292224
+ok  brk original break restored                                             211370186928128
+ok  brk immediately before refusal                                          211370187063296
+ok  brk below heap start returns old break                                  211370187063296
 --  brk EINTR                                                               no killable mmap lock contention (0)
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674140672
+ok  mmap returned aligned address                                           275272074846208
 ok    syscall 233 pending signals unchanged                                 0
 ok  madvise keep mode 0 rounded len: 0                                      0
 ok    madvise keep mode: all content unchanged                              0
@@ -152,14 +152,14 @@ ok    syscall 233 pending signals unchanged                                 0
 ok  madvise spanning hole: ENOMEM                                           -12
 ok  madvise partial error: both mapped pages zero                           3
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674144768
-ok  madvise leaves hole unmapped                                            256683674144768
+ok  mmap returned aligned address                                           275272074850304
+ok  madvise leaves hole unmapped                                            275272074850304
 ok    fresh hole mapping reads zero                                         0
 ok    syscall 215 pending signals unchanged                                 0
 ok  release fresh hole mapping                                              0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674148864
+ok  mmap returned aligned address                                           275272074854400
 ok    syscall 233 pending signals unchanged                                 0
 ok  madvise FREE on private file: EINVAL                                    -22
 ok  madvise FREE error leaves file COW content                              0
@@ -169,18 +169,18 @@ ok  madvise DONTNEED private file reverts to original bytes                 0
 ok    syscall 215 pending signals unchanged                                 0
 --  madvise other errno/opaque advice                                       no hardware, guard-page, file removal or pressure probes (0)
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674136576
+ok  mmap returned aligned address                                           275272074842112
 ok    syscall 216 pending signals unchanged                                 0
-ok  mremap shrink in place                                                  256683674140672
+ok  mremap shrink in place                                                  275272074846208
 ok  mremap shrink retains first page and guards                             0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674144768
-ok  mremap shrink removed tail                                              256683674144768
+ok  mmap returned aligned address                                           275272074850304
+ok  mremap shrink removed tail                                              275272074850304
 ok    fresh hole mapping reads zero                                         0
 ok    syscall 215 pending signals unchanged                                 0
 ok  release fresh hole mapping                                              0
 ok    syscall 216 pending signals unchanged                                 0
-ok  mremap grow in place into own hole                                      256683674140672
+ok  mremap grow in place into own hole                                      275272074846208
 ok  mremap growth prefix and new zero tail                                  0
 ok  mremap growth leaves guards                                             0
 ok    syscall 226 pending signals unchanged                                 0
@@ -201,51 +201,51 @@ ok    syscall 216 pending signals unchanged                                 0
 ok  mremap unmapped old range: EFAULT                                       -14
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674148864
+ok  mmap returned aligned address                                           275272074854400
 ok    syscall 216 pending signals unchanged                                 0
-ok  mremap tagged old, no move: untagged address                            256683674148864
+ok  mremap tagged old, no move: untagged address                            275272074854400
 ok  mremap tagged old preserves content                                     0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674132480
+ok  mmap returned aligned address                                           275272074838016
 ok    syscall 216 pending signals unchanged                                 0
-ok  mremap FIXED move to own destination                                    256683674144768
+ok  mremap FIXED move to own destination                                    275272074850304
 ok  mremap FIXED destination is old content                                 0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674136576
-ok  mremap FIXED removes source                                             256683674136576
+ok  mmap returned aligned address                                           275272074842112
+ok  mremap FIXED removes source                                             275272074842112
 ok    fresh hole mapping reads zero                                         0
 ok    syscall 215 pending signals unchanged                                 0
 ok  release fresh hole mapping                                              0
 ok  mremap FIXED guards unchanged                                           0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674140672
+ok  mmap returned aligned address                                           275272074846208
 ok    syscall 216 pending signals unchanged                                 0
-ok  mremap DONTUNMAP anonymous: aligned success                             256683674136576
+ok  mremap DONTUNMAP anonymous: aligned success                             275272074842112
 ok  mremap DONTUNMAP new content preserved                                  0
 ok  mremap DONTUNMAP old content zero                                       0
 ok  mremap DONTUNMAP outside unchanged                                      0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674148864
+ok  mmap returned aligned address                                           275272074854400
 ok  mremap file source original bytes                                       0
 ok    syscall 216 pending signals unchanged                                 0
-ok  mremap DONTUNMAP private file: success                                  256683674144768
+ok  mremap DONTUNMAP private file: success                                  275272074850304
 ok  mremap DONTUNMAP file new content preserved                             0
 ok  mremap DONTUNMAP private file: old page shows the file again            97
 ok  DONTUNMAP backing file unchanged                                        32
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674140672
+ok  mmap returned aligned address                                           275272074846208
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 216 pending signals unchanged                                 0
-ok  mremap equal lengths over a gap: success                                256683674140672
+ok  mremap equal lengths over a gap: success                                275272074846208
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674144768
-ok  mremap over a gap leaves the gap                                        256683674144768
+ok  mmap returned aligned address                                           275272074850304
+ok  mremap over a gap leaves the gap                                        275272074850304
 ok    fresh hole mapping reads zero                                         0
 ok    syscall 215 pending signals unchanged                                 0
 ok  release fresh hole mapping                                              0
@@ -255,13 +255,26 @@ ok  mremap old length 2^64-1, private memory: EINVAL                        -22
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 222 pending signals unchanged                                 0
-ok  mmap returned aligned address                                           256683674148864
+ok  mmap returned aligned address                                           275272074854400
 ok    syscall 216 pending signals unchanged                                 0
-ok  mremap old length 2^64-1, shared memory: second mapping                 256683674144768
+ok  mremap old length 2^64-1, shared memory: second mapping                 275272074850304
 ok  mremap second mapping: both show the bytes                              0
 ok    syscall 215 pending signals unchanged                                 0
 ok    syscall 215 pending signals unchanged                                 0
 --  mremap EINTR/EPERM                                                      no mmap lock contention or sealed mappings (0)
+ok    syscall 222 pending signals unchanged                                 0
+ok  mmap returned aligned address                                           281474293493760
+ok    syscall 216 pending signals unchanged                                 0
+ok  mremap shrink over free stack pages: success                            281474293493760
+ok  mremap shrink: the stack still grows there                              1048576
+ok    syscall 222 pending signals unchanged                                 0
+ok  mmap returned aligned address                                           281474293493760
+ok    syscall 222 pending signals unchanged                                 0
+ok  mmap returned aligned address                                           275272066662400
+ok    syscall 216 pending signals unchanged                                 0
+ok  mremap FIXED over free stack pages: success                             275272066662400
+ok  mremap FIXED: under a free stack page the new place stays               100
+ok  mremap FIXED: the stack still grows there                               1048576
 ok  mmap bounded own AS limit: ENOMEM                                       -12
 ok    syscall 230 pending signals unchanged                                 0
 ok  mlockall soft limit zero: EPERM                                         -1

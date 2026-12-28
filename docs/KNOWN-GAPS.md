@@ -56,7 +56,8 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
   without an earlier one. And after an error Linux doesn't move the position in the file. If the program then writes
   again, but less, the rest of the first write can stand behind it, unless the file is open with `O_APPEND`.
 - **Signal frames.** A program that changes the frame of a signal by hand, or returns from a signal with a frame that
-  Linux refuses.
+  Linux refuses. Also a program that moves the mapping `[vdso]` with `mremap`: Linux then returns from a handler through
+  the new place, our rules through the old one.
 - **Two types of cores.** On the GB10, only the Cortex-X925 keeps bits 28 to 31 of the register FPSR. When Linux moves a
   thread to a Cortex-A725, these bits become 0 and stay 0. Our rules and our Arm model keep them. Both also keep bit 13
   of FPCR, which neither type of core keeps. This matters only for a program that sets these bits itself. The fields LEN

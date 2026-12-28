@@ -524,6 +524,42 @@ static void remaps(void) {
     skip("mremap EINTR/EPERM","no mmap lock contention or sealed mappings",0);
 }
 
+// Mremap.lean: free pages below the stack are gaps in the old range. They stay, and the stack can still grow there.
+static ul stack_bottom(void) {
+    FILE *f=fopen("/proc/self/maps","r");
+    char line[512];
+    ul a=0,b=0;
+    if(!f) return 0;
+    while(fgets(line,sizeof(line),f)) if(strstr(line,"[stack]")) sscanf(line,"%lx-%lx",&a,&b);
+    fclose(f);
+    return a;
+}
+static void grow_stack(ul s, const char *label) {
+    volatile byte *q=(volatile byte *)(s-(1UL<<20));
+    q[0]=1;
+    ul now=stack_bottom();
+    ck(label,now!=0&&now<=s-(1UL<<20),(long)(s-now));
+}
+static void below_shrink(void) {
+    ul s=stack_bottom(),len=4UL<<20,at=s-len;
+    if(!s||map(at,P,RW,ANON|MAP_FIXED_NOREPLACE,(ul)-1,0)!=(long)at) { skip("mremap below the stack","no page there",0); return; }
+    long v=remap(at,len,P,0,0);
+    ck("mremap shrink over free stack pages: success",v==(long)at,v);
+    grow_stack(s,"mremap shrink: the stack still grows there");
+}
+static void below_fixed(void) {
+    ul s=stack_bottom(),len=4UL<<20,at=s-len;
+    if(!s||map(at,P,RW,ANON|MAP_FIXED_NOREPLACE,(ul)-1,0)!=(long)at) { skip("mremap below the stack","no page there",0); return; }
+    *(byte *)at=0x5a;
+    byte *d=anon_pages(len/P*P);
+    if(!d) return;
+    memset(d,0x64,len);
+    long v=remap(at,len,len,MREMAP_MAYMOVE|MREMAP_FIXED,PTR(d));
+    ck("mremap FIXED over free stack pages: success",v==(long)PTR(d),v);
+    ck("mremap FIXED: under a free stack page the new place stays",d[0]==0x5a&&all(d+P,len-P,0x64),d[len-P]);
+    grow_stack(s,"mremap FIXED: the stack still grows there");
+}
+
 static void limited(void) {
     struct rlimit original, lim;
     if(getrlimit(RLIMIT_AS,&original)<0) { skip("mmap ENOMEM","getrlimit refused",-errno); return; }
@@ -594,6 +630,8 @@ int main(void) {
     child("brk",heap);
     child("madvise",advice);
     child("mremap",remaps);
+    child("mremap shrink below the stack",below_shrink);
+    child("mremap FIXED below the stack",below_fixed);
     child("limits and mlockall",limited);
     if(fr>=0) close(fr);
     if(fw>=0) close(fw);
