@@ -8,12 +8,19 @@ mm/mremap.c:1965. Flags `MREMAP_MAYMOVE` 1, `MREMAP_FIXED` 2, `MREMAP_DONTUNMAP`
 (include/uapi/linux/mman.h:9-11). On success the call returns a page-aligned address `a`. Without
 `MAYMOVE` that is `old` without its top byte, because Linux takes the tag off the old address first
 (:1984) and returns it so (:1530, :1563, :1576). Under `FIXED` it is `new`;
-with a tag in `new` the call fails (:1977-1978, :1787). Every page of the old range must be recorded (EFAULT,
-:1725/:1741). The first `min` pages move: the page at `a + j` carries the region and the content
+with a tag in `new` the call fails (:1977-1978, :1787). The first `min` pages move: the page at `a + j` carries the region and the content
 the page at `old + j` had. A grown tail takes the permissions of the old mapping, and an anonymous
 tail reads as zero. Pages of the old range outside the new one leave the record, except under
-`DONTUNMAP`, where they stay recorded and read as zero (private anonymous only). Nothing outside the
-two ranges changes. The row says that an error changes nothing. That is not always true in Linux:
+`DONTUNMAP`, where they stay recorded. Private anonymous ones then read as zero; for other pages the row leaves the content
+open (a private mapping of a file shows the file again, measured on GB10). Nothing outside the two ranges changes.
+
+Gaps in the old range: the first page must be recorded (EFAULT, :1662-1663). A call that grows, or that has `DONTUNMAP`
+without `FIXED`, needs every page (:1722-1741), and `FIXED` with a smaller length needs every page that moves. All other
+calls ask no more (:1679-1681) and succeed over gaps (:1561-1563, :1826-1860; measured on GB10). At a gap nothing moves:
+what was at the new address before stays there. A gap is a page that isn't mapped: the record must hold every mapping of
+the old range. A special mapping counts as cut only where Linux has to cut it.
+
+The row says that an error changes nothing. That is not always true in Linux:
 with `MREMAP_FIXED` a failed call can already have removed the pages at the destination
 (mm/mremap.c:1372-1384), or moved the first of several mappings (measured on GB10). Don't use the
 row for a failed call with `MREMAP_FIXED`.
@@ -53,23 +60,31 @@ def mremapRow : CallRow LinuxK Nat := fun i r =>
         a.toNat % pageSize = 0 ∧ old.toNat % pageSize = 0 ∧ 0 < pn ∧
         (mayMove = false → a.toNat = old.toNat % 2 ^ 56) ∧ (fixed = true → a = new) ∧
         e.mapEdits = [oldRng, newRng] ∧
-        (∀ va, oldRng.ContainsT va → i.k.regions va ≠ none) ∧
+        ((0 < po → ∀ va, (⟨old, pageSize⟩ : Buffer).ContainsT va → i.k.regions va ≠ none) ∧
+          (po < pn ∨ (dontUnmap = true ∧ fixed = false) → ∀ va, oldRng.ContainsT va → i.k.regions va ≠ none) ∧
+          (fixed = true → pn < po → ∀ va, (⟨old, pn⟩ : Buffer).ContainsT va → i.k.regions va ≠ none)) ∧
         (po < pn ∨ dontUnmap = true → ∀ va r, oldRng.ContainsT va → i.k.regions va = some r →
           mremapMayExpand r.backing) ∧
-        (0 < po → ¬ specialSplitAt i.k old ∧ ¬ specialSplitAt i.k (old + BitVec.ofNat 64 po)) ∧
-        (pn < po → ¬ specialSplitAt i.k (old + BitVec.ofNat 64 pn)) ∧
+        (po < pn ∨ fixed = true ∨ dontUnmap = true → 0 < po →
+          ¬ specialSplitAt i.k old ∧ ¬ specialSplitAt i.k (old + BitVec.ofNat 64 po)) ∧
+        (pn < po → ¬ specialSplitAt i.k (old + BitVec.ofNat 64 pn) ∧
+          ¬ specialSplitAt i.k (old + BitVec.ofNat 64 po)) ∧
         ∃ rg st, e.k' = { i.k with regions := rg, stored := st } ∧
           (∀ va, ¬ oldRng.ContainsT va → ¬ newRng.ContainsT va →
             rg va = i.k.regions va ∧ st va = i.k.stored va) ∧
           (∀ j, j < po → j < pn → ∀ va, TagAlias (a + BitVec.ofNat 64 j) va →
-            rg va = i.k.regions (old + BitVec.ofNat 64 j) ∧
-            space.content e.k' u' va =
-              space.content i.k i.user (old + BitVec.ofNat 64 j)) ∧
+            (i.k.regions (old + BitVec.ofNat 64 j) ≠ none →
+              rg va = i.k.regions (old + BitVec.ofNat 64 j) ∧
+              space.content e.k' u' va = space.content i.k i.user (old + BitVec.ofNat 64 j)) ∧
+            (i.k.regions (old + BitVec.ofNat 64 j) = none →
+              rg va = i.k.regions va ∧ space.content e.k' u' va = space.content i.k i.user va)) ∧
           (∀ j, po ≤ j → j < pn → ∀ va, TagAlias (a + BitVec.ofNat 64 j) va →
             ∃ r0 b, i.k.regions old = some r0 ∧ rg va = some ⟨r0.perms, b⟩ ∧
             (r0.backing = .anon → b = .anon ∧ space.content e.k' u' va = some 0#8)) ∧
           (∀ va, oldRng.ContainsT va → ¬ newRng.ContainsT va →
-            (dontUnmap = true → rg va = i.k.regions va ∧ space.content e.k' u' va = some 0#8) ∧
+            (dontUnmap = true → rg va = i.k.regions va ∧
+              (∀ r, i.k.regions va = some r → r.backing = .anon → space.content e.k' u' va = some 0#8) ∧
+              (i.k.regions va = none → space.content e.k' u' va = space.content i.k i.user va)) ∧
             (dontUnmap = false → rg va = none ∧ st va = none ∧ u'.map va = none))
     | .err errno => errno ∈ mremapErrnos ∧ e.mapEdits = [] ∧ e.k' = i.k
 
