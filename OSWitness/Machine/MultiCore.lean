@@ -128,7 +128,9 @@ structure RealRun where
   (`userSide`: registers, EL0 mappings, EL0 memory) is compared with a model run (probe 5a); the
   Sail event log, cycle counts, choice state and memory outside the EL0 view are not. -/
   states : Nat → List State
-  /-- The bytes the execution wrote to stdout and stderr, in order. -/
+  /-- The bytes that this program itself wrote to stdout and stderr, in order. What anybody else writes to the same file or
+  terminal is not in it: another process, also a child, the terminal itself (an echo), or Linux on its own account (the
+  record of process accounting at the end of a program, kernel/acct.c:518-538). -/
   output : List (BitVec 8) × List (BitVec 8)
 
 end OSWitness.Machine

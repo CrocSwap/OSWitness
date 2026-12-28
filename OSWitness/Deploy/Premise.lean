@@ -274,7 +274,11 @@ def Stop.QuietOutsideCalls (z : Stop) : Prop :=
 /-- The recorded cause agrees with the stop for every reason. An exit prints nothing itself, and neither does a call that
 seccomp refuses with a kill. For a signal that ends the program this is said only at an entry that is no system call: in
 the middle of a `write`, bytes can be out already, and they are in `termOut`. Nothing is said for a program that ends
-while a call waits (`.wake`), or by a kill that is recorded without an entry (`.external`). -/
+while a call waits (`.wake`), or by a kill that is recorded without an entry (`.external`).
+
+This is for a program with one thread. With several, another thread can be in the middle of a write. And it counts on
+`notCovered`: Linux may still finish the work of `io_submit` or io_uring while the program exits, but the record of such a
+program ends at that call, so it never ends with an exit. -/
 def CauseOK (k : O.K) (tid : O.Tid) (z : Stop) : Prop :=
   match z.cause with
   | .exitCall => (∃ t, z.via = .entry t) ∧ (∃ code, z.reason = .exited code) ∧ z.termOut = ([], [])
