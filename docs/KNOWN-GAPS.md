@@ -35,6 +35,8 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
 - **Calls that wait.** A call that does a part of its work before it waits, for example a long write to a pipe. Linux
   shows this part at once, our rules only at the end of the call. And if a signal interrupts `FUTEX_LOCK_PI`, Linux can
   leave the bit `FUTEX_WAITERS` in the word before it starts the call again. Our rules say that nothing was written.
+- **`mremap` on memory that is marked as mergeable** (`MADV_MERGEABLE`). A signal can interrupt the call, and Linux
+  starts it again. Our rule for `mremap` has no such restart.
 - **Results that look like a restart.** If a signal waits when a call ends, Linux reads the low 32 bits of the result. If
   they are -512, -513, -514 or -516, it can start the call again, even if the call was complete. An address from `mmap` or
   `brk` or a place from `lseek` can look like that. In our rules the call is complete.
