@@ -20,6 +20,9 @@ calls ask no more (:1679-1681) and succeed over gaps (:1561-1563, :1826-1860; me
 what was at the new address before stays there. A gap is a page that isn't mapped: the record must hold every mapping of
 the old range. A special mapping counts as cut only where Linux has to cut it.
 
+An old length of 0 gives a second mapping of the same shared memory, and the old pages stay. Linux rounds a length above
+`2^64 - 4096` to 0 (`PAGE_ALIGN` in 64 bits), so it counts as 0 here, too (measured on GB10).
+
 The row says that an error changes nothing. That is not always true in Linux:
 with `MREMAP_FIXED` a failed call can already have removed the pages at the destination
 (mm/mremap.c:1372-1384), or moved the first of several mappings (measured on GB10). Don't use the
@@ -45,7 +48,7 @@ def mremapMayExpand (b : Backing) : Prop := b ≠ .vdso ∧ b ≠ .vvar ∧ ∀ 
 
 def mremapRow : CallRow LinuxK Nat := fun i r =>
   let old := i.args 0
-  let po := pageRound (i.args 1).toNat
+  let po := pageRound (i.args 1).toNat % 2 ^ 64
   let pn := pageRound (i.args 2).toNat
   let flags := i.args 3
   let new := i.args 4
