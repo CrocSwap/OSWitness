@@ -235,7 +235,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.mmapRow":
         "3c267926036a5b43d6b889cffa946a4f625593e8644b414c1d679a52defb53a4",
     "OSWitness.Linux.mremapRow":
-        "d0774baf754ba527eb8202efb628e050c338e5896d86161945ce0c94d3d15589",
+        "28db67af0905e13b4b4e5a4f26f8193e2c91de7ca6d6903f205d1940d6ec7a6f",
     "OSWitness.Linux.writeErrnos":
         "78cc69b0cd2aac536bbf4980de5e1103746990a61548340ae5c6bb8f4514fedf",
     "OSWitness.Linux.writeRow":
@@ -263,7 +263,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.VvarMapped":
         "cf72d5dcf03ee86e29e499e17dd850c6ea473e13fb613a3fa60bb7d3bcc58011",
     "OSWitness.Linux.munmapRow":
-        "f480cf7bfb0e57a3702bb95c7d1be809e3d2b4078ce9c62d3e407d16604e2538",
+        "c82af63376fb07290918c596026ab9f6262d4084195e05b4997797730fd1aec0",
     "OSWitness.Linux.madviseRow":
         "c85eb62ef0fd76aca23b86594c9805b9446ca1fa2f5c642221bfefde3ffebcc8",
     "OSWitness.Linux.openatRow":

@@ -25,10 +25,10 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
   changed itself shows the new bytes.
 - **Several threads,** if one opens or closes descriptors or changes the arguments while another one is in a call, or if
   they have different seccomp filters, or if one of them has got a descriptor table of its own with `close_range`.
-- **The stack.** A program that removes pages of its own stack, or a mapping that lies where the stack would grow,
-  because Linux then lets the stack grow there again and our rules don't. Also a program whose stack limit is raised by
-  another process, and `mprotect` with `PROT_GROWSDOWN`: Linux then changes the stack from its lowest page on, also
-  below the range that the call names.
+- **The stack.** A program that calls `mremap` or `munmap` on pages of its own stack, or removes a mapping that lies
+  where the stack would grow. Our record doesn't always know how far the stack has grown, and Linux lets the stack grow
+  again, also at the new place. Also a program whose stack limit is raised by another process, and `mprotect` with
+  `PROT_GROWSDOWN`: Linux then changes the stack from its lowest page on, also below the range that the call names.
 - **Child processes.** A program started with `vfork`, `posix_spawn` or `system` that changes the memory mappings or
   the program break, makes another child with `CLONE_PARENT`, or leaves a process behind that shares the memory.
 - **Calls that wait.** A call that does a part of its work before it waits, for example a long write to a pipe. Linux

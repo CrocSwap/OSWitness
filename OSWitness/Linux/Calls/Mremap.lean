@@ -22,6 +22,8 @@ the old range. A special mapping counts as cut only where Linux has to cut it.
 
 Free pages below the stack (`stackReserve`) are recorded, but for Linux they are gaps (measured on GB10). In the old range
 they don't move and stay reserve, as in `munmap`. A page that arrives in the reserve is no reserve any more, as in `mmap`.
+Don't use the row for a call on pages of the program's own stack: the record can still count pages as reserve that the
+stack has grown into, and Linux moves those (measured on GB10).
 
 An old length of 0 gives a second mapping of the same shared memory, and the old pages stay. Linux rounds a length above
 `2^64 - 4096` to 0 (`PAGE_ALIGN` in 64 bits), so it counts as 0 here, too (measured on GB10).
