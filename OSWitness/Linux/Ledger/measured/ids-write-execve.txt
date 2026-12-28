@@ -1,4 +1,4 @@
-Linux 7.0.0-1019-nvidia aarch64, 2026-12-27
+Linux 7.0.0-1019-nvidia aarch64, 2026-12-28
 ok  getuid: the whole register is the id                                   1002
 ok  getresuid: 0, three ids written                                        0
 ok  getresuid, second address bad: EFAULT                                  -14
@@ -22,6 +22,21 @@ ok  getgroups(1) with more groups: EINVAL                                  -22
 ok  getgroups(-1): EINVAL                                                  -22
 ok  getgroups, bad address: EFAULT                                         -14
 ok  setgroups without rights: EPERM                                        -1
+ok  setuid(own): 0, all ids as before                                      0
+ok  setuid(0): EPERM, all ids as before                                    -1
+ok  setuid(-1): EINVAL, all ids as before                                  -22
+ok  setgid(own): 0, all ids as before                                      0
+ok  setgid(0): EPERM, all ids as before                                    -1
+ok  setgid(-1): EINVAL, all ids as before                                  -22
+ok  setreuid(own,own): 0, all ids as before                                0
+ok  setreuid(-1,0): EPERM, all ids as before                               -1
+ok  setregid(own,own): 0, all ids as before                                0
+ok  setregid(0,-1): EPERM, all ids as before                               -1
+ok  setresuid(own three times): 0, all ids as before                       0
+ok  setresuid(own,own,0): EPERM, all ids as before                         -1
+ok  setresgid(own three times): 0, all ids as before                       0
+ok  setresgid(0,own,own): EPERM, all ids as before                         -1
+ok  setgroups(0): EPERM, all ids as before                                 -1
 ok  new user namespace: getuid gives 65534                                 65534
 --  uid_map can't be written here: errno 1, not measured
 ok  madvise(DONTNEED with an upper bit set): 0                             0

@@ -63,12 +63,13 @@ def IdsChange (k : LinuxK) (tid : Nat) (R : Ids → Ids → Prop) (k' : LinuxK) 
       | none => new = none
       | some c => ∃ c', new = some c' ∧ R c c'
 
-/-- A call that sets ids: 0 and the change, or an error and no change. -/
+/-- A call that sets ids: 0 and the change, or an error and no change. An error is a number from 1 to 4095, so a program
+that gets 0 knows that the change was made (`setIds_zero`), unless a seccomp filter answers in place of the call. -/
 def setIdsRow (R : CallInput LinuxK Nat → Ids → Ids → Prop) : CallRow LinuxK Nat := fun i r =>
   ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧ e.writes = [] ∧
     match e.ret with
     | .ok v => v = 0 ∧ IdsChange i.k i.tid (R i) e.k'
-    | .err _ => e.k' = i.k
+    | .err n => n ∈ anyErrno ∧ e.k' = i.k
 
 /-- The change concerns the user ids only. -/
 def OnUser (R : IdSet → IdSet → Prop) (c c' : Ids) : Prop := R c.user c'.user ∧ c'.group = c.group ∧ c'.groups = c.groups

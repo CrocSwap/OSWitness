@@ -315,7 +315,7 @@ private theorem setIdsRow_good (R : CallInput LinuxK Nat → Ids → Ids → Pro
   cases hd
   rcases hret : e.ret with v | n <;> rw [hret] at hm
   · exact good_of_tame hf (idsChange_tame hm.2)
-  · exact good_of_eq hf hm
+  · exact good_of_eq hf hm.2
 
 private theorem setFsRow_good (get : Ids → BitVec 32) (R : CallInput LinuxK Nat → Ids → Ids → Prop) :
     RowGoodT false (setFsRow get R) := by

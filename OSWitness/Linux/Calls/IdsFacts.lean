@@ -8,7 +8,8 @@ public import OSWitness.Linux.Calls.Table
 * `setresuid(x, x, x)` and `setresgid(x, x, x)` with `x ≠ -1`, if they succeed, leave no other id
   (`setresuid_drops`, `setresgid_drops`), and `setgroups(0, _)` leaves no further group (`setgroups_none`).
 * `setuid(x)` alone is not enough: without the capability, the old saved id may stay (`setuid_may_keep_saved`).
-* After an error, all ids are as before, so a program must look at the result (`setIds_error`).
+* After an error, all ids are as before, so a program must look at the result (`setIds_error`). If the result is 0, the
+  change was made (`setIds_zero`), unless a seccomp filter answers in place of the call.
 -/
 @[expose] public section
 namespace OSWitness.Linux
@@ -28,7 +29,23 @@ variable {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide} {v :
 theorem setIds_error {R : CallInput LinuxK Nat → Ids → Ids → Prop} {n : Nat} (h : setIdsRow R i (.done e u'))
     (err : e.ret = .err n) : e.k' = i.k := by
   obtain ⟨e', u'', hd, -, -, -, hm⟩ := h
-  cases hd; rw [err] at hm; exact hm
+  cases hd; rw [err] at hm; exact hm.2
+
+/-- If the program gets 0, the ids have changed by `R`: no error looks like 0. This is about the call itself. A seccomp
+filter that answers 0 in place of the call changes no ids, and this row doesn't apply. -/
+theorem setIds_zero {R : CallInput LinuxK Nat → Ids → Ids → Prop} (h : setIdsRow R i (.done e u'))
+    (zero : e.ret.x0 = 0#64) : IdsChange i.k i.tid (R i) e.k' := by
+  obtain ⟨e', u'', hd, -, -, -, hm⟩ := h
+  cases hd
+  cases hret : e.ret with
+  | ok v => rw [hret] at hm; exact hm.2
+  | err n =>
+    rw [hret] at hm zero
+    have range := List.mem_range'_1.mp hm.1
+    have z : BitVec.ofNat 64 n = 0#64 := by simpa [Ret.x0] using zero
+    have m := congrArg BitVec.toNat z
+    simp only [BitVec.toNat_ofNat] at m
+    omega
 
 /-- After success the ids of the thread have changed by `R`, and those of the others are as before. -/
 theorem setIds_ok {R : CallInput LinuxK Nat → Ids → Ids → Prop} (h : setIdsRow R i (.done e u')) (ok : e.ret = .ok v)

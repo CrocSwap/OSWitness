@@ -42,6 +42,15 @@ static int ids(void) { bad=0; ul u=getuid(), g=getgid(); ui r[3]={7,7,7}; long v
   ck("  nothing written behind the list", l[n]==0x07070707u, l[n]); if (n>1) { v=sc(158,1,(ul)l,0); ck("getgroups(1) with more groups: EINVAL", v==-EINVAL, v); }
   v=sc(158,ALL,(ul)l,0); ck("getgroups(-1): EINVAL", v==-EINVAL, v); if (n) { v=sc(158,64,8,0); ck("getgroups, bad address: EFAULT", v==-EFAULT, v); }
   v=sc(159,0,0,0); ck("setgroups without rights: EPERM", v==-EPERM, v); return bad; }
+static int same(ui *x) { ui y[7]; sc(148,(ul)&y[0],(ul)&y[1],(ul)&y[2]); sc(150,(ul)&y[3],(ul)&y[4],(ul)&y[5]); y[6]=(ui)sc(158,0,0,0); int s=!memcmp(x,y,sizeof y); memcpy(x,y,sizeof y); return s; }
+static int sets(void) { bad=0; ul u=getuid(), g=getgid(); ui x[7]={0}; same(x);
+  const struct { const char *w; long n; ul a,b,c; long want; } t[]={ // ids after each call: as before, also after a success, because it asks for the own ids
+    {"setuid(own): 0",146,u,0,0,0}, {"setuid(0): EPERM",146,0,0,0,-EPERM}, {"setuid(-1): EINVAL",146,ALL,0,0,-EINVAL},
+    {"setgid(own): 0",144,g,0,0,0}, {"setgid(0): EPERM",144,0,0,0,-EPERM}, {"setgid(-1): EINVAL",144,ALL,0,0,-EINVAL},
+    {"setreuid(own,own): 0",145,u,u,0,0}, {"setreuid(-1,0): EPERM",145,ALL,0,0,-EPERM}, {"setregid(own,own): 0",143,g,g,0,0}, {"setregid(0,-1): EPERM",143,0,ALL,0,-EPERM},
+    {"setresuid(own three times): 0",147,u,u,u,0}, {"setresuid(own,own,0): EPERM",147,u,u,0,-EPERM},
+    {"setresgid(own three times): 0",149,g,g,g,0}, {"setresgid(0,own,own): EPERM",149,0,g,g,-EPERM}, {"setgroups(0): EPERM",159,0,0,0,-EPERM} };
+  for (ul k=0;k<sizeof t/sizeof *t;k++) { char w[80]; long v=sc(t[k].n,t[k].a,t[k].b,t[k].c); snprintf(w,sizeof w,"%s, all ids as before",t[k].w); int s=same(x); ck(w, v==t[k].want&&s, v); } return bad; }
 static int ns(void) { bad=0; ul u=getuid(); long v=sc(97,CLONE_NEWUSER,0,0); if (v) { printf("--  unshare(CLONE_NEWUSER) is refused here: %ld, not measured\n", v); return 0; }
   v=sc(174,0,0,0); ck("new user namespace: getuid gives 65534", v==65534, v); int f=open("/proc/self/uid_map",O_WRONLY); char b[64]; int n=sprintf(b,"5 %lu 1",u);
   if (f<0||write(f,b,n)!=n) { printf("--  uid_map can't be written here: errno %d, not measured\n", errno); return bad; } v=sc(174,0,0,0); ck("  after the mapping is written: the mapped number", v==5, v); return bad; }
@@ -61,5 +70,5 @@ static int ex(void) { bad=0; if (mkdir("d",0700)&&errno!=EEXIST) return 1; int f
 static int ex0(void) { char *e[]={"MEAS=1",0}; long v=sc(221,(ul)"/proc/self/exe",0,(ul)e); ck("execve with argv = 0", 0, v); return 1; }
 int main(int argc, char **argv, char **envp) {
   if (envp[0]&&!strcmp(envp[0],"MEAS=1")) { ck("execve with argv = 0: the new program gets one empty text", argc==1&&argv[0][0]==0&&!envp[1], argc); return bad; }
-  setvbuf(stdout,0,_IOLBF,0); child("ids",ids); child("namespace",ns); child("madvise",adv); child("write",wr); child("execve",ex); child("execve, no arguments",ex0);
+  setvbuf(stdout,0,_IOLBF,0); child("ids",ids); child("sets",sets); child("namespace",ns); child("madvise",adv); child("write",wr); child("execve",ex); child("execve, no arguments",ex0);
   printf("%s, %d bad\n", bad?"NOT AS EXPECTED":"all as expected", bad); return bad!=0; }
