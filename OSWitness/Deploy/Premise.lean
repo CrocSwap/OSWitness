@@ -267,17 +267,25 @@ def Endpoint (tid : O.Tid) (effects : O.K → O.Tid → Stop → Prop) (k : O.K)
       effects k tid z ∧ (∀ a, ¬ z.writes a → z.finalMem[a]? = z.pre.mem[a]?) ∧
       z.output = x.output
 
-/-- The recorded cause agrees with the stop for every reason. -/
+/-- If the program ends at an entry that is no system call (a fault or an interrupt), the end prints nothing. -/
+def Stop.QuietOutsideCalls (z : Stop) : Prop :=
+  ∀ t, z.via = .entry t → ¬ SvcEntry z.pre t → z.termOut = ([], [])
+
+/-- The recorded cause agrees with the stop for every reason. An exit prints nothing itself, and neither does a call that
+seccomp refuses with a kill. For a signal that ends the program this is said only at an entry that is no system call: in
+the middle of a `write`, bytes can be out already, and they are in `termOut`. Nothing is said for a program that ends
+while a call waits (`.wake`), or by a kill that is recorded without an entry (`.external`). -/
 def CauseOK (k : O.K) (tid : O.Tid) (z : Stop) : Prop :=
   match z.cause with
-  | .exitCall => (∃ t, z.via = .entry t) ∧ ∃ code, z.reason = .exited code
+  | .exitCall => (∃ t, z.via = .entry t) ∧ (∃ code, z.reason = .exited code) ∧ z.termOut = ([], [])
   | .seccompKill => ∃ t, z.via = .entry t ∧ SvcEntry z.pre t ∧
       O.SvcEvent (userSide t) k tid (.terminal z.reason) ∧
       (O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killThread ∨
        O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killProcess ∨
-       ∃ sig, O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killBySignal sig)
-  | .externalKill => ∃ sig, O.exits.externalKill k sig ∧ z.reason = O.killedBy sig
-  | .fatalSignal => ∃ sig core, z.reason = .killed sig core
+       ∃ sig, O.calls.seccomp k (callNr (userSide t)) (callArgs (userSide t)) = .killBySignal sig) ∧
+      z.termOut = ([], [])
+  | .externalKill => (∃ sig, O.exits.externalKill k sig ∧ z.reason = O.killedBy sig) ∧ z.QuietOutsideCalls
+  | .fatalSignal => (∃ sig core, z.reason = .killed sig core) ∧ z.QuietOutsideCalls
   | .notCovered => ∃ t, z.via = .entry t ∧ SvcEntry z.pre t ∧ z.reason = .notCovered ∧
       O.SvcEvent (userSide t) k tid (.terminal z.reason) ∧ (∀ p, ¬ z.writes p) ∧ z.termOut = ([], [])
   | .replaced => ∃ t, z.via = .entry t ∧ SvcEntry z.pre t ∧ (∃ path argv envp, z.reason = .replaced path argv envp) ∧

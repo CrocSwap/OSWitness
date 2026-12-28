@@ -81,6 +81,40 @@ theorem EndpointF.frame {termFP : O.K → O.Tid → Nat → Prop} {tid : O.Tid} 
     (∀ p, z.writes p → termFP k tid p) ∧ ∀ a, ¬ z.writes a → z.finalMem[a]? = z.pre.mem[a]? :=
   ⟨h.2.2.1, h.1.2.2.2.1⟩
 
+/-- If a program ends by its own exit or by a seccomp kill, its whole output was there before the end. -/
+theorem EndpointF.quiet_exit {termFP : O.K → O.Tid → Nat → Prop} {tid : O.Tid} {k : O.K}
+    {s : State} {x : RealRun} {z : Stop} (h : EndpointF O real termFP tid k s x (some z))
+    (c : z.cause = .exitCall ∨ z.cause = .seccompKill) : x.output = O.Output k := by
+  have q : z.termOut = ([], []) := by
+    have hc := h.2.2.2
+    unfold CauseOK at hc
+    rcases c with c | c <;> simp only [c] at hc
+    · exact hc.2.2
+    · obtain ⟨_, -, -, -, -, q⟩ := hc; exact q
+  rw [EndpointF.output O real h, q]; simp
+
+/-- If a signal ends the program at an entry that is no system call, its whole output was there before. -/
+theorem EndpointF.quiet_signal {termFP : O.K → O.Tid → Nat → Prop} {tid : O.Tid} {k : O.K}
+    {s t : State} {x : RealRun} {z : Stop} (h : EndpointF O real termFP tid k s x (some z))
+    (c : z.cause = .externalKill ∨ z.cause = .fatalSignal) (via : z.via = .entry t) (no : ¬ SvcEntry z.pre t) :
+    x.output = O.Output k := by
+  have q : z.termOut = ([], []) := by
+    have hc := h.2.2.2
+    unfold CauseOK at hc
+    rcases c with c | c <;> simp only [c] at hc <;> exact hc.2 t via no
+  rw [EndpointF.output O real h, q]; simp
+
+/-- Fixed test. A signal that ends the program in a system call may leave bytes that the call has printed already. -/
+theorem CauseOK.bytes_in_call {k : O.K} {tid : O.Tid} {z : Stop} {t : State} (b : List (BitVec 8) × List (BitVec 8))
+    (h : CauseOK O k tid z) (c : z.cause = .fatalSignal) (via : z.via = .entry t) (svc : SvcEntry z.pre t) :
+    CauseOK O k tid { z with termOut := b } := by
+  unfold CauseOK at h ⊢
+  simp only [c] at h ⊢
+  refine ⟨h.1, fun t' via' no => ?_⟩
+  have e : StopSource.entry t = .entry t' := via.symm.trans via'
+  cases e
+  exact absurd svc no
+
 /-! ## F4 · `restart_syscall` cannot reach its row under the deployed filter -/
 
 variable {fa : List (List Nat) → Nat → (Fin 6 → BitVec 64) → SeccompAction} {prog : List Nat}

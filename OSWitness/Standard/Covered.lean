@@ -219,14 +219,14 @@ theorem cause_notCovered {O : OSContract} {k : O.K} {tid : O.Tid} {z : Stop} (h 
     z.cause = .notCovered ↔ z.reason = .notCovered := by
   unfold CauseOK at h
   split at h <;> rename_i hc <;> rw [hc]
-  · obtain ⟨-, _, hr⟩ := h; simp [hr]
-  · obtain ⟨t, -, -, he, hs⟩ := h
+  · obtain ⟨-, ⟨_, hr⟩, -⟩ := h; simp [hr]
+  · obtain ⟨t, -, -, he, hs, -⟩ := h
     refine ⟨nofun, fun hr => ?_⟩
     rw [hr] at he
     unfold OSContract.SvcEvent at he
     rcases hs with hs | hs | ⟨_, hs⟩ <;> rw [hs] at he <;> cases he
-  · obtain ⟨_, -, hr⟩ := h; simp [hr, OSContract.killedBy]
-  · obtain ⟨_, _, hr⟩ := h; simp [hr]
+  · obtain ⟨⟨_, -, hr⟩, -⟩ := h; simp [hr, OSContract.killedBy]
+  · obtain ⟨⟨_, _, hr⟩, -⟩ := h; simp [hr]
   · obtain ⟨_, -, -, hr, -⟩ := h; simp [hr]
   · obtain ⟨_, -, -, ⟨_, _, _, hr⟩, -⟩ := h; simp [hr]
 
