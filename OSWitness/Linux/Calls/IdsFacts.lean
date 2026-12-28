@@ -5,8 +5,8 @@ public import OSWitness.Linux.Calls.Table
 # User and group ids: numbers, and what a program that gives up its rights gets
 
 * Each of the 17 numbers stands in one list only.
-* `setresuid(x, x, x)` and `setresgid(x, x, x)`, if they succeed, leave no other id (`setresuid_drops`,
-  `setresgid_drops`), and `setgroups(0, _)` leaves no further group (`setgroups_none`).
+* `setresuid(x, x, x)` and `setresgid(x, x, x)` with `x ≠ -1`, if they succeed, leave no other id
+  (`setresuid_drops`, `setresgid_drops`), and `setgroups(0, _)` leaves no further group (`setgroups_none`).
 * `setuid(x)` alone is not enough: without the capability, the old saved id may stay (`setuid_may_keep_saved`).
 * After an error, all ids are as before, so a program must look at the result (`setIds_error`).
 -/
@@ -49,7 +49,7 @@ private theorem all_three {x : BitVec 32} {a b : IdSet} (real : x ≠ noId) (h :
   simp only at hr he hs hf
   rw [hr, he, hs, hf]
 
-/-- `setresuid(x, x, x)` with success: no other user id is left. -/
+/-- `setresuid(x, x, x)` with `x ≠ -1` and success: no other user id is left. -/
 theorem setresuid_drops (h : setresuidRow i (.done e u')) (ok : e.ret = .ok v) (known : i.k.ids i.tid = some c)
     (real : idArg (i.args 0) ≠ noId) (h1 : idArg (i.args 1) = idArg (i.args 0)) (h2 : idArg (i.args 2) = idArg (i.args 0)) :
     ∃ c', e.k'.ids i.tid = some c' ∧ c'.group = c.group ∧ c'.groups = c.groups ∧
@@ -58,7 +58,7 @@ theorem setresuid_drops (h : setresuidRow i (.done e u')) (ok : e.ret = .ok v) (
   rw [h1, h2] at hu
   exact ⟨c', hc, hg, hl, all_three real hu⟩
 
-/-- `setresgid(x, x, x)` with success: no other group id is left, but for the list of further groups. -/
+/-- `setresgid(x, x, x)` with `x ≠ -1` and success: no other group id is left, except the further groups. -/
 theorem setresgid_drops (h : setresgidRow i (.done e u')) (ok : e.ret = .ok v) (known : i.k.ids i.tid = some c)
     (real : idArg (i.args 0) ≠ noId) (h1 : idArg (i.args 1) = idArg (i.args 0)) (h2 : idArg (i.args 2) = idArg (i.args 0)) :
     ∃ c', e.k'.ids i.tid = some c' ∧ c'.user = c.user ∧ c'.groups = c.groups ∧

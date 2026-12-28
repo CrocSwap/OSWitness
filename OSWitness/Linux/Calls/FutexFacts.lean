@@ -3,7 +3,7 @@ module
 public import OSWitness.Linux.Calls.Futex
 /-!
 # `futex`: non-vacuity (A-F11). No `K` admits a `FUTEX_WAIT` that blocks while the word differs
-from `val`, nor a dispatched-but-unknown command other than ENOSYS (F7).
+from `val`, nor an undispatched untimed command returning an error other than ENOSYS.
 -/
 @[expose] public section
 namespace OSWitness.Linux

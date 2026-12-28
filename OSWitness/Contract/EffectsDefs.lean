@@ -103,14 +103,14 @@ def MapConfinedRes (rs : List Buffer) (m m' : VA → Option MapEntry) : Prop :=
   ∀ va, ¬ InBuffersT rs va →
     m va = none ∨ m' va = none ∨ ∃ e e', m va = some e ∧ m' va = some e' ∧ SameUpToHW e e'
 
-/-- The frame rule for a completed call: X0 is the return, the other registers (including the
-return PC) are kept. Memory changes only in `writes` and mappings only in `mapEdits`, up to
-residency changes during the call (a page the call touches is faulted in, or a page is
-reclaimed; ledger F1, D1568). The regions and the content the process owns are kept outside them
-(`CallOutcome`: `RegionsConfined` and content through `stored`).
-Not covered: a program that has mapped the same shared memory twice; a call that writes into one mapping
-changes the other, too. Not covered: buffers registered with userfaultfd for kernel faults, where a call can
-wait after it has written a part (fs/userfaultfd.c:431-543). On GB10 only root can do that (D4701). -/
+/-- The frame rule for a completed call: X0 is the return, `PSTATE.SSBS` is set if `e.ssbs` is `some`, and the other
+registers (including the return PC) are kept. Memory changes only in `writes` (and its top-byte aliases) and
+mappings only in `mapEdits` (and its top-byte aliases), up to residency changes (a page faulted in or reclaimed) and
+hardware AF/DBM map updates. The regions and the content the process owns are kept outside them (`CallOutcome`:
+`RegionsConfined` and content through `stored`). Not covered: a program that has mapped the same shared memory
+twice; a call that writes into one mapping changes the other, too. Not covered: buffers registered with userfaultfd
+for kernel faults, where a call can wait after it has written a part (fs/userfaultfd.c:431-543). On GB10 only root
+can do that (D4701). -/
 def CallEffect.FramedSsbs {K : Type} (e : CallEffect K) (u u' : UserSide) : Prop :=
   u'.regs = { e.ret.regs u.regs with ssbs := e.ssbs.getD u.regs.ssbs } ∧
     MemConfinedRes e.writes u.mem u'.mem ∧ MapConfinedRes e.mapEdits u.map u'.map

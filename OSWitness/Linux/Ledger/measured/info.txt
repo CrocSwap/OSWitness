@@ -1,0 +1,276 @@
+ok    syscall 113: pending signals unchanged                             0
+ok  clock_gettime(MONOTONIC|HI): 0                                       0
+ok  clock_gettime 16-byte frame                                          0
+ok  sample changed: clock_gettime 16-byte frame                          0
+ok    syscall 113: pending signals unchanged                             0
+ok  clock_gettime invalid clock: EINVAL                                  -22
+ok  clock_gettime error frame                                            0
+ok    syscall 113: pending signals unchanged                             0
+ok  clock_gettime NULL: EFAULT                                           -14
+ok    syscall 113: pending signals unchanged                             0
+ok  clock_gettime disabled aux 16: ENODEV                                -19
+ok  clock_gettime aux frame                                              0
+ok    syscall 114: pending signals unchanged                             0
+ok  clock_getres(MONOTONIC|HI): 0                                        0
+ok  clock_getres 16-byte frame                                           0
+ok  sample changed: clock_getres 16-byte frame                           0
+ok    syscall 114: pending signals unchanged                             0
+ok  clock_getres NULL: 0                                                 0
+ok    syscall 114: pending signals unchanged                             0
+ok  clock_getres invalid clock: EINVAL                                   -22
+ok  clock_getres error frame                                             0
+ok    syscall 114: pending signals unchanged                             0
+ok  clock_getres invalid pointer: EFAULT                                 -14
+ok    syscall 114: pending signals unchanged                             0
+ok  clock_getres aux 16: 0                                               0
+ok  clock_getres aux frame                                               0
+ok  sample changed: clock_getres aux frame                               0
+ok    syscall 160: pending signals unchanged                             0
+ok  uname: 0                                                             0
+ok  uname 390-byte frame                                                 0
+ok  sample changed: uname 390-byte frame                                 0
+ok    syscall 160: pending signals unchanged                             0
+ok  uname bad output: EFAULT                                             -14
+ok    syscall 165: pending signals unchanged                             0
+ok  getrusage SELF|HI: 0                                                 0
+ok  getrusage 144-byte frame                                             0
+ok  sample changed: getrusage 144-byte frame                             0
+ok    syscall 165: pending signals unchanged                             0
+ok  getrusage CHILDREN|HI: 0                                             0
+ok  getrusage children frame                                             0
+ok  sample changed: getrusage children frame                             0
+ok    syscall 165: pending signals unchanged                             0
+ok  getrusage invalid selector: EINVAL                                   -22
+ok  getrusage error frame                                                0
+ok    syscall 165: pending signals unchanged                             0
+ok  getrusage bad output: EFAULT                                         -14
+ok    syscall 168: pending signals unchanged                             0
+ok  getcpu both outputs: 0                                               0
+ok  getcpu cpu frame                                                     0
+ok  sample changed: getcpu cpu frame                                     0
+ok  getcpu node frame                                                    0
+ok  sample changed: getcpu node frame                                    0
+ok    syscall 168: pending signals unchanged                             0
+ok  getcpu NULL node: 0                                                  0
+ok  getcpu cpu frame with NULL node                                      0
+ok  sample changed: getcpu cpu frame with NULL node                      0
+ok  getcpu unused argument unchanged                                     0
+ok    syscall 168: pending signals unchanged                             0
+ok  getcpu NULL cpu: 0                                                   0
+ok  getcpu node frame with NULL cpu                                      0
+ok  sample changed: getcpu node frame with NULL cpu                      0
+ok    syscall 168: pending signals unchanged                             0
+ok  getcpu NULL both: 0                                                  0
+ok    syscall 168: pending signals unchanged                             0
+ok  getcpu bad node: EFAULT                                              -14
+ok  getcpu partial error frame                                           0
+ok    syscall 168: pending signals unchanged                             0
+ok  getcpu bad cpu: EFAULT                                               -14
+ok    syscall 172: pending signals unchanged                             0
+ok  getpid: own group id                                                 562884
+ok    syscall 178: pending signals unchanged                             0
+ok  gettid: own single-thread id                                         562884
+ok    syscall 179: pending signals unchanged                             0
+ok  sysinfo: 0                                                           0
+ok  sysinfo 112-byte frame                                               0
+ok  sample changed: sysinfo 112-byte frame                               0
+ok    syscall 179: pending signals unchanged                             0
+ok  sysinfo bad output: EFAULT                                           -14
+ok    syscall 278: pending signals unchanged                             0
+ok  getrandom flags|HI: 32                                               32
+ok  getrandom 32-byte frame                                              0
+ok    syscall 278: pending signals unchanged                             0
+ok  getrandom zero count: 0                                              0
+ok  getrandom zero count writes none                                     0
+ok    syscall 278: pending signals unchanged                             0
+ok  getrandom invalid flags: EINVAL                                      -22
+ok  getrandom error frame                                                0
+ok    syscall 278: pending signals unchanged                             0
+ok  getrandom bad output: EFAULT                                         -14
+--  getrandom EINTR/EAGAIN on unready pool                               do not deplete entropy or force unready pool
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 own NOFILE|HI read: 0                                      0
+ok  prlimit64 old-limit frame                                            0
+ok  sample changed: prlimit64 old-limit frame                            0
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 no outputs: 0                                              0
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 invalid resource: EINVAL                                   -22
+ok  prlimit64 invalid resource frame                                     0
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 nonexistent pid: ESRCH                                     -3
+ok  prlimit64 nonexistent pid frame                                      0
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 bad input: EFAULT                                          -14
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 bad output: EFAULT                                         -14
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 soft > hard: EINVAL                                        -22
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 initial CORE frame                                         0
+ok  sample changed: prlimit64 initial CORE frame                         0
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 lower own soft limit: 0                                    0
+ok  prlimit64 lowering output frame                                      0
+ok  prlimit64 old soft and hard values                                   500000
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 query after lower: 0                                       0
+ok  prlimit64 readback frame                                             0
+ok  prlimit64 observed lower limit                                       64
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 other limit read: 0                                        0
+ok  prlimit64 other limit frame                                          0
+ok  prlimit64 unrelated core limit unchanged                             0
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 lowering with bad old pointer: EFAULT                      -14
+ok    syscall 261: pending signals unchanged                             0
+ok  prlimit64 read after EFAULT: 0                                       0
+ok  prlimit64 read after EFAULT frame                                    0
+ok  prlimit64 EFAULT after setting: new soft limit                       63
+--  prlimit64 EPERM/EACCES on other process                              no operation on another process
+ok    syscall 120: pending signals unchanged                             0
+ok  sched_getscheduler own pid|HI: OTHER                                 0
+ok    syscall 120: pending signals unchanged                             0
+ok  sched_getscheduler negative pid: EINVAL                              -22
+ok    syscall 120: pending signals unchanged                             0
+ok  sched_getscheduler nonexistent pid: ESRCH                            -3
+ok    syscall 121: pending signals unchanged                             0
+ok  sched_getparam own pid|HI: 0                                         0
+ok  sched_getparam 4-byte frame                                          0
+ok  OTHER priority                                                       0
+ok    syscall 121: pending signals unchanged                             0
+ok  sched_getparam negative pid: EINVAL                                  -22
+ok  sched_getparam EINVAL frame                                          0
+ok    syscall 121: pending signals unchanged                             0
+ok  sched_getparam nonexistent pid: ESRCH                                -3
+ok  sched_getparam ESRCH frame                                           0
+ok    syscall 121: pending signals unchanged                             0
+ok  sched_getparam bad output: EFAULT                                    -14
+ok    syscall 119: pending signals unchanged                             0
+ok  sched_setscheduler original policy|HI: 0                             0
+ok  sched_setscheduler input unchanged                                   0
+ok    syscall 119: pending signals unchanged                             0
+ok  sched_setscheduler invalid policy: EINVAL                            -22
+ok    syscall 119: pending signals unchanged                             0
+ok  sched_setscheduler nonexistent pid: ESRCH                            -3
+ok    syscall 119: pending signals unchanged                             0
+ok  sched_setscheduler bad param: EFAULT                                 -14
+ok    syscall 119: pending signals unchanged                             0
+ok  sched_setscheduler own child to IDLE: 0                              0
+ok    syscall 119: pending signals unchanged                             0
+ok  sched_setscheduler leave IDLE: EPERM                                 -1
+ok    syscall 123: pending signals unchanged                             0
+ok  sched_getaffinity pid/size|HI: 8 bytes on this machine               8
+ok  sched_getaffinity 512-byte accessible frame                          0
+ok  sched_getaffinity observed extent                                    0
+ok  affinity output present                                              8
+ok    syscall 122: pending signals unchanged                             0
+ok  sched_setaffinity unchanged allowed CPUs: 0                          0
+ok  sched_setaffinity mask unchanged                                     0
+ok  sched_setaffinity input frame                                        0
+ok    syscall 123: pending signals unchanged                             0
+ok  affinity readback                                                    8
+ok  affinity readback frame                                              0
+ok    syscall 123: pending signals unchanged                             0
+ok  sched_getaffinity zero size: EINVAL                                  -22
+ok  sched_getaffinity zero size frame                                    0
+ok    syscall 123: pending signals unchanged                             0
+ok  sched_getaffinity bad mask: EFAULT                                   -14
+ok    syscall 123: pending signals unchanged                             0
+ok  sched_getaffinity nonexistent pid: ESRCH                             -3
+ok  sched_getaffinity ESRCH frame                                        0
+ok    syscall 122: pending signals unchanged                             0
+ok  sched_setaffinity bad mask: EFAULT                                   -14
+ok    syscall 122: pending signals unchanged                             0
+ok  sched_setaffinity empty mask: EINVAL                                 -22
+ok    syscall 122: pending signals unchanged                             0
+ok  sched_setaffinity nonexistent pid: ESRCH                             -3
+ok    syscall 124: pending signals unchanged                             0
+ok  sched_yield: 0                                                       0
+ok    syscall 126: pending signals unchanged                             0
+ok  sched_get_priority_min OTHER|HI: 0                                   0
+ok    syscall 125: pending signals unchanged                             0
+ok  sched_get_priority_max OTHER|HI: 0                                   0
+ok    syscall 126: pending signals unchanged                             0
+ok  sched_get_priority_min FIFO|HI: 1                                    1
+ok    syscall 125: pending signals unchanged                             0
+ok  sched_get_priority_max FIFO|HI: 99                                   99
+ok    syscall 126: pending signals unchanged                             0
+ok  sched_get_priority_min invalid policy: EINVAL                        -22
+ok    syscall 125: pending signals unchanged                             0
+ok  sched_get_priority_max invalid policy: EINVAL                        -22
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_DUMPABLE|HI 0: 0                                           0
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl GET_DUMPABLE after set 0                                       0
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_DUMPABLE X1=1|HI: EINVAL                                   -22
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_DUMPABLE 1: 0                                              0
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl GET_DUMPABLE after set 1                                       1
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_DUMPABLE invalid: EINVAL                                   -22
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl GET_DUMPABLE after error unchanged                             1
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_NO_NEW_PRIVS X1=1|HI: EINVAL                               -22
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_NO_NEW_PRIVS nonzero X2: EINVAL                            -22
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_NO_NEW_PRIVS|HI: 0                                         0
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl GET_NO_NEW_PRIVS: 1                                            1
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_NO_NEW_PRIVS invalid zero: EINVAL                          -22
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl GET_NO_NEW_PRIVS after error: 1                                1
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_THP_DISABLE|HI: 0                                          0
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_THP_DISABLE invalid reserved arg: EINVAL                   -22
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_THP_DISABLE 0: 0                                           0
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl GET_TAGGED_ADDR_CTRL|HI: initial zero                          0
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl GET_TAGGED_ADDR_CTRL reserved arg: EINVAL                      -22
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl GET_NAME|HI: 0                                                 0
+ok  GET_NAME observed 16-byte frame                                      0
+ok  GET_NAME has terminator                                              0
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl GET_NAME invalid pointer: EFAULT                               -14
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl invalid option: EINVAL                                         -22
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_SPEC invalid selector: ENODEV                              -19
+ok    syscall 167: pending signals unchanged                             0
+ok  prctl SET_SPEC invalid control: ERANGE                               -34
+--  prctl SSBS successful edit                                           register change not sampled
+ok    syscall 115: pending signals unchanged                             0
+ok  clock_nanosleep low clock/flags: 0                                   0
+ok  clock_nanosleep success writes none                                  0
+ok  clock_nanosleep request unchanged                                    0
+ok    syscall 115: pending signals unchanged                             0
+ok  clock_nanosleep absolute elapsed: 0                                  0
+ok  clock_nanosleep absolute success writes none                         0
+ok    syscall 115: pending signals unchanged                             0
+ok  clock_nanosleep invalid timespec: EINVAL                             -22
+ok  clock_nanosleep EINVAL writes none                                   0
+ok    syscall 115: pending signals unchanged                             0
+ok  clock_nanosleep bad req: EFAULT                                      -14
+ok  clock_nanosleep EFAULT frame                                         0
+ok    syscall 115: pending signals unchanged                             0
+ok  clock_nanosleep thread CPU clock: EOPNOTSUPP                         -95
+ok  clock_nanosleep thread CPU frame                                     0
+ok    syscall 115: pending signals unchanged                             0
+ok  clock_nanosleep alarm clock: EOPNOTSUPP                              -95
+ok  clock_nanosleep alarm clock frame                                    0
+ok    syscall 115: pending signals unchanged                             0
+ok  clock_nanosleep interrupted: EINTR                                   -4
+ok  clock_nanosleep interrupted frame                                    0
+ok    syscall 115: pending signals unchanged                             0
+ok  clock_nanosleep interrupted, bad rem: EFAULT                         -14
+--  clock_nanosleep ESRCH                                                no vanished CPU clock under test
+all as expected, 0 bad

@@ -4,10 +4,11 @@ public import OSWitness.Linux.Calls.Mmap
 /-!
 # `munmap(addr, len)` (arm64 nr 215)
 
-mm/mmap.c:1075 -> mm/vma.c:3259 `__vm_munmap` -> :1611 `do_vmi_munmap`. `addr` must be
-page-aligned and `len` nonzero (EINVAL, mm/vma.c:1618-1623). On success (0) every page of
-`[addr, addr + pageRound len)` leaves the record, its stored bytes and `userMap`; a range holding
-no mapping also succeeds (:1630). Stack growth pages (`stackReserve`) are no VMA: they stay. Nothing outside the range changes. Errors change nothing.
+mm/mmap.c:1075 -> mm/vma.c:3259 `__vm_munmap` -> :1611 `do_vmi_munmap`. Success requires page-aligned `addr`,
+nonzero `len` and no `specialSplitAt` at either end; errors may be any listed errno. On success (0) every page of
+`[addr, addr + pageRound len)` leaves the record, its stored bytes and `userMap`; a range holding no mapping may
+also succeed (:1630). Stack growth pages (`stackReserve`) keep `regions` and `stored`, though `userMap` there is
+unconstrained. Nothing outside the range changes. Errors change nothing.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

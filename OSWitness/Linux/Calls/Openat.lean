@@ -5,11 +5,10 @@ public import OSWitness.Linux.Kill
 /-!
 # `openat(dirfd, path, flags, mode)` (arm64 nr 56)
 
-On success it returns the lowest descriptor that is not open (`alloc_fd` starts at 0) and binds
-it to a description. Read and write access come from `O_ACCMODE`: an `O_PATH` descriptor, or
-access mode 3, allows neither. The kernel object is not constrained, since it may be an existing
-file. An error leaves `K` unchanged. Opening a FIFO may block, and an interrupted open restarts
-per C4. It writes no user memory and edits no mapping.
+On success it returns the lowest descriptor that is not open (`alloc_fd` starts at 0) and binds it to a description.
+Read and write access come from `O_ACCMODE`: an `O_PATH` descriptor, or access mode 3, allows neither. The kernel
+object is not constrained, since it may be an existing file. An error may still leave `SIGIO` pending. Opening a
+FIFO may block, and an interrupted open restarts per C4. It writes no user memory and edits no mapping.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -25,7 +24,7 @@ def openatErrnos : List Nat := [EPERM, ENOENT, ESRCH, EINTR, EIO, ENXIO, EAGAIN,
 /-- `O_PATH` on arm64 (asm-generic fcntl.h: `010000000`). -/
 def oPath : Nat := 0x200000
 
-/-- The `flags` argument as the kernel's `int`. -/
+/-- The low 32 bits of `flags` as a natural number. -/
 def openFlags (args : Fin 6 → BitVec 64) : Nat := ((args 2).setWidth 32).toNat
 
 def openReadable (flags : Nat) : Bool :=

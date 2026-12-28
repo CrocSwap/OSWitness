@@ -4,12 +4,12 @@ public import OSWitness.Linux.Signals
 /-!
 # C8 for Linux: exits and observable output (D1540 item 6, D1542, A-F9)
 
-Observable output is the ordered bytes written to the objects fd 1 and fd 2 named at launch
-(`stdoutObj`, `stderrObj`); when both name one object (a terminal), both streams are that object's
-bytes. Only the calls of `linuxOutputCalls` append to an object (B2's write family and `ioctl`). External
-kills: the OOM killer's SIGKILL (mm/oom_kill.c `__oom_kill_process`), SIGXCPU and SIGXFSZ from
-RLIMIT_CPU (kernel/time/posix-cpu-timers.c `check_process_timers`) and RLIMIT_FSIZE
-(mm/filemap.c `generic_write_check_limits`); and a fatal signal that has arrived (`FatalPending`).
+Observable output is the ordered bytes written to the objects fd 1 and fd 2 named at launch (`stdoutObj`,
+`stderrObj`); when both name one object (a terminal), both streams are that object's bytes. Only the calls of
+`linuxOutputCalls` change an object's output (22 calls, listed below). External kills: the OOM killer's SIGKILL
+(mm/oom_kill.c `__oom_kill_process`), SIGXCPU and SIGXFSZ from RLIMIT_CPU (kernel/time/posix-cpu-timers.c
+`check_process_timers`) and RLIMIT_FSIZE (mm/filemap.c `generic_write_check_limits`); and a fatal signal that has
+arrived (`FatalPending`).
 
 `exit_group(n)` (94, kernel/exit.c:1129) ends the process with status `n & 0xff`
 (`do_group_exit((error_code & 0xff) << 8)`). `exit(n)` (93, :1085) ends the calling thread with the

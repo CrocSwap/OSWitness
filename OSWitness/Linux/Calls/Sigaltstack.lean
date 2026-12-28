@@ -4,17 +4,16 @@ public import OSWitness.Linux.Signals
 /-!
 # `sigaltstack(uss, uoss)` (arm64 nr 132)
 
-`kernel/signal.c:4445` and `do_sigaltstack`. `stack_t` (`include/uapi/asm-generic/signal.h:85`) is
-`ss_sp` (0, 8 bytes), `ss_flags` (8, 4 bytes, then 4 bytes of padding), `ss_size` (16, 8 bytes).
-An unreadable `uss` is `EFAULT`. With `uss`: running on the current alternate stack
-(`on_sig_stack(sp)`, never with `SS_AUTODISARM`) is `EPERM`; a mode (flags without
-`SS_AUTODISARM`) other than 0, `SS_ONSTACK` (1), `SS_DISABLE` (2) is `EINVAL`; a request equal to
-the current stack succeeds unchanged; `SS_DISABLE` clears sp and size; otherwise a size below
-`MINSIGSTKSZ` = 5120 (`arch/arm64/include/uapi/asm/signal.h:23`) is `ENOMEM` (this build has no
-`CONFIG_DYNAMIC_SIGFRAME`, so `sigaltstack_size_valid` is true). The old stack, read before the change
-(flags = `SS_DISABLE` if size 0, else `SS_ONSTACK` if on it, else 0; or'd with the stored
-`SS_AUTODISARM`), goes to `uoss` only when no error occurred; a failed write is `EFAULT` with the
-change made.
+`kernel/signal.c:4445` and `do_sigaltstack`. `stack_t` (`include/uapi/asm-generic/signal.h:85`) is `ss_sp` (0, 8
+bytes), `ss_flags` (8, 4 bytes, then 4 bytes of padding), `ss_size` (16, 8 bytes). An unreadable or out-of-range
+`uss` allows `EFAULT` (forcing it only if `readLE` is `none`). With `uss`: running on the current alternate stack
+(`on_sig_stack(sp)`, never with `SS_AUTODISARM`) is `EPERM`; a mode (flags without `SS_AUTODISARM`) other than 0,
+`SS_ONSTACK` (1), `SS_DISABLE` (2) is `EINVAL`; a request equal to the current stack succeeds unchanged;
+`SS_DISABLE` clears sp and size; otherwise a size below `MINSIGSTKSZ` = 5120
+(`arch/arm64/include/uapi/asm/signal.h:23`) is `ENOMEM` (this build has no `CONFIG_DYNAMIC_SIGFRAME`, so
+`sigaltstack_size_valid` is true). The old stack, read before the change (flags = `SS_DISABLE` if size 0, else
+`SS_ONSTACK` if on it, else 0; or'd with the stored `SS_AUTODISARM`, with 4 zero padding bytes), goes to `uoss` on
+`ok 0`; any non-null `uoss` also allows `EFAULT` with the change made and `uoss` in `writes`.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -39,7 +38,7 @@ def reportedFlags (a : AltStack) (sp : BitVec 64) : BitVec 32 :=
 def setAltStack (k : LinuxK) (tid : Nat) (a : AltStack) : LinuxK :=
   withSig k { k.sig with altStack := fun t => if t = tid then a else k.sig.altStack t }
 
-/-- The request `(sp, flags, size)` applied to `cur`: `none` for an error, with its errno. -/
+/-- The request `(sp, flags, size)` applied to `cur`: `.inl errno` for an error, `.inr stack` on success. -/
 def altStackUpdate (cur : AltStack) (usp : BitVec 64) (sp : BitVec 64) (flags : BitVec 32)
     (size : Nat) : Nat ⊕ AltStack :=
   let mode := flags &&& ~~~ssAutodisarm

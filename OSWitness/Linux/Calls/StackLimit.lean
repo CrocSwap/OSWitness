@@ -23,9 +23,10 @@ set_option autoImplicit false
 def withLimit (k : LinuxK) (res : Nat) (lim : Nat × Nat) : LinuxK :=
   { k with rlimits := fun r => if r = res then lim else k.rlimits r }
 
-/-- The free pages `b` become reserve of the stack. They end where the reserve starts, or, if none is left, where some
-other private memory starts: the record doesn't say which memory is the stack. They get the permissions of the page
-above them and read as 0. Linux decides only when the stack grows, so this is what may happen, never what must. -/
+/-- The free pages `b` become reserve of the stack. They end where the reserve starts, or, if none is left, where
+some private anonymous memory starts: the record doesn't say which memory is the stack. They get the permissions of
+the page above them and read as 0. Linux decides only when the stack grows, so this is what may happen, never what
+must. -/
 def StackGrows (k k' : LinuxK) (u' : UserSide) (b : Buffer) : Prop :=
   b.base.toNat % pageSize = 0 ∧ b.len % pageSize = 0 ∧ b.base.toNat + b.len ≤ 2 ^ 48 ∧
   ((∃ va, k.stackReserve va) → k.stackReserve (b.base + BitVec.ofNat 64 b.len)) ∧

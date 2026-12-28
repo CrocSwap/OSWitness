@@ -8,7 +8,8 @@ public import OSWitness.Linux.Calls.Execve
   program has one thread.
 * `execve_admits`: whatever stands in memory, the rule allows that the call succeeds. For this, a place in memory can hold
   one text only (`text_unique`) and one list only (`texts_unique`).
-* `execve_error`: a call that comes back has changed nothing, except that `SIGIO` may be pending.
+* `execve_error`: a call that comes back has failed, declared no writes, and kept `K` except that `SIGIO` may be
+  pending.
 * Fixed tests: `execve_sigio` (such a failure is allowed), `execve_waits` (the call may wait), and `execve_memory` (a call
   that comes back with a changed byte is not allowed).
 -/

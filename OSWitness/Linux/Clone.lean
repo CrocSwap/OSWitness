@@ -10,25 +10,25 @@ kernel/fork.c:2771 (arm64 selects `CLONE_BACKWARDS`, arch/arm64/Kconfig:136):
 `struct clone_args` (include/uapi/linux/sched.h:92: flags @0, pidfd @8, child_tid @16,
 parent_tid @24, ...). Both go to `kernel_clone`.
 
-In the caller (the parent) a successful call returns the new task's id, which is no current
-thread of the process. With `CLONE_THREAD` (0x10000) the new task is a thread of this process;
-otherwise it is a new process: the thread list is kept and the child is recorded (unless
-`CLONE_PARENT` makes it a sibling). The parent-side kernel writes are
-`CLONE_PARENT_SETTID` (`put_user(nr, parent_tid)`, :2678) and `CLONE_PIDFD` (the pidfd number
-to `pidfd`, which for `clone` is `parent_tid`, :2631), 4 bytes each; `CLONE_PIDFD` installs one
-new descriptor. Mappings, regions, stored bytes and output are kept. An interrupted call restarts
-(`-ERESTARTNOINTR`, kernel/fork.c `copy_process`). With `CLONE_THREAD` the row also sets the new
-thread's state in `K` (`cloneNewThread`: saved registers with X0 = 0, from which the thread first
-runs); its `CLONE_CHILD_SETTID` write happens in the child's events, not in this row. Errors keep `K`, but the
-pidfd word may already be written (:2276, before later failures).
-In the standard deployment seccomp kills any clone (A-F12b); the row is the truthful kernel
+In the caller (the parent) a successful call returns the new task's id, which is no current thread of the process.
+With `CLONE_THREAD` (0x10000) the new task is a thread of this process; otherwise it is a new process: the thread
+list is kept and the child is recorded, or not (with `CLONE_PARENT` it is a sibling; the row doesn't look at this
+flag). In the parent Linux writes `CLONE_PARENT_SETTID` (`put_user(nr, parent_tid)`, :2678) and `CLONE_PIDFD` (the
+number of the pidfd to `pidfd`, which for `clone` is `parent_tid`, :2631), 4 bytes each. The row allows these writes
+without looking at the two flags. With `CLONE_PIDFD` Linux installs one new descriptor; the row allows any number in
+free slots. Mappings, regions, stored bytes and output are kept. An interrupted call restarts (`-ERESTARTNOINTR`,
+kernel/fork.c `copy_process`). With `CLONE_THREAD` the row also sets the new thread's state in `K`
+(`cloneNewThread`: saved registers with X0 = 0, from which the thread first runs); its `CLONE_CHILD_SETTID` write
+happens in the child's events, not in this row. Errors keep `K`, but these words may already be written (:2276,
+before later failures). In the standard deployment seccomp kills any clone (A-F12b); the row is the truthful kernel
 behaviour (D1592).
 
 `vfork`, `posix_spawn` and `system` call it with `CLONE_VM` and `CLONE_VFORK` (measured on GB10, D4701). With these
-two the call may change any memory that the caller may write; the caller waits until the child has called `execve`
-or ended (kernel/fork.c:1478-1496, :2700). Not covered: a child that changes the mappings or leaves a process behind
-that shares the memory. Not covered: `CLONE_VM` without `CLONE_THREAD` and without `CLONE_VFORK`, or with
-`CLONE_FILES` or `CLONE_SIGHAND`.
+two (and without `CLONE_THREAD`, `CLONE_FILES` or `CLONE_SIGHAND`) the call may change any memory that the caller
+may write; the caller waits until the child has called `execve` or ended (kernel/fork.c:1478-1496, :2700). Not
+covered: a child that changes the mappings or the program break, that makes a second child with `CLONE_PARENT`, or
+that leaves a process behind that shares the memory. Not covered: `CLONE_VM` without `CLONE_THREAD` and without
+`CLONE_VFORK`, or with `CLONE_FILES` or `CLONE_SIGHAND`.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -51,7 +51,7 @@ def cloneChildRegs (r : UserRegs) (flags sp tls : BitVec 64) : UserRegs :=
            sp := if sp = 0#64 then r.sp else sp,
            tlsRW := if flags.getLsbD 19 = true then tls else r.tlsRW }
 
-/-- The new thread's alternate stack: `sas_ss_reset` when `CLONE_VM` without `CLONE_VFORK`. -/
+/-- The new thread's alternate stack: `sas_ss_reset` whenever `CLONE_VFORK` is clear (`CLONE_VM` is not checked). -/
 def cloneAltStack (k : LinuxK) (tid : Nat) (flags : BitVec 64) : AltStack :=
   if flags.getLsbD 14 = true then k.sig.altStack tid else ⟨0#64, 0, ssDisable⟩
 
@@ -77,8 +77,8 @@ def cloneNewThread (k : LinuxK) (tid v : Nat) (flags : BitVec 64) (r : UserRegs)
       blocked := fun t => if t = v then k.sig.blocked tid else k.sig.blocked t
       altStack := fun t => if t = v then cloneAltStack k tid flags else k.sig.altStack t } }
 
-/-- The parent side of a clone with flags `flags`, whose kernel writes may go only to `pw`; `sp`,
-`tls` and `ctid` are the new stack, TLS and `child_tid` arguments. -/
+/-- The parent side of a clone with flags `flags`, whose kernel writes go to `pw` (or writable memory under
+`vfork`); `sp`, `tls` and `ctid` are the new stack, TLS and `child_tid` arguments. -/
 def cloneEffect (i : CallInput LinuxK Nat) (flags : BitVec 64) (pw : List Buffer)
     (sp tls ctid : BitVec 64) (r : CallResult LinuxK) : Prop :=
   (∃ u', r = .restart .restartNoIntr [] u') ∨

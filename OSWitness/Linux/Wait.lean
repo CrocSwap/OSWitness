@@ -12,15 +12,15 @@ upid, infop, options, ru)` -> :1737 `kernel_waitid_prepare`: options outside
 `WNOHANG|WNOWAIT|WEXITED|WSTOPPED|WCONTINUED|__W*`, none of `WEXITED|WSTOPPED|WCONTINUED`, or a bad
 `which` are EINVAL; a bad pidfd is EBADF.
 
-With no child (`LinuxK.children = []`) neither call succeeds nor waits: the result is an error,
-ECHILD when the arguments pass their checks. With children the call may wait on the child-exit
-queue (`signal->wait_chldexit`, not a user address: `waitChildKey`), be interrupted
-(`-ERESTARTSYS`), return 0 (`WNOHANG` and nothing ready; `waitid` success), or return a child's id,
-writing only the status word (`stat_addr`, 4 bytes), the `siginfo` (128 bytes) and the `rusage`
-(144 bytes on arm64). Reaping removes children; no call adds one.
-The launch record has no children. A child that the process made before `exec` (a shell doing
-`job & exec prog`) is still its child afterwards, and `wait4` returns it; so is a child made by a
-child with `CLONE_PARENT`, or an orphan it adopts as subreaper. The rows leave these out.
+With no child (`LinuxK.children = []`) neither call succeeds nor waits: the result is an error in `waitErrnos` (on
+Linux, ECHILD when the arguments pass their checks). With children the call may wait on the child-exit queue
+(`signal->wait_chldexit`, not a user address: `waitChildKey`), be interrupted (`-ERESTARTSYS`), return 0 (`WNOHANG`
+and nothing ready; `waitid` success), or return a child's id (both rows allow either), writing only the status word
+(`stat_addr`, 4 bytes), the `siginfo` (128 bytes) and the `rusage` (144 bytes on arm64). A call may remove children,
+and no call adds a new id; the row doesn't say which ones go. The launch record has no children. A child that the
+process made before `exec` (a shell doing `job & exec prog`) is still its child afterwards, and `wait4` returns it;
+so is a child made by a child with `CLONE_PARENT`, or an orphan it adopts as subreaper or as the first process of a
+PID namespace (kernel/exit.c:668). The rows leave these out.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -33,8 +33,8 @@ def nrWait4 : Nat := 260
 /-- The child-exit wait queue: all ones, which is no user address. -/
 def waitChildKey : BitVec 64 := ~~~0#64
 
-/-- The errors of `wait4` and `waitid`; `EAGAIN` only from `waitid` on a nonblocking pidfd
-(kernel/exit.c:1808). -/
+/-- The errors of `wait4` and `waitid`; on Linux `EAGAIN` is only from `waitid` on a nonblocking pidfd
+(kernel/exit.c:1808), though both rows use `waitErrnos`. -/
 def waitErrnos : List Nat := [EAGAIN, EBADF, ECHILD, EFAULT, EINVAL, ESRCH]
 
 /-- `sizeof(siginfo_t)`. -/

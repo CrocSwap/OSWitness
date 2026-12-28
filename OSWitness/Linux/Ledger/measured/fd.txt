@@ -1,0 +1,310 @@
+ok  openat gap setup                                                         5
+ok  openat(O_RDONLY) returns lowest free fd                                  4
+ok    O_RDONLY fd is readable                                                4
+ok    O_RDONLY fd is not writable (EBADF)                                    -9
+ok  openat(dirfd|HI, O_RDONLY|HI): lowest free fd                            4
+ok    O_RDONLY|HI fd is readable                                             4
+ok    O_RDONLY|HI fd is not writable (EBADF)                                 -9
+ok  openat(O_WRONLY|HI): lowest free fd                                      4
+ok    O_WRONLY fd is not readable (EBADF)                                    -9
+ok    O_WRONLY fd is writable                                                1
+ok  openat(O_RDWR): lowest free fd                                           4
+ok    O_RDWR fd is readable                                                  1
+ok    O_RDWR fd is writable                                                  1
+ok  openat(O_PATH|O_RDWR|HI): lowest free fd                                 4
+ok    O_PATH|O_RDWR fd is not readable (EBADF)                               -9
+ok    O_PATH|O_RDWR fd is not writable (EBADF)                               -9
+ok  openat(flags=3 O_ACCMODE): lowest free fd                                4
+ok    flags=3 fd is not readable (EBADF)                                     -9
+ok    flags=3 fd is not writable (EBADF)                                     -9
+ok  openat(O_CREAT|O_EXCL) new file: lowest free fd                          4
+ok  openat(O_CREAT|O_EXCL) existing: EEXIST                                  -17
+ok  openat missing: ENOENT                                                   -2
+ok  openat bad dirfd: EBADF                                                  -9
+ok  openat dir O_WRONLY: EISDIR                                              -21
+ok  openat file O_DIRECTORY: ENOTDIR                                         -20
+ok  openat file as dir component: ENOTDIR                                    -20
+ok  openat bad path addr: EFAULT                                             -14
+ok  openat path > PATH_MAX: ENAMETOOLONG                                     -36
+ok  openat symlink loop: ELOOP                                               -40
+ok  openat symlink O_NOFOLLOW: ELOOP                                         -40
+ok  openat mode 0000 file: EACCES                                            -13
+ok  openat FIFO O_WRONLY|O_NONBLOCK no reader: ENXIO                         -6
+ok  openat O_TMPFILE|O_RDONLY: EINVAL                                        -22
+ok  openat own executable O_WRONLY: ETXTBSY                                  -26
+--  openat O_TMPFILE on unsupported filesystem                               requires another filesystem (0)
+ok  openat at RLIMIT_NOFILE: EMFILE                                          -24
+ok  openat blocking FIFO interrupted: EINTR                                  -4
+ok  openat in F_NOTIFY dir returns lowest free fd                            4
+ok    openat SIGIO pending (measured 0) and others unchanged                 0
+ok  close setup open                                                         3
+ok  close(open fd): 0                                                        0
+ok  close(already closed fd): EBADF                                          -9
+ok  close(-1): EBADF                                                         -9
+ok  close HI setup open                                                      3
+ok  close(fd|HI): 0                                                          0
+ok    close(fd) after close(fd|HI): EBADF                                    -9
+ok  close read end with O_ASYNC on write end: 0                              0
+ok    close SIGIO pending (measured 1) and others unchanged                  1
+ok  read(reg, 4): 4                                                          4
+ok    guard bytes around [buf, buf+4) untouched                              0
+ok  read(fd|HI, 64) remaining bytes: 18                                      18
+ok    guard bytes around [buf, buf+64) untouched                             0
+ok  read at EOF: 0                                                           0
+ok  read count=0 on readable fd: 0                                           0
+ok  read on O_WRONLY fd (count=4): EBADF                                     -9
+ok  read on O_WRONLY fd (count=0): EBADF                                     -9
+ok  read on O_PATH fd (count=4): EBADF                                       -9
+ok  read on O_PATH fd (count=0): EBADF                                       -9
+ok  read on closed fd: EBADF                                                 -9
+ok  read on directory: EISDIR                                                -21
+ok  read to bad address: EFAULT                                              -14
+ok  read /dev/zero crossing into PROT_NONE: 16 zero bytes                    16
+ok    bytes before partial-fault buf untouched                               1
+ok  read empty nonblocking pipe: EAGAIN                                      -11
+ok  read empty pipe interrupted: EINTR                                       -4
+ok    guard bytes around buf untouched                                       0
+ok  read pipe with O_ASYNC on write end: 4                                   4
+ok    read SIGIO pending (measured 1) and others unchanged                   1
+ok  dup setup open                                                           4
+ok  dup returns lowest free fd                                               3
+ok    duped fd is readable                                                   4
+ok    duped O_RDONLY fd is not writable (EBADF)                              -9
+ok    duped fd shares file offset with original                              4
+ok  dup(fd|HI) returns lowest free fd                                        3
+ok  dup closed fd: EBADF                                                     -9
+ok  dup(-1): EBADF                                                           -9
+ok  dup at RLIMIT_NOFILE: EMFILE                                             -24
+ok  fcntl(F_DUPFD, 20) returns lowest free >= 20                             20
+ok  fcntl(fd|HI, F_DUPFD_CLOEXEC|HI, 20) returns lowest free >= 20           20
+ok  fcntl(F_DUPFD, 20|HI): == exp                                            20
+ok  fcntl(F_DUPFD, -1): EINVAL                                               -22
+ok  fcntl(F_DUPFD, soft limit of open files): EINVAL                         -22
+ok  fcntl(closed, F_DUPFD, 0): EBADF                                         -9
+ok  fcntl(fd|HI, F_SETFD|HI, FD_CLOEXEC|HI): 0                               0
+ok  fcntl(fd|HI, F_GETFD|HI): FD_CLOEXEC                                     1
+ok  fcntl(F_GETLK): 0                                                        0
+ok    guard bytes around [arg, arg+32) untouched                             0
+ok  fcntl(F_OFD_GETLK): 0                                                    0
+ok    guard bytes around [arg, arg+32) untouched                             0
+ok  fcntl(F_GETOWN_EX): 0                                                    0
+ok    guard bytes around [arg, arg+32) untouched                             0
+ok  fcntl(F_GETOWNER_UIDS): 0                                                0
+ok    guard bytes around [arg, arg+32) untouched                             0
+ok  fcntl(reg, F_GET_RW_HINT): 0                                             0
+ok    guard bytes around [arg, arg+32) untouched                             0
+ok  fcntl(reg, F_GET_FILE_RW_HINT): EINVAL                                   -22
+ok    guard bytes around [arg, arg+32) untouched                             0
+ok  fcntl unknown cmd 9999: EINVAL                                           -22
+ok  fcntl(F_GETLK, bad addr): EFAULT                                         -14
+ok  fcntl(reg, F_NOTIFY): ENOTDIR                                            -20
+ok  fcntl(reg, F_GETPIPE_SZ): EBADF                                          -9
+ok  fcntl(reg, F_GET_SEALS): EINVAL                                          -22
+ok  fcntl O_RDONLY setup open                                                4
+ok  fcntl(O_RDONLY, F_SETLK, F_WRLCK): EBADF                                 -9
+ok  fcntl(F_SETLEASE, F_WRLCK) with 2nd open fd: EAGAIN                      -11
+ok  fcntl(pipe, F_SETPIPE_SZ < buffered): EBUSY                              -16
+ok  fcntl(pipe, F_SETPIPE_SZ 2 MiB): EPERM                                   -1
+ok  fcntl(pipe, F_GETLK valid flock): 0 and F_UNLCK                          0
+ok    guard bytes around [arg, arg+32) untouched                             0
+ok  fcntl(pipe, F_GETLK invalid flock): EINVAL                               -22
+ok    guard bytes around [arg, arg+32) untouched                             0
+ok  fcntl(pipe, F_GET_RW_HINT): 0                                            0
+ok    guard bytes around [arg, arg+32) untouched                             0
+ok  fcntl(pipe, F_SETLEASE): EINVAL                                          -22
+ok  fcntl O_PATH setup open                                                  4
+ok  fcntl(O_PATH, F_GETFL): O_PATH                                           2097152
+ok  fcntl(O_PATH, F_SETFL): EBADF                                            -9
+ok  fcntl(F_DUPFD, base) when tail full: EMFILE                              -24
+ok  fcntl(F_SETLK) conflicting lock: EAGAIN                                  -11
+ok  fcntl(F_SETLKW) interrupted: EINTR                                       -4
+ok  fcntl(F_SETLKW) deadlock child side (EDEADLK or 0)                       -35
+ok  fcntl(F_SETLKW) deadlock parent side (EDEADLK or 0)                      0
+ok    fcntl(F_SETLKW) deadlock: one EDEADLK and one 0                        -35
+ok  lseek(SEEK_SET, 3): 3                                                    3
+ok  lseek(fd|HI, 2, SEEK_CUR|HI): 5                                          5
+ok  lseek(SEEK_END, 0): 22                                                   22
+ok  lseek(SEEK_SET, 64-bit offset): full X0                                  4294967301
+ok  lseek overflow: EINVAL                                                   -22
+ok  lseek negative offset: EINVAL                                            -22
+ok  lseek bad whence: EINVAL                                                 -22
+ok  lseek SEEK_DATA past EOF: ENXIO                                          -6
+ok  lseek closed fd: EBADF                                                   -9
+ok  lseek O_PATH fd: EBADF                                                   -9
+ok  lseek on pipe: ESPIPE                                                    -29
+ok  fstat(reg): 0                                                            0
+ok    guard bytes around [buf, buf+128) untouched                            0
+ok  fstat(fd|HI): 0                                                          0
+ok    guard bytes around [buf, buf+128) untouched                            0
+ok  fstat bad statbuf: EFAULT                                                -14
+ok  fstat(O_PATH fd): 0                                                      0
+ok    guard bytes around [buf, buf+128) untouched                            0
+ok  fstat closed fd: EBADF                                                   -9
+ok  newfstatat(dfd, reg): 0                                                  0
+ok    guard bytes around [buf, buf+128) untouched                            0
+ok  newfstatat(dfd|HI, sym, NOFOLLOW|HI): 0                                  0
+ok    guard bytes around [buf, buf+128) untouched                            0
+ok  newfstatat(dfd, "", AT_EMPTY_PATH): 0                                    0
+ok    guard bytes around [buf, buf+128) untouched                            0
+ok  newfstatat missing: ENOENT                                               -2
+ok  newfstatat bad dirfd: EBADF                                              -9
+ok  newfstatat dir mode 0000: EACCES                                         -13
+ok  newfstatat bad path: EFAULT                                              -14
+ok  newfstatat bad statbuf: EFAULT                                           -14
+ok  newfstatat file as dir: ENOTDIR                                          -20
+ok  newfstatat bad flags: EINVAL                                             -22
+ok  newfstatat long path: ENAMETOOLONG                                       -36
+ok  newfstatat symlink loop: ELOOP                                           -40
+ok  pipe2 gap setup                                                          5
+ok  pipe2(O_CLOEXEC|O_NONBLOCK|HI): 0                                        0
+ok    rd and wr are two lowest free fds                                      3005
+ok    guard bytes around [fds, fds+8) untouched                              0
+ok    pipe rd not writable (EBADF)                                           -9
+ok    pipe wr not readable (EBADF)                                           -9
+ok    pipe wr writable and rd readable                                       1
+ok  pipe2 invalid flags 1: EINVAL                                            -22
+ok  pipe2(O_EXCL): 0                                                         0
+ok  pipe2 bad fds addr: EFAULT                                               -14
+ok    no fd leaked after pipe2 EFAULT (first two slots)                      4
+ok  pipe2 with 0 free fds: EMFILE                                            -24
+ok  pipe2 with 1 free fd: EMFILE                                             -24
+ok    no fd leaked on EMFILE                                                 9
+ok  eventfd2 gap setup                                                       5
+ok  eventfd2(5|HI, EFD_NONBLOCK|EFD_CLOEXEC|HI): lowest free fd              4
+ok    eventfd2 readable and initval truncated to 32 bits (=5)                5
+ok    eventfd2 writable                                                      8
+ok  eventfd2 bad flags: EINVAL                                               -22
+ok  eventfd2 at RLIMIT_NOFILE: EMFILE                                        -24
+ok  epoll_create1 gap setup                                                  5
+ok  epoll_create1(EPOLL_CLOEXEC|HI): lowest free fd                          4
+ok  epoll_create1 bad flags: EINVAL                                          -22
+ok  epoll_create1 at RLIMIT_NOFILE: EMFILE                                   -24
+ok  epoll_ctl(ep|HI, ADD|HI, fd|HI): 0                                       0
+ok    event struct untouched (writes=[])                                     0
+ok  epoll_ctl duplicate ADD: EEXIST                                          -17
+ok  epoll_ctl MOD: 0                                                         0
+ok  epoll_ctl DEL(NULL): 0                                                   0
+ok  epoll_ctl DEL unregistered: ENOENT                                       -2
+ok  epoll_ctl bad epfd: EBADF                                                -9
+ok  epoll_ctl bad fd: EBADF                                                  -9
+ok  epoll_ctl non-epoll epfd: EINVAL                                         -22
+ok  epoll_ctl ep==fd: EINVAL                                                 -22
+ok  epoll_ctl bad op: EINVAL                                                 -22
+ok  epoll_ctl bad event addr: EFAULT                                         -14
+ok  epoll_ctl regular file: EPERM                                            -1
+ok  epoll_ctl add ep2 to ep1: 0                                              0
+ok  epoll_ctl circular add ep1 to ep2: ELOOP                                 -40
+ok  epoll_pwait setup epoll_ctl                                              0
+ok  epoll_pwait nothing ready, timeout=0: 0                                  0
+ok    guard bytes around [events, events+32) untouched                       0
+ok  epoll_pwait(ep|HI, max=2|HI, to=0|HI) 1 ready: 1                         1
+ok    guard bytes around [events, events+32) untouched                       0
+ok  epoll_pwait 2 ready, maxevents=1: 1                                      1
+ok    guard bytes around [events, events+16) untouched                       0
+ok  epoll_pwait closed epfd: EBADF                                           -9
+ok  epoll_pwait non-epoll fd: EINVAL                                         -22
+ok  epoll_pwait maxevents=0: EINVAL                                          -22
+ok  epoll_pwait maxevents=-1: EINVAL                                         -22
+ok  epoll_pwait maxevents=0|HI: EINVAL                                       -22
+ok  epoll_pwait bad events addr with ready fd: EFAULT                        -14
+ok  epoll_pwait blocking interrupted: EINTR                                  -4
+ok  shutdown(sv[0]|HI, SHUT_RD|HI): 0                                        0
+ok  shutdown(sv[0], SHUT_WR): 0                                              0
+ok  shutdown(sv[1], SHUT_RDWR): 0                                            0
+ok  shutdown bad how=3: EINVAL                                               -22
+ok  shutdown bad how=-1: EINVAL                                              -22
+ok  shutdown after peer closed: 0                                            0
+ok  shutdown closed fd: EBADF                                                -9
+ok  shutdown on pipe: ENOTSOCK                                               -88
+ok  shutdown(SHUT_WR) with O_ASYNC on peer: 0                                0
+ok    shutdown SIGIO pending (measured 1) and others unchanged               1
+ok  writev(fd|HI, 2 iovs): 6                                                 6
+ok    iovec and data untouched (writes=[])                                   0
+ok    exact bytes read back (no trailing bytes)                              6
+ok  writev to /dev/null: 6                                                   6
+ok  writev to /dev/full: ENOSPC                                              -28
+ok  writev O_RDONLY (iovcnt=1): EBADF                                        -9
+ok  writev O_RDONLY (iovcnt=0): EBADF                                        -9
+ok  writev O_PATH (iovcnt=1): EBADF                                          -9
+ok  writev O_PATH (iovcnt=0): EBADF                                          -9
+ok  writev closed fd: EBADF                                                  -9
+ok  writev bad iov addr: EFAULT                                              -14
+ok  writev iovcnt=-1: EINVAL                                                 -22
+ok  writev iovcnt=1025: EINVAL                                               -22
+ok  writev iovcnt=1|HI: 3                                                    3
+ok    writev high count advanced offset to 3                                 3
+ok    writev high count: exact 3 bytes overwritten (no extra bytes)          22
+ok  writev full nonblocking pipe: EAGAIN                                     -11
+ok    writev EAGAIN added 0 bytes                                            0
+ok  writev full blocking pipe interrupted: EINTR                             -4
+ok    writev EINTR added 0 bytes                                             0
+ok  writev partial room interrupted: exact freed count                       8192
+ok    exact byte count added to pipe                                         8192
+ok  writev with O_ASYNC on read end: 20                                      20
+ok    writev SIGIO pending (measured 1) and others unchanged                 1
+ok  writev pipe without reader: EPIPE                                        -32
+ok    SIGPIPE pending after EPIPE                                            1
+ok  writev spanning RLIMIT_FSIZE=10: 10                                      10
+ok    writev spanning RLIMIT_FSIZE=10 wrote exact 10 bytes                   10
+ok    on .ok partial writev, SIGXFSZ and other forbidden signals not pending 0
+ok  writev at RLIMIT_FSIZE: EFBIG                                            -27
+ok    SIGXFSZ pending after EFBIG (allowed by WriteErrPost)                  1
+ok  getdents64(dfd|HI, 512|HI): 96 (512-byte local buffer)                   96
+ok    guard bytes around [dirp, dirp+512) untouched                          0
+ok  getdents64 at EOF: 0 (all steps <= 512 and guarded)                      0
+ok  getdents64 tiny count=8: EINVAL                                          -22
+ok  getdents64 bad dirp: EFAULT                                              -14
+ok  getdents64 closed fd: EBADF                                              -9
+ok  getdents64 O_PATH fd: EBADF                                              -9
+ok  getdents64 regular file: ENOTDIR                                         -20
+ok  getdents64 unlinked dir: ENOENT                                          -2
+ok  getdents64 in F_NOTIFY dir: 96 (<= 512)                                  96
+ok    guard bytes around [dirp, dirp+512) untouched                          0
+ok    getdents64 SIGIO pending (measured 1) and others unchanged             1
+ok  readlinkat(dfd|HI, sym, 32|HI): len("reg")==3                            3
+ok    guard bytes around [buf, buf+32) untouched                             0
+ok  readlinkat truncated bufsiz=2: 2                                         2
+ok    guard bytes around [buf, buf+2) untouched (no NUL past bufsiz)         0
+ok  readlinkat(O_PATH symlink, ""): 3 (reg)                                  3
+ok    guard bytes around [buf, buf+16) untouched                             0
+ok  readlinkat regular file: EINVAL                                          -22
+ok  readlinkat bufsiz=0: EINVAL                                              -22
+ok  readlinkat bufsiz=-1: EINVAL                                             -22
+ok  readlinkat missing: ENOENT                                               -2
+ok  readlinkat bad dirfd: EBADF                                              -9
+ok  readlinkat bad path: EFAULT                                              -14
+ok  readlinkat bad buf: EFAULT                                               -14
+ok  readlinkat file as dir: ENOTDIR                                          -20
+ok  readlinkat symlink loop in parent: ELOOP                                 -40
+ok  readlinkat long path: ENAMETOOLONG                                       -36
+ok  readlinkat dir mode 0000: EACCES                                         -13
+ok  getcwd(4096): 1 < n <= 4096, NUL-terminated, names cwd                   40
+ok    guard bytes around [buf, buf+4096) untouched                           0
+ok  getcwd(exact size): == n                                                 40
+ok    guard bytes around [buf, buf+n) untouched                              0
+ok  getcwd(size = n-1): ERANGE                                               -34
+ok  getcwd(size = 0): ERANGE                                                 -34
+ok  getcwd(NULL, 0): ERANGE                                                  -34
+ok  getcwd bad buf: EFAULT                                                   -14
+ok  getcwd on unlinked cwd: ENOENT                                           -2
+ok  getcwd path > 4096: ENAMETOOLONG                                         -36
+ok  faccessat(dfd|HI, reg, R_OK|W_OK|HI): 0                                  0
+ok  faccessat(AT_FDCWD|HI, tmpdir, F_OK|X_OK|HI): 0                          0
+ok  faccessat W_OK on 0400 file: EACCES                                      -13
+ok  faccessat R_OK on 0000 file: EACCES                                      -13
+ok  faccessat missing: ENOENT                                                -2
+ok  faccessat bad dirfd: EBADF                                               -9
+ok  faccessat bad path: EFAULT                                               -14
+ok  faccessat bad mode 0x10: EINVAL                                          -22
+ok  faccessat file as dir: ENOTDIR                                           -20
+ok  faccessat symlink loop: ELOOP                                            -40
+ok  faccessat long path: ENAMETOOLONG                                        -36
+ok  faccessat W_OK on own executable: 0                                      0
+ok  fstat under F_NOTIFY: 0 and pending unchanged                            0
+ok  newfstatat under F_NOTIFY: 0 and pending unchanged                       0
+ok  readlinkat under F_NOTIFY: 1 (f), guarded, pending unchanged             1
+ok  faccessat under F_NOTIFY: 0 and pending unchanged                        0
+ok  lseek under F_NOTIFY: 14 and pending unchanged                           14
+ok  fcntl(F_GETFL) under F_NOTIFY: O_RDWR|0x20000 and pending unchanged      131074
+ok  getcwd under F_NOTIFY: bounded cwd and pending unchanged                 65
+all as expected, 0 bad

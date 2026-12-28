@@ -1,0 +1,211 @@
+ok  set_tid_address own tid return                                            563283
+ok  set_tid_address writes no memory                                          0
+ok  set_tid_address NULL returns own tid                                      563283
+ok  set_robust_list 24: 0                                                     0
+ok  set_robust_list head unchanged                                            0
+ok  set_robust_list SIGIO unchanged                                           0
+ok  set_robust_list len 24|HI: EINVAL                                         -22
+ok  set_robust_list high len no writes                                        0
+ok  set_robust_list len 23: EINVAL                                            -22
+ok  set_robust_list short len no writes                                       0
+ok  set_robust_list NULL head len 24: 0                                       0
+ok  wait4 no children: ECHILD                                                 -10
+ok  wait4 ECHILD status unchanged                                             0
+ok  wait4 ECHILD rusage unchanged                                             0
+ok  wait4 INT_MIN: ESRCH                                                      -3
+ok  wait4 invalid options: EINVAL                                             -22
+ok  waitid no child: ECHILD                                                   -10
+ok  waitid ECHILD siginfo frame                                               0
+ok  waitid ECHILD rusage unchanged                                            0
+ok  waitid invalid which: EINVAL                                              -22
+ok  waitid invalid which siginfo frame                                        0
+ok  waitid missing event options: EINVAL                                      -22
+ok  waitid invalid options: EINVAL                                            -22
+ok  waitid invalid pidfd: EBADF                                               -9
+ok  wait4 exit child pid|HI: pid                                              563285
+ok  wait4 status 4-byte frame                                                 0
+ok  wait4 rusage 144-byte frame                                               0
+ok  exit status low 8 bits                                                    35
+ok  wait4 reaped child: ECHILD                                                -10
+ok  wait4 exit_group child pid|HI: pid                                        563286
+ok  wait4 status 4-byte frame                                                 0
+ok  wait4 rusage 144-byte frame                                               0
+ok  exit_group status low 8 bits                                              35
+ok  wait4 reaped child: ECHILD                                                -10
+ok  wait4 living child WNOHANG|HI: 0                                          0
+ok  wait4 nohang status unchanged                                             0
+ok  wait4 nohang usage unchanged                                              0
+ok  waitid living child high args, WNOHANG: 0                                 0
+ok  waitid nohang siginfo frame                                               0
+ok  waitid nohang usage frame                                                 0
+ok  waitid no event pid zero                                                  0
+ok  wait4 interrupted restartSys user return EINTR                            -4
+ok  wait4 interrupted status unchanged                                        0
+ok  wait4 interrupted rusage unchanged                                        0
+ok  waitid interrupted restartSys user return EINTR                           -4
+ok  waitid interrupted siginfo frame                                          0
+ok  waitid interrupted usage unchanged                                        0
+ok  waitid WNOWAIT exited child: 0                                            0
+ok  waitid siginfo 128-byte frame                                             0
+ok  waitid rusage 144-byte frame                                              0
+ok  waitid exit info child/status                                             87
+ok  waitid after WNOWAIT reaps: 0                                             0
+ok  waitid reap siginfo frame                                                 0
+ok  waitid reap leaves pending SIGCHLD unchanged                              1
+ok  waitid reaped child: ECHILD                                               -10
+ok  wait4 bad status: EFAULT                                                  -14
+ok  wait4 EFAULT usage frame                                                  0
+ok  wait4 EFAULT child already reaped                                         -10
+ok  waitid bad siginfo: EFAULT                                                -14
+ok  waitid EFAULT usage frame                                                 0
+ok  waitid EFAULT child already reaped                                        -10
+ok  clone process positive PID                                                563292
+ok  clone parent_tid equals child PID                                         563292
+ok  clone parent_tid 4-byte frame                                             0
+ok  clone parent child_tid untouched                                          0
+ok  clone child observation outside parent row, CHILD_SETTID                  0
+ok  clone PIDFD/PARENT_SETTID collision: EINVAL                               -22
+ok  clone EINVAL parent output frame                                          0
+ok  clone PIDFD bad output: EFAULT                                            -14
+ok  clone PIDFD: success                                                      563294
+ok  clone PIDFD 4-byte frame                                                  0
+ok  clone PIDFD installed descriptor                                          5
+ok  waitid nonblocking pidfd living child: EAGAIN                             -11
+ok  waitid pidfd EAGAIN siginfo frame                                         0
+ok  waitid pidfd WNOWAIT exited child: 0                                      0
+ok  waitid pidfd success siginfo frame                                        0
+ok  waitid pidfd child/status                                                 67
+ok  clone own NPROC limit zero: EAGAIN                                        -11
+ok  clone PIDFD at NOFILE limit: EMFILE                                       -24
+ok  clone EMFILE parent output frame                                          0
+ok  clone3 process success                                                    563297
+ok  clone3 parent_tid equals child PID                                        563297
+ok  clone3 parent_tid 4-byte frame                                            0
+ok  clone3 pidfd 4-byte frame                                                 0
+ok  clone3 parent child_tid untouched                                         0
+ok  clone3 pidfd installed                                                    3
+ok  clone3 child observation outside parent row, CHILD_SETTID                 0
+ok  clone3 short args: EINVAL                                                 -22
+ok  clone3 short args parent_tid frame                                        0
+ok  clone3 short args pidfd frame                                             0
+ok  clone3 unreadable args: EFAULT                                            -14
+ok  clone3 nonzero extension: E2BIG                                           -7
+ok  clone3 bad pidfd output: EFAULT                                           -14
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAIT op/val|HI mismatch: EAGAIN                                     -11
+ok  futex WAIT mismatch guard                                                 0
+ok  futex WAIT mismatch word unchanged                                        7
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAIT matches low val, finite timeout: ETIMEDOUT                     -110
+ok  futex WAIT timeout guard                                                  0
+ok  futex WAIT timeout word unchanged                                         7
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAIT invalid timeout: EINVAL                                        -22
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAIT bad timeout: EFAULT                                            -14
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAIT bad word: EFAULT                                               -14
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAIT unaligned: EINVAL                                              -22
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAIT_BITSET realtime expired: ETIMEDOUT                             -110
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAIT_BITSET zero bitset: EINVAL                                     -22
+ok  futex waits leave guarded word frame                                      0
+ok  futex waits leave word unchanged                                          7
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex unknown command: ENOSYS                                             -38
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex removed FD command: ENOSYS                                          -38
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAKE realtime flag: ENOSYS                                          -38
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAIT realtime flag (non-dispatched): ENOSYS                         -38
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAIT unsupported clock and bad timeout: EFAULT                      -14
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAKE no waiters with op/val|HI: 0                                   0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAKE_BITSET no waiters: 0                                           0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAKE_BITSET zero bitset: EINVAL                                     -22
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAKE unaligned: EINVAL                                              -22
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAKE bad shared word: EFAULT                                        -14
+ok  futex WAKE guard                                                          0
+ok  futex WAKE word unchanged                                                 7
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex REQUEUE no waiters: 0                                               0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex CMP_REQUEUE match, no waiters: 0                                    0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex CMP_REQUEUE mismatch: EAGAIN                                        -11
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAKE_OP no waiters: 0                                               0
+ok  futex WAKE_OP adds one to second word                                     6
+ok  futex WAKE_OP leaves first word                                           7
+ok  futex WAKE_OP first guard                                                 0
+ok  futex WAKE_OP second guard                                                0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex LOCK_PI uncontended: 0                                              0
+ok  futex LOCK_PI owner tid                                                   563299
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex TRYLOCK_PI current owner: EDEADLK                                   -35
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex UNLOCK_PI owner: 0                                                  0
+ok  futex UNLOCK_PI clears word                                               0
+ok  futex PI word guard                                                       0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex TRYLOCK_PI uncontended: 0                                           0
+ok  futex TRYLOCK_PI owner tid                                                563299
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  TRYLOCK_PI cleanup unlock                                                 0
+ok  futex TRYLOCK_PI word guard                                               0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex LOCK_PI2 uncontended: 0                                             0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  LOCK_PI2 cleanup unlock                                                   0
+ok  futex LOCK_PI2 word guard                                                 0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAIT_REQUEUE_PI mismatch: EAGAIN                                    -11
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex CMP_REQUEUE_PI no waiters: 0                                        0
+ok  futex requeue PI first guard                                              0
+ok  futex requeue PI second guard                                             0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAIT interrupted: EINTR                                             -4
+ok  futex interrupted wait guard                                              0
+ok  futex interrupted wait word unchanged                                     7
+--  futex ENOMEM                                                              no kernel allocation pressure (0)
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex child WAIT woke: 0                                                  0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAKE op/val|HI wakes one waiter: 1                                  1
+ok  futex WAKE preserves shared word                                          7
+ok  futex WAKE shared word guard                                              0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex WAKE val zero wakes one                                             1
+ok  futex WAKE preserves shared word                                          7
+ok  futex WAKE shared word guard                                              0
+ok  futex blocked SIGIO/SIGPIPE unchanged                                     0
+ok  futex child WAIT woke: 0                                                  0
+ok  seccomp GET_NOTIF_SIZES|HI: 0                                             0
+ok  seccomp notification sizes 6-byte frame                                   0
+ok  seccomp bad sizes pointer: EFAULT                                         -14
+ok  seccomp GET_ACTION_AVAIL ALLOW: 0                                         0
+ok  seccomp action input unchanged                                            2147418112
+ok  seccomp unavailable action: EOPNOTSUPP                                    -95
+ok  seccomp action bad input: EFAULT                                          -14
+ok  seccomp invalid operation: EINVAL                                         -22
+ok  seccomp empty filter: EINVAL                                              -22
+ok  seccomp bad fprog: EFAULT                                                 -14
+ok  seccomp invalid flags: EINVAL                                             -22
+ok  getpid before filter                                                      563303
+ok  seccomp filter TSYNC|HI install: 0                                        0
+ok  seccomp program input unchanged                                           4
+ok  seccomp filter instructions unchanged                                     0
+ok  TableDefs linuxSeccomp callback observation getpid: EACCES                -13
+--  seccomp other errors/strict/listener mode                                 no privileges, notification wait or exhaustion (0)
+all as expected, 0 bad

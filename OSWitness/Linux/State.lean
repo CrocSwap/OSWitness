@@ -3,7 +3,7 @@ module
 public import OSWitness.Linux.SigState
 public import OSWitness.Contract.Spec
 /-!
-# Linux kernel ghost state (Phase A: the fields the `write` and `mmap` rows use)
+# Linux kernel ghost state
 
 `LinuxK` is ghost state (D1541): the contract threads it through a run; nothing reads it from a
 `State`.
@@ -37,11 +37,11 @@ structure LinuxK where
   fds : Nat → Option FileDesc
   /-- Bytes written so far to each object, in order (stdout and stderr are observable). -/
   written : Nat → List (BitVec 8)
-  /-- The recorded mappings. The record is meant under every top byte: Linux sets TBI0, so a page that
-  is recorded at an address must be recorded in the same way at its 255 tagged addresses. No rule states
-  this condition. The rows for `mmap`, `munmap`, `mprotect`, `brk`, `mremap` and `madvise` need it, and
-  with a record of the plain addresses only, no `mprotect` of a page fits its row. The same holds for
-  `stored`, `lazyFree` and `stackReserve` (D4701). -/
+  /-- The recorded mappings. The record is meant under every top byte: Linux sets TBI0, so a page that is recorded
+  at an address must be recorded in the same way at its 255 tagged addresses. No rule states this condition. The
+  rows for `mmap`, `munmap`, `mprotect`, `brk`, `mremap` and `madvise` need it, and with a record of the plain
+  addresses only, no successful `mprotect` of a page fits its row. The same holds for `stored`, `lazyFree` and
+  `stackReserve` (D4701). -/
   regions : VA → Option Region
   /-- Content kept outside the user's mapping. Meant under every top byte, see `regions`. -/
   stored : VA → Option (BitVec 8)
@@ -60,15 +60,14 @@ structure LinuxK where
   dumpable : Bool
   /-- `task->no_new_privs` (`PR_SET_NO_NEW_PRIVS`; sticky). -/
   noNewPrivs : Bool
-  /-- The last successful `mlockall` had flags `MCL_CURRENT|MCL_FUTURE` (D2103): `mm->def_flags`
-  has `VM_LOCKED` and `apply_mlockall_flags` (mm/mlock.c:706) set it on every VMA that
-  `mlock_fixup` accepts (it skips secretmem and VMAs without `vma_supports_mlock`, :474-480, and
-  the caller ignores its errors, :738), then `mm_populate` ran (:771). A record of the call, not
-  per-VMA lock state. Set by `mlockallRow`; a successful `mlockall` with any other flags clears
-  it (conservative after `MCL_FUTURE` alone, which keeps the VMAs' bits, :719-720). `munlock`,
-  `munlockall` and `mlock2` may clear it (`uncoveredRow`, D4769). It is not a residency fact: no consumer may derive `ResidentX` or page residency from it
-  (`mm_populate` failure is ignored, and compaction may migrate mlocked pages); residency stays on
-  the D-SEALRES / D-R1-* evidence (burn-3 review of D2103). -/
+  /-- The last successful `mlockall` had flags `MCL_CURRENT|MCL_FUTURE` (D2103): `mm->def_flags` has `VM_LOCKED` and
+  `apply_mlockall_flags` (mm/mlock.c:706) set it on every VMA that `mlock_fixup` accepts (it skips secretmem and
+  VMAs without `vma_supports_mlock`, :474-480, and the caller ignores its errors, :738), then `mm_populate` ran
+  (:771). A record of the call, not per-VMA lock state. Set by `mlockallRow`; a successful `mlockall` with any other
+  flags clears it (conservative after `MCL_FUTURE` alone, which keeps the VMAs' bits, :719-720). `munlock`,
+  `munlockall` and `mlock2` may clear it (`unlockRow`, After.lean). It is not a residency fact: no consumer may
+  derive `ResidentX` or page residency from it (`mm_populate` failure is ignored, and compaction may migrate mlocked
+  pages); residency stays on the D-SEALRES / D-R1-* evidence (burn-3 review of D2103). -/
   mlockedAll : Bool
   /-- Installed seccomp filter programs, newest first; each instruction is one 8-byte
   `struct sock_filter` read little-endian. The call table's seccomp decision evaluates them
@@ -104,8 +103,8 @@ structure LinuxK where
   robustList : Nat → Option VA
   /-- The process id (thread-group id, `task_tgid_vnr`; B5 for kill/tgkill). -/
   pid : Nat
-  /-- The ids of child processes not yet reaped (clone without `CLONE_THREAD` adds one, wait4 and
-  waitid remove one; B5). -/
+  /-- The ids of child processes not yet reaped (clone without `CLONE_THREAD` may add one, wait4 and waitid may drop
+  ids from the list). -/
   children : List Nat
   /-- C6 (B5): each thread's saved user registers, pointer-authentication keys and tagged-address
   control. -/
@@ -133,7 +132,7 @@ def space : AddrSpaceSpec LinuxK where
   lazyFree := LinuxK.lazyFree
   setResidency := fun k st lz => { k with stored := st, lazyFree := lz }
 
-/-- arm64 Linux errno values used by the Phase A rows. -/
+/-- arm64 Linux errno values used by the modelled rows. -/
 def EPERM : Nat := 1
 def ESRCH : Nat := 3
 def EINTR : Nat := 4

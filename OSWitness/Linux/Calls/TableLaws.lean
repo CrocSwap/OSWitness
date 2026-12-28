@@ -6,11 +6,11 @@ public import OSWitness.Linux.Calls.TableLawsDefs
 /-!
 # Table-wide laws for `linuxCalls`: CallsFramed, RegionsFramed, RowsKeepOutput (B2, sve-v B6)
 
-`RowGood out row`: every completed result of `row` is framed (`FramedSsbs`), keeps the region set
-outside its map edits, and, unless the row is an output call (`out = true`), keeps the output
-(`written`, `stdoutObj`, `stderrObj`). Each row of `linuxRowList` and every census-unmodelled row
-is `RowGood` with `out` true exactly for the numbers in `linuxOutputCalls`. The three laws follow
-for every row `linuxRow` returns.
+`RowGood out row`: every completed result of `row` is framed (`FramedSsbs`), keeps the region set outside its map
+edits and their top-byte aliases, keeps the footprint registry, and, unless the row is an output call
+(`out = true`), keeps the output (`written`, `stdoutObj`, `stderrObj`). Per-row `RowGood` lemmas for the per-call,
+`After`, `Ids`, `Execve`, `unmodelledRow` and `uncoveredRow` rows; `TableLawsLift` combines them with `RowGoodSve`
+for `linuxRowList` and proves the three laws for `linuxRow`.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

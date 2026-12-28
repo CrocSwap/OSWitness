@@ -4,14 +4,14 @@ public import OSWitness.Linux.Signals
 /-!
 # `rt_sigaction(sig, act, oact, sigsetsize)` (arm64 nr 134)
 
-`kernel/signal.c:4628` `SYSCALL_DEFINE4(rt_sigaction)`, `:do_sigaction`. In order:
-`sigsetsize` ≠ 8 is `EINVAL`; an unreadable `act` (32 bytes: handler, flags, restorer, mask;
-`include/linux/signal_types.h:37`) is `EFAULT`; an invalid `sig`, a new action for SIGKILL or
-SIGSTOP, or a current action with `SA_IMMUTABLE` is `EINVAL`. Otherwise the old action is saved,
-the new one installed with its flags cut to `UAPI_SA_FLAGS` and SIGKILL/SIGSTOP removed from its
-mask, and if the new handler ignores the signal its pending instances are discarded in every thread
-and in the shared set. Then the old action (flags cut to `UAPI_SA_FLAGS`) is written to `oact`; if
-that fails the call returns `EFAULT` with the new action installed.
+`kernel/signal.c:4628` `SYSCALL_DEFINE4(rt_sigaction)`, `:do_sigaction`. In order: `sigsetsize` ≠ 8 is `EINVAL`; an
+unreadable or out-of-range `act` (32 bytes: handler, flags, restorer, mask; `include/linux/signal_types.h:37`)
+allows `EFAULT` (and forces it if `readLE` is `none`); an invalid `sig`, a new action for SIGKILL or SIGSTOP, or a
+current action with `SA_IMMUTABLE` allows `EINVAL`. Otherwise the old action is saved, the new one installed with
+its flags cut to `UAPI_SA_FLAGS` and SIGKILL/SIGSTOP removed from its mask, and if the new handler ignores the
+signal its pending instances are discarded in every thread and in the shared set. Then, when `oact` is non-null,
+either `ok 0` writes the old action (flags cut to `UAPI_SA_FLAGS`) to `oact`, or `EFAULT` is allowed with the new
+action installed and `oact` in `writes`.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

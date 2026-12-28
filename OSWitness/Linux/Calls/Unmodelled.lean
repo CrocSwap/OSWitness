@@ -5,15 +5,14 @@ public import OSWitness.Linux.Signals
 /-!
 # Implemented but unmodelled calls (lane B2, D1589; boss: never ENOSYS for an implemented call)
 
-Linux 7.0.0-1019 implements every call listed here. Each gets the most
-permissive row the frozen spine allows. It may complete with any return, write any user memory
-(declared reads and writes are the whole address space) and edit any mapping inside its
-`mapEdits`. It may change in `K` only the descriptors, the regions inside `mapEdits` (A-F1),
-the stored bytes, `lazyFree`, `discards`, `dumpable`, for an output call `written`, and it may leave
-`SIGPIPE` (13), `SIGTTIN` (21), `SIGTTOU` (22), `SIGURG` (23), `SIGXFSZ` (25) and `SIGIO` (29) pending for its thread and the process
-(D4701). Every other part
-of `K` is kept, including any field added later. It may also block, or restart after writing any
-memory (`ppoll`/`pselect6` write the remaining timeout before `restart_block`; D1596 (6)).
+Linux 7.0.0-1019 implements every call listed here. Each gets the most permissive row the frozen spine allows. It
+may complete with any return, write any user memory (declared reads and writes are the whole address space) and edit
+any mapping in `mapEdits` and its top-byte aliases (plus residency and hardware AF/DBM updates). It may change in
+`K` only the descriptors, the regions in `mapEdits` and its top-byte aliases, the stored bytes, `lazyFree`,
+`discards`, `dumpable`, for an output call `written`, and it may leave `SIGPIPE` (13), `SIGTTIN` (21), `SIGTTOU`
+(22), `SIGURG` (23), `SIGXFSZ` (25) and `SIGIO` (29) pending for its thread and the process (D4701). Every other
+part of `K` is kept, including any field added later. It may also block, or restart after writing any memory
+(`ppoll`/`pselect6` write the remaining timeout before `restart_block`; D1596 (6)).
 
 A call can send its caller a signal: `sendto` to a closed peer raises `SIGPIPE` (measured on GB10),
 and urgent data to a socket of its own raises `SIGURG` (net/unix/af_unix.c:2364). `Arrived` covers

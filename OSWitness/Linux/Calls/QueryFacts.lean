@@ -4,7 +4,7 @@ public import OSWitness.Linux.Calls.Query
 /-!
 # Query rows: non-vacuity (A-F11)
 
-* A successful `uname` never leaves its buffer unwritten.
+* A successful `uname` always names its buffer in `e.writes`.
 * `clock_gettime` never changes `K`.
 * `getrandom` never reports more bytes than requested.
 * `getpid` never returns anything but the thread group id.

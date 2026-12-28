@@ -4,9 +4,8 @@ public import OSWitness.Linux.Calls.Common
 /-!
 # `fstat(fd, statbuf)` (arm64 nr 80) and `newfstatat(dirfd, path, statbuf, flags)` (nr 79)
 
-Both leave `K` unchanged. On success they return 0 and write exactly one `struct stat` (128 bytes
-on arm64, asm-generic `stat.h`) at `statbuf`. The metadata bytes are opaque, since file
-attributes are not modelled. `fstat` succeeds only on an open descriptor.
+Both leave `K` unchanged. Success returns 0 and declares one 128-byte buffer at `statbuf`. The metadata bytes are
+opaque, since file attributes are not modelled. `fstat` succeeds only on an open descriptor.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -32,7 +31,7 @@ def fstatWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, statSi
 def newfstatatReads (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, 4096⟩]
 def newfstatatWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 2, statSize⟩]
 
-/-- Success returns 0 and writes some `struct stat` at argument `buf`. -/
+/-- Success returns 0 and declares a `struct stat` buffer at argument `buf`. -/
 def statRow (buf : Fin 6) (errnos : List Nat) (ok : CallInput LinuxK Nat → Prop) :
     CallRow LinuxK Nat := fun i r =>
   keepRow (fun a => [⟨a buf, statSize⟩]) (fun i v => v = 0 ∧ ok i) errnos i r

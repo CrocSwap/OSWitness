@@ -4,19 +4,18 @@ public import OSWitness.Linux.Calls.Mmap
 /-!
 # `madvise(addr, len, advice)` (arm64 nr 233)
 
-mm/madvise.c:2034 -> :2010 `do_madvise`. The region set never changes. Every page of
-`[addr, addr + pageRound len)` must be recorded, else ENOMEM; the kernel applies the advice to the
-mapped VMAs first and reports ENOMEM at the end (:1663-1740), so an error leaves each page either
-as it was or with the advice applied. v1 specifies the advice values the census needs:
-- `MADV_DONTNEED` (4): a private anonymous page then reads as zero (DESIGN C1) and is no longer
-  lazily free; a private file page reverts to the file (its content is not specified here);
-- `MADV_FREE` (8, anonymous only, :810): content kept, the page becomes lazily free (A-F2 d);
-- `MADV_NORMAL`, `RANDOM`, `SEQUENTIAL`, `WILLNEED`, `HUGEPAGE`, `NOHUGEPAGE` (0-3, 14, 15):
-  content and lazy-free state kept (residency may change).
-Other advice keeps only the frame: changes confined to the range, regions kept. Guard pages
-(`MADV_GUARD_INSTALL`, 102) are not modelled: a later access gets `SIGSEGV`, which the fault
-classification does not allow for a page in the region set. Guard-page
-installation may restart (`-ERESTARTNOINTR`, :45).
+mm/madvise.c:2034 -> :2010 `do_madvise`. The region set never changes. Success needs page-aligned `addr` and every
+page of `[addr, addr + pageRound len)` recorded; errors may be any `anyErrno` and leave each byte either as it was
+or with the advice applied. v1 specifies the advice values the census needs:
+- `MADV_DONTNEED` (4): a private anonymous page then reads as zero, and no page in the range stays lazily free; a
+  private file page reverts to the file (its content is not specified here);
+- `MADV_FREE` (8): content kept; an anonymous page becomes lazily free, while non-anonymous pages may still succeed
+  with `lazyFree` unconstrained;
+- `MADV_NORMAL`, `RANDOM`, `SEQUENTIAL`, `WILLNEED`, `HUGEPAGE`, `NOHUGEPAGE` (0-3, 14, 15): content and lazy-free
+  state kept (residency may change). Other advice keeps only the frame: changes confined to the range, regions kept.
+  Guard pages (`MADV_GUARD_INSTALL`, 102) are not modelled: a later access gets `SIGSEGV`, which the fault
+  classification does not allow for a page in the region set. Any unlisted advice (such as guard-page installation)
+  may restart (`-ERESTARTNOINTR`, :45).
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -40,7 +39,7 @@ def madvKeeps : List Nat := [0, 1, 2, 3, 14, 15]
 def SamePage (k k' : LinuxK) (u u' : UserSide) (va : VA) : Prop :=
   space.content k' u' va = space.content k u va ∧ (k'.lazyFree va ↔ k.lazyFree va)
 
-/-- The effect of `advice` on recorded page `va`. -/
+/-- The effect of `advice` at address `va`. -/
 def adviceEffect (advice : Nat) (k k' : LinuxK) (u u' : UserSide) (va : VA) : Prop :=
   if advice = madvDontneed then
     (∀ r, k.regions va = some r → r.backing = .anon → space.content k' u' va = some 0#8) ∧

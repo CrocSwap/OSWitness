@@ -4,21 +4,20 @@ public import OSWitness.Linux.Calls.Common
 /-!
 # `mmap(addr, len, prot, flags, fd, off)` (arm64 nr 222)
 
-v1 (D1542) specifies private mappings fully: anonymous, file read-only and file copy-on-write.
-A shared mapping keeps only the generic frame (its range is the only edit). On success the call
-returns a page-aligned address (`addr` itself under `MAP_FIXED` or `MAP_FIXED_NOREPLACE`;
-otherwise a range the record did not hold, or stack
-growth pages `stackReserve`), records the new pages with the permissions `prot`
-gives, and changes memory and mappings only in that range. Pages are faulted in lazily: a page in
-the range is either absent from `userMap` or mapped within its recorded permissions. Anonymous
-pages read as zero. The row says that an error changes nothing. That is not
-always true in Linux: a failed `MAP_FIXED` call can already have removed the old pages, if the file
-itself refuses the mapping (a socket, a private `memfd_secret` file; mm/vma.c:2448, measured on
-GB10). Don't use the row for such a call. `MAP_FIXED_NOREPLACE` over a recorded page fails with
-`EEXIST` (ledger F4, mm/mmap.c:411). If the program asks for a fixed address in the last 4095 bytes, Linux returns
-this address (mm/mmap.c:407-409), and the program reads it as an error number, `2 ^ 64 - addr`: `fixedTop`.
-The record holds a page under every top byte (`Buffer.ContainsT`, D4701): Linux ignores the top byte of a
-user address (TBI0, arch/arm64/mm/proc.S:503), so the program reaches the page at all 256 addresses.
+v1 (D1542) specifies private mappings fully: anonymous, file read-only and file copy-on-write. A shared mapping
+keeps only the generic frame (its range is the only edit). On success the call returns a page-aligned address
+(`addr` itself under `MAP_FIXED` or `MAP_FIXED_NOREPLACE`; otherwise a range the record did not hold, or pages of
+`stackReserve`) and changes memory and mappings only in that range. A private mapping records its pages with the
+permissions `prot` gives. For a private mapping, a page in the range is either absent from `userMap` or mapped
+within its recorded permissions. Private anonymous pages read as zero. The row says that an error changes nothing.
+That is not always true in Linux: a failed `MAP_FIXED` call can already have removed the old pages, if the file
+itself refuses the mapping (a socket, a private `memfd_secret` file; mm/vma.c:2448, measured on GB10). Don't use the
+row for such a call. `MAP_FIXED_NOREPLACE` over a recorded page that isn't in `stackReserve` can't succeed. Linux
+gives `EEXIST` (mm/mmap.c:411); the row allows each listed error, and `EEXIST` only here and through `fixedTop`. If
+the program asks for a fixed address in the last 4095 bytes, Linux returns this address (mm/mmap.c:407-409), and the
+program reads it as an error number, `2 ^ 64 - addr`: `fixedTop`. The record holds a page under every top byte
+(`Buffer.ContainsT`, D4701): Linux ignores the top byte of a user address (TBI0, arch/arm64/mm/proc.S:503), so the
+program reaches the page at all 256 addresses.
 
 The rules hold only while nobody, neither the program nor another process, changes a file that is
 mapped here.
@@ -80,7 +79,7 @@ def mmapRow : CallRow LinuxK Nat := fun i r =>
         a.toNat % pageSize = 0 ∧ 0 < len ∧ (fixed = true → a = addr) ∧
         (noReplace = true → a = addr) ∧ e.mapEdits = [rng] ∧
         (fixed = false → ∀ va, rng.ContainsT va → i.k.regions va = none ∨ i.k.stackReserve va) ∧
-        -- Linux looks only at real mappings (mm/mmap.c:411-414), and a stack reserve page is none (D4701)
+        -- Linux looks only at real mappings (mm/mmap.c:411-414), so stack reserve pages count as free here
         (noReplace = true → ∀ va, rng.ContainsT va → i.k.regions va = none ∨ i.k.stackReserve va) ∧
         (∀ va, rng.ContainsT va → ¬ e.k'.stackReserve va) ∧
         (∀ va, ¬ rng.ContainsT va → e.k'.regions va = i.k.regions va ∧

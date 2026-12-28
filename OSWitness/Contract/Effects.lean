@@ -2,11 +2,11 @@
 module
 public import OSWitness.Contract.EffectsDefs
 /-!
-# Effect vocabulary (DESIGN §5 C2) and the frame rule. Definitions only.
+# Effect vocabulary and the frame rule: basic lemmas.
 
-A kernel event is read through the three views of the user side. The frame rule: an event leaves
-unchanged every part of `userRegs` and `userMem` its clause does not name, and changes `userMap`
-only in the ranges its clause names, up to hardware AF/DBM updates.
+A kernel event is read through the three views of the user side. The frame rule (`FramedSsbs`/`Framed`): X0 (and
+`ssbs` when `e.ssbs = some _`) may change in `userRegs`; `userMem` changes in `writes` and `userMap` in `mapEdits`,
+there under every top byte. Elsewhere only residency changes, and in `userMap` the hardware's AF/DBM updates.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Contract

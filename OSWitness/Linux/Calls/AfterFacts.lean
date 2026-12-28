@@ -57,7 +57,7 @@ theorem timerChangeRow_admits (t n : Nat) (h : unmodelledRow false i (.done e u'
     have shared : e.k'.sig.sharedPending &&& BitVec.allOnes 64 = e.k'.sig.sharedPending := all _
     simp only [own, shared]⟩
 
-/-- `rt_sigqueueinfo` may leave any signal waiting for the process, SIGKILL too. -/
+/-- `rt_sigqueueinfo` may leave SIGKILL waiting for the process (and `sigqueueRow_admits` covers `Arrived`). -/
 theorem sigqueueRow_admits_kill (h : unmodelledRow false i (.done e u')) :
     sigqueueRow i (.done { e with k' := withSig e.k' { e.k'.sig with
       sharedPending := e.k'.sig.sharedPending ||| sigBit 9 } } u') :=

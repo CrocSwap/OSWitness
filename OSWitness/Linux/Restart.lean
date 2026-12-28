@@ -33,7 +33,7 @@ theorem restartSys_eintr (d : Disposition) (u : UserSide)
     restartUser .restartSys (some d) u = eintrUser u := by
   simp [restartUser, restartUser.hasRestart, h]
 
-/-- The current spine's `rewound` differs from Linux only for `restart_syscall`: X8 changes. -/
+/-- With no handler, `ERESTART_RESTARTBLOCK` sets X8 to `nrRestartSyscall` (the spine's `rewound` keeps X8). -/
 theorem restartBlock_sets_x8 (u : UserSide) :
     ((restartUser .restartBlock none u).regs.gpr ⟨8, by omega⟩) = BitVec.ofNat 64 nrRestartSyscall := rfl
 

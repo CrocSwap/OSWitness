@@ -4,10 +4,9 @@ public import OSWitness.Linux.Calls.MmapFamilyLawsDefs
 /-!
 # C1 family laws for the Linux map-edit rows (B1)
 
-Each of the six address-space rows edits the region set only inside its `mapEdits`
-(`AddrSpaceSpec.RegionsConfined`, the per-row part of the spine law `RegionsFramed`, A-F1), and
-the residency step of `Linux.space` keeps the region set and the exec rights (the space part of
-`ResidencyFrame`, E-1).
+Each of the six address-space rows edits regions only in its `mapEdits` and top-byte aliases
+(`AddrSpaceSpec.RegionsConfined`, the per-row part of the spine law `RegionsFramed`, A-F1), and the residency step
+of `Linux.space` keeps the region set and the exec rights (the space part of `ResidencyFrame`, E-1).
 -/
 @[expose] public section
 namespace OSWitness.Linux
@@ -110,8 +109,8 @@ theorem mremapRow_regionsConfined (h : mremapRow i (.done e u')) :
     obtain ⟨-, -, hk⟩ := hc
     rw [hk]
 
-/-- `RegionsFramed` for the C1 rows: every completed map-edit call changes the region set only
-inside its `mapEdits`. -/
+/-- `RegionsFramed` for the address-space rows: every completed map-edit call changes the region set only in its
+`mapEdits` and their top-byte aliases. -/
 theorem spaceRows_regionsConfined (n : Nat) (row : CallRow LinuxK Nat)
     (hn : spaceRows n = some row) (i : CallInput LinuxK Nat) (e : CallEffect LinuxK)
     (u' : UserSide) (h : row i (.done e u')) : space.RegionsConfined i.k e := by

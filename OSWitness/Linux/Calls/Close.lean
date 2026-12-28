@@ -5,10 +5,10 @@ public import OSWitness.Linux.Kill
 /-!
 # `close(fd)` (arm64 nr 57)
 
-Success returns 0 and removes the descriptor. If the descriptor was not open, the error is `EBADF`, and `K`
-is unchanged. A flush error (for example `EINTR`, `EIO`, `ENOSPC`, `EDQUOT`) is reported after the
-descriptor is already removed, so `K` changes as on success. `close` never restarts: the kernel
-turns `ERESTARTSYS` into `EINTR`. It writes no user memory and edits no mapping.
+Success returns 0 and removes the descriptor. If the descriptor was not open, the error is `EBADF`. `K` then stays
+as it is, but for `SIGIO`, which every result may leave pending. A flush error (for example `EINTR`, `EIO`,
+`ENOSPC`, `EDQUOT`) is reported after the descriptor is already removed, so `K` changes as on success. `close` never
+restarts: the kernel turns `ERESTARTSYS` into `EINTR`. It writes no user memory and edits no mapping.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

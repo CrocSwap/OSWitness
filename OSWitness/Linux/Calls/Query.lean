@@ -4,14 +4,14 @@ public import OSWitness.Linux.Calls.StackLimit
 /-!
 # Query calls: time, identity and resource queries (lane B2, D1589)
 
-`queryRow out errnos` keeps `K` and edits no mapping. On success it returns 0 and writes exactly
-the buffers `out` names. The bytes are opaque, since time, CPU and accounting are not modelled.
-On error it writes some of those buffers: a `put_user`/`copy_to_user` can fault after an earlier
-buffer was written. A NULL output pointer names no buffer.
+`queryRow out errnos` keeps `K` and edits no mapping. On success it returns 0 and writes exactly the buffers `out`
+names. The bytes are opaque, since time, CPU and accounting are not modelled. On error each declared write is in
+`out` (possibly empty or repeated): a `put_user`/`copy_to_user` can fault after an earlier buffer was written. A
+NULL output pointer handled by `outBuf` names no buffer.
 
-Rows: `clock_gettime` (113), `clock_getres` (114), `uname` (160), `getrusage` (165), `getcpu`
-(168), `sysinfo` (179), `prlimit64` (261). Also `clock_nanosleep` (115), `getrandom` (278),
-`getpid` (172) and `gettid` (178).
+Rows: `clock_gettime` (113), `clock_getres` (114), `uname` (160), `getrusage` (165), `getcpu` (168), `sysinfo`
+(179), `prlimit64` (261), `setrlimit` (164). Also `clock_nanosleep` (115), `getrandom` (278), `getpid` (172) and
+`gettid` (178).
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
@@ -45,7 +45,7 @@ def nrSysinfo : Nat := 179
 def nrPrlimit64 : Nat := 261
 def nrGetrandom : Nat := 278
 
-/-- `clock_gettime(clk, tp)`: a NULL `tp` is `EFAULT`, so the buffer is always named. -/
+/-- `clock_gettime(clk, tp)`: the buffer is always named (on Linux a NULL `tp` is `EFAULT`). -/
 def clockGettimeWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, timespecSize⟩]
 /-- `ENODEV`: an auxiliary clock (16-23) while disabled (kernel/time/timekeeping.c). Not covered, here and in
 `clockGetresRow`: the clock of a device such as `/dev/ptp0` (kernel/time/posix-clock.c:248-283). GB10 has none. -/
@@ -102,13 +102,12 @@ def setrlimitRow : CallRow LinuxK Nat := fun i r =>
     | .ok v => v = 0 ∧ LimitSet (fdArg (i.args 0)) i.k e u'
     | .err n => n ∈ [EPERM, EACCES, EFAULT, EINVAL] ∧ e.mapEdits = [] ∧ e.k' = i.k
 
-/-- `clock_nanosleep(clk, flags, req, rem)`: keeps `K` and returns 0 after the sleep (time is not
-modelled). An interrupted relative sleep returns `EINTR` and may write the remaining time to a
-non-NULL `rem`; an `EFAULT` from that copy may leave a prefix of it (kernel/time/time.c). Other
-errors write nothing. It may restart (`restart_block`).
-An interrupted relative sleep that restarts first writes the remaining time to a non-NULL `rem`
-(kernel/time/hrtimer.c `nanosleep_copyout`, then `-ERESTART_RESTARTBLOCK`). Its restart carries
-that write (D1596 (6)); the event frames it. -/
+/-- `clock_nanosleep(clk, flags, req, rem)`: keeps `K` and returns 0 after the sleep (time is not modelled). On
+`EINTR` or `EFAULT` (regardless of `flags`), the row may declare a non-NULL `rem` in `writes` (for relative sleeps
+Linux copies remaining time, kernel/time/time.c). Other errors write nothing. It may restart (with any
+`RestartKind`). An interrupted relative sleep that restarts first writes the remaining time to a non-NULL `rem`
+(kernel/time/hrtimer.c `nanosleep_copyout`, then `-ERESTART_RESTARTBLOCK`). Its restart carries that write (D1596
+(6)); the event frames it. -/
 def clockNanosleepReads (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 2, timespecSize⟩]
 def clockNanosleepWrites (args : Fin 6 → BitVec 64) : List Buffer := outBuf (args 3) timespecSize
 
@@ -120,8 +119,8 @@ def clockNanosleepRow : CallRow LinuxK Nat := fun i r =>
         (e.writes = [] ∨ ((n = EINTR ∨ n = EFAULT) ∧ e.writes = clockNanosleepWrites i.args))) ∨
   (∃ kind ws u', r = .restart kind ws u' ∧ (ws = [] ∨ ws = clockNanosleepWrites i.args))
 
-/-- `getrandom(buf, count, flags)`: opaque bytes, no descriptor (A-F6). Without
-`GRND_NONBLOCK` it may block until the pool is ready. -/
+/-- `getrandom(buf, count, flags)`: opaque bytes, no descriptor (A-F6). It may also block or restart (regardless of
+`GRND_NONBLOCK`). -/
 def getrandomWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 0, (args 1).toNat⟩]
 def getrandomRow : CallRow LinuxK Nat := fun i r =>
   outRead 0 1 [EAGAIN, EINTR, EINVAL, EFAULT] i r ∨

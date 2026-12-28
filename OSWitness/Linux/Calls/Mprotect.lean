@@ -4,13 +4,15 @@ public import OSWitness.Linux.Calls.Mmap
 /-!
 # `mprotect(addr, len, prot)` (arm64 nr 226)
 
-mm/mprotect.c:801 `do_mprotect_pkey`. `addr` must be page-aligned (EINVAL); `len = 0` returns 0
-and changes nothing. Every page of `[addr, addr + pageRound len)` must be recorded, else ENOMEM.
-On success each page keeps its backing and takes the permissions `prot` gives; a private file
-page made writable becomes copy-on-write. The kernel walks the VMAs in order and is not atomic:
-on an error the pages before the failing VMA may already carry the new permissions
-(mm/mprotect.c:872-941), so an error leaves each page of the range either as it was or
-re-protected. Memory and stored bytes never change; outside the range nothing changes.
+mm/mprotect.c:801 `do_mprotect_pkey`. Success requires a page-aligned `addr` (Linux: else EINVAL) and every page of
+`[addr, addr + pageRound len)` recorded (Linux: else ENOMEM); with `len = 0` it changes nothing. For a failure the
+row allows each listed error. On success each page keeps its backing and takes the permissions `prot` gives; a
+private file page made writable becomes copy-on-write. No success makes `[vvar]` or a page that the kernel writes
+writable or executable (`mprotectMayWX`), or cuts a special mapping and changes the part. The kernel walks the VMAs
+in order and is not atomic: on an error the pages before the failing VMA may already carry the new permissions
+(mm/mprotect.c:872-941), so an error leaves each byte of the range either as it was or re-protected. After an error
+the row asks neither for `mprotectMayWX` nor about cuts. Memory and stored bytes never change; outside the range
+nothing changes.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

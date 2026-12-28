@@ -11,9 +11,10 @@ public import OSWitness.Linux.Calls.SpaceWitnessDefs
 # B1 Space: positive (satisfiability) witnesses (burn-3 B1 review, required before freeze)
 
 Each row admits the kernel's real outcome:
-- `mmap(A, 4096, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0)` at a free aligned `A`
-  returns `A`, records one anonymous read-write page that reads as zero (not yet faulted in);
-- `munmap(A, n)` of an aligned, non-stack-reserve range returns 0 and drops its pages;
+- `mmap(A, 4096, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, 0, 0)` at a free aligned `A` returns `A`, records
+  one anonymous read-write page that reads as zero (not yet faulted in);
+- `munmap(A, n)` of a nonzero aligned, non-stack-reserve range (not splitting a special mapping) returns 0 and drops
+  its pages;
 - `mprotect(A, n, PROT_READ)` of a recorded range returns 0 and reprotects every page;
 - `madvise(A, n, MADV_DONTNEED)` of an anonymous recorded range returns 0 and zeroes it;
   `madvise(A, n, MADV_FREE)` returns 0, keeps the content and marks the pages lazily freeable;
@@ -93,7 +94,7 @@ private def unmapK (k : LinuxK) (b : Buffer) : LinuxK :=
   { k with regions := fun va => if b.ContainsT va then none else k.regions va
            stored := fun va => if b.ContainsT va then none else k.stored va }
 
-/-- `munmap(A, L)` of an aligned range with no stack-growth page returns 0 and drops its pages. -/
+/-- `munmap(A, L)` of a nonzero aligned range with no stack-growth page or special-mapping split returns 0. -/
 theorem munmapRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L : BitVec 64)
     (hA : A.toNat % pageSize = 0) (hL : 0 < L.toNat)
     (noRes : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).ContainsT va → ¬ k.stackReserve va)
@@ -112,7 +113,7 @@ open Classical in
 private def reprotectK (k : LinuxK) (P : BitVec 64) (b : Buffer) : LinuxK :=
   { k with regions := fun va => if b.ContainsT va then (k.regions va).map (reprotect P) else k.regions va }
 
-/-- `mprotect(A, L, P)` of an aligned, fully recorded range returns 0 and reprotects every page. -/
+/-- `mprotect(A, L, P)` of an aligned recorded range (respecting `mprotectMayWX` and no special split) returns 0. -/
 theorem mprotectRow_admits (u : UserSide) (k : LinuxK) (tid : Nat) (A L P : BitVec 64)
     (hA : A.toNat % pageSize = 0)
     (rec : ∀ va, (⟨A, pageRound L.toNat⟩ : Buffer).ContainsT va → k.regions va ≠ none)

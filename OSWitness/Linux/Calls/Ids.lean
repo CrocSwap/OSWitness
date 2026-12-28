@@ -11,9 +11,9 @@ program by a signal to each.
 * `getuid` (174), `geteuid` (175), `getgid` (176), `getegid` (177), `getresuid` (148), `getresgid` (150), `getgroups` (158)
   give the recorded ids (kernel/sys.c, kernel/groups.c:161-184).
 * `setuid` (146), `setgid` (144), `setreuid` (145), `setregid` (143), `setresuid` (147), `setresgid` (149),
-  `setfsuid` (151), `setfsgid` (152), `setgroups` (159): after success the ids are as Linux says, after an error they are
-  as before. Whether a call succeeds is left open, because the record has no capabilities. Each success may reset
-  `dumpable` (kernel/cred.c:382-388).
+  `setfsuid` (151), `setfsgid` (152), `setgroups` (159): after success the ids are as Linux says, after an error
+  they are as before. Whether a call succeeds is left open, because the record has no capabilities. Each success
+  (and every `setfsuid`/`setfsgid`) may change `dumpable` to either value (kernel/cred.c:382-388).
 * `setns` (268) can lead into another user namespace, where the same ids have other numbers. The ids may be unknown
   afterwards. `unshare` (97) can do that, too; it stands in `uncoveredCalls`.
 
@@ -40,13 +40,14 @@ effective one and the one for files, and only if `x` is the real or the saved id
 def SetOne (x : BitVec 32) (c c' : IdSet) : Prop :=
   x ≠ noId ∧ (c' = ⟨x, x, x, x⟩ ∨ ((x = c.real ∨ x = c.saved) ∧ c' = { c with eff := x, fs := x }))
 
-/-- `setreuid(r, e)`, `setregid(r, e)`: the saved id follows the effective one if the real id is given, or if an effective id
-is given that isn't the old real id. -/
+/-- `setreuid(r, e)`, `setregid(r, e)`: the saved id follows the effective one if the real id is given, or an
+effective id is given (when `r = -1` and `e = c.real`, either `c'.eff` or `c.saved` is allowed). -/
 def SetTwo (r e : BitVec 32) (c c' : IdSet) : Prop :=
   c'.real = given r c.real ∧ c'.eff = given e c.eff ∧ c'.fs = c'.eff ∧
     ((c'.saved = c'.eff ∧ (r ≠ noId ∨ e ≠ noId)) ∨ (c'.saved = c.saved ∧ r = noId ∧ (e = noId ∨ e = c.real)))
 
-/-- `setresuid(r, e, s)`, `setresgid(r, e, s)`. If nothing changes, Linux returns early and leaves the id for files. -/
+/-- `setresuid(r, e, s)`, `setresgid(r, e, s)`. If nothing changes, Linux returns early and leaves the id for files.
+The definition allows that whenever `e = -1`, also if another id changes. -/
 def SetThree (r e s : BitVec 32) (c c' : IdSet) : Prop :=
   c'.real = given r c.real ∧ c'.eff = given e c.eff ∧ c'.saved = given s c.saved ∧
     (c'.fs = c'.eff ∨ (e = noId ∧ c'.fs = c.fs))
@@ -89,9 +90,9 @@ def IdList (i : CallInput LinuxK Nat) (p : VA) (n : Nat) (l : List (BitVec 32)) 
   l.length = n ∧ ∀ (j : Nat) (h : j < l.length),
     readLE (space.content i.k i.user) (p + BitVec.ofNat 64 (4 * j)) 4 = some l[j].toNat
 
-/-- `setgroups(n, list)`: Linux sorts the list, so only its members are known, not their order. If the record doesn't know
-the bytes at `list`, any groups are possible. So they are if the process has several threads, because another one can
-change the list during the call. -/
+/-- `setgroups(n, list)`: Linux sorts the list, so only its members are known, not their order. If the record
+doesn't know the bytes at `list`, any groups are possible. With `n > 0` the same holds if the process has several
+threads, because another one can change the list during the call. -/
 def setgroupsRow : CallRow LinuxK Nat := setIdsRow fun i c c' =>
   c'.user = c.user ∧ c'.group = c.group ∧ ∀ l, IdList i (i.args 1) (intArg (i.args 0)) l →
     (l = [] ∨ i.k.threads = [i.tid]) → c'.groups.Perm l

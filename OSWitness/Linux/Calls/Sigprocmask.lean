@@ -4,10 +4,11 @@ public import OSWitness.Linux.Signals
 /-!
 # `rt_sigprocmask(how, set, oset, sigsetsize)` (arm64 nr 135)
 
-`kernel/signal.c:3317`. `sigsetsize` ≠ 8 is `EINVAL`. With `set`: unreadable is `EFAULT`; SIGKILL
-and SIGSTOP are removed from it (`:3332`); `how` other than `SIG_BLOCK` (0), `SIG_UNBLOCK` (1),
-`SIG_SETMASK` (2) is `EINVAL` (`sigprocmask`). Then the old mask goes to `oset`; if that write
-fails the call returns `EFAULT` with the new mask in place. Only the calling thread's mask changes.
+`kernel/signal.c:3317`. `sigsetsize` ≠ 8 is `EINVAL`. With `set`: unreadable or out-of-range allows `EFAULT`
+(forcing it only if `readLE` is `none`); SIGKILL and SIGSTOP are removed (`:3332`); `how` other than `SIG_BLOCK`
+(0), `SIG_UNBLOCK` (1), `SIG_SETMASK` (2) allows `EINVAL` (`sigprocmask`). When `oset` is non-null, `ok 0` writes
+the old mask there, or `EFAULT` is allowed with the new mask in place and `oset` in `writes`. Only the calling
+thread's mask changes.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

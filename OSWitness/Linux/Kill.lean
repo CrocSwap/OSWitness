@@ -4,19 +4,19 @@ public import OSWitness.Linux.Signals
 /-!
 # `kill` (arm64 nr 129), `tkill` (130), `tgkill` (131): sending signals (B5, A-F9)
 
-kernel/signal.c:3948 `kill(pid, sig)` -> :1573 `kill_something_info`: `pid > 0` one process;
-`pid = -1` every process except the caller's thread group; otherwise a process group (which may
-include the caller). :4166 `tgkill(tgid, tid, sig)` and :4182 `tkill(tid, sig)` -> :4147 `do_tkill`
--> `do_send_specific` (ESRCH unless the thread is found, in `tgid` for tgkill; `tid <= 0` or
-`tgid <= 0` is EINVAL). A signal above `_NSIG` = 64 is EINVAL (`check_kill_permission`,
-include/linux/signal.h:272 `valid_signal`); signal 0 only checks. A sent signal is queued as
-pending on the process (kill) or the thread (tkill/tgkill), unless the kernel discards it as
-ignored (`sig_ignored`, kernel/signal.c `prepare_signal`): whether it is queued is left to the
-disposition (C4, B4). Before that, SIGCONT takes the stop signals out of all pending sets of the process, and a stop
-signal takes SIGCONT out (`sigClears`), also if the new signal is then discarded. Real-time queue overflow is EAGAIN. Delivery is C4's, at the next return
-to user. Signals sent to other processes change nothing in this process's `K`. A positive `pid` that is the
-id of another thread of this process names this process (`kill_pid_info` finds the task and
-signals its thread group).
+kernel/signal.c:3948 `kill(pid, sig)` -> :1573 `kill_something_info`: `pid > 0` one process; `pid = -1` every
+process except the caller's thread group; otherwise a process group (which may include the caller). :4166
+`tgkill(tgid, tid, sig)` and :4182 `tkill(tid, sig)` -> :4147 `do_tkill` -> `do_send_specific` (on Linux, ESRCH
+unless the thread is found, in `tgid` for tgkill, and EINVAL for `tid <= 0` or `tgid <= 0`; the rows allow `ok 0`
+keeping `K` for missing threads/wrong `tgid` and any `killErrnos` for `tid <= 0`). A signal outside `0..64` cannot
+succeed (on Linux, EINVAL; the rows allow any `killErrnos`); signal 0 only checks. A sent signal is queued as
+pending on the process (kill) or the thread (tkill/tgkill), or not: Linux drops it if it is ignored (`sig_ignored`,
+`prepare_signal`), and the row doesn't look at the disposition. Before that, SIGCONT takes the stop signals out of
+all pending sets of the process, and a stop signal takes SIGCONT out (`sigClears`), also if the new signal is then
+dropped. Only while the process is ending does Linux take nothing out (kernel/signal.c:873-880). The row allows
+both. Real-time queue overflow is EAGAIN. Delivery is C4's, at the next return to user. Signals sent to other
+processes change nothing in this process's `K`. A positive `pid` that is the id of another thread of this process
+names this process (`kill_pid_info` finds the task and signals its thread group).
 
 The pending sets are B4's (`LinuxK.sig`, Linux/SigState.lean): signal `n` is `sigBit n`.
 -/

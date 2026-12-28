@@ -10,9 +10,9 @@ public import OSWitness.Linux.SigFrame
 Each of these calls may do everything that `unmodelledRow` allows, and after that one more thing may change:
 
 * `munlock` (229), `munlockall` (231), `mlock2` (284): pages may no longer be locked.
-* `timer_settime` (110), `timer_delete` (111): a signal of the timer that is still waiting may be lost
+* `timer_settime` (110), `timer_delete` (111): any waiting signal of any thread or the process may be lost
   (kernel/time/posix-timers.c:308, :932, :1033; kernel/signal.c:660).
-* `rt_sigtimedwait` (137): it takes a waiting signal of its thread or of the process.
+* `rt_sigtimedwait` (137): any waiting signals of its thread or of the process may be taken.
 * `rt_sigqueueinfo` (138): it sends any signal, perhaps to the caller's own process.
 
 `setrlimit` (164) stands in `Calls/Query.lean`, next to `prlimit64`.

@@ -21,7 +21,8 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
 ## Some common cases are not covered
 
 - **Shared memory.** Memory that is mapped twice with `MAP_SHARED`, because a change at one address then shows at the
-  other, too.
+  other, too. Also a file that is mapped with `MAP_PRIVATE` and written afterwards: a page that the program has not
+  changed itself shows the new bytes.
 - **Several threads,** if one opens or closes descriptors or changes the arguments while another one is in a call, or if
   they have different seccomp filters, or if one of them has got a descriptor table of its own with `close_range`.
 - **The stack.** A program that removes pages of its own stack, or a mapping that lies where the stack would grow,

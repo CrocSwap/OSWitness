@@ -8,9 +8,9 @@ public import OSWitness.Linux.Calls.Fd
 `sched_setaffinity` (122), `sched_getaffinity` (123), `sched_yield` (124),
 `sched_get_priority_max` (125), `sched_get_priority_min` (126).
 
-Scheduling policy, priority and affinity are not modelled, so every row keeps `K`. A placement
-change is invisible to the user views, and grounding row Schedule covers physical placement
-separately. `sched_getaffinity` returns the number of mask bytes it copied.
+Scheduling policy, priority and affinity are not modelled, so every row keeps `K`. A placement change is invisible
+to the user views, and grounding row Schedule covers physical placement separately. `sched_getaffinity` returns
+`n ≤ cpusetsize` and declares writes within the full `cpusetsize` buffer (`outRead`).
 
 Not covered: a system with SELinux. It can forbid the calls about scheduling with `EACCES`
 (security/selinux/hooks.c:4560-4570). GB10 has none (/sys/kernel/security/lsm, D4701).

@@ -66,7 +66,7 @@ def handlerIgnored (d : Disposition) (n : Nat) : Bool :=
 def WritesLE (m : VA → Option (BitVec 8)) (va : VA) (n v : Nat) : Prop :=
   ∀ j, j < n → m (va + BitVec.ofNat 64 j) = some (BitVec.ofNat 8 (v / 256 ^ j))
 
-/-- The 32-bit `int` argument in X`j` (the kernel reads the low word). -/
+/-- The low 32 bits of X`j` as a natural number (the kernel reads the low word). -/
 def intArg (x : BitVec 64) : Nat := (x.extractLsb' 0 32).toNat
 
 /-- Replace the signal state. -/

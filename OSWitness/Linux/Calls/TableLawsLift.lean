@@ -85,8 +85,9 @@ theorem linuxRow_ownerKept (hl : ∀ p ∈ linuxRowList, RowGood (decide (p.1 �
 
 /-! ## The table: every listed row is good, so the laws hold for `linuxOS` -/
 
-/-- Every `linuxRowList` entry (B2 rows here, B1/B4/B5 rows from `RowGoodSve`, restart_syscall as
-`unmodelledRow false`). Only `ioctl` (29), `write` (64) and `writev` (66) are output calls in the list. -/
+/-- Every `linuxRowList` entry (per-call, `After`, `Ids` and `Execve` rows from `TableLaws`, space, signal and
+lifecycle rows from `RowGoodSve`, `restart_syscall` as `unmodelledRow false`). Only `ioctl` (29), `write` (64) and
+`writev` (66) are output calls in the list. -/
 theorem linuxRowList_good :
     ∀ p ∈ linuxRowList, RowGood (decide (p.1 ∈ linuxOutputCalls)) p.2 := by
   rw [linuxRowList, List.forall_mem_append, List.forall_mem_append]

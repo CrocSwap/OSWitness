@@ -4,7 +4,7 @@ public import OSWitness.Linux.Calls.Mmap
 public import OSWitness.Contract.Effects
 /-!
 # `mmap`: non-vacuity (checklist G6). No `K` admits a successful mmap returning an address that
-is not page-aligned, or a successful `MAP_FIXED_NOREPLACE` mmap over a recorded page.
+is not page-aligned, or a successful `MAP_FIXED_NOREPLACE` mmap over a recorded non-reserve page.
 -/
 @[expose] public section
 namespace OSWitness.Linux

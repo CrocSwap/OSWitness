@@ -5,7 +5,8 @@ public import OSWitness.Linux.Calls.IoFacts
 /-!
 # Unmodelled calls: table checks and non-vacuity (A-F11)
 
-* The table names each call number once, and none of them is a modelled lane B2 call.
+* The table names each call number once, and `unmodelled_not_modelled` checks disjointness from the six I/O calls
+  (full modelled-call disjointness is in `PrctlFacts`).
 * No call is in `unmodelledCalls` and in `uncoveredCalls`, and the row of the second list allows what the first one
   allows (D4769).
 * A non-output unmodelled call never changes the output (`written`).

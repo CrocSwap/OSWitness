@@ -5,11 +5,11 @@ public import OSWitness.Linux.Rseq
 /-!
 # `prctl` (arm64 nr 167) and `seccomp` (nr 277) (lane B2, D1589)
 
-The modelled options are `PR_SET_DUMPABLE` (4), `PR_SET_NO_NEW_PRIVS` (38), `PR_SET_THP_DISABLE` (41)
-and `PR_GET_TAGGED_ADDR_CTRL` (56), plus `seccomp(SECCOMP_SET_MODE_FILTER, TSYNC, fprog)`. Each gets an exact row. Any other `prctl` option may change only the fields in its
-change set (`PrctlOther`). **Integration rule:** a lane that adds a `LinuxK` field some other
-`prctl` option changes (e.g. the tagged-address control, A-F3) must add it to `PrctlOther`;
-otherwise the row claims the field is kept.
+The modelled options are `PR_SET_DUMPABLE` (4), `PR_SET_NO_NEW_PRIVS` (38), `PR_SET_THP_DISABLE` (41),
+`PR_SET_SPECULATION_CTRL` (53), `PR_GET_TAGGED_ADDR_CTRL` (56), and `seccomp` (strict, filter, and query ops). Each
+gets a specific branch in `prctlRow` or `seccompRow`. Any other `prctl` option may change only the fields in its
+change set (`PrctlOther`). **Integration rule:** a lane that adds a `LinuxK` field some other `prctl` option changes
+(e.g. the tagged-address control, A-F3) must add it to `PrctlOther`; otherwise the row claims the field is kept.
 
 `seccomp` reads the `struct sock_fprog` and its filter from user memory, so its declared reads
 are the whole address space. A filter install pushes the program onto `seccompFilters`; the
@@ -44,9 +44,9 @@ def ssbsAfter (ctrl : Nat) : Option (BitVec 1) :=
   else if ctrl = prSpecDisable ∨ ctrl = prSpecForceDisable ∨ ctrl = prSpecDisableNoexec then some 0#1
   else none
 
-/-- F-B7-1 (D1654): the only `prctl` result that edits SSBS is a successful option 53 on the store
-bypass. Its edit is `ssbsAfter ctrl`. Every error, and every other option, keeps SSBS (the kernel
-returns before `__update_pstate_ssbs`). On arm64 any other `which` is ENODEV
+/-- F-B7-1 (D1654): the only `prctl` result that edits SSBS is a successful option 53 on the store bypass. When it
+returns `ok 0`, its edit is `ssbsAfter ctrl` (nonzero `ok` keeps SSBS). Every error, and every other option, keeps
+SSBS (the kernel returns before `__update_pstate_ssbs`). On arm64 any other `which` is ENODEV
 (`arch_prctl_spec_ctrl_set`). -/
 def PrctlSsbs (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) : Prop :=
   (fdArg (i.args 0) = prSetSpeculationCtrl → e.ret = .ok 0#64 →
@@ -58,10 +58,9 @@ def PrctlSsbs (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) : Prop :=
 def prctlErrnos : List Nat := [EPERM, EBADF, EAGAIN, ENOMEM, EACCES, EFAULT, EBUSY, ENXIO, EINVAL,
   ERANGE, EOPNOTSUPP, ENODEV, 524]
 
-/-- The fields an unmodelled `prctl` option may change (`PR_SET_SECCOMP`, `PR_SET_MM`,
-`PR_SET_VMA`, `PR_PAC_RESET_KEYS` (54) and `PR_SET_TAGGED_ADDR_CTRL` (55), ...). Output,
-`noNewPrivs` and every other field are kept. Not expressible here: `PR_SET_SPECULATION_CTRL` (53)
-rewrites the caller's PSTATE.SSBS, a register the frame keeps (F-B7-1, outside v1 by DESIGN §7). -/
+/-- The fields an unmodelled `prctl` option may change (`PR_SET_SECCOMP`, `PR_SET_MM`, `PR_SET_VMA`,
+`PR_PAC_RESET_KEYS` (54) and `PR_SET_TAGGED_ADDR_CTRL` (55), ...). Output, `noNewPrivs` and every other field are
+kept. `PR_SET_SPECULATION_CTRL` (53) may also rewrite PSTATE.SSBS via `PrctlSsbs` and `FramedSsbs`. -/
 def PrctlOther (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) : Prop :=
   space.RegionsConfined i.k e ∧
     ∃ fds regions stored lazyFree dumpable filters strict startBrk brk pacKeys tagged,
@@ -129,9 +128,9 @@ def seccompReads (args : Fin 6 → BitVec 64) : List Buffer := unmodelledReads a
 def seccompWrites (args : Fin 6 → BitVec 64) : List Buffer :=
   if fdArg (args 0) = seccompGetNotifSizes then [⟨args 2, 6⟩] else []
 
-/-- A filter install pushes the program read from user memory. `NEW_LISTENER` may also install a
-descriptor, and a `TSYNC` failure returns the id of the thread that could not sync, leaving `K`
-unchanged. Strict mode sets `seccompStrict`. The query operations keep `K`. -/
+/-- A filter install pushes the program read from user memory. A filter install may also replace `fds` arbitrarily
+(even without `NEW_LISTENER`), or return any nonzero value leaving `K` unchanged (even without `TSYNC`). Strict mode
+sets `seccompStrict`. The query operations keep `K`. -/
 def seccompRow : CallRow LinuxK Nat := fun i r =>
   let op := fdArg (i.args 0)
   ∃ e u', r = .done e u' ∧ e.mapEdits = [] ∧ e.Framed i.user u' ∧

@@ -5,9 +5,9 @@ public import OSWitness.Linux.Kill
 /-!
 # `write(fd, buf, count)` (arm64 nr 64)
 
-On success the call returns `n ≤ count` (positive when `count > 0`), appends the first `n` bytes
-the process owns at `buf` to the object's stream, and writes no user memory or mapping. A blocking
-write parks; an interrupted one restarts per C4.
+Success returns `n ≤ count` (positive for positive `count`) and declares no writes or map edits. Unless the object
+discards data, the row appends the first `n` bytes at `buf` to its stream. A blocking write parks; an interrupted
+one restarts per C4.
 
 After `EINTR` and `EAGAIN` the output is as before. After any other error it is as before, or a first part of the buffer
 has been added (D4918): with `O_SYNC` or `O_DSYNC` Linux returns `EIO` although the bytes are in the file
@@ -24,9 +24,9 @@ A call can leave signals pending in its caller (D4701):
 * `SIGIO` (29) with any count or error, for the thread or the process, if the caller is also the owner of the other
   end and that end has `O_ASYNC` (fs/pipe.c:597, measured on GB10). `Arrived` covers one chosen with `F_SETSIG`.
 
-F2 (D1589): an object that `discards` (`/dev/null`, `/dev/zero`) returns `min count MAX_RW_COUNT`,
-reads no byte of `buf` and appends nothing. F3: an unconnected datagram socket fails with
-`EDESTADDRREQ`. The descriptor is the low 32 bits of X0 (`unsigned int fd`).
+F2 (D1589): an object that `discards` (`/dev/null`, `/dev/zero`) returns `min count MAX_RW_COUNT`, reads no byte of
+`buf` and appends nothing. F3: an unconnected datagram socket fails with `EDESTADDRREQ`; the rule allows this error
+for every object. The descriptor is the low 32 bits of X0 (`unsigned int fd`).
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

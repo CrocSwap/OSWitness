@@ -1,0 +1,194 @@
+ok  rt_sigaction USR1|HI query: 0                                             0
+ok  rt_sigaction 32-byte old frame                                            0
+ok  rt_sigaction install ignored action: 0                                    0
+ok  rt_sigaction input unchanged                                              0
+ok  rt_sigaction install old frame                                            0
+ok  rt_sigaction install returns previous action                              0
+ok  rt_sigaction installed query: 0                                           0
+ok  rt_sigaction installed query frame                                        0
+ok  rt_sigaction handler/restorer exact                                       1
+ok  rt_sigaction flags cut to UAPI_SA_FLAGS                                   402653184
+ok  rt_sigaction KILL/STOP removed from mask                                  2048
+ok  rt_sigaction size 8|HI: EINVAL before act access                          -22
+ok  rt_sigaction size EINVAL writes none                                      0
+ok  rt_sigaction bad act: EFAULT                                              -14
+ok  rt_sigaction bad act writes none                                          0
+ok  rt_sigaction sig zero: EINVAL                                             -22
+ok  rt_sigaction invalid sig writes none                                      0
+ok  rt_sigaction sig 65: EINVAL                                               -22
+ok  rt_sigaction sig -1: EINVAL                                               -22
+ok  rt_sigaction set KILL: EINVAL                                             -22
+ok  rt_sigaction set KILL writes none                                         0
+ok  rt_sigaction set STOP: EINVAL                                             -22
+ok  rt_sigaction query KILL: 0                                                0
+ok  rt_sigaction query KILL frame                                             0
+ok  KILL default action                                                       0
+ok  rt_sigaction bad old output: EFAULT                                       -14
+ok  rt_sigaction query after errors: 0                                        0
+ok  rt_sigaction after errors frame                                           0
+ok  rt_sigaction invalid input leaves previous action                         1
+ok  rt_sigaction valid new, bad old: EFAULT                                   -14
+ok  rt_sigaction query after copy failure: 0                                  0
+ok  rt_sigaction new default installed despite EFAULT                         0
+ok  rt_sigaction query after EFAULT frame                                     0
+ok  rt_sigaction prep kill self: 0                                            0
+ok  rt_sigaction prep tkill self: 0                                           0
+ok  rt_sigaction blocked USR1 pending before ignore                           1
+ok  rt_sigaction SIG_IGN installs: 0                                          0
+ok  rt_sigaction SIG_IGN flushes pending USR1                                 0
+ok  rt_sigaction prep blocked CHLD: 0                                         0
+ok  rt_sigaction CHLD pending before default                                  1
+ok  rt_sigaction default CHLD install: 0                                      0
+ok  rt_sigaction default ignored CHLD flushes pending                         0
+--  rt_sigaction SA_IMMUTABLE                                                 kernel-only current action flag
+ok  rt_sigprocmask NULL set invalid how: 0                                    0
+ok  rt_sigprocmask query frame                                                0
+ok  rt_sigprocmask BLOCK|HI: 0                                                0
+ok  rt_sigprocmask BLOCK old frame                                            0
+ok  rt_sigprocmask BLOCK previous exact                                       0
+ok  rt_sigprocmask input untouched                                            0
+ok  rt_sigprocmask query blocked mask: 0                                      0
+ok  rt_sigprocmask BLOCK union without KILL/STOP                              512
+ok  rt_sigprocmask UNBLOCK|HI: 0                                              0
+ok  rt_sigprocmask UNBLOCK frame                                              0
+ok  rt_sigprocmask UNBLOCK old exact                                          512
+ok  rt_sigprocmask query unblocked mask: 0                                    0
+ok  rt_sigprocmask UNBLOCK difference                                         0
+ok  rt_sigprocmask SETMASK|HI: 0                                              0
+ok  rt_sigprocmask SETMASK frame                                              0
+ok  rt_sigprocmask SETMASK old exact                                          0
+ok  rt_sigprocmask query set mask: 0                                          0
+ok  rt_sigprocmask SETMASK strips unblockable                                 2048
+ok  rt_sigprocmask size 8|HI: EINVAL                                          -22
+ok  rt_sigprocmask invalid size writes none                                   0
+ok  rt_sigprocmask invalid set: EFAULT                                        -14
+ok  rt_sigprocmask invalid set writes none                                    0
+ok  rt_sigprocmask invalid how: EINVAL                                        -22
+ok  rt_sigprocmask invalid how writes none                                    0
+ok  rt_sigprocmask query after errors: 0                                      0
+ok  rt_sigprocmask bad inputs leave mask                                      2048
+ok  rt_sigprocmask valid input bad old: EFAULT                                -14
+ok  rt_sigprocmask query after EFAULT: 0                                      0
+ok  rt_sigprocmask new mask installed despite EFAULT                          2560
+ok  rt_sigprocmask prep pending USR1: 0                                       0
+ok  rt_sigprocmask USR1 pending before call                                   1
+ok  rt_sigprocmask query NULL output: 0                                       0
+ok  rt_sigprocmask query preserves pending USR1                               1
+ok  sigaltstack query initial: 0                                              0
+ok  sigaltstack initial query 24-byte frame                                   0
+ok  sigaltstack initial flags high word                                       0
+ok  sigaltstack install 64KiB: 0                                              0
+ok  sigaltstack install old 24-byte frame                                     0
+ok  sigaltstack old exact fields                                              0
+ok  sigaltstack query installed: 0                                            0
+ok  sigaltstack installed query frame                                         0
+ok  sigaltstack installed fields                                              65536
+ok  sigaltstack same request: 0                                               0
+ok  sigaltstack bad input: EFAULT                                             -14
+ok  sigaltstack bad input writes none                                         0
+ok  sigaltstack invalid flags: EINVAL                                         -22
+ok  sigaltstack invalid mode writes none                                      0
+ok  sigaltstack size 5119: ENOMEM                                             -12
+ok  sigaltstack too small writes none                                         0
+ok  sigaltstack unchanged after input errors                                  0
+ok  sigaltstack after errors frame                                            0
+ok  sigaltstack minimum size 5120: 0 (rule)                                   0
+ok  sigaltstack restore large stack: 0                                        0
+ok  sigaltstack SS_ONSTACK mode outside stack: 0                              0
+ok  sigaltstack query SS_ONSTACK outside: 0                                   0
+ok  sigaltstack reported flags outside stack: 0                               0
+ok  sigaltstack mode query frame                                              0
+ok  sigaltstack valid new bad old: EFAULT                                     -14
+ok  sigaltstack query after copy error: 0                                     0
+ok  sigaltstack query after EFAULT frame                                      0
+ok  sigaltstack new sp installed despite EFAULT                               211986405130304
+ok  sigaltstack AUTODISARM install: 0                                         0
+ok  sigaltstack AUTODISARM query: 0                                           0
+ok  sigaltstack reported AUTODISARM outside stack                             2147483648
+ok  sigaltstack AUTODISARM query frame                                        0
+ok  sigaltstack regular stack for handler: 0                                  0
+ok  sigaltstack enter own handler: 0                                          0
+ok  sigaltstack handler on alternate stack                                    1
+ok  sigaltstack handler reports SS_ONSTACK                                    1
+ok  sigaltstack change while on stack: EPERM                                  -1
+ok  sigaltstack disable: 0                                                    0
+ok  sigaltstack disabled query: 0                                             0
+ok  sigaltstack disabled clears sp/size                                       0
+ok  sigaltstack disabled query frame                                          0
+ok  kill pid|HI, sig 0|HI: 0                                                  0
+ok  kill sig zero enqueues nothing                                            0
+ok  kill self USR1|HI: 0                                                      0
+ok  kill blocked USR1 pending                                                 1
+ok  kill invalid signal 65: EINVAL                                            -22
+ok  kill error leaves pending USR1                                            1
+ok  kill invalid signal -1: EINVAL                                            -22
+ok  kill impossible pid, signal zero: ESRCH                                   -3
+ok  tkill pid|HI, sig 0|HI: 0                                                 0
+ok  tkill sig zero enqueues nothing                                           0
+ok  tkill self USR1|HI: 0                                                     0
+ok  tkill blocked USR1 pending                                                1
+ok  tkill invalid signal 65: EINVAL                                           -22
+ok  tkill error leaves pending USR1                                           1
+ok  tkill invalid signal -1: EINVAL                                           -22
+ok  tkill impossible pid, signal zero: ESRCH                                  -3
+ok  tgkill pid|HI, sig 0|HI: 0                                                0
+ok  tgkill sig zero enqueues nothing                                          0
+ok  tgkill self USR1|HI: 0                                                    0
+ok  tgkill blocked USR1 pending                                               1
+ok  tgkill invalid signal 65: EINVAL                                          -22
+ok  tgkill error leaves pending USR1                                          1
+ok  tgkill invalid signal -1: EINVAL                                          -22
+ok  tgkill impossible pid, signal zero: ESRCH                                 -3
+ok  tkill tid 0, signal zero: EINVAL                                          -22
+ok  tkill negative tid, signal zero: EINVAL                                   -22
+ok  tgkill tgid 0, signal zero: EINVAL                                        -22
+ok  tgkill tid 0, signal zero: EINVAL                                         -22
+ok  tgkill wrong group for self, signal zero: ESRCH                           -3
+--  kill/tkill/tgkill EACCES/ENOENT/ENOMEM/EPERM                              no other users, policies or exhaustion
+ok  job-control test confirms both signals blocked                            655360
+ok  kill blocked TSTP send: 0                                                 0
+ok  kill TSTP pending before CONT                                             1
+ok  kill blocked CONT send: 0                                                 0
+ok  kill CONT takes old pending TSTP out                                      0
+ok  kill CONT pending                                                         1
+ok  kill blocked CONT send first: 0                                           0
+ok  kill CONT pending before TSTP                                             1
+ok  kill blocked TSTP send second: 0                                          0
+ok  kill TSTP takes old pending CONT out                                      0
+ok  kill TSTP pending                                                         1
+ok  tkill blocked TSTP send: 0                                                0
+ok  tkill TSTP pending before CONT                                            1
+ok  tkill blocked CONT send: 0                                                0
+ok  tkill CONT takes old pending TSTP out                                     0
+ok  tkill CONT pending                                                        1
+ok  tkill blocked CONT send first: 0                                          0
+ok  tkill CONT pending before TSTP                                            1
+ok  tkill blocked TSTP send second: 0                                         0
+ok  tkill TSTP takes old pending CONT out                                     0
+ok  tkill TSTP pending                                                        1
+ok  tgkill blocked TSTP send: 0                                               0
+ok  tgkill TSTP pending before CONT                                           1
+ok  tgkill blocked CONT send: 0                                               0
+ok  tgkill CONT takes old pending TSTP out                                    0
+ok  tgkill CONT pending                                                       1
+ok  tgkill blocked CONT send first: 0                                         0
+ok  tgkill CONT pending before TSTP                                           1
+ok  tgkill blocked TSTP send second: 0                                        0
+ok  tgkill TSTP takes old pending CONT out                                    0
+ok  tgkill TSTP pending                                                       1
+ok  kill real-time signal at zero queue limit: 0                              0
+ok  kill RT signal pending                                                    1
+ok  tkill real-time signal at zero queue limit: EAGAIN                        -11
+ok  tkill EAGAIN leaves RT signal absent                                      0
+ok  tgkill real-time signal at zero queue limit: EAGAIN                       -11
+ok  tgkill EAGAIN leaves RT signal absent                                     0
+ok  kill owned child send: 0                                                  0
+ok  kill sender's pending set unchanged                                       0
+ok  tkill owned child send: 0                                                 0
+ok  tkill sender's pending set unchanged                                      0
+ok  tgkill owned child send: 0                                                0
+ok  tgkill sender's pending set unchanged                                     0
+ok  kill receiver setup observation (outside sender rule)                     1
+ok  tkill receiver setup observation (outside sender rule)                    1
+ok  tgkill receiver setup observation (outside sender rule)                   1
+all as expected, 0 bad

@@ -7,10 +7,10 @@ public import OSWitness.Linux.RowGhostB5
 /-!
 # `RowGood false` for the B1, B4 and B5 rows (sve-byte share of the `linuxCalls` sweep)
 
-For B2's lift (`TableLaws`): each of the six space rows (B1), six signal rows (B4) and ten
-lifecycle rows (B5) is framed, keeps the regions outside its map edits, keeps the output and keeps
-the footprint registry. The space rows edit only the space fields (`SpaceRowEdit`); the others
-edit no region, output or registry field.
+For B2's lift (`TableLaws`): each of the six space rows (B1), six signal rows (B4) and ten lifecycle rows (B5) is
+framed, keeps the regions outside its map edits and their top-byte aliases, keeps the output and keeps the footprint
+registry. The space rows edit only the space fields (`SpaceRowEdit`); the others edit no region, output or registry
+field.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux

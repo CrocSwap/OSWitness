@@ -5,10 +5,9 @@ public import OSWitness.Linux.Kill
 /-!
 # `read(fd, buf, count)` (arm64 nr 63)
 
-The bytes read are opaque (the object's content is not modelled): on success the call returns
-`n ≤ count` from a readable descriptor (`n = 0` is end of file) and writes exactly `[buf, buf+n)`.
-It leaves `K` unchanged (file offsets are not modelled, A-F6) and edits no mapping. A blocking
-read parks; an interrupted one restarts per C4.
+Success needs a readable descriptor and returns `n ≤ count`. Zero need not mean end of file. Any part of the full
+buffer may change, even past `n`. The rule leaves the bytes open. It keeps `K` except for possible `SIGIO` and
+declares no map edits. A blocking read parks; an interrupted one restarts per C4.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux
