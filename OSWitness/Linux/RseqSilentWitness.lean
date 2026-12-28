@@ -80,12 +80,9 @@ private theorem segv_of (k0 : LinuxK) (tid : Nat) (u : UserSide)
     action := fun n => if n = 11 then { k.sig.action 11 with handler := sigDfl }
       else k.sig.action n }
   have seg : SilentSegv (space.setResidency k k.stored k.lazyFree) (withSig k ss) tid := by
-    refine ⟨⟨ss, rfl, rfl, rfl, rfl, fun _ _ => rfl, .inl rfl, fun n hn => ?_⟩, ?_⟩
-    · show (if n = 11 then _ else _) = _
-      rw [ite_eq_right_iff.mpr (fun x => absurd x hn)]; rfl
-    · show (if (11 : Nat) = 11 then { k.sig.action 11 with handler := sigDfl }
-        else k.sig.action 11).handler = _
-      simp [k, kRseq, sigBit, space]
+    refine ⟨⟨ss, rfl, rfl, rfl, rfl, fun _ _ => rfl, .inl rfl, fun n hn => ?_⟩, .inl rfl⟩
+    show (if n = 11 then _ else _) = _
+    rw [ite_eq_right_iff.mpr (fun x => absurd x hn)]; rfl
   refine ⟨withSig k ss,
     ⟨hu, ⟨k.stored, k.lazyFree, fun h => (hnw h).elim, fun _ => ⟨.inr seg, rfl⟩⟩,
       fun _ _ => .inl rfl, fun _ _ => .inl rfl, fun _ h => h⟩, hnw, ?_, ?_⟩

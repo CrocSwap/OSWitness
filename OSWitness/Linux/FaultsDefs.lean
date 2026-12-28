@@ -85,7 +85,8 @@ def ContentKept (kernel : VA → Prop) (k : LinuxK) (u : UserSide) (k' : LinuxK)
       (k.lazyFree va ∧ space.content k' u' va = some 0#8)
 
 /-- The kernel fields of the thread's rseq registration `reg` are writable in the region set of
-`k`: a `put_user` to any of their bytes succeeds. With no registration, nothing is stored. -/
+`k`: a `put_user` to any of their bytes succeeds, with the exceptions in the ledger. With no registration, nothing is
+stored. -/
 def RseqWritable (reg : Option RseqReg) (k : LinuxK) : Prop :=
   match reg with
   | none => True
@@ -93,12 +94,14 @@ def RseqWritable (reg : Option RseqReg) (k : LinuxK) : Prop :=
 
 /-- `force_sig(SIGSEGV)` on thread `tid` from `k` (`kernel/signal.c` `force_sig_info_to_task`,
 `HANDLER_CURRENT`): `RseqRow.rseqForcedSegv`, and SIGSEGV's handler becomes `SIG_DFL` if SIGSEGV
-was blocked or ignored, else is kept. -/
+was blocked or ignored. Otherwise it is kept, or becomes `SIG_DFL` as well: while Linux delivers the SIGSEGV it updates the
+rseq area once more (`kernel/rseq.c:350-355`). With a registration of 32 bytes that fails again, SIGSEGV is blocked by
+then, and Linux ends the process without running the handler (measured on GB10). -/
 def SilentSegv (k k' : LinuxK) (tid : Nat) : Prop :=
   rseqForcedSegv k k' tid ∧
-    (k'.sig.action 11).handler =
-      if k.sig.blocked tid &&& sigBit 11 ≠ 0#64 ∨ (k.sig.action 11).handler = sigIgn then sigDfl
-      else (k.sig.action 11).handler
+    ((k'.sig.action 11).handler = sigDfl ∨
+      (k.sig.blocked tid &&& sigBit 11 = 0#64 ∧ (k.sig.action 11).handler ≠ sigIgn ∧
+        (k'.sig.action 11).handler = (k.sig.action 11).handler))
 
 /-- Linux's fixup, which the contract's `RseqUpdate` only allows: inside the critical section
 `reg` names, PC moves to its abort address (`rseq_update_user_cs`, `include/linux/rseq_entry.h:341-342`).

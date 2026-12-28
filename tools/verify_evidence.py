@@ -50,6 +50,14 @@ REOPENED_HOST = {
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
 REOPENED_LEDGER = {
+    "OSWitness.Linux.ecSignal":
+        "613c552003c58e5409b06d4775f7953a5ac4760851478ca96854ff7baa3d04a5",
+    "OSWitness.Linux.RseqWritable":
+        "5af322d428695472e4edcfcdfdc08ab28f83816fb6a26570c24679348d044c64",
+    "OSWitness.Linux.RseqCsOnlyZero":
+        "12761f4a27cf5f08a2c73fedf8e2d4d562d01929104cbdcaaedb8cc2d6710518",
+    "OSWitness.Linux.SilentSegv":
+        "3d4bf1d4c2dccea8baca4a3c64cc99c428b63694b1d2e7150d81dfa51c8572f0",
     "OSWitness.Linux.threadKill":
         "7f5cb610969499aa173b3dde5325478b628ea3d8908cef2792d2ca241f534357",
     "OSWitness.Linux.closeFlushErrnos":
@@ -67,11 +75,11 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.gb10Faults":
         "f733d2a14f0349cde78fafb3c03ea4e96cd9d850cb2940ea18a5430a41149bb2",
     "OSWitness.Linux.ContentKept":
-        "2695e97cd60647fc570c6e317ef3694ad80c8c0538c8df45db84c70f44910f3e",
+        "3b2ea886fc29925a03d8aeab3e865228a7e20af9bac1219210a2d7c70350d3c3",
     "OSWitness.Linux.RseqCsCleared":
         "5000d8b58bec3934e719fd7539b70fcea1781c0a3b8f518e5f91ae4156b4e04a",
     "OSWitness.Linux.rseqRow":
-        "cbb7e96d5d3202d44ed5f1ebc7f4d87f5a9a76cf6cf32ccbd7a0516d95e26de9",
+        "84e8d6651570b73bc255df74b9fabc3bcdd9272e693e67202acf3a12b0e7254c",
     "OSWitness.Linux.linuxCalls":
         "7479cb06de28369b3133988fd0bab561e3c1033356614f0dfe49697c59d8273e",
     "OSWitness.Linux.linuxSyncOf":
@@ -217,9 +225,9 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.syncECs":
         "647c632ed454153be2f14091d369c3886975e1c3901162fbfaaf7762ba10eee6",
     "OSWitness.Linux.accessTrapEC":
-        "a813a7ab02ddbf3cd3840ae9e4e5ba24d68405306bacb366896161afeab68968",
+        "8f2235867a413ada2f2a8c4938e6d03cc4dbed4dff367da017b44bb8476f3cb4",
     "OSWitness.Linux.RseqRedirect":
-        "46f1da7b2d8548ce79a2c85f422c46a5c5e812446725d16807ad085caef68228",
+        "be60a15e5868b2c36afe9a7245b8827e3c93fb83b4d86578b3a18b41fbacd53f",
     "OSWitness.Linux.classifyWith":
         "c52e7a4e4f2b8ec4a2ead65ddb8ecbf93f3ac673ad57da7bf7e3fed3a94eb6ec",
     "OSWitness.Linux.mmapRow":

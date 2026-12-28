@@ -63,12 +63,10 @@ theorem handledBlocked_silent {reg : Option RseqReg} {k k1 k' : LinuxK} {tid : N
     rw [hk1] at hbl hact h11
     by_cases hn : n = 11
     · subst hn
-      rw [h11] at h1 h2
-      split at h1
-      · exact absurd rfl h1
-      · rename_i hc
-        rw [ite_eq_right_iff.mpr (fun x => absurd x hc)] at h2
-        exact absurd (.inl (h 11 h1 h2).1) hc
+      rcases h11 with e | ⟨hb, -, e⟩
+      · exact absurd e h1
+      · rw [e] at h1 h2
+        exact absurd hb (h 11 h1 h2).1
     · rw [hact n hn] at h1 h2
       obtain ⟨hb, hd⟩ := h n h1 h2
       refine ⟨?_, hd⟩
