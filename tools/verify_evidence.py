@@ -81,7 +81,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.RseqCsCleared":
         "5000d8b58bec3934e719fd7539b70fcea1781c0a3b8f518e5f91ae4156b4e04a",
     "OSWitness.Linux.rseqRow":
-        "84e8d6651570b73bc255df74b9fabc3bcdd9272e693e67202acf3a12b0e7254c",
+        "d59b2d84849af1b29da0782afd972467d0bac21c63aabcf517e3ddf6ddfc3b44",
     "OSWitness.Linux.linuxCalls":
         "7479cb06de28369b3133988fd0bab561e3c1033356614f0dfe49697c59d8273e",
     "OSWitness.Linux.linuxSyncOf":

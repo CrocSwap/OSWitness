@@ -13,7 +13,8 @@ within its recorded permissions. Private anonymous pages read as zero. The row s
 That is not always true in Linux: a failed `MAP_FIXED` call can already have removed the old pages, if the file
 itself refuses the mapping (a socket, a private `memfd_secret` file; mm/vma.c:2448, measured on GB10). Don't use the
 row for such a call. `MAP_FIXED_NOREPLACE` over a recorded page that isn't in `stackReserve` can't succeed. Linux
-gives `EEXIST` (mm/mmap.c:411); the row allows each listed error, and `EEXIST` only here and through `fixedTop`. If
+gives `EEXIST` (mm/mmap.c:411); the row allows each listed error, and `EEXIST` only over
+a recorded page (also one of `stackReserve`) and through `fixedTop`. If
 the program asks for a fixed address in the last 4095 bytes, Linux returns this address (mm/mmap.c:407-409), and the
 program reads it as an error number, `2 ^ 64 - addr`: `fixedTop`. The record holds a page under every top byte
 (`Buffer.ContainsT`, D4701): Linux ignores the top byte of a user address (TBI0, arch/arm64/mm/proc.S:503), so the

@@ -5,8 +5,9 @@ public import OSWitness.Linux.Calls.Mmap
 # `brk(addr)` (arm64 nr 214)
 
 mm/mmap.c:116. The call never returns an errno except EINTR (killable mmap lock, :126-127). On success it returns
-`addr` itself and sets the break to it (:157, :173, :198, :208); on refusal (for example below `startBrk` or on a
-mapping collision; `RLIMIT_DATA` is not checked here) it returns the old break and changes nothing (:210-211).
+`addr` itself and sets the break to it (:157, :173, :198, :208); on refusal (below the start of the heap,
+above `RLIMIT_DATA`, or on a collision with another mapping) it returns the old break and changes nothing (:210-211).
+The rule doesn't look at `RLIMIT_DATA`; it always allows the refusal.
 `brk(0)` is the usual query. Growing records the pages from the old to the new page-rounded break as private
 anonymous read-write memory (arm64 `VM_DATA_DEFAULT_FLAGS`, arch/arm64/include/asm/page.h:49; no exec without
 READ_IMPLIES_EXEC) over a range the record did not hold; they read as zero. Shrinking removes the pages above the
