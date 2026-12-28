@@ -127,7 +127,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.park":
         "bc4f784ac5d1534db89acc1ab75799ebde2de005c692d8431d837a211a3c5e08",
     "OSWitness.Linux.newfstatatRow":
-        "b773e6455c8cbbdb19813b1dae12f743a04c80a5b5c8a1ba29bdd19f40258c27",
+        "0972ca6e57fae93781e631810d5594a894a8dc9d10bdc5a1b97c6e8f4892bf9b",
     "OSWitness.Linux.fstatRow":
         "555e42357920fc6d4ed9429b3f9f90cf36e6adaaf3de4b176f90e647d83ea5fe",
     "OSWitness.Linux.statRow":
@@ -153,9 +153,9 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.readReads":
         "a230138d62730250b2e8b125c1d98d3228c05d5eaf75e934c800db8b9d38aeec",
     "OSWitness.Linux.lseekRow":
-        "89f7593dcbcf4b2211af963ea2f980efb53c76f4543c973989feff97f9a4c55c",
+        "057ea02a1d1c2da8b7bd4a071c755b68ffec01a1faa3b9a26b770ed4b3c1212b",
     "OSWitness.Linux.fcntlErrnos":
-        "3210119069ea49990c244d01e53cdea8d42d2917a69b09bbabe75aa75e077338",
+        "65293d3e508c635b8c517318657694ae4af7ba68d0fefba05fe668b8b1d18323",
     "OSWitness.Linux.sigactionRow":
         "de1ec29793382a6f2f6fd9e799c08f2805453ffd6396fd39a0883e52ae2d26f8",
     "OSWitness.Linux.sigaltstackRow":
@@ -165,7 +165,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.externalKillSigs":
         "d51b0036123cf2ad4b285d81364e73bf2b177028bd232e3f06f4894d770455ad",
     "OSWitness.Linux.readlinkatRow":
-        "83a5854a33531a5943cb18f9a07743a560fc5cf51b0cef4f11008c54f2382720",
+        "8db0d8761411ea78cd27bc0917c329b8e75aa3189a98e546b2ef80bab2debe2f",
     "OSWitness.Linux.futexRow":
         "fcc9af226e85380d9d5286db27b24207dc6a4db237082f60578bfa9fbd638c07",
     "OSWitness.Linux.unmodelledCalls":
@@ -197,11 +197,11 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.fstatErrnos":
         "83d3f0db7a1f66f87ae22d21395ef1100ddd91fbcadc4d85c8265c74e32fdcc3",
     "OSWitness.Linux.newfstatatErrnos":
-        "53c591a015a4a9cfcc96fd98b684faf4f6dd79eb2f91596a539aef79af49bbba",
+        "0b3d23c6202ebe804d98bbe7313b97ef50f25e448620dabbeeaa1c8d87b3ba75",
     "OSWitness.Linux.faccessatRow":
-        "f1b96e144a294171f8f5f21cc6951a3221f841f471d9e8fc164f82b64cd17b18",
+        "e471ee06c4ea018204fdb91378d37b0dd49527ddb6d170ac9e9225e0f414f103",
     "OSWitness.Linux.openatErrnos":
-        "6bed6230449616e1a5ef4fbf933484d62cfacb36fcc8c161e660fd91868bf820",
+        "c9d97c53010a9b9b663de3a44f8b2db2a738db77028ccecf08bb45858773695f",
     "OSWitness.Linux.SentThr":
         "32c85a7ddcb8352a3cc269d6e06912af4685775e28d2dbe1d51e45decec371d6",
     "OSWitness.Linux.SentProc":

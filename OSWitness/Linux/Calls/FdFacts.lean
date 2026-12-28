@@ -39,9 +39,10 @@ theorem pipe2Row_opens {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : 
 
 theorem lseekRow_keeps {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
     (h : lseekRow i (.done e u')) : e.k' = i.k := by
-  obtain ⟨e', u'', hd, hk, -⟩ := h
-  cases hd
-  exact hk
+  rcases h with ⟨e', u'', hd, hk, -⟩ | ⟨_, hd⟩ | ⟨_, _, hd⟩
+  · cases hd
+    exact hk
+  all_goals cases hd
 
 theorem schedYieldRow_zero {i : CallInput LinuxK Nat} {e : CallEffect LinuxK} {u' : UserSide}
     (h : schedYieldRow i (.done e u')) : e.ret = .ok 0 := by

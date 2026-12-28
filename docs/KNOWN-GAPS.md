@@ -27,8 +27,9 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
   they have different seccomp filters, or if one of them has got a descriptor table of its own with `close_range`.
 - **The stack.** A program that calls `mremap` or `munmap` on pages of its own stack, or removes a mapping that lies
   where the stack would grow. Our record doesn't always know how far the stack has grown, and Linux lets the stack grow
-  again, also at the new place. Also a program whose stack limit is raised by another process, and `mprotect` with
-  `PROT_GROWSDOWN`: Linux then changes the stack from its lowest page on, also below the range that the call names.
+  again, after `mremap` also at the new place. Also a program whose stack limit is raised by another process, and
+  `mprotect` with `PROT_GROWSDOWN`: Linux then changes the stack from its lowest page on, also below the range that the
+  call names.
 - **Child processes.** A program started with `vfork`, `posix_spawn` or `system` that changes the memory mappings or
   the program break, makes another child with `CLONE_PARENT`, or leaves a process behind that shares the memory.
 - **Calls that wait.** A call that does a part of its work before it waits, for example a long write to a pipe. Linux
@@ -41,10 +42,10 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
   rules are meant for a record that holds each page at all of them, and no rule checks that. If you write such a record
   yourself with the plain addresses only, our rules leave out things that Linux does, for example every `mprotect` that
   succeeds.
-- **Error numbers.** On a FUSE file system the server chooses the error number, so a call such as `openat` can fail with
-  one that our lists don't have. The same is true of a few other file systems and drivers, and of `shutdown` on some
-  sockets. For `read`, `write`, `writev`, `fstat`, `getdents64`, `close` and `madvise` we allow every number from 1 to
-  4095, which is all that Linux has.
+- **Error numbers.** A few file systems and drivers give error numbers that our lists don't have, so a call such as `mmap`
+  can fail with one. The same is true of `shutdown` on some sockets. For `openat`, `read`, `write`, `writev`, `lseek`,
+  `fcntl`, `fstat`, `newfstatat`, `faccessat`, `readlinkat`, `getdents64`, `close` and `madvise` we allow every number
+  from 1 to 4095, which is all that Linux has.
 - **User namespaces.** In a new user namespace Linux shows other numbers for the user and group ids as soon as somebody
   writes the mapping. Our rules keep the numbers that the record has.
 - **Output files.** `openat` with `O_TRUNC` empties an output file, and `madvise` with `MADV_REMOVE` makes a hole in it. An
@@ -56,8 +57,8 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
   without an earlier one. And after an error Linux doesn't move the position in the file. If the program then writes
   again, but less, the rest of the first write can stand behind it, unless the file is open with `O_APPEND`.
 - **Signal frames.** A program that changes the frame of a signal by hand, or returns from a signal with a frame that
-  Linux refuses. Also a program that moves the mapping `[vdso]` with `mremap`: Linux then returns from a handler through
-  the new place, our rules through the old one.
+  Linux refuses. Also a program that moves the mapping `[vdso]` with `mremap`: from a handler without `SA_RESTORER`
+  Linux then returns through the new place, our rules through the old one.
 - **Two types of cores.** On the GB10, only the Cortex-X925 keeps bits 28 to 31 of the register FPSR. When Linux moves a
   thread to a Cortex-A725, these bits become 0 and stay 0. Our rules and our Arm model keep them. Both also keep bit 13
   of FPCR, which neither type of core keeps. This matters only for a program that sets these bits itself. The fields LEN

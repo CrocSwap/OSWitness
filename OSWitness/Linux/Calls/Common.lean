@@ -57,5 +57,10 @@ def keepRow (out : (Fin 6 → BitVec 64) → List Buffer) (ok : CallInput LinuxK
     | .ok v => ok i v ∧ e.writes = out i.args
     | .err n => n ∈ errnos
 
+/-- `keepRow`, which may also block or restart. -/
+def keepWait (out : (Fin 6 → BitVec 64) → List Buffer) (ok : CallInput LinuxK Nat → BitVec 64 → Prop)
+    (errnos : List Nat) : CallRow LinuxK Nat := fun i r =>
+  keepRow out ok errnos i r ∨ (∃ key, r = .block key) ∨ (∃ kind u', r = .restart kind [] u')
+
 end OSWitness.Linux
 end

@@ -83,8 +83,8 @@ def pipe2Row : CallRow LinuxK Nat := fun i r =>
 def nrFcntl : Nat := 25
 def fDupfd : Nat := 0
 def fDupfdCloexec : Nat := 1030
-def fcntlErrnos : List Nat := [EACCES, EAGAIN, EBADF, EBUSY, EFAULT, EINTR, EINVAL, EMFILE, ENOLCK,
-  ENOTDIR, EPERM, EDEADLK, ESRCH, ENOMEM, EOVERFLOW]
+/-- The errors of `fcntl`: every number, because of locks on FUSE. -/
+def fcntlErrnos : List Nat := anyErrno
 
 /-- The command argument as `unsigned int`. -/
 def fcntlCmd (args : Fin 6 → BitVec 64) : Nat := fdArg (args 1)
@@ -117,9 +117,8 @@ def ioctlRow : CallRow LinuxK Nat := (unmodelledRow true).andThen fun i k k' =>
     sharedPending := k.sig.sharedPending ||| shared }
 
 def nrLseek : Nat := 62
-/-- Offsets are omitted. Any success value or a listed error keeps `K`. -/
-def lseekRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ _ => True)
-  [EBADF, EINVAL, ENOMEM, ENXIO, EOVERFLOW, EPERM, ESPIPE, ESRCH]
+/-- Offsets are omitted. Any success value and every error number (because of FUSE) keep `K`. May also block or restart. -/
+def lseekRow : CallRow LinuxK Nat := keepWait (fun _ => []) (fun _ _ => True) anyErrno
 
 def nrGetdents64 : Nat := 61
 def getdents64Row : CallRow LinuxK Nat :=
@@ -132,8 +131,8 @@ def getdents64Writes (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, (
 def nrReadlinkat : Nat := 78
 def readlinkatReads (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, 4096⟩]
 def readlinkatWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 2, (args 3).toNat⟩]
-def readlinkatRow : CallRow LinuxK Nat := opaqueKeep 2 3
-  [EACCES, EBADF, EFAULT, EINVAL, EIO, ELOOP, ENAMETOOLONG, ENOENT, ENOMEM, ENOTDIR, EPERM, ESRCH]
+/-- Every error number, because of FUSE. -/
+def readlinkatRow : CallRow LinuxK Nat := opaqueKeep 2 3 anyErrno
 
 def nrGetcwd : Nat := 17
 def getcwdWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 0, (args 1).toNat⟩]
@@ -141,9 +140,8 @@ def getcwdRow : CallRow LinuxK Nat := opaqueKeep 0 1 [ERANGE, EFAULT, ENOENT, EN
 
 def nrFaccessat : Nat := 48
 def faccessatReads (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, 4096⟩]
-def faccessatRow : CallRow LinuxK Nat := keepRow (fun _ => []) (fun _ v => v = 0)
-  [EACCES, EBADF, EFAULT, EINVAL, EIO, ELOOP, ENAMETOOLONG, ENOENT, ENOMEM, ENOTDIR, EROFS, ETXTBSY,
-   EPERM, ESRCH]
+/-- Every error number, because of FUSE. May also block or restart. -/
+def faccessatRow : CallRow LinuxK Nat := keepWait (fun _ => []) (fun _ v => v = 0) anyErrno
 
 def nrEpollCtl : Nat := 21
 /-- `struct epoll_event` on arm64 (not packed). -/

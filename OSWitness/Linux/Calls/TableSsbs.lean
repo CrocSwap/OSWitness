@@ -23,6 +23,13 @@ theorem keepRow_ssbs (o : (Fin 6 → BitVec 64) → List Buffer)
     ∀ i e u', keepRow o ok errnos i (.done e u') → e.ssbs = none := by
   rintro i e u' ⟨e', u'', hd, -, -, hf, -⟩; cases hd; exact hf.1
 
+theorem keepWait_ssbs (o : (Fin 6 → BitVec 64) → List Buffer)
+    (ok : CallInput LinuxK Nat → BitVec 64 → Prop) (errnos : List Nat) :
+    ∀ i e u', keepWait o ok errnos i (.done e u') → e.ssbs = none := by
+  rintro i e u' (h | ⟨_, hd⟩ | ⟨_, _, hd⟩)
+  · exact keepRow_ssbs o ok errnos i e u' h
+  all_goals cases hd
+
 theorem queryRow_ssbs (o : (Fin 6 → BitVec 64) → List Buffer) (errnos : List Nat) :
     ∀ i e u', queryRow o errnos i (.done e u') → e.ssbs = none := by
   rintro i e u' ⟨e', u'', hd, -, -, hf, -⟩; cases hd; exact hf.1
@@ -127,7 +134,7 @@ theorem closeRow_ssbs : ∀ i e u', closeRow i (.done e u') → e.ssbs = none :=
 theorem fstatRow_ssbs : ∀ i e u', fstatRow i (.done e u') → e.ssbs = none := by
   unfold fstatRow statRow; exact keepRow_ssbs _ _ _
 theorem newfstatatRow_ssbs : ∀ i e u', newfstatatRow i (.done e u') → e.ssbs = none := by
-  unfold newfstatatRow statRow; exact keepRow_ssbs _ _ _
+  unfold newfstatatRow; exact keepWait_ssbs _ _ _
 
 theorem clockNanosleepRow_ssbs : ∀ i e u', clockNanosleepRow i (.done e u') → e.ssbs = none := by
   rintro i e u' (⟨e', u'', hd, -, -, hf, -⟩ | ⟨_, _, _, hd, -⟩)
@@ -196,9 +203,9 @@ theorem linuxRowList_ssbs : ∀ p ∈ linuxRowList, (p.1 = nrPrctl ∧ p.2 = prc
     Or.inr (identity_ssbs _), Or.inr (queryRow_ssbs _ _), Or.inr prlimit64Row_ssbs,
     Or.inr getrandomRow_ssbs, Or.inr dupRow_ssbs, Or.inr eventfd2Row_ssbs,
     Or.inr epollCreate1Row_ssbs, Or.inr pipe2Row_ssbs, Or.inr fcntlRow_ssbs,
-    Or.inr (andThen_ssbs (unmodelledRow_ssbs true)), Or.inr (keepRow_ssbs _ _ _),
+    Or.inr (andThen_ssbs (unmodelledRow_ssbs true)), Or.inr (keepWait_ssbs _ _ _),
     Or.inr (andThen_ssbs (opaqueKeep_ssbs _ _ _)),
-    Or.inr (opaqueKeep_ssbs _ _ _), Or.inr (opaqueKeep_ssbs _ _ _), Or.inr (keepRow_ssbs _ _ _),
+    Or.inr (opaqueKeep_ssbs _ _ _), Or.inr (opaqueKeep_ssbs _ _ _), Or.inr (keepWait_ssbs _ _ _),
     Or.inr (keepRow_ssbs _ _ _), Or.inr epollPwaitRow_ssbs, Or.inr (andThen_ssbs (keepRow_ssbs _ _ _)),
     Or.inr mlockallRow_ssbs, Or.inr writevRow_ssbs,
     Or.inr (keepRow_ssbs _ _ _), Or.inr (keepRow_ssbs _ _ _), Or.inr (keepRow_ssbs _ _ _),

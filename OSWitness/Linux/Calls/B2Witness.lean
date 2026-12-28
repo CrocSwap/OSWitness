@@ -280,7 +280,14 @@ theorem epollCtlRow_admits (i : CallInput LinuxK Nat) (u' : UserSide)
 theorem faccessatRow_admits (i : CallInput LinuxK Nat) (u' : UserSide)
     (hr : u'.regs = (Ret.ok 0).regs i.user.regs) (hm : MemConfinedRes [] i.user.mem u'.mem)
     (hmap : u'.map = i.user.map) : faccessatRow i (.done ⟨.ok 0, [], [], i.k, none⟩ u') :=
-  keepRow_admits _ _ _ i 0 rfl u' hr hm hmap
+  Or.inl (keepRow_admits _ _ _ i 0 rfl u' hr hm hmap)
+
+/-- `lseek` can fail with ENODEV (19): a file of a cgroup that is gone (fs/kernfs/file.c:896-899, measured on GB10). -/
+theorem lseekRow_admits_enodev (i : CallInput LinuxK Nat) (u' : UserSide)
+    (hr : u'.regs = (Ret.err 19).regs i.user.regs) (hm : MemConfinedRes [] i.user.mem u'.mem)
+    (hmap : u'.map = i.user.map) : lseekRow i (.done ⟨.err 19, [], [], i.k, none⟩ u') :=
+  Or.inl ⟨_, u', rfl, rfl, rfl, framed_of hr hm hmap, fun _ h => (List.not_mem_nil h).elim,
+    by simp [anyErrno, List.mem_range'_1]⟩
 
 theorem mlockallRow_admits (i : CallInput LinuxK Nat) (u' : UserSide)
     (hr : u'.regs = (Ret.ok 0).regs i.user.regs) (hm : MemConfinedRes [] i.user.mem u'.mem)

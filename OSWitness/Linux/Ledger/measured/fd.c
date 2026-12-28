@@ -1034,9 +1034,9 @@ static void t_lseek(void) {
   v = sc6(NR_LSEEK, (ul)fd, (ul)big, SEEK_SET, 0, 0, 0);
   ck("lseek(SEEK_SET, 64-bit offset): full X0", v == big, v);
 
-  // Errors in lseekRow: EBADF, EINVAL, ENOMEM, ENXIO, EOVERFLOW, EPERM, ESPIPE, ESRCH
+  // Errors in lseekRow: every number from 1 to 4095
   v = sc6(NR_LSEEK, (ul)fd, LLONG_MAX, SEEK_CUR, 0, 0, 0);
-  // lseekRow permits any successful value and the listed errors, including EINVAL.
+  // lseekRow permits any successful value and every error number.
   ck("lseek overflow: EINVAL", v == -EINVAL, v);
 
   v = sc6(NR_LSEEK, (ul)fd, (ul)-1L, SEEK_SET, 0, 0, 0);
@@ -1123,7 +1123,7 @@ static void t_newfstatat(void) {
   ck("newfstatat(dfd, \"\", AT_EMPTY_PATH): 0", v == 0, v);
   ck("  guard bytes around [buf, buf+128) untouched", gok(buf, 64, 128, sizeof(buf) - 192), 0);
 
-  // Errors in newfstatatErrnos: ENOENT, EBADF, ENOMEM, EACCES, EFAULT, ENOTDIR, EINVAL, ENAMETOOLONG, ELOOP, EOVERFLOW, EIO, EPERM, ESRCH
+  // Errors in newfstatatErrnos: every number from 1 to 4095
   v = sc6(NR_NEWFSTATAT, (ul)(ui)dfd, (ul)"missing", (ul)(buf + 64), 0, 0, 0);
   ck("newfstatat missing: ENOENT", v == -ENOENT, v);
 
@@ -1853,7 +1853,7 @@ static void t_readlinkat(void) {
     close(sfd);
   }
 
-  // Errors in readlinkatRow: EACCES, EBADF, EFAULT, EINVAL, EIO, ELOOP, ENAMETOOLONG, ENOENT, ENOMEM, ENOTDIR, EPERM, ESRCH
+  // Errors in readlinkatRow: every number from 1 to 4095
   v = sc6(NR_READLINKAT, (ul)(ui)dfd, (ul)"reg", (ul)(buf + 32), 32, 0, 0);
   ck("readlinkat regular file: EINVAL", v == -EINVAL, v);
   v = sc6(NR_READLINKAT, (ul)(ui)dfd, (ul)"sym", (ul)(buf + 32), 0, 0, 0);
@@ -1981,7 +1981,7 @@ static void t_faccessat(void) {
   v = sc6(NR_FACCESSAT, (ul)(ui)AT_FDCWD | HI, (ul)tmpdir, (ul)(F_OK | X_OK) | HI, 0, 0, 0);
   ck("faccessat(AT_FDCWD|HI, tmpdir, F_OK|X_OK|HI): 0", v == 0, v);
 
-  // Errors in faccessatRow: EACCES, EBADF, EFAULT, EINVAL, EIO, ELOOP, ENAMETOOLONG, ENOENT, ENOMEM, ENOTDIR, EROFS, ETXTBSY, EPERM, ESRCH
+  // Errors in faccessatRow: every number from 1 to 4095
   v = sc6(NR_FACCESSAT, (ul)(ui)dfd, (ul)"ro_file", W_OK, 0, 0, 0);
   ck("faccessat W_OK on 0400 file: EACCES", v == -EACCES, v);
   v = sc6(NR_FACCESSAT, (ul)(ui)dfd, (ul)"noaccess_file", R_OK, 0, 0, 0);

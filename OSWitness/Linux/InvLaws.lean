@@ -199,8 +199,7 @@ private theorem closeRow_good : RowGoodT false closeRow := by
 
 private theorem fstatRow_good : RowGoodT false fstatRow := by
   unfold fstatRow statRow; exact keepRow_good false _ _ _
-private theorem newfstatatRow_good : RowGoodT false newfstatatRow := by
-  unfold newfstatatRow statRow; exact keepRow_good false _ _ _
+private theorem newfstatatRow_good : RowGoodT false newfstatatRow := orBlockRestart_good false _ (keepRow_good false _ _ _)
 
 private theorem clockNanosleepRow_good : RowGoodT false clockNanosleepRow := by
   rintro i e u' (⟨e', u'', hd, hk, -, hf, -⟩ | ⟨_, _, _, hd, -⟩)
@@ -355,8 +354,8 @@ private theorem idRowList_good : ∀ p ∈ idRowList, RowGoodT false p.2 := by
 private theorem ioctlRow_good : RowGoodT true ioctlRow :=
   sigAfter_good (fun _ _ _ ⟨_, _, h⟩ => ⟨_, h⟩) (unmodelledRow_good true)
 
-private theorem lseekRow_good : RowGoodT false lseekRow := keepRow_good false _ _ _
-private theorem faccessatRow_good : RowGoodT false faccessatRow := keepRow_good false _ _ _
+private theorem lseekRow_good : RowGoodT false lseekRow := orBlockRestart_good false _ (keepRow_good false _ _ _)
+private theorem faccessatRow_good : RowGoodT false faccessatRow := orBlockRestart_good false _ (keepRow_good false _ _ _)
 private theorem epollCtlRow_good : RowGoodT false epollCtlRow := keepRow_good false _ _ _
 private theorem shutdownRow_good : RowGoodT false shutdownRow :=
   sigAfter_good (fun _ _ _ h => sent_sig (n := 0) (Or.inl rfl) h) (keepRow_good false _ _ _)

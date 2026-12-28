@@ -201,8 +201,10 @@ theorem writeRow_ni : RowNIRes space writeRow writeReads := by
 section Concrete
 variable (reads : (Fin 6 → BitVec 64) → List Buffer)
 
-theorem lseekRow_ni : RowNIRes space lseekRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
-theorem faccessatRow_ni : RowNIRes space faccessatRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem lseekRow_ni : RowNIRes space lseekRow reads :=
+  orBlockRestart_ni _ _ (keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h)
+theorem faccessatRow_ni : RowNIRes space faccessatRow reads :=
+  orBlockRestart_ni _ _ (keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h)
 theorem epollCtlRow_ni : RowNIRes space epollCtlRow reads := keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
 theorem shutdownRow_ni : RowNIRes space shutdownRow reads :=
   sentAfter_ni _ _ _ (keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h)
@@ -238,9 +240,8 @@ theorem schedGetPriorityMaxRow_ni : RowNIRes space schedGetPriorityMaxRow reads 
   keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
 theorem schedGetPriorityMinRow_ni : RowNIRes space schedGetPriorityMinRow reads :=
   keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
-theorem newfstatatRow_ni : RowNIRes space newfstatatRow reads := by
-  unfold newfstatatRow statRow
-  exact keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h
+theorem newfstatatRow_ni : RowNIRes space newfstatatRow reads :=
+  orBlockRestart_ni _ _ (keepRow_ni _ _ _ _ fun _ _ _ _ _ h => h)
 theorem fstatRow_ni : RowNIRes space fstatRow reads := by
   unfold fstatRow statRow
   exact keepRow_ni _ _ _ _ fun i i' _ ha ⟨st, lz, hk⟩ h => by simp only at h ⊢; rw [hk, ha]; exact h

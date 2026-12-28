@@ -21,8 +21,8 @@ def statSize : Nat := 128
 /-- The errors of `fstat`: every number, because of FUSE. -/
 def fstatErrnos : List Nat := anyErrno
 
-def newfstatatErrnos : List Nat := [ENOENT, EBADF, ENOMEM, EACCES, EFAULT, ENOTDIR, EINVAL,
-  ENAMETOOLONG, ELOOP, EOVERFLOW, EIO, EPERM, ESRCH]
+/-- The errors of `newfstatat`: every number, because of FUSE. -/
+def newfstatatErrnos : List Nat := anyErrno
 
 def fstatReads (_args : Fin 6 → BitVec 64) : List Buffer := []
 def fstatWrites (args : Fin 6 → BitVec 64) : List Buffer := [⟨args 1, statSize⟩]
@@ -39,7 +39,9 @@ def statRow (buf : Fin 6) (errnos : List Nat) (ok : CallInput LinuxK Nat → Pro
 def fstatRow : CallRow LinuxK Nat :=
   statRow 1 fstatErrnos fun i => (i.k.fds (fdArg (i.args 0))).isSome = true
 
-def newfstatatRow : CallRow LinuxK Nat := statRow 2 newfstatatErrnos fun _ => True
+/-- May also block or restart: a file system such as FUSE can let the caller wait while it looks up the path. -/
+def newfstatatRow : CallRow LinuxK Nat :=
+  keepWait (fun a => [⟨a 2, statSize⟩]) (fun _ v => v = 0) newfstatatErrnos
 
 end OSWitness.Linux
 end

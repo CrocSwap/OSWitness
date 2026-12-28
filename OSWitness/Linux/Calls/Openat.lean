@@ -17,9 +17,8 @@ set_option autoImplicit false
 
 def nrOpenat : Nat := 56
 
-def openatErrnos : List Nat := [EPERM, ENOENT, ESRCH, EINTR, EIO, ENXIO, EAGAIN, ENOMEM, EACCES, EFAULT,
-  EBUSY, EEXIST, ENODEV, ENOTDIR, EISDIR, EINVAL, ENFILE, EMFILE, ETXTBSY, EFBIG, ENOSPC, EROFS,
-  ENAMETOOLONG, ELOOP, EOVERFLOW, EOPNOTSUPP, EDQUOT, EBADF]
+/-- The errors of `openat`: every number, because of FUSE. -/
+def openatErrnos : List Nat := anyErrno
 
 /-- `O_PATH` on arm64 (asm-generic fcntl.h: `010000000`). -/
 def oPath : Nat := 0x200000
