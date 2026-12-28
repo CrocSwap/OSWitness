@@ -24,7 +24,7 @@ theorem mremapRow_moves (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' :
   obtain ⟨e', u'', hr, -, -, hc⟩ := hm
   cases hr
   rw [h] at hc
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, rg, st, sr, -, -, mv, -⟩ := hc
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, rg, st, sr, -, -, mv, -⟩ := hc
   exact differs ((mv j jo jn _ rfl).1 ⟨there, live⟩).2.2
 
 /-- Fixed test: at a gap in the old range nothing arrives, and a free page below the stack counts as a gap. The page at
@@ -38,7 +38,7 @@ theorem mremapRow_gap (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' : U
   obtain ⟨e', u'', hr, -, -, hc⟩ := hm
   cases hr
   rw [h] at hc
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, rg, st, sr, hk, -, mv, -⟩ := hc
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, rg, st, sr, hk, -, mv, -⟩ := hc
   have g := (mv j jo jn _ rfl).2 fun m => gap.elim m.1 m.2
   exact ⟨(congrArg (fun k => k.regions (a + BitVec.ofNat 64 j)) hk).trans g.1, g.2.2⟩
 
@@ -51,7 +51,7 @@ theorem mremapRow_arrives (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u'
   obtain ⟨e', u'', hr, -, -, hc⟩ := hm
   cases hr
   rw [h] at hc
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, rg, st, sr, hk, -, mv, -⟩ := hc
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, rg, st, sr, hk, -, mv, -⟩ := hc
   rw [hk]
   exact ((mv j jo jn _ rfl).1 ⟨there, live⟩).2.1
 
@@ -65,13 +65,26 @@ theorem mremapRow_keeps_reserve (i : CallInput LinuxK Nat) (e : CallEffect Linux
   obtain ⟨e', u'', hr, -, -, hc⟩ := hm
   cases hr
   rw [h] at hc
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, rg, st, sr, hk, -, -, -, left⟩ := hc
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, rg, st, sr, hk, -, -, -, left⟩ := hc
   obtain ⟨s, keep, drop⟩ := left va old out
   rw [hk]
   refine ⟨?_, s.mpr free⟩
   cases d : (i.args 3).getLsbD 2 with
   | true => exact (keep d).1
   | false => exact ((drop d).2 free).1
+
+/-- Fixed test: without `MREMAP_FIXED` no page that was mapped is overwritten, except in the old range. -/
+theorem mremapRow_place_free (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' : UserSide)
+    (a : BitVec 64) (h : e.ret = .ok a) (notFixed : (i.args 3).getLsbD 1 = false) (va : VA)
+    (new : (⟨a, pageRound (i.args 2).toNat⟩ : Buffer).ContainsT va)
+    (out : ¬ (⟨i.args 0, pageRound (i.args 1).toNat % 2 ^ 64⟩ : Buffer).ContainsT va)
+    (there : i.k.regions va ≠ none) (live : ¬ i.k.stackReserve va) : ¬ mremapRow i (.done e u') := by
+  intro hm
+  obtain ⟨e', u'', hr, -, -, hc⟩ := hm
+  cases hr
+  rw [h] at hc
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, free, -⟩ := hc
+  exact (free notFixed va new out).elim there live
 
 /-- Fixed test: without a mapping at the first page there is no success. -/
 theorem mremapRow_first (i : CallInput LinuxK Nat) (e : CallEffect LinuxK) (u' : UserSide)
@@ -96,7 +109,7 @@ theorem mremapRow_dontunmap_anon (i : CallInput LinuxK Nat) (e : CallEffect Linu
   obtain ⟨e', u'', hd, -, -, hc⟩ := hm
   cases hd
   rw [h] at hc
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, rg, st, sr, -, -, -, -, left⟩ := hc
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, rg, st, sr, -, -, -, -, left⟩ := hc
   exact ((left va old out).2.1 keep).2.1 r hr anon live
 
 /-- Fixed test: two pages with flags 0 and equal lengths succeed when only the first page is recorded; nothing is asked
@@ -121,6 +134,7 @@ theorem mremapRow_hole_admits (u : UserSide) (k : LinuxK) (tid : Nat) (args : Fi
     simp only [a0, a1, a2, a3, h1, h2, f]
     refine ⟨hA, hA, by decide, fun _ => (Nat.mod_eq_of_lt low).symm, nofun, trivial,
       ⟨fun _ => first, fun h => ?_, nofun⟩, fun h => ?_, fun h => ?_, fun h => absurd h (by decide),
+      fun _ va n o => absurd n o,
       k.regions, k.stored, k.stackReserve, rfl, fun _ _ _ => ⟨rfl, rfl, Iff.rfl⟩,
       fun j _ _ va t => ⟨fun m => ⟨(same _ _ t).1, fun s => m.2 ((same _ _ t).2.1.mp s), (same _ _ t).2.2⟩,
         fun _ => ⟨rfl, Iff.rfl, rfl⟩⟩,
@@ -141,7 +155,8 @@ call can succeed, and every page outside the new range stays as it was (measured
 theorem mremapRow_wrap_admits (u : UserSide) (k : LinuxK) (tid : Nat) (args : Fin 6 → BitVec 64) (A B : VA) (r0 : Region)
     (a0 : args 0 = A) (a1 : args 1 = 18446744073709551615#64) (a2 : args 2 = 4096#64) (a3 : args 3 = 1#64)
     (hA : A.toNat % pageSize = 0) (hB : B.toNat % pageSize = 0)
-    (old : k.regions A = some r0) (kind : r0.backing ≠ .anon) :
+    (old : k.regions A = some r0) (kind : r0.backing ≠ .anon)
+    (free : ∀ va, (⟨B, 4096⟩ : Buffer).ContainsT va → k.regions va = none ∨ k.stackReserve va) :
     ∃ e u', mremapRow ⟨args, u, k, tid⟩ (.done e u') ∧ e.ret = .ok B ∧
       ∀ va, ¬ (⟨B, 4096⟩ : Buffer).ContainsT va → e.k'.regions va = k.regions va := by
   classical
@@ -166,7 +181,7 @@ theorem mremapRow_wrap_admits (u : UserSide) (k : LinuxK) (tid : Nat) (args : Fi
     exact ⟨hB, hA, by decide, nofun, nofun, trivial,
       ⟨fun h => absurd h (by decide), fun _ va o => (empty va o).elim, nofun⟩,
       fun _ va _ o => (empty va o).elim, fun _ h => absurd h (by decide), fun h => absurd h (by decide),
-      rg, k.stored, sr, rfl, fun va _ n => ⟨if_neg n, rfl, and_iff_right n⟩, fun j h => absurd h (Nat.not_lt_zero j),
+      fun _ va n _ => free va n, rg, k.stored, sr, rfl, fun va _ n => ⟨if_neg n, rfl, and_iff_right n⟩, fun j h => absurd h (Nat.not_lt_zero j),
       fun j _ hj va t => ⟨fun s => s.1 ⟨_, ⟨j, hj, rfl⟩, t⟩, r0, r0.backing, old, if_pos ⟨_, ⟨j, hj, rfl⟩, t⟩, fun h => absurd h kind⟩,
       fun va o => (empty va o).elim⟩
 

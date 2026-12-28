@@ -560,6 +560,76 @@ static void below_fixed(void) {
     grow_stack(s,"mremap FIXED: the stack still grows there");
 }
 
+// Mremap.lean: without MREMAP_FIXED no page of the new range was mapped before, except in the old range.
+static char maps[1<<16];
+static ul from[512],to[512];
+static int areas;
+static void snapshot(void) {
+    int fd=open("/proc/self/maps",O_RDONLY);
+    size_t n=0;
+    ssize_t r;
+    areas=0;
+    if(fd<0) return;
+    while(n<sizeof(maps)-1&&(r=read(fd,maps+n,sizeof(maps)-1-n))>0) n+=(size_t)r;
+    close(fd);
+    maps[n]=0;
+    for(char *l=maps; *l&&areas<512; ) {
+        if(sscanf(l,"%lx-%lx",&from[areas],&to[areas])==2) areas++;
+        char *e=strchr(l,'\n');
+        if(!e) break;
+        l=e+1;
+    }
+}
+// 1: free before, 0: something was mapped, -1: no snapshot
+static int was_free(ul at, ul n, ul old, ul oldn) {
+    if(areas<4) return -1;
+    for(ul x=at; x<at+n; x+=P) {
+        if(x>=old&&x<old+oldn) continue;
+        for(int k=0;k<areas;k++) if(x>=from[k]&&x<to[k]) return 0;
+    }
+    return 1;
+}
+static void places(void) {
+    byte *p=anon_pages(6*P);
+    if(!p) return;
+    memset(p,0x11,6*P);
+    unmap(PTR(p+2*P),P);
+    // p, p+P mapped; p+2P free; p+3P .. p+5P mapped
+    snapshot();
+    ck("snapshot sees the pages and the hole",was_free(PTR(p+2*P),P,0,0)==1&&was_free(PTR(p+3*P),P,0,0)==0,areas);
+    long v=remap(PTR(p),2*P,2*P,MREMAP_MAYMOVE,0);
+    ck("mremap place, equal lengths: the old address",v==(long)PTR(p),v);
+    v=remap(PTR(p+P),P,2*P,0,0);
+    ck("mremap place, grows in place: was free",v==(long)PTR(p+P)&&was_free((ul)v,2*P,PTR(p+P),P)==1,v);
+    snapshot();
+    v=remap(PTR(p+P),2*P,3*P,0,0);
+    ck("mremap place, neighbour mapped, no MAYMOVE: ENOMEM",v==-ENOMEM,v);
+    v=remap(PTR(p+P),2*P,3*P,MREMAP_MAYMOVE,0);
+    ck("mremap place, neighbour mapped, moves: was free",success(v)&&v!=(long)PTR(p+P)&&was_free((ul)v,3*P,PTR(p+P),2*P)==1,v);
+    ck("mremap place, moves: the neighbour stays",all(p+3*P,3*P,0x11),0);
+    if(success(v)) {
+        ul q=(ul)v;
+        snapshot();
+        v=remap(q,3*P,P,MREMAP_MAYMOVE,0);
+        ck("mremap place, shrinks: the old address",v==(long)q,v);
+        snapshot();
+        v=remap(q,P,P,MREMAP_MAYMOVE|MREMAP_DONTUNMAP,PTR(p+3*P));
+        ck("mremap place, DONTUNMAP wishes a mapped page: another, free one",success(v)&&v!=(long)PTR(p+3*P)&&was_free((ul)v,P,0,0)==1,v);
+        ck("mremap place, DONTUNMAP: the wished page stays",all(p+3*P,3*P,0x11),0);
+        if(success(v)) unmap((ul)v,P);
+        snapshot();
+        v=remap(q,P,P,MREMAP_MAYMOVE|MREMAP_DONTUNMAP,PTR(p+P));
+        ck("mremap place, DONTUNMAP wishes a free page: was free",success(v)&&was_free((ul)v,P,0,0)==1,v);
+        ck("mremap place, DONTUNMAP wishes a free page: it is taken",v==(long)PTR(p+P),v);
+    }
+    long sh=map(0,P,RW,MAP_SHARED|MAP_ANONYMOUS,(ul)-1,0);
+    if(success(sh)) {
+        snapshot();
+        v=remap((ul)sh,0,P,MREMAP_MAYMOVE,0);
+        ck("mremap place, old length 0: was free",success(v)&&was_free((ul)v,P,0,0)==1,v);
+    }
+}
+
 static void limited(void) {
     struct rlimit original, lim;
     if(getrlimit(RLIMIT_AS,&original)<0) { skip("mmap ENOMEM","getrlimit refused",-errno); return; }
@@ -630,6 +700,7 @@ int main(void) {
     child("brk",heap);
     child("madvise",advice);
     child("mremap",remaps);
+    child("mremap places",places);
     child("mremap shrink below the stack",below_shrink);
     child("mremap FIXED below the stack",below_fixed);
     child("limits and mlockall",limited);

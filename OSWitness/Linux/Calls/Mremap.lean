@@ -25,6 +25,9 @@ they don't move and stay reserve, as in `munmap`. A page that arrives in the res
 Don't use the row for a call on pages of the program's own stack: the record can still count pages as reserve that the
 stack has grown into, and Linux moves those (measured on GB10).
 
+Without `MREMAP_FIXED` Linux takes only a free place (`get_unmapped_area`; in place `vma_expandable`): no page of the new
+range outside the old one was mapped before.
+
 An old length of 0 gives a second mapping of the same shared memory, and the old pages stay. Linux rounds a length above
 `2^64 - 4096` to 0 (`PAGE_ALIGN` in 64 bits), so it counts as 0 here, too (measured on GB10).
 
@@ -78,6 +81,8 @@ def mremapRow : CallRow LinuxK Nat := fun i r =>
           ¬ specialSplitAt i.k old ∧ ¬ specialSplitAt i.k (old + BitVec.ofNat 64 po)) ∧
         (pn < po → ¬ specialSplitAt i.k (old + BitVec.ofNat 64 pn) ∧
           ¬ specialSplitAt i.k (old + BitVec.ofNat 64 po)) ∧
+        (fixed = false → ∀ va, newRng.ContainsT va → ¬ oldRng.ContainsT va →
+          i.k.regions va = none ∨ i.k.stackReserve va) ∧
         ∃ rg st sr, e.k' = { i.k with regions := rg, stored := st, stackReserve := sr } ∧
           (∀ va, ¬ oldRng.ContainsT va → ¬ newRng.ContainsT va →
             rg va = i.k.regions va ∧ st va = i.k.stored va ∧ (sr va ↔ i.k.stackReserve va)) ∧
