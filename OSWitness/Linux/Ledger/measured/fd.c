@@ -2,7 +2,7 @@
 // Measures single Linux calls against the rules, with the user's own rights: files, descriptors, pipes, epoll, locks and writev.
 // gcc -O1 -Wall -Wextra -o m fd.c && ./m     Run it in an empty folder. The output on a GB10 stands beside it.
 // Exit code 0: all as the rules say. "--": not measured. An agreement here is no proof that a rule is complete.
-// fd.c: measures Group 1 Linux syscall rules (fd/file/epoll/writev) against OSWitness/Linux/Calls/*.lean
+// Rules: Read.lean, Write.lean, Close.lean, Openat.lean, Fd.lean and Fstat.lean in OSWitness/Linux/Calls.
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>

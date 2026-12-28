@@ -2,7 +2,7 @@
 // Measures single Linux calls against the rules, with the user's own rights: clocks, limits, scheduling, prctl and names.
 // gcc -O1 -Wall -Wextra -o m info.c && ./m     Run it in an empty folder. The output on a GB10 stands beside it.
 // Exit code 0: all as the rules say. "--": not measured. An agreement here is no proof that a rule is complete.
-// Group 2: Query.lean, Sched.lean, Prctl.lean and StackLimit.lean.
+// Rules: Query.lean, Sched.lean, Prctl.lean and StackLimit.lean.
 #define _GNU_SOURCE
 #include <errno.h>
 #include <limits.h>

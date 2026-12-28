@@ -27,11 +27,20 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
   they have different seccomp filters, or if one of them has got a descriptor table of its own with `close_range`.
 - **The stack.** A program that removes pages of its own stack, or a mapping that lies where the stack would grow,
   because Linux then lets the stack grow there again and our rules don't. Also a program whose stack limit is raised by
-  another process.
+  another process, and `mprotect` with `PROT_GROWSDOWN`: Linux then changes the stack from its lowest page on, also
+  below the range that the call names.
 - **Child processes.** A program started with `vfork`, `posix_spawn` or `system` that changes the memory mappings or
-  leaves a process behind that shares the memory.
+  the program break, makes another child with `CLONE_PARENT`, or leaves a process behind that shares the memory.
 - **Calls that wait.** A call that does a part of its work before it waits, for example a long write to a pipe. Linux
-  shows this part at once, our rules only at the end of the call.
+  shows this part at once, our rules only at the end of the call. And if a signal interrupts `FUTEX_LOCK_PI`, Linux can
+  leave the bit `FUTEX_WAITERS` in the word before it starts the call again. Our rules say that nothing was written.
+- **Results that look like a restart.** If a signal waits when a call ends, Linux reads the low 32 bits of the result. If
+  they are -512, -513, -514 or -516, it can start the call again, even if the call was complete. An address from `mmap` or
+  `brk` or a place from `lseek` can look like that. In our rules the call is complete.
+- **Addresses with a tag.** Linux ignores the top byte of an address, so a program reaches each page at 256 addresses. Our
+  rules are meant for a record that holds each page at all of them, and no rule checks that. If you write such a record
+  yourself with the plain addresses only, our rules leave out things that Linux does, for example every `mprotect` that
+  succeeds.
 - **Error numbers.** On a FUSE file system the server chooses the error number, so a call such as `openat` can fail with
   one that our lists don't have. The same is true of a few other file systems and drivers, and of `shutdown` on some
   sockets. For `read`, `write`, `writev`, `fstat`, `getdents64`, `close` and `madvise` we allow every number from 1 to

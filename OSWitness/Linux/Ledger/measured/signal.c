@@ -2,7 +2,7 @@
 // Measures single Linux calls against the rules, with the user's own rights: signal actions, masks, the alternate stack, kill, tkill and tgkill.
 // gcc -O1 -Wall -Wextra -o m signal.c && ./m     Run it in an empty folder. The output on a GB10 stands beside it.
 // Exit code 0: all as the rules say. "--": not measured. An agreement here is no proof that a rule is complete.
-// Group 4: Sigaction.lean, Sigprocmask.lean, Sigaltstack.lean, Kill.lean.
+// Rules: Sigaction.lean, Sigprocmask.lean, Sigaltstack.lean, Kill.lean.
 // All nonzero signals are sent only to our own process or a child we own.
 #define _GNU_SOURCE
 #include <errno.h>

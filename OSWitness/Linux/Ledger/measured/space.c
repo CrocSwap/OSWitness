@@ -2,7 +2,7 @@
 // Measures single Linux calls against the rules, with the user's own rights: mmap, munmap, mprotect, brk, madvise, mremap and mlockall.
 // gcc -O1 -Wall -Wextra -o m space.c && ./m     Run it in an empty folder. The output on a GB10 stands beside it.
 // Exit code 0: all as the rules say. "--": not measured. An agreement here is no proof that a rule is complete.
-// Group 3: Mmap.lean, Munmap.lean, Mprotect.lean, Brk.lean,
+// Rules: Mmap.lean, Munmap.lean, Mprotect.lean, Brk.lean, Madvise.lean, Mremap.lean and Fd.lean (mlockall).
 // No accesses to unmapped or inaccessible memory. Check holes with
 // MAP_FIXED_NOREPLACE, using only addresses in our own former mappings.
 #define _GNU_SOURCE

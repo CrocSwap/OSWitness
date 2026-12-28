@@ -51,7 +51,7 @@ REOPENED_HOST = {
 }
 REOPENED_LEDGER = {
     "OSWitness.Linux.getrandomWrites":
-        "9174f4584ead60485eda9a0d1d199a3fb17a9fa1fc2d7c5eaa6e5afbc9e3f7c1",
+        "b7dd24425c2b5a35c1093f9bbeaa72195372626d794c931e8b1563fc0c524167",
     "OSWitness.Linux.ecSignal":
         "613c552003c58e5409b06d4775f7953a5ac4760851478ca96854ff7baa3d04a5",
     "OSWitness.Linux.RseqWritable":

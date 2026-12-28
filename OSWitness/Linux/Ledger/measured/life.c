@@ -2,7 +2,7 @@
 // Measures single Linux calls against the rules, with the user's own rights: clone, clone3, wait, exit, futex and seccomp.
 // gcc -O1 -Wall -Wextra -o m life.c && ./m     Run it in an empty folder. The output on a GB10 stands beside it.
 // Exit code 0: all as the rules say. "--": not measured. An agreement here is no proof that a rule is complete.
-// Group 5: ExitTid.lean, Wait.lean, Clone.lean, FutexDefs.lean,
+// Rules: ExitTid.lean, Wait.lean, Clone.lean, FutexDefs.lean,
 // Exit.lean, Prctl.lean seccompRow. No non-owned targets, namespaces,
 // register-state probes or non-last-thread exits.
 #define _GNU_SOURCE
