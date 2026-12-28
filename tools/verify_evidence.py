@@ -53,7 +53,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.closeFlushErrnos":
         "b8212e1010a37544e3edc37005cac216d2706f20904cb70398d4bdc32f9b3e2f",
     "OSWitness.Linux.sigreturnWith":
-        "6a34d18bf6ba037b33a3079e599b34f4f021066af02068afb20f8e822a27e11a",
+        "b2ea0845989598aa12c0678adfb2e05ae174b3604122ed94dee66e6934f13b7d",
     "OSWitness.Linux.linuxRowList":
         "ffade3098245e4c932965381b7bb50e60bfe873f20c6debabb1f1018bec66782",
     "OSWitness.Linux.linuxExits":
@@ -195,7 +195,7 @@ REOPENED_LEDGER = {
     "OSWitness.Linux.SentProc":
         "75a81001793493dbae8a37b17a4d1ea0b9bd05a4908a528f01d317998b0db4d1",
     "OSWitness.Linux.silentWith":
-        "5b1ad8cc9785bded3b936592cf9279ef5c8cbbd21da2ad599b0ec6f9a0e7abed",
+        "5c33379c398f2c0550cf6efaaf9037c9aa7dd1a621918a1aefa2512bdd9c5ceb",
     "OSWitness.Linux.readErrnos":
         "b7cb5c4c9627610ef09181002b2d6dd0d28f28d80cae33215f2197d7b1fed7eb",
     "OSWitness.Linux.getdents64Row":

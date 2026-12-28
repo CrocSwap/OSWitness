@@ -15,7 +15,7 @@ from what the proofs are about. We plan to separate that check from the build so
   curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
   export PATH="$HOME/.elan/bin:$PATH"
   ```
-- **Git**, **Python 3.10 or later**, and a **C compiler** available as `cc`.
+- **Git**, **`curl`**, **Python 3.10 or later**, and a **C compiler** available as `cc`.
 - **16 GB of memory** and **about 16 GB of disk**, including IsaWitness.
 
 ## Building

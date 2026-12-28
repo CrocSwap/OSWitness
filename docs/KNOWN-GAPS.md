@@ -10,7 +10,7 @@ what is wrong, the lists or the comments in the Lean files say it in most cases,
 checked most of their reports, and most were right, at least in part. A few we have not checked yet. For many of the
 right ones we have either repaired the rule, or the lists or the comments in the Lean files say what is not covered.
 Known differences are, for example, that a failed call of `mmap` at a fixed address can still remove old pages, and
-that on some cores two fields of the register FPCR read as 0 in a signal handler, where our rules keep the old values.
+that Linux can move a program to a core that drops four bits of the register FPSR, where our rules keep them.
 
 ## Several threads that use the same memory
 
@@ -47,9 +47,10 @@ moment, and a real processor doesn't guarantee that. This is not repaired yet.
   again, but less, the rest of the first write can stand behind it, unless the file is open with `O_APPEND`.
 - **Signal frames.** A program that changes the frame of a signal by hand, or returns from a signal with a frame that
   Linux refuses.
-- **Two types of cores.** On the GB10, only the Cortex-A725 keeps the fields LEN and STRIDE of the register FPCR, and only
-  the Cortex-X925 keeps bits 28 to 31 of FPSR. When Linux moves a thread to a core of the other type, these bits become 0
-  and stay 0. Our rules keep them. This matters only for a program that sets these bits itself.
+- **Two types of cores.** On the GB10, only the Cortex-X925 keeps bits 28 to 31 of the register FPSR. When Linux moves a
+  thread to a Cortex-A725, these bits become 0 and stay 0. Our rules and our Arm model keep them. Both also keep bit 13
+  of FPCR, which neither type of core keeps. This matters only for a program that sets these bits itself. The fields LEN
+  and STRIDE of FPCR, which only the Cortex-A725 keeps, are covered: in the model each read gives them as written or as 0.
 - **A program that starts another one in its place** with `execve`. Our record ends there with the path, the arguments and
   the environment. It says nothing about the new program, and `Standard.Covered` doesn't exclude this call.
 - **32 Linux calls,** for example `ptrace`, `execveat` and the calls of io_uring. Our rules don't say everything that Linux
