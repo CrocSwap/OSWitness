@@ -51,9 +51,9 @@ REOPENED_HOST = {
 }
 REOPENED_LEDGER = {
     "OSWitness.Deploy.Trust":
-        "937c8e44ad78dcadbec512fc85ac818237d0a19a2576d8adc7ad3d6ca078a81e",
+        "b1cb6b1a563a2bdb9bf065e6fdc006fb6b6acae98802bffccf32dc3a6ffbf305",
     "OSWitness.Standard.SealLink.EndLaws":
-        "b6ca1779820e48ca480861359cbb751908f68fa97403c2fb173c8c72ecf6eb82",
+        "f5a90b02d80c69c861c1a8db9a471bc48fabc8b2affa32d40b77830cbc2e9925",
     "OSWitness.Linux.getrandomWrites":
         "b7dd24425c2b5a35c1093f9bbeaa72195372626d794c931e8b1563fc0c524167",
     "OSWitness.Linux.ecSignal":
