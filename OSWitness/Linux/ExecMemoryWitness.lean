@@ -101,7 +101,7 @@ private def K : LinuxK where
     else if onCode v then some ⟨code.perms, .fileReadOnly 3 0⟩
     else if onData v then some ⟨data.perms, .anon⟩
     else none
-  stored := fun v => if onStack v ∨ onCode v ∨ onData v then some (B (plain v)) else none
+  stored := fun v => if onStack v ∨ onCode v ∨ onData v then some (B (plain v)) else if onGrow v then some 0#8 else none
   lazyFree := fun _ => False
   waiting := fun _ => none
   discards := fun _ => false
@@ -252,6 +252,11 @@ private theorem memory : Memory file area [arg] [env] 1 K s where
     · exact ⟨_, regionCode (code_on h)⟩
     · exact ⟨_, regionData (data_on h)⟩
   filled v h := by rw [content (three h)]; rfl
+  grows v h := by
+    show (userMem s v <|> K.stored v).isSome
+    rw [nothing]
+    have g : onGrow v := h
+    by_cases c : onStack v ∨ onCode v ∨ onData v <;> simp [K, c, g]
   tagless v w h al := by
     have h := three h
     have e : plain v = plain w := al

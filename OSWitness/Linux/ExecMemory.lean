@@ -7,7 +7,7 @@ public import OSWitness.Linux.AuxvLaunch
 `linuxLaunch` fixes the registers after `execve` and says nothing about memory. This is a second record beside it; `linuxLaunch` stays as it is.
 Contents always means: in memory, or kept by Linux until the first use (`space.content`). So the record is also right when no page is in memory yet.
 
-FACTS ABOUT LINUX: `starts`, `count`, `vector`, `pages`, `stack`, `loaded`, `rights`, `filled`, `tagless`, `noRseq`.
+FACTS ABOUT LINUX: `starts`, `count`, `vector`, `pages`, `stack`, `loaded`, `rights`, `filled`, `grows`, `tagless`, `noRseq`.
 `argv` and `env` are what the program SEES. If the caller gives an empty `argv`, Linux puts in one empty text.
 CONDITIONS ON THE FILE: `File.read` below: static, not moved, no interpreter, no executable stack. Every part can be read, a part that is longer in memory than in the
 file can also be written, and the parts share no page, start at 4096 or above and end at or below 2^47. Of the program headers only PT_LOAD, PT_NULL, PT_NOTE, PT_PHDR, PT_TLS, PT_GNU_STACK and
@@ -17,6 +17,7 @@ NOT HERE: the program headers at AT_PHDR, the 16 bytes at AT_RANDOM, AT_SECURE, 
 A page of the file that is not in memory yet is read from the disk later: the file must not change during the run.
 Every field but `tagless` was compared (26 December 2026) with the source of GB10's kernel, Ubuntu linux-nvidia-7.0 7.0.0-1019.19~24.04.2: fs/binfmt_elf.c `create_elf_tables`, `load_elf_binary`,
 `elf_load`; fs/exec.c `setup_arg_pages`, `do_execveat_common`; `rseq_execve`. `tagless`: the processor ignores the top byte (TCR_EL1.TBI0, set in arch/arm64/mm/proc.S). Not compared: the page fault code that reads an absent page later.
+`grows` was compared with the same source on 29 December 2026, there with the page fault code, too: arch/arm64/mm/fault.c, mm/vma.c `expand_downwards`, mm/memory.c `do_anonymous_page`. Tried on GB10.
 -/
 @[expose] public noncomputable section
 namespace OSWitness.Linux.Exec
@@ -129,6 +130,9 @@ structure Memory (file : File) (area : Stack) (argv env : List (List (BitVec 8))
   rights : ∀ p ∈ file.parts, p.data.length = p.size ∨ (p.perms.read = true ∧ p.perms.write = true) → ∀ v, p.Page v → ∃ b, k.regions v = some ⟨p.perms, b⟩
   /-- Every byte of these pages has contents, also where this record does not say which. -/
   filled : ∀ v, (area.Has v ∨ ∃ p ∈ file.parts, p.Page v) → (contents k s v).isSome
+  /-- The area into which the stack may grow. For every byte of it a content is fixed at the start: if the program gets to the byte before anybody has written there, it
+  reads this content. This record does not say which. It does not say that the first use succeeds: Linux may send a signal instead. -/
+  grows : ∀ v, k.stackReserve v → (contents k s v).isSome
   tagless : ∀ v w, (area.Has v ∨ ∃ p ∈ file.parts, p.Page v) → TagAlias v w → contents k s v = contents k s w
   noRseq : k.rseqReg tid = none
 
