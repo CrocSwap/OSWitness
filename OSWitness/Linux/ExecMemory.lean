@@ -15,7 +15,7 @@ PT_GNU_RELRO are allowed; so a file with PT_GNU_PROPERTY is not covered.
 A file that asks for an executable stack is NOT covered: `linuxLaunch` says that the area into which the stack grows is read-write, and for such a file Linux makes it rwx.
 NOT HERE: the program headers at AT_PHDR, the 16 bytes at AT_RANDOM, AT_SECURE, the vDSO, the heap, code pages marked for BTI. The start code of musl and of glibc needs some of them.
 A page of the file that is not in memory yet is read from the disk later: the file must not change during the run.
-Every field but `tagless` was compared (26 December 2026) with the source of GB10's kernel, Ubuntu linux-nvidia-7.0 7.0.0-1019.19~24.04.2: fs/binfmt_elf.c `create_elf_tables`, `load_elf_binary`,
+Every field but `tagless` and `grows` was compared (26 December 2026) with the source of GB10's kernel, Ubuntu linux-nvidia-7.0 7.0.0-1019.19~24.04.2: fs/binfmt_elf.c `create_elf_tables`, `load_elf_binary`,
 `elf_load`; fs/exec.c `setup_arg_pages`, `do_execveat_common`; `rseq_execve`. `tagless`: the processor ignores the top byte (TCR_EL1.TBI0, set in arch/arm64/mm/proc.S). Not compared: the page fault code that reads an absent page later.
 `grows` was compared with the same source on 29 December 2026, there with the page fault code, too: arch/arm64/mm/fault.c, mm/vma.c `expand_downwards`, mm/memory.c `do_anonymous_page`. Tried on GB10.
 -/
@@ -131,7 +131,8 @@ structure Memory (file : File) (area : Stack) (argv env : List (List (BitVec 8))
   /-- Every byte of these pages has contents, also where this record does not say which. -/
   filled : ∀ v, (area.Has v ∨ ∃ p ∈ file.parts, p.Page v) → (contents k s v).isSome
   /-- The area into which the stack may grow. For every byte of it a content is fixed at the start: if the program gets to the byte before anybody has written there, it
-  reads this content. This record does not say which. It does not say that the first use succeeds: Linux may send a signal instead. -/
+  reads this content. This record does not say which. It does not say that the first use succeeds: Linux may send a signal instead.
+  It is about the start: pages that join this area later, after a higher stack limit, are not meant. -/
   grows : ∀ v, k.stackReserve v → (contents k s v).isSome
   tagless : ∀ v w, (area.Has v ∨ ∃ p ∈ file.parts, p.Page v) → TagAlias v w → contents k s v = contents k s w
   noRseq : k.rseqReg tid = none
