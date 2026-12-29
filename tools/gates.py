@@ -2,7 +2,7 @@
 """OSWitness admission checks (DESIGN §2, D1542): G-dep, G-vocab, G-layer, G-ledger, G-spine (D1570), G-exec (E1, D1589).
 G-lock (spine hash-lock, D1588) retired by Doug D2589.
 Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation. Prints the cost of each."""
-import argparse, collections, json, os, re, subprocess, sys, time
+import argparse, collections, json, os, pwd, re, subprocess, sys, time
 
 ISAWITNESS_PIN = "88c9c43a67b0924cc5eccfd4a4b01d0e5b86af94"
 LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard", "DeployTies"]
@@ -457,7 +457,8 @@ def g_deploylib(root, files):
             findings.append(f"{script} failed: {(r.stdout + r.stderr)[-800:]}")
     return findings
 
-BOUNDARY = "/home/doug/fleet/tools/enforce/osw-boundary/boundary.py"
+# The home folder comes from the account, not from $HOME: the environment must not choose the policy.
+BOUNDARY = os.path.join(pwd.getpwuid(os.getuid()).pw_dir, "fleet/tools/enforce/osw-boundary/boundary.py")
 
 
 def g_boundary(root, files):
