@@ -261,6 +261,17 @@ private theorem memory : Memory file area [arg] [env] 1 K s where
     have h := three h
     have e : plain v = plain w := al
     rw [content h, content (by unfold onStack onCode onData at *; rw [← e]; exact h), e]
+  growsTagless v w h al := by
+    have e : plain v = plain w := al
+    have g : onGrow v := h
+    have g' : onGrow w := by unfold onGrow at *; rw [← e]; exact g
+    have zero : ∀ x, onGrow x → K.stored x = some 0#8 := fun x hx => by
+      have no : ¬ (onStack x ∨ onCode x ∨ onData x) := by unfold onGrow at hx; unfold onStack onCode onData stackPage at *; omega
+      show (if _ then _ else if _ then _ else _) = _
+      rw [if_neg no, if_pos hx]
+    refine ⟨g', ?_⟩
+    show (userMem s v <|> K.stored v) = (userMem s w <|> K.stored w)
+    rw [nothing, nothing, zero v g, zero w g']
   noRseq := rfl
 
 /-- The two records can be met together: the bytes of an ELF file with two parts, and one start of it with one argument and one environment text. -/

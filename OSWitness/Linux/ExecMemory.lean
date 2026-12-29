@@ -7,7 +7,7 @@ public import OSWitness.Linux.AuxvLaunch
 `linuxLaunch` fixes the registers after `execve` and says nothing about memory. This is a second record beside it; `linuxLaunch` stays as it is.
 Contents always means: in memory, or kept by Linux until the first use (`space.content`). So the record is also right when no page is in memory yet.
 
-FACTS ABOUT LINUX: `starts`, `count`, `vector`, `pages`, `stack`, `loaded`, `rights`, `filled`, `grows`, `tagless`, `noRseq`.
+FACTS ABOUT LINUX: `starts`, `count`, `vector`, `pages`, `stack`, `loaded`, `rights`, `filled`, `grows`, `tagless`, `growsTagless`, `noRseq`.
 `argv` and `env` are what the program SEES. If the caller gives an empty `argv`, Linux puts in one empty text.
 CONDITIONS ON THE FILE: `File.read` below: static, not moved, no interpreter, no executable stack. Every part can be read, a part that is longer in memory than in the
 file can also be written, and the parts share no page, start at 4096 or above and end at or below 2^47. Of the program headers only PT_LOAD, PT_NULL, PT_NOTE, PT_PHDR, PT_TLS, PT_GNU_STACK and
@@ -15,8 +15,8 @@ PT_GNU_RELRO are allowed; so a file with PT_GNU_PROPERTY is not covered.
 A file that asks for an executable stack is NOT covered: `linuxLaunch` says that the area into which the stack grows is read-write, and for such a file Linux makes it rwx.
 NOT HERE: the program headers at AT_PHDR, the 16 bytes at AT_RANDOM, AT_SECURE, the vDSO, the heap, code pages marked for BTI. The start code of musl and of glibc needs some of them.
 A page of the file that is not in memory yet is read from the disk later: the file must not change during the run.
-Every field but `tagless` and `grows` was compared (26 December 2026) with the source of GB10's kernel, Ubuntu linux-nvidia-7.0 7.0.0-1019.19~24.04.2: fs/binfmt_elf.c `create_elf_tables`, `load_elf_binary`,
-`elf_load`; fs/exec.c `setup_arg_pages`, `do_execveat_common`; `rseq_execve`. `tagless`: the processor ignores the top byte (TCR_EL1.TBI0, set in arch/arm64/mm/proc.S). Not compared: the page fault code that reads an absent page later.
+Every field but `tagless`, `grows` and `growsTagless` was compared (26 December 2026) with the source of GB10's kernel, Ubuntu linux-nvidia-7.0 7.0.0-1019.19~24.04.2: fs/binfmt_elf.c `create_elf_tables`, `load_elf_binary`,
+`elf_load`; fs/exec.c `setup_arg_pages`, `do_execveat_common`; `rseq_execve`. `tagless`, `growsTagless`: the processor ignores the top byte (TCR_EL1.TBI0, set in arch/arm64/mm/proc.S), and Linux does so when a page is missing (`untagged_addr` in arch/arm64/mm/fault.c). Not compared: the page fault code that reads an absent page later.
 `grows` was compared with the same source on 29 December 2026, there with the page fault code, too: arch/arm64/mm/fault.c, mm/vma.c `expand_downwards`, mm/memory.c `do_anonymous_page`. Tried on GB10.
 -/
 @[expose] public noncomputable section
@@ -135,6 +135,9 @@ structure Memory (file : File) (area : Stack) (argv env : List (List (BitVec 8))
   It is about the start: pages that join this area later, after a higher stack limit, are not meant. -/
   grows : ∀ v, k.stackReserve v → (contents k s v).isSome
   tagless : ∀ v w, (area.Has v ∨ ∃ p ∈ file.parts, p.Page v) → TagAlias v w → contents k s v = contents k s w
+  /-- For the area into which the stack may grow, too, the top byte of an address makes no difference: an address with another top byte lies in this area as well, and it
+  has the same content. -/
+  growsTagless : ∀ v w, k.stackReserve v → TagAlias v w → k.stackReserve w ∧ contents k s v = contents k s w
   noRseq : k.rseqReg tid = none
 
 /-- A start of the program: registers and kernel record from `linuxLaunch`, memory from here. -/
