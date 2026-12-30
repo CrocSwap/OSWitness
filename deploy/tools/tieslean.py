@@ -19,6 +19,8 @@ class Domain(Enum):
     USER = "UserSide"
     PLACEMENT = "PlacementPolicy"
     CPU = "Nat"
+    WORDS = "List (BitVec 32)"
+    STARTS = "IsaWitness.Std.State → Prop"
 
 
 class Signature(NamedTuple):
@@ -39,6 +41,9 @@ SCOPES = {
         "LINUXMAP-WALK-ALL", ((Domain.STATE, ("s",)),), "walkAllSat", "walkAllFal"),
     "def:OSWitness.Deploy.LinuxMapAll.PagesAllRam": Signature(
         "LINUXMAP-PAGES-ALL", ((Domain.STATE, ("s",)),), "pagesAllSat", "pagesAllFal"),
+    "def:OSWitness.Deploy.LimitedOrder.Holds": Signature(
+        "NO-LOREGION", ((Domain.WORDS, ("ws",)), (Domain.STARTS, ("starts",))),
+        "limitedSat", "limitedFal"),
 }
 NAME = r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*"
 
@@ -83,7 +88,7 @@ def check_modules(repo):
 # 3a11cff76f8d67c31d2f16adcf1a75cbd5fa4b99e6ae393004c76634d91c410d
 RULING_SHA = "96f4317dac12d9bd19d2b29664cc28e84bc1194d250ab056ad6dfd89dcbed728"
 UNTIED_SHA = "acf3022e24877e49cf70bf55a160f4822d62245faa36b2827bb25ee27320e58e"
-LIBRARY_SHA = "5ac3580732d6d2437bf1c568387c0e5b33a630f6fd0d508de37f73b960b8573d"
+LIBRARY_SHA = "2325d538234cf74bef3d4154bc6d2529a29312e1fa8f85061bca8a2aac7d5ff6"
 bindings = runpy.run_path(str(ROOT / "tools/bindings.py"))
 TARGETS = bindings["TARGETS"]
 

@@ -3,6 +3,7 @@ module
 public import OSWitness.Deploy.Interface
 public import OSWitness.Deploy.SimdEnabled
 public import OSWitness.Deploy.LinuxMapAll
+public import OSWitness.Deploy.LimitedOrderFacts
 import IsaWitness.Release.Export.TwoRunTablesPres
 public import OSWitness.DeployTies.LibraryStates
 
@@ -287,6 +288,14 @@ theorem pagesAllFal : ∃ s : State, ¬ OSWitness.Deploy.LinuxMapAll.PagesAllRam
           (IsaWitness.Std.Cycle.pageBase 0x2C000000 + 0) = true := by decide
       rw [hmmio] at hord
       exact Bool.noConfusion hord
+
+/-- `NO-LOREGION` can hold: the program is one `LDLAR X0,[X0]`, the core has limited ordering regions, and `LORC_EL1` is 0. -/
+theorem limitedSat : ∃ ws : List (BitVec 32), ∃ starts : State → Prop, LimitedOrder.Holds ws starts :=
+  ⟨[0xC8DF7C00#32], (· = LimitedOrder.cleared (debugState ∅)), (LimitedOrder.sat (debugState ∅)).2.1⟩
+
+/-- `NO-LOREGION` can fail: the same program on the same core with `LORC_EL1.EN` = 1. -/
+theorem limitedFal : ∃ ws : List (BitVec 32), ∃ starts : State → Prop, ¬ LimitedOrder.Holds ws starts :=
+  ⟨[0xC8DF7C00#32], (· = LimitedOrder.on (debugState ∅)), LimitedOrder.fal (debugState ∅)⟩
 
 end OSWitness.DeployTies
 end

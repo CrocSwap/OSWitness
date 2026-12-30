@@ -31,6 +31,7 @@ ADDED_HOST = {
     "D-SIMD-ENABLED": "e32cc7786bfc80ccca472cb79eb3dbd7283dd5f737d405af289131e5f8dc1dfa",
     "D-LINUXMAP-WALK-ALL": "3e810deba3a5ee27a53b96ff62b40a7dca3065fd72d2729bde280337e443b32a",
     "D-LINUXMAP-PAGES-ALL": "c485eff1c0a37d0e780e9fe3ff09f5ac4a1cff2df1030f3aa1febc7296e0b86c",
+    "D-NO-LOREGION": "1c4e6455067f5e1cf9dfe47ca2ab4c3af50609941e1ad916a51e7989984f6992",
 }
 
 # Archived host rows whose text Doug signed again, with the ruling and the SHA-256 of the whole new row.

@@ -120,12 +120,16 @@ example : ∃ s : IsaWitness.Std.State, ¬ OSWitness.Deploy.LinuxMapAll.WalkAllR
 example : ∃ s : IsaWitness.Std.State, OSWitness.Deploy.LinuxMapAll.PagesAllRam s := pagesAllSat
 example : ∃ s : IsaWitness.Std.State, ¬ OSWitness.Deploy.LinuxMapAll.PagesAllRam s := pagesAllFal
 
+-- NO-LOREGION
+example : ∃ ws : List (BitVec 32), ∃ starts : IsaWitness.Std.State → Prop, OSWitness.Deploy.LimitedOrder.Holds ws starts := limitedSat
+example : ∃ ws : List (BitVec 32), ∃ starts : IsaWitness.Std.State → Prop, ¬ OSWitness.Deploy.LimitedOrder.Holds ws starts := limitedFal
+
 run_meta do
   let expected : List Name := [`Executes, `agree, `chip, `envEffects, `envNamed, `excludedKills, `launchCfg, `maintains, `memory, `observers, `placement]
   let actual := getStructureFields (← getEnv) ``DeploymentConstraints
   unless actual.all expected.contains && expected.all actual.contains do
     throwError "deployment field coverage mismatch {actual} vs {expected}"
-  let covered : List Name := [`OSWitness.Deploy.ExtDebugQuiet, `OSWitness.Deploy.HwFlagUpdate, `OSWitness.Deploy.LinuxMapAll.PagesAllRam, `OSWitness.Deploy.LinuxMapAll.WalkAllRam, `OSWitness.Deploy.SimdEnabled.Holds]
+  let covered : List Name := [`OSWitness.Deploy.ExtDebugQuiet, `OSWitness.Deploy.HwFlagUpdate, `OSWitness.Deploy.LimitedOrder.Holds, `OSWitness.Deploy.LinuxMapAll.PagesAllRam, `OSWitness.Deploy.LinuxMapAll.WalkAllRam, `OSWitness.Deploy.SimdEnabled.Holds]
   let existing := #[``ExtDebugQuiet, ``HwFlagUpdate]
   for n in existing ++ deploymentTags.getState (← getEnv) do
     unless covered.contains n do throwError "unbound deployment predicate {n}"
