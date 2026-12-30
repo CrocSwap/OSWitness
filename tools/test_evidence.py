@@ -58,9 +58,13 @@ with tempfile.TemporaryDirectory() as name:
     path = root / relative / "faults.tsv"
     text = path.read_text()
     row, = [l for l in text.splitlines() if l.startswith("OSWitness.Linux.syncECs\t")]
+    again, = [l for l in text.splitlines() if l.startswith("OSWitness.Linux.SilentSegv\t")]
     for label, mutation in [
         ("reopened ledger row, verdict", text.replace(row, row.replace("\tpending\t", "\taccepted\t"))),
         ("reopened ledger row missing", text.replace(row + "\n", "")),
+        ("ledger row signed again, verdict", text.replace(again, again.replace("\taccepted\t", "\tpending\t"))),
+        ("ledger row signed again, words", text.replace(again, again.replace("measured on GB10", "measured"))),
+        ("ledger row signed again missing", text.replace(again + "\n", "")),
     ]:
         if mutation == text:
             raise RuntimeError("mutation without effect: " + label)

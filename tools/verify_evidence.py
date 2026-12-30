@@ -42,30 +42,32 @@ RESIGNED_HOST = {
 }
 
 # Signed rows whose text was corrected and which are pending again (Doug D3871, D3875, D3920), with the SHA-256 of the
-# whole row. This fixes their text. A new signature moves the row out of this list
-# (for ledger rows, add a list of rows signed again then).
+# whole row. This fixes their text. A new signature moves the row out of this list.
 REOPENED_HOST = {
     "D-VHE": "133524c03c8e6b1c4061036e81832b7521325b5a3b3b0c39f1313b42aa0294b7",
     "D-TLBMAINT": "1691659e7e58c884009e54265f68950c5e30eeb35185d203fa5e40926a45ac7a",
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
 }
-REOPENED_LEDGER = {
+# Ledger rows accepted with a signature on their new text, with the SHA-256 of the whole row.
+RESIGNED_LEDGER = {
     "OSWitness.Deploy.Trust":
-        "b1cb6b1a563a2bdb9bf065e6fdc006fb6b6acae98802bffccf32dc3a6ffbf305",
+        "16ab109b76188b88b53b9070464dedd3e630709c83ef2410c70c7765558c33d6",
     "OSWitness.Standard.SealLink.EndLaws":
-        "f5a90b02d80c69c861c1a8db9a471bc48fabc8b2affa32d40b77830cbc2e9925",
+        "54e8a900a4345f1f87423fc5a5a4473df10a6c5a7788d06b17bab5721a31a00b",
     "OSWitness.Linux.getrandomWrites":
-        "b7dd24425c2b5a35c1093f9bbeaa72195372626d794c931e8b1563fc0c524167",
+        "8fad3602ecd25c27c9e20db2c59444c1ef1a95fc5b5aa5cd8b348749c1ca863c",
     "OSWitness.Linux.ecSignal":
-        "613c552003c58e5409b06d4775f7953a5ac4760851478ca96854ff7baa3d04a5",
+        "30d760747bbd41a81c0ca42ea0f255aace5d95b8f497403ab03e0dc1bc8ffc95",
     "OSWitness.Linux.RseqWritable":
-        "5af322d428695472e4edcfcdfdc08ab28f83816fb6a26570c24679348d044c64",
+        "21e6a4c11d0999a376edaa2f31bfc2c3998df7be3f59c0fcf7be3d30dc311db8",
     "OSWitness.Linux.RseqCsOnlyZero":
-        "12761f4a27cf5f08a2c73fedf8e2d4d562d01929104cbdcaaedb8cc2d6710518",
+        "ec9a5333d1e4d53cc6bb1ac8d2709716eca91e134d3e2d0f0c838a8e2d39df5c",
     "OSWitness.Linux.SilentSegv":
-        "3d4bf1d4c2dccea8baca4a3c64cc99c428b63694b1d2e7150d81dfa51c8572f0",
+        "4372501b264f8e0e72287123bcffb79136f5ea87dcc67d8e8eb958c8e571815b",
     "OSWitness.Linux.threadKill":
-        "5b7b6d8eb9a02819e7dd70b97a627fbc42394ece0f98ee63c14c91d75a8cfc12",
+        "c49f7bc3ddd103654f749093b7aa1af0db3b2fe63ab102a5eece42c030f39581",
+}
+REOPENED_LEDGER = {
     "OSWitness.Linux.closeFlushErrnos":
         "b8212e1010a37544e3edc37005cac216d2706f20904cb70398d4bdc32f9b3e2f",
     "OSWitness.Linux.sigreturnWith":
@@ -307,6 +309,8 @@ def host_signed(x, y):
 def ledger_signed(clause, old, new):
     if clause in REOPENED_LEDGER:
         return old[3] == new[3] and new[4] == "pending"
+    if clause in RESIGNED_LEDGER:
+        return old[3] == new[3] and new[4] == "accepted"
     return (clause in SIGNED_LEDGER and old[3] == new[3]
             and old[4] == "pending" and new[4] == "accepted")
 
@@ -364,6 +368,7 @@ def verify(root, show=None):
         raise ValueError("incorrect evidence bundle")
     keys = set()
     reopened = set()
+    resigned = set()
     hits = premises(root, show)
     ledger = Path(__file__).resolve().parents[1] / LEDGER
     if any(p.is_symlink() for p in ledger.glob("*.tsv")):
@@ -384,6 +389,10 @@ def verify(root, show=None):
                 if hashlib.sha256(line.encode()).hexdigest() != REOPENED_LEDGER[cells[0]]:
                     raise ValueError("changed text of a reopened ledger row")
                 reopened.add(cells[0])
+            if cells[0] in RESIGNED_LEDGER:
+                if hashlib.sha256(line.encode()).hexdigest() != RESIGNED_LEDGER[cells[0]]:
+                    raise ValueError("changed text of a ledger row signed again")
+                resigned.add(cells[0])
             for i, field in enumerate(cells):
                 if "[v0.2" not in field:
                     continue
@@ -401,6 +410,8 @@ def verify(root, show=None):
                 keys.add((name, cells[0], i))
     if reopened != set(REOPENED_LEDGER):
         raise ValueError("missing reopened ledger row")
+    if resigned != set(RESIGNED_LEDGER):
+        raise ValueError("missing ledger row signed again")
     if hashlib.sha256(repr(sorted(keys)).encode()).hexdigest() != KEYS:
         raise ValueError("incomplete or unexpected citations")
     if show and not hits:
