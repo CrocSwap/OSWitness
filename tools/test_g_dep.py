@@ -15,11 +15,11 @@ class InheritedPackages(unittest.TestCase):
         check = runpy.run_path(str(ROOT / "tools/gates.py"))["g_dep"]
         manifest = json.loads((ROOT / "lake-manifest.json").read_text())
         packages = manifest["packages"]
-        runtime = next(p for p in packages if p["name"] == "IsaWitnessRuntime")
+        model = next(p for p in packages if p["name"] == "IsaWitnessModel")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "lakefile.toml").write_bytes((ROOT / "lakefile.toml").read_bytes())
-            for first in (dict(runtime, dir="wrong"), runtime):
+            for first in (dict(model, dir="wrong"), model):
                 with self.subTest(first=first):
                     data = dict(manifest, packages=[first, *packages])
                     (root / "lake-manifest.json").write_text(json.dumps(data))

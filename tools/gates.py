@@ -4,7 +4,7 @@ G-lock (spine hash-lock, D1588) retired by Doug D2589.
 Usage: python3 tools/gates.py [--root .] [--only NAME] ; exit 1 on any violation. Prints the cost of each."""
 import argparse, collections, json, os, pwd, re, subprocess, sys, time
 
-ISAWITNESS_PIN = "ca47f61b049d3bfde8adf37df1a7464bb8ba7079"
+ISAWITNESS_PIN = "cf0ad5282afacda4142cb849bd76bc24241e8553"
 LAYERS = ["Machine", "Chip", "Contract", "Deploy", "Linux", "Standard", "DeployTies"]
 # DESIGN §9: what each package may import inside OSWitness (strictly downward).
 ALLOWED = {
@@ -22,7 +22,6 @@ ISA_DIRECT = {"Machine", "Chip", "Deploy", "Standard", "DeployTies"}
 # IsaWitness's dependencies at ISAWITNESS_PIN, as they appear inherited in OSWitness's manifest.
 INHERITED_PIN = {
     "IsaWitnessModel": {"type": "path", "dir": ".lake/packages/IsaWitness/model", "url": None, "rev": None},
-    "IsaWitnessRuntime": {"type": "path", "dir": ".lake/packages/IsaWitness/model/runtime", "url": None, "rev": None},
 }
 BANNED_NAMES = {
     # idealized machine / IM
