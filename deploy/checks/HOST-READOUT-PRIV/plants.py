@@ -40,7 +40,12 @@ def acl_user_read(uid):  # USER_OBJ r, USER uid r, GROUP_OBJ -, MASK r, OTHER -
     return struct.pack("<I", 2) + b"".join(struct.pack("<HHI", *x) for x in e)
 
 
-def plant(name, expect, change=None, drop=(), text=None, group="", sudoers=None, fcaps=None, acl=None, chmod=None):
+# the trial of hostlimits.perf_refused: what GB10's kernel answers, and the original Linux, where 4 means no more than 2
+REFUSED = {"caps": 0, "seccomp": 0, "counter": "EACCES", "null": "EACCES"}
+OPENS = dict(REFUSED, counter="opened", null="EFAULT")
+
+
+def plant(name, expect, change=None, drop=(), text=None, group="", sudoers=None, fcaps=None, acl=None, chmod=None, trial=REFUSED):
     d = tempfile.mkdtemp(prefix="rta-hrp-")
     try:
         files = {k: v for k, v in BASE.items() if k not in drop}
@@ -63,7 +68,8 @@ def plant(name, expect, change=None, drop=(), text=None, group="", sudoers=None,
             os.chmod(os.path.join(d, rel), mode)
         fo = os.path.join(d, "fcaps.json")
         json.dump(dict(FCAP, **(fcaps or {})), open(fo, "w"))
-        r = subprocess.run([sys.executable, "-I", CHECK, "--root", d, "--trusted", f"0,{U}", "--fcap-override", fo],
+        r = subprocess.run([sys.executable, "-I", CHECK, "--root", d, "--trusted", f"0,{U}", "--fcap-override", fo]
+                           + ([] if trial is None else ["--perf-trial", json.dumps(trial)]),
                            capture_output=True, text=True, timeout=60)
         v = [l for l in r.stdout.splitlines() if l.startswith("VERDICT ")]
         print(f"PLANT {name} {expect} {r.returncode} {v[-1] if v else 'VERDICT NONE'}")
@@ -75,6 +81,20 @@ def plant(name, expect, change=None, drop=(), text=None, group="", sudoers=None,
         shutil.rmtree(d)
 
 
+def other_name(name, *option):
+    """The real root under another name: a planted answer must be refused there too."""
+    d = tempfile.mkdtemp(prefix="rta-name-")
+    try:
+        os.symlink("/", os.path.join(d, "root"))
+        r = subprocess.run([sys.executable, "-I", CHECK, "--root", os.path.join(d, "root"), "--phase", "pre", "--state", os.path.join(d, "st.json"),
+                            *option], capture_output=True, text=True, timeout=60)
+        v = [l for l in r.stdout.splitlines() if l.startswith("VERDICT ")]
+        print(f"PLANT {name} FAIL {r.returncode} {v[-1] if v and 'for planted roots only' in r.stdout + r.stderr or v and 'for plants only' in r.stdout + r.stderr else 'VERDICT NONE'}")
+    finally:
+        shutil.rmtree(d)
+
+
+other_name("planted-answer-on-the-real-root-by-another-name", "--perf-trial", json.dumps(REFUSED))
 # P2: node modes
 plant("clean-gb10-shape", "PASS")
 plant("absent-everything", "PASS", drop=tuple(BASE))
@@ -90,6 +110,10 @@ plant("group-trusted-only", "PASS", {"sys/class/thermal/thermal_zone0/temp": 0o4
 plant("unknown-sensor-open", "FAIL", {"sys/class/hwmon/hwmon0/humidity1_input": 0o444})
 plant("unknown-sensor-closed", "PASS", {"sys/class/hwmon/hwmon0/humidity1_input": 0o400})
 plant("perf-paranoid-1", "FAIL", text={"proc/sys/kernel/perf_event_paranoid": "1\n"})
+plant("perf-paranoid-2", "FAIL", text={"proc/sys/kernel/perf_event_paranoid": "2\n"})
+plant("perf-paranoid-3", "FAIL", text={"proc/sys/kernel/perf_event_paranoid": "3\n"})
+plant("perf-paranoid-4-but-the-counter-opens", "FAIL", trial=OPENS)
+plant("perf-paranoid-4-no-trial", "FAIL", trial=None)
 plant("cpuinfo-mhz-open", "FAIL", text={"proc/cpuinfo": "processor\t: 0\ncpu MHz\t\t: 2808.000\n"})
 plant("static-caps-open-only", "PASS", {CPU + "/cpu0/acpi_cppc/nominal_freq": 0o444})
 # P2b/P3 (reviewer-2 MED-2, LOW-1 b/c): grants that bypass node modes

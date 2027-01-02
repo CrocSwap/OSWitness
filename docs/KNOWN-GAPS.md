@@ -12,6 +12,22 @@ right ones we have either repaired the rule, or the lists or the comments in the
 Known differences are, for example, that a failed call of `mmap` at a fixed address can still remove old pages, and
 that Linux can move a program to a core that drops four bits of the register FPSR, where our rules keep them.
 
+## Three rules for the machine were wrong
+
+Three of our rules for the machine in `deploy/hosts/gb10/premises.tsv` were marked `accepted` from 19 December 2026 on, but
+claimed too much. They are corrected and `pending` until they are signed again.
+
+- **Recording by other users (`D-NOPERF`).** We asked for `perf_event_paranoid` of at least 2. At 2 or 3 a user without
+  special rights can still record programs of their own with the processor's profiling unit. It takes 4, and a kernel that
+  obeys the 4, as Ubuntu's does. The original Linux doesn't. The check passed such computers.
+- **Large pages (`D-R1-THP`).** The rule said that a program never gets any. That is only so if the program or its
+  launcher has switched them off for it.
+- **Locked memory (`D-SEALRES-OS`).** The rule said that a locked page never goes to swap. With large blocks of shared
+  memory it can.
+
+If you have used one of these rules or the checks `NOPERF`, `HOST-READOUT-PRIV`, `R1-THP` or `SEALRES-OS` on your own
+computer, run the new checks again. No theorem changes: the theorems assume these conditions, and the rules and checks are our evidence that they are met.
+
 ## Several threads that use the same memory
 
 Theorems about several threads that contain steps of Linux may not hold on a real processor, if several threads, or

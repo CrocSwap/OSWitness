@@ -14,6 +14,7 @@ import argparse, glob, os, re, sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "tools"))
+import hostlimits  # noqa: E402
 import readpriv  # noqa: E402
 
 CPU = "sys/devices/system/cpu"
@@ -42,6 +43,7 @@ def main():
     ap.add_argument("--phase", choices=("pre", "exit"), default="pre", help="deploy-gate interface; the same check in both phases")
     ap.add_argument("--state", help="deploy-gate interface; unused (no state between phases)")
     ap.add_argument("--fcap-override", help="plants only (refused for --root /): JSON {relpath: hex xattr}")
+    ap.add_argument("--perf-trial", help="plants only (refused for --root /): the result of hostlimits' trial, JSON")
     a = ap.parse_args()
     root = os.path.abspath(a.root)
     T = {int(x) for x in a.trusted.split(",")}
@@ -77,9 +79,9 @@ def main():
         print("ABSENT tracing")
     pp = os.path.join(root, "proc/sys/kernel/perf_event_paranoid")
     if os.path.isfile(pp):
-        v = int(open(pp).read().split()[0])
-        fail |= v < 2
-        print(f"{'PASS' if v >= 2 else 'FAIL'} perf /proc/sys/kernel/perf_event_paranoid = {v} (need >= 2)")
+        for ok, what in hostlimits.perf_refused(root, a.perf_trial):
+            fail |= not ok
+            print(f"{'PASS' if ok else 'FAIL'} perf {what}")
     else:
         print("ABSENT perf")
     ci = os.path.join(root, "proc/cpuinfo")
@@ -91,7 +93,7 @@ def main():
     # grants that bypass node modes (reviewer-2 MED-2): root-equivalent groups/sudoers, file caps, process caps
     fo = None
     if a.fcap_override:
-        if root == "/":
+        if os.path.samefile(root, "/"):
             raise SystemExit("--fcap-override is for plants only")
         import json
         fo = json.load(open(a.fcap_override))

@@ -6,7 +6,7 @@
 hugepages-*/enabled selects 'never' or 'inherit' (a per-size 'always'/'madvise' enables that
 size even under a global 'never'); the shmem/tmpfs/memfd THP control shmem_enabled selects 'never'
 or 'deny' and every hugepages-*/shmem_enabled selects 'never' or 'inherit' (runtime-arch LOW-1: a
-huge shmem mapping would escape the anon knob); unchanged between launch and exit. The row's (c) part (the
+huge shmem mapping would escape the anon knob); no tmpfs mount that this process sees has huge=; unchanged between launch and exit. The row's (c) part (the
 image disables THP for itself / makes no madvise) is not a host check.
 TIER (Doug D2373): host 'THP never' is a root/host setting, so this entry serves
 ELEVATED grades only; the base-grade route is R1-THP-PROC (PR_SET_THP_DISABLE).
@@ -14,18 +14,14 @@ ROOT TRUST (reviewer-2 LOW-1): the knob is read at launch and at exit; a transie
 root between the two readings is invisible to them and is the row's root trust.
 usage: python3 -I linux.py [--root /] --phase pre|exit --state FILE
 'VERDICT PASS' (rc 0) or 'VERDICT FAIL' (rc 1); a missing control or any error fails closed."""
-import argparse, glob, json, os, re, sys
+import argparse, glob, json, os, sys
 
-BASE = "sys/kernel/mm/transparent_hugepage"
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "tools"))
+import hostlimits  # noqa: E402
 
-
-def selected(root, rel):
-    print(f"NODE /{rel}")
-    t = open(os.path.join(root, rel)).read()
-    m = re.findall(r"\[([a-z]+)\]", t)
-    if len(m) != 1:
-        raise ValueError(f"/{rel}: no single selected value in {t.strip()!r}")
-    return m[0]
+BASE = hostlimits.THP
+selected = hostlimits.selected
 
 
 def main():
@@ -53,15 +49,10 @@ def main():
         size = rel.split("/")[-2]
         seen[size] = v
         cond(v in ("never", "inherit"), f"{size}/enabled = [{v}] (need [never] or [inherit])")
-    sh = selected(root, f"{BASE}/shmem_enabled")
-    seen["shmem_enabled"] = sh
-    cond(sh in ("never", "deny"), f"transparent_hugepage/shmem_enabled = [{sh}] (need [never] or [deny])")
-    for p in sorted(glob.glob(os.path.join(root, BASE, "hugepages-*kB", "shmem_enabled"))):
-        rel = os.path.relpath(p, root)
-        v = selected(root, rel)
-        size = rel.split("/")[-2]
-        seen[f"{size}/shmem"] = v
-        cond(v in ("never", "inherit"), f"{size}/shmem_enabled = [{v}] (need [never] or [inherit])")
+    lines, shared = hostlimits.shared_blocks_off(root)
+    seen.update(shared)
+    for ok, what in lines:
+        cond(ok, what)
     if a.phase == "pre":
         json.dump(seen, open(a.state, "w"))
         print(f"STATE {json.dumps(seen, sort_keys=True)} -> {a.state}")

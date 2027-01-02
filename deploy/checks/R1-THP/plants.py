@@ -12,7 +12,8 @@ BASE = {f"{T}/enabled": NEV, f"{T}/hugepages-64kB/enabled": "always inherit madv
         f"{T}/hugepages-2048kB/enabled": "always [inherit] madvise never\n",
         f"{T}/shmem_enabled": "always within_size advise [never] deny force\n",
         f"{T}/hugepages-64kB/shmem_enabled": "always [inherit] within_size advise never\n",
-        f"{T}/hugepages-2048kB/shmem_enabled": "always inherit within_size advise [never]\n"}
+        f"{T}/hugepages-2048kB/shmem_enabled": "always inherit within_size advise [never]\n",
+        "proc/self/mounts": "tmpfs /dev/shm tmpfs rw,nosuid,nodev,inode64 0 0\n"}
 
 
 def write(d, files):
@@ -60,6 +61,8 @@ plant("shmem-force", "FAIL", pre={f"{T}/shmem_enabled": "always within_size advi
 plant("per-size-shmem-always", "FAIL", pre={f"{T}/hugepages-64kB/shmem_enabled":
       "[always] inherit within_size advise never\n"}, pre_only=True)
 plant("shmem-enabled-during-run", "FAIL", during={f"{T}/shmem_enabled": "always within_size [advise] never deny force\n"})
+plant("tmpfs-mounted-huge", "FAIL", pre={"proc/self/mounts": "x /mnt/x tmpfs rw,huge=always 0 0\n"}, pre_only=True)
+plant("mounts-missing", "FAIL", drop=("proc/self/mounts",), pre_only=True)
 plant("shmem-control-missing", "FAIL", drop=(f"{T}/shmem_enabled",), pre_only=True)
 plant("enabled-during-run", "FAIL", during={f"{T}/enabled": "always [madvise] never\n"})
 plant("per-size-enabled-during-run", "FAIL", during={f"{T}/hugepages-2048kB/enabled": "[always] inherit madvise never\n"})

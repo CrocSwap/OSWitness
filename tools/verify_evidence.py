@@ -39,15 +39,17 @@ RESIGNED_HOST = {
     "D-R1-HOTPLUG": ("D4299", "69972d36ca3b45bea12feffd960f2e49b4404c82cdfeb3bdfacb4ced92ac0091"),
     "D-NOPTRACE": ("D4299", "4cd2f7f3f2375b25b3768cadf87603c72d281eceaa39d19f96cd6d77843458bc"),
     "D-R1-COMPACT": ("D4299", "403af6ebcb21272bb2dc77ef259ef6bc7698a64e58fe61231d2195455f8974f8"),
-    "D-SEALRES-OS": ("D4299", "1cfeba76a58987be646a4c248f9d0ec9e4df898f542f76db7e16e7fa1d9ebd9c"),
 }
 
-# Signed rows whose text was corrected and which are pending again (Doug D3871, D3875, D3920), with the SHA-256 of the
+# Signed rows whose text was corrected and which are pending again (Doug D3871, D3875, D3920, D6160), with the SHA-256 of the
 # whole row. This fixes their text. A new signature moves the row out of this list.
 REOPENED_HOST = {
     "D-VHE": "133524c03c8e6b1c4061036e81832b7521325b5a3b3b0c39f1313b42aa0294b7",
     "D-TLBMAINT": "1691659e7e58c884009e54265f68950c5e30eeb35185d203fa5e40926a45ac7a",
     "D-NOFWFIRST": "afe3e6a016f67c339f1fab11b7576cc53bf6e4f87d3b70b65fbbce7592f36fcf",
+    "D-R1-THP": "a36b1a8feb2b9d9147849f0566f1480bef0e878cdb616a88a7b6aedc0d096d01",
+    "D-NOPERF": "001c8054368e99fd39babf3cac54c066c9716a5a0afd47c6216f862cac32e47e",
+    "D-SEALRES-OS": "5c14e0a8a038d0a5c1a82e8f5f63af9d308c70761c7c7dab9cad060bc3266fed",
 }
 # Ledger rows accepted with a signature on their new text, with the SHA-256 of the whole row.
 RESIGNED_LEDGER = {
